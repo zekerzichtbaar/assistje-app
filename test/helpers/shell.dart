@@ -1,6 +1,9 @@
 import 'package:assistje/app.dart';
+import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
+import 'package:assistje/features/onboarding/application/player_intro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'api_fixtures.dart';
@@ -13,12 +16,20 @@ import 'test_app.dart';
 ///
 /// [agenda] is het antwoord op `GET teams/{team}/agenda` (standaard een lege
 /// agenda); [setup] kan vóór het starten extra routes op de nep-API zetten.
+///
+/// De trainer-intro staat voor elk team in [teams] al op gezien (anders
+/// opent een trainer met open onboarding niet op de agenda), tenzij
+/// [introSeen] uit staat. [overrides] komen bovenop die van de backend;
+/// [waitFor] vervangt het wachten op de tabbalk.
 Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   WidgetTester tester, {
   required List<Map<String, dynamic>> teams,
   Map<String, Object>? prefs,
   Map<String, dynamic>? agenda,
   void Function(FakeHttpAdapter http)? setup,
+  bool introSeen = true,
+  List<Override> overrides = const [],
+  Finder? waitFor,
 }) async {
   // Hoog genoeg om het hele menu te bouwen. 600 pt breed in plaats van een
   // telefoon: het testfont (elk teken een vierkant) is veel breder dan
@@ -27,7 +38,10 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
     ..physicalSize = const Size(1800, 4200)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: '12|abc', prefs: prefs);
+  final backend = TestBackend(
+    token: '12|abc',
+    prefs: {if (introSeen) ...introSeenPrefs(teams), ...?prefs},
+  );
   await backend.init();
   backend.http.on('GET /me', 200, ApiFixtures.meResponse(teams: teams));
   // De Agenda-tab is het eerste scherm: standaard een lege agenda per team.
@@ -40,12 +54,18 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
     );
   }
   setup?.call(backend.http);
-  final container = backend.container();
+  final container = ProviderContainer(
+    overrides: [...backend.overrides, ...overrides],
+    retry: (_, _) => null,
+  );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const AssistjeApp()),
   );
-  await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
+  await pumpUntilFound(
+    tester,
+    waitFor ?? find.byKey(const Key('glass-tab-bar')),
+  );
   return (container, backend);
 }
 
@@ -100,3 +120,29 @@ String? currentTitle(WidgetTester tester) {
   if (found.isEmpty) return null;
   return (found.last.widget as Text).data;
 }
+
+/// SharedPreferences waarin de trainer-intro voor elk team in [teams] al
+/// gezien is (gebruiker [userId], die van `ApiFixtures.meResponse`).
+Map<String, Object> introSeenPrefs(
+  List<Map<String, dynamic>> teams, {
+  int userId = 7,
+}) => {
+  for (final membership in teams)
+    OnboardingIntroStore.key(
+      userId,
+      (membership['team'] as Map<String, dynamic>)['id'] as int,
+    ): true,
+};
+
+/// SharedPreferences waarin de speler-intro (na een join) voor elk team in
+/// [teams] al gezien is.
+Map<String, Object> playerIntroSeenPrefs(
+  List<Map<String, dynamic>> teams, {
+  int userId = 7,
+}) => {
+  for (final membership in teams)
+    PlayerIntroStore.seenKey(
+      userId,
+      (membership['team'] as Map<String, dynamic>)['id'] as int,
+    ): true,
+};

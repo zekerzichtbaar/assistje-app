@@ -28,6 +28,8 @@ class AssistjeApp extends ConsumerWidget {
     // Push: aanmelden na inloggen, voorgrondmeldingen, tikken (inert zonder
     // Firebase-defines).
     ref.watch(pushControllerProvider);
+    // Opnieuw kijken bij hervatten (toestemming net aangezet, check mislukt).
+    ref.watch(pushResumeSyncProvider);
     final teamColor = ref.watch(teamColorProvider);
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);

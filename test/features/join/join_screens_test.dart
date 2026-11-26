@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
+import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
 import 'join_fixtures.dart';
 
@@ -32,7 +33,16 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     ..physicalSize = const Size(1800, 4200)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: token, prefs: {'current_team_id': 9});
+  final backend = TestBackend(
+    token: token,
+    prefs: {
+      'current_team_id': 9,
+      // De trainer-intro van Zwaluwen en de speler-intro van Vogels zijn al
+      // gezien (eigen tests: onboarding_intro_test, player_intro_test).
+      ...introSeenPrefs([ApiFixtures.zwaluwenMembership()]),
+      ...playerIntroSeenPrefs([ApiFixtures.vogelsMembership()]),
+    },
+  );
   await backend.init();
   backend.http
     ..on(

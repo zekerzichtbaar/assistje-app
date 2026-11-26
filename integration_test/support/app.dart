@@ -52,11 +52,26 @@ Future<ProviderContainer> startSignedIn(
   );
   await tapOn(tester, find.text('Stuur mij een code'));
   await enterInto(tester, find.byKey(const ValueKey('login-code')), login.code);
+  // Een trainer van een team met open onboarding (of een speler die net
+  // lid werd) krijgt eerst een intro: die slaan de e2e-tests over. Beide
+  // intro's hebben dezelfde "Later"-knop (`intro-later`).
   await waitFor(
     tester,
-    find.byKey(const ValueKey('agenda-title')),
+    find.byWidgetPredicate(
+      (w) =>
+          w.key == const ValueKey('agenda-title') ||
+          w.key == const ValueKey('intro-later'),
+    ),
     timeout: const Duration(seconds: 30),
   );
+  if (find.byKey(const ValueKey('intro-later')).evaluate().isNotEmpty) {
+    await tapOn(tester, find.byKey(const ValueKey('intro-later')));
+    await waitFor(
+      tester,
+      find.byKey(const ValueKey('agenda-title')),
+      timeout: const Duration(seconds: 30),
+    );
+  }
   return container;
 }
 

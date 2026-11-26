@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/session/session_providers.dart';
+import '../../onboarding/application/player_intro.dart';
 import '../data/join_repository.dart';
 import '../data/models/join_models.dart';
 
@@ -39,7 +40,8 @@ final inviteInfoProvider = FutureProvider.autoDispose
 
 /// De acties van de publieke schermen. Elke actie die een token oplevert
 /// eindigt ingelogd, met `/me` geladen en het team van de link gekozen; het
-/// scherm gaat daarna naar `AppRoutes.home`.
+/// scherm gaat daarna naar `AppRoutes.home`. Een speler die zo net lid
+/// werd, ziet daar eerst eenmalig de speler-intro ([PlayerIntroStore]).
 ///
 /// Fouten (`ApiException`) gaan door naar het scherm.
 class JoinFlow {
@@ -90,7 +92,9 @@ class JoinFlow {
   }
 
   /// `POST /invites/{token}/accept`. De uitnodiging noemt geen team: `/me`
-  /// kiest het (bewaarde of eerste) team.
+  /// kiest het (bewaarde of eerste) team. Daarom krijgt alleen wie daarna in
+  /// precies één team zit de speler-intro; bij meer teams is niet zeker
+  /// welk team nieuw is.
   Future<void> acceptInvite(String token) async {
     final accessToken = await _repository.acceptInvite(token);
     await _signIn(accessToken);
@@ -108,9 +112,29 @@ class JoinFlow {
     await _ref.read(authControllerProvider.notifier).adoptToken(accessToken);
     if (teamId == null) {
       await _ref.read(meProvider.future);
-      return;
+    } else {
+      await enterTeam(teamId);
     }
-    await enterTeam(teamId);
+    await _markJoined(teamId);
+  }
+
+  /// Net lid geworden van het gekozen team ([teamId], of bij een
+  /// uitnodiging het enige team): de speler-intro moet nog.
+  Future<void> _markJoined(int? teamId) async {
+    try {
+      final me = _ref.read(meProvider).value;
+      final user = me?.user;
+      final membership = _ref.read(currentMembershipProvider);
+      if (user == null || membership == null) return;
+      if (teamId == null) {
+        if (me!.teams.length != 1) return;
+      } else if (membership.team.id != teamId) {
+        return;
+      }
+      await _ref.read(playerIntroStoreProvider).markJoined(user.id, membership);
+    } on Object {
+      // Niet kunnen opslaan is niet erg: dan geen intro.
+    }
   }
 }
 

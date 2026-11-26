@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
@@ -13,8 +13,11 @@ import 'push_messaging.dart';
 /// - tik op een melding (achtergrond, koude start of lokale voorgrondmelding)
 ///   → [DeepLinkHandler.handlePushData] (die wacht zelf op inloggen + `/me`
 ///   en wisselt van team);
-/// - na elk inloggen (ook bij een herstelde sessie bij opstart): toestemming
-///   vragen, token aanmelden bij `POST /devices`, opnieuw bij token-refresh;
+/// - na elk inloggen (ook bij een herstelde sessie bij opstart): is er al
+///   toestemming, dan het token aanmelden bij `POST /devices` (opnieuw bij
+///   token-refresh). Zonder toestemming gebeurt er niets: de systeemvraag
+///   komt pas via [requestPermission], na een uitleg in de app
+///   (`PushPrompt`);
 /// - op de voorgrond: bericht tonen als lokale melding.
 ///
 /// Uitloggen: alleen stoppen met luisteren — de server ruimt het
@@ -43,6 +46,7 @@ class PushController {
   /// uitloggen niets meer doet.
   int _session = 0;
   bool _active = false;
+  bool _listening = false;
   bool _disposed = false;
 
   /// Of er nu een ingelogde push-sessie loopt.
@@ -72,13 +76,44 @@ class PushController {
     }
   }
 
+  /// Na inloggen: alleen aanmelden als er al toestemming is. Nooit vragen.
   Future<void> _activate(int session) async {
-    final permission = await _guard(
-      'toestemming',
-      _messaging.requestPermission,
-    );
-    if (!_current(session) || permission != PushPermission.granted) return;
+    final status = await _guard('toestemming', _messaging.permissionStatus);
+    if (!_current(session) || status != PushPermissionStatus.granted) return;
+    await _listen(session);
+  }
 
+  /// Terug op de voorgrond: nog niet aangemeld (de check bij inloggen
+  /// mislukte, of de toestemming is net in de instellingen aangezet)? Dan
+  /// opnieuw kijken. Nooit vragen.
+  Future<void> resume() async {
+    if (!_active || _listening || _disposed) return;
+    await _activate(_session);
+  }
+
+  /// De huidige toestemming zonder iets te vragen; `null` als dat mislukt.
+  Future<PushPermissionStatus?> permissionStatus() =>
+      _guard('toestemming', _messaging.permissionStatus);
+
+  /// Stelt de systeemvraag (alleen ingelogd) en meldt bij "ja" meteen het
+  /// token aan. Geweigerd of uitgelogd → [PushPermission.denied].
+  Future<PushPermission> requestPermission() async {
+    if (!_active || _disposed) return PushPermission.denied;
+    final session = _session;
+    final permission =
+        await _guard('toestemming', _messaging.requestPermission) ??
+        PushPermission.denied;
+    if (permission == PushPermission.granted && _current(session)) {
+      await _listen(session);
+    }
+    return permission;
+  }
+
+  /// Voorgrondmeldingen en token-refresh volgen en het token aanmelden;
+  /// eenmalig per sessie.
+  Future<void> _listen(int session) async {
+    if (_listening) return;
+    _listening = true;
     _foregroundSub = _messaging.onMessage.listen(_showForeground);
     _tokenSub = _messaging.onTokenRefresh.listen((token) {
       if (_current(session)) unawaited(_register(token));
@@ -91,6 +126,7 @@ class PushController {
 
   void _deactivate() {
     _active = false;
+    _listening = false;
     _session++;
     unawaited(_foregroundSub?.cancel());
     unawaited(_tokenSub?.cancel());
@@ -153,4 +189,15 @@ final pushControllerProvider = Provider<PushController?>((ref) {
     fireImmediately: true,
   );
   return controller;
+});
+
+/// Houdt [PushController.resume] bij app-hervatten aan; `AssistjeApp` houdt
+/// hem aan.
+final pushResumeSyncProvider = Provider<void>((ref) {
+  final controller = ref.watch(pushControllerProvider);
+  if (controller == null) return;
+  final lifecycle = AppLifecycleListener(
+    onResume: () => unawaited(controller.resume()),
+  );
+  ref.onDispose(lifecycle.dispose);
 });

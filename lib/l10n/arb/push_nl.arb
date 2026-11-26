@@ -7,5 +7,9 @@
   "pushChannelDescription": "Nieuwe wedstrijden, wijzigingen en berichten van je team.",
   "@pushChannelDescription": {
     "description": "Omschrijving van het Android-meldingskanaal voor push"
-  }
+  },
+  "pushPromptTitle": "Meldingen aanzetten?",
+  "pushPromptBody": "Dan hoor je het meteen als er een training of wedstrijd bijkomt of verandert, of als je team je een bericht stuurt. Je telefoon vraagt daarna om toestemming.",
+  "pushPromptEnable": "Meldingen aanzetten",
+  "pushPromptNotNow": "Niet nu"
 }
