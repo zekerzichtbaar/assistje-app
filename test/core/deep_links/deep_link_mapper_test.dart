@@ -395,7 +395,7 @@ void main() {
       );
     });
 
-        test('root → home', () {
+    test('root → home', () {
       expect(
         DeepLinkMapper.map(Uri.parse('https://vogels-3.assistje.nl/')),
         const OpenRoute(AppRoutes.home, teamSlug: 'vogels-3'),
