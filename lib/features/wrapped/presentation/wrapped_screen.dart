@@ -21,8 +21,10 @@ import '../data/wrapped_share.dart';
 /// Bouwt de webview voor [url]; [onShare] krijgt de berichten van het
 /// deelkanaal. Een naad voor tests: de echte webview heeft een
 /// platformimplementatie nodig die `flutter test` niet heeft.
-typedef WrappedWebViewBuilder =
-    Widget Function(Uri url, void Function(String message) onShare);
+typedef WrappedWebViewBuilder = Widget Function(
+  Uri url,
+  void Function(String message) onShare,
+);
 
 final wrappedWebViewBuilderProvider = Provider<WrappedWebViewBuilder>(
   (ref) =>
@@ -56,7 +58,9 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
 
   Future<void> _load() async {
     setState(() => _phase = _Phase.loading);
-    final teamId = ref.read(currentTeamIdProvider);
+    // Het actieve team, niet alleen het bewaarde: wie nooit van team wisselde
+    // heeft geen bewaard id, en die zou anders "nog geen terugblik" zien.
+    final teamId = ref.read(currentMembershipProvider)?.team.id;
     if (teamId == null) {
       setState(() => _phase = _Phase.missing);
       return;
