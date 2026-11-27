@@ -55,6 +55,9 @@ dependencies:
   qr_flutter: ^4.1.0
   share_plus: ^13.3.1
   url_launcher: ^6.3.3
+  # Jouw seizoen (Wrapped): de webpagina /wrapped schermvullend, met een
+  # JavaScript-kanaal om het plaatje te delen. Zie lib/features/wrapped.
+  webview_flutter: ^4.10.0
   in_app_review: ^2.0.12
 
 dev_dependencies:

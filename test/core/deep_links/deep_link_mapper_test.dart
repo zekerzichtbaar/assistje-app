@@ -259,6 +259,7 @@ const List<String> _appRoutes = [
   AppRoutes.vacations,
   AppRoutes.standingAbsences,
   AppRoutes.teamlink,
+  AppRoutes.wrapped,
 ];
 
 bool _isAppRoute(String location) {
@@ -379,7 +380,22 @@ void main() {
       );
     });
 
-    test('root → home', () {
+    test('Jouw seizoen: push en link openen het webview-scherm', () {
+      expect(
+        DeepLinkMapper.fromPushData({
+          'url': '/wrapped',
+          'team_id': '3',
+          'team_slug': 'vogels-3',
+        }),
+        const OpenRoute(AppRoutes.wrapped, teamId: 3, teamSlug: 'vogels-3'),
+      );
+      expect(
+        DeepLinkMapper.map(Uri.parse('https://vogels-3.assistje.nl/wrapped')),
+        const OpenRoute(AppRoutes.wrapped, teamSlug: 'vogels-3'),
+      );
+    });
+
+        test('root → home', () {
       expect(
         DeepLinkMapper.map(Uri.parse('https://vogels-3.assistje.nl/')),
         const OpenRoute(AppRoutes.home, teamSlug: 'vogels-3'),
