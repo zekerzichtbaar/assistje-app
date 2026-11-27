@@ -8,9 +8,14 @@ import 'package:share_plus/share_plus.dart';
 /// Een plaatje dat de webpagina `/wrapped` wil delen.
 ///
 /// Het contract met vogels3 (`resources/js/lib/shareImage.ts`): de pagina
-/// stuurt via het JavaScript-kanaal [channelName] één string met JSON
-/// `{ "name": "jouw-seizoen.png", "mime": "image/png", "data": "<base64>",
-/// "title": "Jouw winterstop" }`. Verander het aan beide kanten tegelijk.
+/// stuurt via het JavaScript-kanaal [channelName] één string met JSON:
+///
+/// ```json
+/// {"name": "jouw-seizoen.png", "mime": "image/png", "data": "(base64)",
+///  "title": "Jouw winterstop"}
+/// ```
+///
+/// Verander het aan beide kanten tegelijk.
 class WrappedShareRequest {
   const WrappedShareRequest({
     required this.name,
