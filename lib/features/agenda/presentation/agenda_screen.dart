@@ -16,6 +16,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
+import '../application/calendar_feed.dart';
 import '../data/agenda_repository.dart';
 import '../data/models/agenda_models.dart';
 import 'widgets/absence_reason_sheet.dart';
@@ -437,7 +438,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             final newDay = index == 0 || dayOf(items[index - 1]) != day;
             final team = membership.team;
             final body = switch (item) {
-              AgendaEventItem(:final event) => B4EventRow(
+              AgendaEventItem(:final event, :final dutyChips) => B4EventRow(
                 key: ValueKey(item.key),
                 event: event,
                 ownTeamName: team.name,
@@ -446,14 +447,19 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 showRsvp: _tab == AgendaTab.upcoming,
                 canRsvpFallback: data.canRsvp,
                 meInjured: meInjured,
+                dutyChips: dutyChips,
+                carpoolOn: membership.hasFeature('carpool'),
+                onRoute: (venue) => unawaited(
+                  ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
+                ),
                 onTap: () => context.push(AppRoutes.event(event.id)),
                 onRsvp: (option) => _rsvp(membership, event, option),
               ),
-              AgendaDutyItem(:final duty) => DutyCard(
+              AgendaDutyItem(:final duty) => B4DutyRow(
                 key: ValueKey(item.key),
                 duty: duty,
               ),
-              AgendaBirthdayItem(:final birthday) => BirthdayCard(
+              AgendaBirthdayItem(:final birthday) => B4BirthdayRow(
                 key: ValueKey(item.key),
                 birthday: birthday,
               ),

@@ -8,10 +8,13 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/data/models/agenda_models.dart';
+import '../../agenda/presentation/widgets/agenda_add_event_button.dart';
+import '../../agenda/presentation/widgets/rsvp_fx.dart';
 import '../../event/application/event_detail_controller.dart';
 import '../../event/presentation/widgets/event_responses_card.dart';
 import '../../event/presentation/widgets/event_section_card.dart';
@@ -37,6 +40,9 @@ class AttendanceView extends ConsumerStatefulWidget {
 }
 
 class _AttendanceViewState extends ConsumerState<AttendanceView> {
+  /// Nieuwe stijl: welke antwoordknop net gekozen is (plof, streepjes).
+  final RsvpFxState _fx = RsvpFxState();
+
   EventKey _key(int teamId) => (teamId: teamId, eventId: widget.eventId);
 
   AttendanceController _controller(int teamId) =>
@@ -70,6 +76,23 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       showAttendanceError(context, l10n.attendanceSaveFailed, error);
     } else {
       unawaited(Haptics.success());
+    }
+  }
+
+  /// Nieuwe stijl: één tik op een antwoordknop zet het antwoord meteen
+  /// (optimistisch), zoals op het web; bij een fout gaat hij terug.
+  Future<void> _answer(
+    int teamId,
+    AttendanceRow row,
+    AttendanceStatus status,
+  ) async {
+    unawaited(Haptics.light());
+    if (row.status == status) return;
+    setState(() => _fx.play(AttendanceAnswerTile.fxKey(row, status)));
+    final l10n = _l10n;
+    final error = await _controller(teamId).setStatus(row, status);
+    if (error != null && mounted) {
+      showAttendanceError(context, l10n.attendanceSaveFailed, error);
     }
   }
 
@@ -116,13 +139,16 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     final async = ref.watch(attendanceControllerProvider(_key(teamId)));
     final attendance = async.value;
     final sport = SportInfo.of(membership);
+    final next = AssistjeDesign.isNextOf(context);
 
     final List<Widget> content;
     if (attendance != null) {
       content = [
         SliverReveal(
           sliver: SliverMainAxisGroup(
-            slivers: _content(teamId, attendance, sport),
+            slivers: next
+                ? _nextContent(teamId, attendance, sport)
+                : _content(teamId, attendance, sport),
           ),
         ),
       ];
@@ -162,7 +188,9 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
             ShellInsets.bottom(context),
           ),
           slivers: [
-            if (attendance != null && attendance.event.title.isNotEmpty)
+            if (next && attendance != null)
+              SliverToBoxAdapter(child: _nextHeader(teamId, attendance, sport))
+            else if (attendance != null && attendance.event.title.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
@@ -355,6 +383,136 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
             key: const ValueKey('attendance-empty'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: t.muted),
+          ),
+        ),
+    ];
+
+    return [
+      SliverList.separated(
+        itemCount: children.length,
+        itemBuilder: (context, index) => children[index],
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
+      ),
+    ];
+  }
+
+  bool _editable(EventAttendance attendance) =>
+      attendance.event.canEdit && !attendance.event.isCancelled;
+
+  /// Nieuwe stijl (`Attendance.tsx`): de naam van het event met de plusknop
+  /// "Gast toevoegen" ernaast, zoals in de paginakop op het web.
+  Widget _nextHeader(int teamId, EventAttendance attendance, SportInfo sport) {
+    final t = AssistjeTokens.of(context);
+    final title = attendance.event.title;
+    final editable = _editable(attendance);
+    if (title.isEmpty && !editable) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 0, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              key: const ValueKey('attendance-event-title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: t.ink,
+              ),
+            ),
+          ),
+          if (editable)
+            StickerAddButton(
+              key: const ValueKey('attendance-add-guest'),
+              label: _l10n.attendanceAddGuest,
+              onTap: () => _addGuest(teamId, sport.positions),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Nieuwe stijl: de opkomst en daaronder één lijst met iedereen in de
+  /// volgorde van de server, elk met de antwoordknoppen eronder.
+  List<Widget> _nextContent(
+    int teamId,
+    EventAttendance attendance,
+    SportInfo sport,
+  ) {
+    final l10n = _l10n;
+    final t = AssistjeTokens.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final editable = _editable(attendance);
+    final options = [
+      for (final s in attendance.event.settableStatuses)
+        if (s != AttendanceStatus.pending) s,
+    ];
+    final rows = attendance.rows;
+
+    final children = <Widget>[
+      if (!editable)
+        Container(
+          key: const ValueKey('attendance-locked'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: dark
+                ? StatusColors.red500.withValues(alpha: 0.1)
+                : StatusColors.red50,
+            borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
+          ),
+          child: Text(
+            attendance.event.isCancelled
+                ? l10n.attendanceCancelledNotice
+                : l10n.attendanceLockedNotice,
+            style: TextStyle(
+              fontSize: 14,
+              color: dark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
+            ),
+          ),
+        ),
+      EventResponsesCard(
+        counts: attendance.counts,
+        playerCounts: attendance.playerCounts,
+        guestsPresent: attendance.guestsPresent,
+        staffPresent: attendance.staffPresent,
+      ),
+      if (rows.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            l10n.attendanceNoRows,
+            key: const ValueKey('attendance-empty'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: t.muted),
+          ),
+        )
+      else
+        AppCard(
+          key: const ValueKey('attendance-list'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) Divider(height: 1, color: t.lineSoft),
+                AttendanceAnswerTile(
+                  row: rows[i],
+                  positionLabel: rows[i].isStaff
+                      ? rows[i].position
+                      : sport.positionLabel(rows[i].position) ?? '',
+                  options: options,
+                  fx: _fx,
+                  onAnswer: editable && rows[i].isEditable
+                      ? (status) => _answer(teamId, rows[i], status)
+                      : null,
+                  onRemove:
+                      editable && rows[i].isGuest && rows[i].playerId != null
+                      ? () => _removeGuest(teamId, rows[i])
+                      : null,
+                ),
+              ],
+            ],
           ),
         ),
     ];

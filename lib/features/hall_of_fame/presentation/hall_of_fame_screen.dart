@@ -82,6 +82,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           teamId,
           state,
           SportStatsProfile.fromSport(membership.sport),
+          _scorerGlyph(membership.sport),
         );
       } else if (async.hasError) {
         content = [
@@ -114,17 +115,29 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           ShellInsets.bottom(context),
         ),
         slivers: [
-          SliverToBoxAdapter(child: StatsScreenTitle(l10n.navHallOfFame)),
+          SliverToBoxAdapter(
+            child: StatsScreenTitle(
+              l10n.navHallOfFame,
+              glyph: GlyphName.ranking,
+            ),
+          ),
           ...content,
         ],
       ),
     );
   }
 
+  /// De bal van de sport (`SPORT_GLYPH[field_variant]`), anders voetbal.
+  static GlyphName _scorerGlyph(Map<String, dynamic> sport) {
+    final variant = sport['field_variant'];
+    return sportGlyph(variant is String ? variant : null) ?? GlyphName.football;
+  }
+
   List<Widget> _content(
     int teamId,
     HallOfFameState state,
     SportStatsProfile profile,
+    GlyphName scorerGlyph,
   ) {
     final l10n = AppLocalizations.of(context);
     final hof = state.hallOfFame;
@@ -136,13 +149,14 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
     final tab = tabs.contains(_tab) ? _tab : HofTab.ranking;
 
     final List<Widget> body = switch (tab) {
-      HofTab.ranking => _ranking(hof, profile),
+      HofTab.ranking => _ranking(hof, profile, scorerGlyph),
       HofTab.milestones => _milestones(teamId, state),
       HofTab.training => [
         HofPodium(
           key: const ValueKey('hof-training-points'),
           title: l10n.hallOfFameTrainingPoints,
           icon: PhosphorIconsDuotone.trophy,
+          glyph: GlyphName.trophy,
           rows: hof.topTrainingPoints,
           valueOf: (r) => r.points,
           unit: l10n.hallOfFameTrainingPointsUnit,
@@ -211,7 +225,11 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
   }
 
   /// De ranglijsten die de sport kan vullen; `null` in de API = niet tonen.
-  List<Widget> _ranking(HallOfFame hof, SportStatsProfile profile) {
+  List<Widget> _ranking(
+    HallOfFame hof,
+    SportStatsProfile profile,
+    GlyphName scorerGlyph,
+  ) {
     final l10n = AppLocalizations.of(context);
     final postMatch = hof.postMatchLeaderboards;
     final scorers = hof.topScorers;
@@ -223,6 +241,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           key: const ValueKey('hof-top-scorers'),
           title: l10n.hallOfFameTopScorers,
           icon: PhosphorIconsDuotone.soccerBall,
+          glyph: scorerGlyph,
           rows: scorers,
           valueOf: (r) => r.goals,
           unit: hofTerm(profile.goalsTerm, l10n.statsSortGoals),
@@ -235,6 +254,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
             hofTerm(profile.assistsTerm, l10n.statsSortAssists),
           ),
           icon: PhosphorIconsDuotone.target,
+          glyph: GlyphName.target,
           rows: assisters,
           valueOf: (r) => r.assists,
           unit: hofTerm(profile.assistsTerm, l10n.statsSortAssists),
@@ -245,6 +265,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           key: const ValueKey('hof-points'),
           title: l10n.hallOfFamePoints,
           icon: PhosphorIconsDuotone.volleyball,
+          glyph: GlyphName.volleyball,
           rows: postMatch.points,
           valueOf: (r) => r.points,
           unit: l10n.hallOfFamePointsUnit,
@@ -254,6 +275,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           key: const ValueKey('hof-aces'),
           title: l10n.hallOfFameAces,
           icon: PhosphorIconsDuotone.target,
+          glyph: GlyphName.target,
           rows: postMatch.aces,
           valueOf: (r) => r.aces,
           unit: l10n.hallOfFameAcesUnit,
@@ -263,6 +285,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           key: const ValueKey('hof-blocks'),
           title: l10n.hallOfFameBlocks,
           icon: PhosphorIconsDuotone.wall,
+          glyph: GlyphName.shield,
           rows: postMatch.blocks,
           valueOf: (r) => r.blocks,
           unit: l10n.hallOfFameBlocksUnit,
@@ -274,6 +297,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           key: const ValueKey('hof-top-flaggers'),
           title: l10n.hallOfFameFlaggers,
           icon: PhosphorIconsDuotone.flag,
+          glyph: GlyphName.flag,
           rows: flaggers,
           valueOf: (r) => r.shifts,
           subvalueOf: (r) => l10n.hallOfFameFlagMinutes(r.minutes),
@@ -284,6 +308,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         key: const ValueKey('hof-top-motm'),
         title: l10n.hallOfFameMotm,
         icon: PhosphorIconsDuotone.medal,
+        glyph: GlyphName.medal,
         rows: hof.topMotm,
         valueOf: (r) => r.wins,
         unit: l10n.hallOfFameTimesUnit,
@@ -344,6 +369,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
               ? l10n.hallOfFameTitles
               : l10n.hallOfFameTitlesPeriod(period.name),
           icon: PhosphorIconsDuotone.trophy,
+          glyph: GlyphName.trophy,
           iconColor: StatusColors.amber500,
           titles: seasonTitles,
           onOpenPlayer: _openPlayer,
@@ -355,6 +381,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           key: const ValueKey('hof-titles-now'),
           heading: l10n.hallOfFameTitlesNow,
           icon: PhosphorIconsDuotone.fire,
+          glyph: GlyphName.fire,
           iconColor: StatusColors.orange500,
           titles: nowTitles,
           onOpenPlayer: _openPlayer,

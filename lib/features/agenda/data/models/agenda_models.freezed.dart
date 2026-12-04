@@ -584,7 +584,11 @@ mixin _$AgendaEvent {
  int get id;@JsonKey(unknownEnumValue: EventType.unknown) EventType get type; String get title; DateTime get startsAt; DateTime? get endsAt; DateTime? get meetAt; String? get venue; String? get homeTeam; String? get awayTeam;/// `league`, `cup`, `friendly` of `null`.
  String? get competition; int? get homeScore; int? get awayScore; DateTime? get cancelledAt;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? get myStatus; AttendanceCounts get counts;/// Alleen spelers (zonder staf); `null` = gelijk aan [counts].
  AttendanceCounts? get playerCounts; AttendanceCounts get guestCounts; LiveState? get live; bool get inVacation;/// Mag ík hierop reageren? `null` = de pagina-brede `can_rsvp`.
- bool? get canRsvp;@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> get rsvpStatuses; bool get spectatorsCanRsvp; int get spectatorsPresent;
+ bool? get canRsvp;@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> get rsvpStatuses; bool get spectatorsCanRsvp; int get spectatorsPresent;/// Spelen wij thuis? `null` als het niet vaststaat; dan beslist de
+/// ploegnaam.
+ bool? get isHome;/// Clublogo van de tegenstander (alleen met Sportlink), anders `null`.
+ String? get opponentLogo;/// Wie er rijden (alleen bij een uitwedstrijd), anders `null`.
+ AgendaCarpool? get carpool;
 /// Create a copy of AgendaEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -597,16 +601,16 @@ $AgendaEventCopyWith<AgendaEvent> get copyWith => _$AgendaEventCopyWithImpl<Agen
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&(identical(other.guestCounts, guestCounts) || other.guestCounts == guestCounts)&&(identical(other.live, live) || other.live == live)&&(identical(other.inVacation, inVacation) || other.inVacation == inVacation)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&const DeepCollectionEquality().equals(other.rsvpStatuses, rsvpStatuses)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.spectatorsPresent, spectatorsPresent) || other.spectatorsPresent == spectatorsPresent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&(identical(other.guestCounts, guestCounts) || other.guestCounts == guestCounts)&&(identical(other.live, live) || other.live == live)&&(identical(other.inVacation, inVacation) || other.inVacation == inVacation)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&const DeepCollectionEquality().equals(other.rsvpStatuses, rsvpStatuses)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.spectatorsPresent, spectatorsPresent) || other.spectatorsPresent == spectatorsPresent)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.carpool, carpool) || other.carpool == carpool));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,homeTeam,awayTeam,competition,homeScore,awayScore,cancelledAt,myStatus,counts,playerCounts,guestCounts,live,inVacation,canRsvp,const DeepCollectionEquality().hash(rsvpStatuses),spectatorsCanRsvp,spectatorsPresent]);
+int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,homeTeam,awayTeam,competition,homeScore,awayScore,cancelledAt,myStatus,counts,playerCounts,guestCounts,live,inVacation,canRsvp,const DeepCollectionEquality().hash(rsvpStatuses),spectatorsCanRsvp,spectatorsPresent,isHome,opponentLogo,carpool]);
 
 @override
 String toString() {
-  return 'AgendaEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, homeTeam: $homeTeam, awayTeam: $awayTeam, competition: $competition, homeScore: $homeScore, awayScore: $awayScore, cancelledAt: $cancelledAt, myStatus: $myStatus, counts: $counts, playerCounts: $playerCounts, guestCounts: $guestCounts, live: $live, inVacation: $inVacation, canRsvp: $canRsvp, rsvpStatuses: $rsvpStatuses, spectatorsCanRsvp: $spectatorsCanRsvp, spectatorsPresent: $spectatorsPresent)';
+  return 'AgendaEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, homeTeam: $homeTeam, awayTeam: $awayTeam, competition: $competition, homeScore: $homeScore, awayScore: $awayScore, cancelledAt: $cancelledAt, myStatus: $myStatus, counts: $counts, playerCounts: $playerCounts, guestCounts: $guestCounts, live: $live, inVacation: $inVacation, canRsvp: $canRsvp, rsvpStatuses: $rsvpStatuses, spectatorsCanRsvp: $spectatorsCanRsvp, spectatorsPresent: $spectatorsPresent, isHome: $isHome, opponentLogo: $opponentLogo, carpool: $carpool)';
 }
 
 
@@ -617,7 +621,7 @@ abstract mixin class $AgendaEventCopyWith<$Res>  {
   factory $AgendaEventCopyWith(AgendaEvent value, $Res Function(AgendaEvent) _then) = _$AgendaEventCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? homeTeam, String? awayTeam, String? competition, int? homeScore, int? awayScore, DateTime? cancelledAt,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, AttendanceCounts counts, AttendanceCounts? playerCounts, AttendanceCounts guestCounts, LiveState? live, bool inVacation, bool? canRsvp,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, bool spectatorsCanRsvp, int spectatorsPresent
+ int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? homeTeam, String? awayTeam, String? competition, int? homeScore, int? awayScore, DateTime? cancelledAt,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, AttendanceCounts counts, AttendanceCounts? playerCounts, AttendanceCounts guestCounts, LiveState? live, bool inVacation, bool? canRsvp,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, bool spectatorsCanRsvp, int spectatorsPresent, bool? isHome, String? opponentLogo, AgendaCarpool? carpool
 });
 
 
@@ -634,7 +638,7 @@ class _$AgendaEventCopyWithImpl<$Res>
 
 /// Create a copy of AgendaEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? competition = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? cancelledAt = freezed,Object? myStatus = freezed,Object? counts = null,Object? playerCounts = freezed,Object? guestCounts = null,Object? live = freezed,Object? inVacation = null,Object? canRsvp = freezed,Object? rsvpStatuses = null,Object? spectatorsCanRsvp = null,Object? spectatorsPresent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? competition = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? cancelledAt = freezed,Object? myStatus = freezed,Object? counts = null,Object? playerCounts = freezed,Object? guestCounts = null,Object? live = freezed,Object? inVacation = null,Object? canRsvp = freezed,Object? rsvpStatuses = null,Object? spectatorsCanRsvp = null,Object? spectatorsPresent = null,Object? isHome = freezed,Object? opponentLogo = freezed,Object? carpool = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -659,7 +663,10 @@ as bool,canRsvp: freezed == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nu
 as bool?,rsvpStatuses: null == rsvpStatuses ? _self.rsvpStatuses : rsvpStatuses // ignore: cast_nullable_to_non_nullable
 as List<AttendanceStatus>,spectatorsCanRsvp: null == spectatorsCanRsvp ? _self.spectatorsCanRsvp : spectatorsCanRsvp // ignore: cast_nullable_to_non_nullable
 as bool,spectatorsPresent: null == spectatorsPresent ? _self.spectatorsPresent : spectatorsPresent // ignore: cast_nullable_to_non_nullable
-as int,
+as int,isHome: freezed == isHome ? _self.isHome : isHome // ignore: cast_nullable_to_non_nullable
+as bool?,opponentLogo: freezed == opponentLogo ? _self.opponentLogo : opponentLogo // ignore: cast_nullable_to_non_nullable
+as String?,carpool: freezed == carpool ? _self.carpool : carpool // ignore: cast_nullable_to_non_nullable
+as AgendaCarpool?,
   ));
 }
 /// Create a copy of AgendaEvent
@@ -786,10 +793,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? homeTeam,  String? awayTeam,  String? competition,  int? homeScore,  int? awayScore,  DateTime? cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  AttendanceCounts counts,  AttendanceCounts? playerCounts,  AttendanceCounts guestCounts,  LiveState? live,  bool inVacation,  bool? canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  bool spectatorsCanRsvp,  int spectatorsPresent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? homeTeam,  String? awayTeam,  String? competition,  int? homeScore,  int? awayScore,  DateTime? cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  AttendanceCounts counts,  AttendanceCounts? playerCounts,  AttendanceCounts guestCounts,  LiveState? live,  bool inVacation,  bool? canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  bool spectatorsCanRsvp,  int spectatorsPresent,  bool? isHome,  String? opponentLogo,  AgendaCarpool? carpool)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AgendaEvent() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.homeTeam,_that.awayTeam,_that.competition,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.myStatus,_that.counts,_that.playerCounts,_that.guestCounts,_that.live,_that.inVacation,_that.canRsvp,_that.rsvpStatuses,_that.spectatorsCanRsvp,_that.spectatorsPresent);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.homeTeam,_that.awayTeam,_that.competition,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.myStatus,_that.counts,_that.playerCounts,_that.guestCounts,_that.live,_that.inVacation,_that.canRsvp,_that.rsvpStatuses,_that.spectatorsCanRsvp,_that.spectatorsPresent,_that.isHome,_that.opponentLogo,_that.carpool);case _:
   return orElse();
 
 }
@@ -807,10 +814,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? homeTeam,  String? awayTeam,  String? competition,  int? homeScore,  int? awayScore,  DateTime? cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  AttendanceCounts counts,  AttendanceCounts? playerCounts,  AttendanceCounts guestCounts,  LiveState? live,  bool inVacation,  bool? canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  bool spectatorsCanRsvp,  int spectatorsPresent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? homeTeam,  String? awayTeam,  String? competition,  int? homeScore,  int? awayScore,  DateTime? cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  AttendanceCounts counts,  AttendanceCounts? playerCounts,  AttendanceCounts guestCounts,  LiveState? live,  bool inVacation,  bool? canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  bool spectatorsCanRsvp,  int spectatorsPresent,  bool? isHome,  String? opponentLogo,  AgendaCarpool? carpool)  $default,) {final _that = this;
 switch (_that) {
 case _AgendaEvent():
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.homeTeam,_that.awayTeam,_that.competition,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.myStatus,_that.counts,_that.playerCounts,_that.guestCounts,_that.live,_that.inVacation,_that.canRsvp,_that.rsvpStatuses,_that.spectatorsCanRsvp,_that.spectatorsPresent);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.homeTeam,_that.awayTeam,_that.competition,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.myStatus,_that.counts,_that.playerCounts,_that.guestCounts,_that.live,_that.inVacation,_that.canRsvp,_that.rsvpStatuses,_that.spectatorsCanRsvp,_that.spectatorsPresent,_that.isHome,_that.opponentLogo,_that.carpool);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -827,10 +834,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? homeTeam,  String? awayTeam,  String? competition,  int? homeScore,  int? awayScore,  DateTime? cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  AttendanceCounts counts,  AttendanceCounts? playerCounts,  AttendanceCounts guestCounts,  LiveState? live,  bool inVacation,  bool? canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  bool spectatorsCanRsvp,  int spectatorsPresent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? homeTeam,  String? awayTeam,  String? competition,  int? homeScore,  int? awayScore,  DateTime? cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  AttendanceCounts counts,  AttendanceCounts? playerCounts,  AttendanceCounts guestCounts,  LiveState? live,  bool inVacation,  bool? canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  bool spectatorsCanRsvp,  int spectatorsPresent,  bool? isHome,  String? opponentLogo,  AgendaCarpool? carpool)?  $default,) {final _that = this;
 switch (_that) {
 case _AgendaEvent() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.homeTeam,_that.awayTeam,_that.competition,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.myStatus,_that.counts,_that.playerCounts,_that.guestCounts,_that.live,_that.inVacation,_that.canRsvp,_that.rsvpStatuses,_that.spectatorsCanRsvp,_that.spectatorsPresent);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.homeTeam,_that.awayTeam,_that.competition,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.myStatus,_that.counts,_that.playerCounts,_that.guestCounts,_that.live,_that.inVacation,_that.canRsvp,_that.rsvpStatuses,_that.spectatorsCanRsvp,_that.spectatorsPresent,_that.isHome,_that.opponentLogo,_that.carpool);case _:
   return null;
 
 }
@@ -842,7 +849,7 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 @JsonSerializable()
 
 class _AgendaEvent extends AgendaEvent {
-  const _AgendaEvent({required this.id, @JsonKey(unknownEnumValue: EventType.unknown) this.type = EventType.unknown, this.title = '', required this.startsAt, this.endsAt, this.meetAt, this.venue, this.homeTeam, this.awayTeam, this.competition, this.homeScore, this.awayScore, this.cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending) this.myStatus, this.counts = const AttendanceCounts(), this.playerCounts, this.guestCounts = const AttendanceCounts(), this.live, this.inVacation = false, this.canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending) final  List<AttendanceStatus> rsvpStatuses = const <AttendanceStatus>[AttendanceStatus.present, AttendanceStatus.absent, AttendanceStatus.nonplay], this.spectatorsCanRsvp = false, this.spectatorsPresent = 0}): _rsvpStatuses = rsvpStatuses,super._();
+  const _AgendaEvent({required this.id, @JsonKey(unknownEnumValue: EventType.unknown) this.type = EventType.unknown, this.title = '', required this.startsAt, this.endsAt, this.meetAt, this.venue, this.homeTeam, this.awayTeam, this.competition, this.homeScore, this.awayScore, this.cancelledAt, @JsonKey(unknownEnumValue: AttendanceStatus.pending) this.myStatus, this.counts = const AttendanceCounts(), this.playerCounts, this.guestCounts = const AttendanceCounts(), this.live, this.inVacation = false, this.canRsvp, @JsonKey(unknownEnumValue: AttendanceStatus.pending) final  List<AttendanceStatus> rsvpStatuses = const <AttendanceStatus>[AttendanceStatus.present, AttendanceStatus.absent, AttendanceStatus.nonplay], this.spectatorsCanRsvp = false, this.spectatorsPresent = 0, this.isHome, this.opponentLogo, this.carpool}): _rsvpStatuses = rsvpStatuses,super._();
   factory _AgendaEvent.fromJson(Map<String, dynamic> json) => _$AgendaEventFromJson(json);
 
 @override final  int id;
@@ -877,6 +884,13 @@ class _AgendaEvent extends AgendaEvent {
 
 @override@JsonKey() final  bool spectatorsCanRsvp;
 @override@JsonKey() final  int spectatorsPresent;
+/// Spelen wij thuis? `null` als het niet vaststaat; dan beslist de
+/// ploegnaam.
+@override final  bool? isHome;
+/// Clublogo van de tegenstander (alleen met Sportlink), anders `null`.
+@override final  String? opponentLogo;
+/// Wie er rijden (alleen bij een uitwedstrijd), anders `null`.
+@override final  AgendaCarpool? carpool;
 
 /// Create a copy of AgendaEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -891,16 +905,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&(identical(other.guestCounts, guestCounts) || other.guestCounts == guestCounts)&&(identical(other.live, live) || other.live == live)&&(identical(other.inVacation, inVacation) || other.inVacation == inVacation)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&const DeepCollectionEquality().equals(other._rsvpStatuses, _rsvpStatuses)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.spectatorsPresent, spectatorsPresent) || other.spectatorsPresent == spectatorsPresent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&(identical(other.guestCounts, guestCounts) || other.guestCounts == guestCounts)&&(identical(other.live, live) || other.live == live)&&(identical(other.inVacation, inVacation) || other.inVacation == inVacation)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&const DeepCollectionEquality().equals(other._rsvpStatuses, _rsvpStatuses)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.spectatorsPresent, spectatorsPresent) || other.spectatorsPresent == spectatorsPresent)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.carpool, carpool) || other.carpool == carpool));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,homeTeam,awayTeam,competition,homeScore,awayScore,cancelledAt,myStatus,counts,playerCounts,guestCounts,live,inVacation,canRsvp,const DeepCollectionEquality().hash(_rsvpStatuses),spectatorsCanRsvp,spectatorsPresent]);
+int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,homeTeam,awayTeam,competition,homeScore,awayScore,cancelledAt,myStatus,counts,playerCounts,guestCounts,live,inVacation,canRsvp,const DeepCollectionEquality().hash(_rsvpStatuses),spectatorsCanRsvp,spectatorsPresent,isHome,opponentLogo,carpool]);
 
 @override
 String toString() {
-  return 'AgendaEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, homeTeam: $homeTeam, awayTeam: $awayTeam, competition: $competition, homeScore: $homeScore, awayScore: $awayScore, cancelledAt: $cancelledAt, myStatus: $myStatus, counts: $counts, playerCounts: $playerCounts, guestCounts: $guestCounts, live: $live, inVacation: $inVacation, canRsvp: $canRsvp, rsvpStatuses: $rsvpStatuses, spectatorsCanRsvp: $spectatorsCanRsvp, spectatorsPresent: $spectatorsPresent)';
+  return 'AgendaEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, homeTeam: $homeTeam, awayTeam: $awayTeam, competition: $competition, homeScore: $homeScore, awayScore: $awayScore, cancelledAt: $cancelledAt, myStatus: $myStatus, counts: $counts, playerCounts: $playerCounts, guestCounts: $guestCounts, live: $live, inVacation: $inVacation, canRsvp: $canRsvp, rsvpStatuses: $rsvpStatuses, spectatorsCanRsvp: $spectatorsCanRsvp, spectatorsPresent: $spectatorsPresent, isHome: $isHome, opponentLogo: $opponentLogo, carpool: $carpool)';
 }
 
 
@@ -911,7 +925,7 @@ abstract mixin class _$AgendaEventCopyWith<$Res> implements $AgendaEventCopyWith
   factory _$AgendaEventCopyWith(_AgendaEvent value, $Res Function(_AgendaEvent) _then) = __$AgendaEventCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? homeTeam, String? awayTeam, String? competition, int? homeScore, int? awayScore, DateTime? cancelledAt,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, AttendanceCounts counts, AttendanceCounts? playerCounts, AttendanceCounts guestCounts, LiveState? live, bool inVacation, bool? canRsvp,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, bool spectatorsCanRsvp, int spectatorsPresent
+ int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? homeTeam, String? awayTeam, String? competition, int? homeScore, int? awayScore, DateTime? cancelledAt,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, AttendanceCounts counts, AttendanceCounts? playerCounts, AttendanceCounts guestCounts, LiveState? live, bool inVacation, bool? canRsvp,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, bool spectatorsCanRsvp, int spectatorsPresent, bool? isHome, String? opponentLogo, AgendaCarpool? carpool
 });
 
 
@@ -928,7 +942,7 @@ class __$AgendaEventCopyWithImpl<$Res>
 
 /// Create a copy of AgendaEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? competition = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? cancelledAt = freezed,Object? myStatus = freezed,Object? counts = null,Object? playerCounts = freezed,Object? guestCounts = null,Object? live = freezed,Object? inVacation = null,Object? canRsvp = freezed,Object? rsvpStatuses = null,Object? spectatorsCanRsvp = null,Object? spectatorsPresent = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? competition = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? cancelledAt = freezed,Object? myStatus = freezed,Object? counts = null,Object? playerCounts = freezed,Object? guestCounts = null,Object? live = freezed,Object? inVacation = null,Object? canRsvp = freezed,Object? rsvpStatuses = null,Object? spectatorsCanRsvp = null,Object? spectatorsPresent = null,Object? isHome = freezed,Object? opponentLogo = freezed,Object? carpool = freezed,}) {
   return _then(_AgendaEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -953,7 +967,10 @@ as bool,canRsvp: freezed == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nu
 as bool?,rsvpStatuses: null == rsvpStatuses ? _self._rsvpStatuses : rsvpStatuses // ignore: cast_nullable_to_non_nullable
 as List<AttendanceStatus>,spectatorsCanRsvp: null == spectatorsCanRsvp ? _self.spectatorsCanRsvp : spectatorsCanRsvp // ignore: cast_nullable_to_non_nullable
 as bool,spectatorsPresent: null == spectatorsPresent ? _self.spectatorsPresent : spectatorsPresent // ignore: cast_nullable_to_non_nullable
-as int,
+as int,isHome: freezed == isHome ? _self.isHome : isHome // ignore: cast_nullable_to_non_nullable
+as bool?,opponentLogo: freezed == opponentLogo ? _self.opponentLogo : opponentLogo // ignore: cast_nullable_to_non_nullable
+as String?,carpool: freezed == carpool ? _self.carpool : carpool // ignore: cast_nullable_to_non_nullable
+as AgendaCarpool?,
   ));
 }
 

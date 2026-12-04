@@ -244,5 +244,18 @@
   "hallOfFameSharedShort": "gedeeld",
   "@hallOfFameSharedShort": {
     "description": "Naast de avatarstapel bij een gedeelde titel"
+  },
+  "hallOfFameShowFullRanking": "Toon volledige ranglijst (+{count})",
+  "@hallOfFameShowFullRanking": {
+    "description": "Nieuwe stijl: onder het podium, de plekken vanaf 4 uitklappen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hallOfFameHideRanking": "Verberg ranglijst",
+  "@hallOfFameHideRanking": {
+    "description": "Nieuwe stijl: de uitgeklapte plekken vanaf 4 weer inklappen"
   }
 }

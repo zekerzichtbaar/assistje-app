@@ -27,6 +27,13 @@ IconData scheduleTypeIcon(ScheduleType type) => switch (type) {
   ScheduleType.activity => PhosphorIconsDuotone.confetti,
 };
 
+/// De tekening bij een soort event in de nieuwe stijl (`EventFormSheet.tsx`).
+GlyphName scheduleTypeGlyph(ScheduleType type) => switch (type) {
+  ScheduleType.training => GlyphName.tactics,
+  ScheduleType.match => GlyphName.trophy,
+  ScheduleType.activity => GlyphName.party,
+};
+
 /// Het event-formulier (`EventFormSheet.tsx`): type, datum en tijden,
 /// locatie, wedstrijdgegevens of titel, opmerking, wekelijks herhalen
 /// (nieuwe training), toeschouwers (activiteit) en "alle volgende"
@@ -271,6 +278,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               value: v,
               label: _options.typeLabel(v),
               icon: scheduleTypeIcon(v),
+              glyph: scheduleTypeGlyph(v),
             ),
         ],
       ),
@@ -471,6 +479,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
         ScheduleToggleCard(
           switchKey: const ValueKey('schedule-spectators'),
           icon: PhosphorIconsDuotone.binoculars,
+          glyph: GlyphName.binoculars,
           title: l10n.scheduleSpectatorsTitle,
           body: l10n.scheduleSpectatorsBody,
           value: _values.spectatorsCanRsvp,
@@ -484,6 +493,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
         ScheduleToggleCard(
           switchKey: const ValueKey('schedule-rsvp-fines'),
           icon: PhosphorIconsDuotone.coins,
+          glyph: GlyphName.coins,
           title: l10n.scheduleRsvpFinesTitle,
           body: l10n.scheduleRsvpFinesBody,
           value: _values.rsvpFines,
