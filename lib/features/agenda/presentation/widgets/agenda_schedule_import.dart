@@ -328,6 +328,7 @@ class _AgendaTrainerEmptyStateState
     return EmptyState(
       key: const ValueKey('agenda-empty'),
       icon: PhosphorIconsDuotone.calendarBlank,
+      glyph: GlyphName.agenda,
       title: request != null
           ? l10n.scheduleRequestTitle
           : l10n.agendaEmptyTitle,

@@ -325,6 +325,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         EmptyState(
           key: const ValueKey('pm-empty'),
           icon: PhosphorIconsDuotone.users,
+          glyph: GlyphName.team,
           title: l10n.pmEmptyTitle,
           description: l10n.pmEmptyDescription,
           action: readOnly

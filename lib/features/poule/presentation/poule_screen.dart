@@ -196,6 +196,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
       child: EmptyState(
         key: ValueKey(key),
         icon: PhosphorIconsDuotone.soccerBall,
+        glyph: GlyphName.poule,
         title: text,
       ),
     );

@@ -434,6 +434,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               ? EmptyState(
                   key: const ValueKey('agenda-empty'),
                   icon: PhosphorIconsDuotone.calendarBlank,
+                  glyph: GlyphName.agenda,
                   title: l10n.agendaEmptyTitle,
                   description: membership.isTrainer
                       ? l10n.agendaEmptyTrainer
