@@ -6,7 +6,9 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_icon/app_icon_service.dart';
 import '../session/models/team.dart';
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import '../widgets/glyph.dart';
 import '../widgets/status_colors.dart';
 import 'shell_bar.dart';
 import 'shell_insets.dart';
@@ -164,6 +166,10 @@ class _TeamLogo extends StatelessWidget {
 }
 
 /// Rechtsboven: de bel, met ongelezen-badge.
+///
+/// Nieuwe stijl (`NotificationBell.tsx`): de getekende bel (24 px) en een
+/// badge in de clubkleur (18 px, ring in het oppervlak, "9+" boven de 9) in
+/// plaats van rood.
 class BellPill extends StatelessWidget {
   const BellPill({super.key, required this.unread, required this.onBell});
 
@@ -185,56 +191,96 @@ class BellPill extends StatelessWidget {
         onTap: onBell,
         child: _PillSurface(
           width: ShellInsets.pillSize,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              PhosphorIcon(
-                PhosphorIconsRegular.bell,
-                size: 22,
-                color: tokens.ink,
-              ),
-              if (unread > 0)
-                Positioned(
-                  top: 6,
-                  right: 4,
-                  // Vaste chrome: de badge schaalt niet mee met grote tekst
-                  // (net als de systeembadges op iOS); het aantal zit in het
-                  // VoiceOver-label.
-                  child: MediaQuery.withNoTextScaling(
-                    child: Container(
-                      key: const Key('shell-bell-badge'),
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: StatusColors.red600,
-                        borderRadius: BorderRadius.circular(
-                          AssistjeTokens.radiusFull,
-                        ),
-                        border: Border.all(color: tokens.surface, width: 1.5),
-                      ),
-                      child: Text(
-                        unread > 99 ? '99+' : '$unread',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+          child: AssistjeDesign.isNextOf(context)
+              ? _nextBell(tokens)
+              : Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsRegular.bell,
+                      size: 22,
+                      color: tokens.ink,
                     ),
-                  ),
+                    if (unread > 0)
+                      Positioned(
+                        top: 6,
+                        right: 4,
+                        // Vaste chrome: de badge schaalt niet mee met grote tekst
+                        // (net als de systeembadges op iOS); het aantal zit in het
+                        // VoiceOver-label.
+                        child: MediaQuery.withNoTextScaling(
+                          child: Container(
+                            key: const Key('shell-bell-badge'),
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: StatusColors.red600,
+                              borderRadius: BorderRadius.circular(
+                                AssistjeTokens.radiusFull,
+                              ),
+                              border: Border.all(
+                                color: tokens.surface,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              unread > 99 ? '99+' : '$unread',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                height: 1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
       ),
     );
   }
+
+  Widget _nextBell(AssistjeTokens tokens) => Stack(
+    alignment: Alignment.center,
+    clipBehavior: Clip.none,
+    children: [
+      const Glyph(GlyphName.bell, key: Key('shell-bell-glyph')),
+      if (unread > 0)
+        Positioned(
+          top: 2,
+          right: 2,
+          child: MediaQuery.withNoTextScaling(
+            child: Container(
+              key: const Key('shell-bell-badge'),
+              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tokens.primary,
+                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+                border: Border.all(color: tokens.surface, width: 2),
+              ),
+              child: Text(
+                unread > 9 ? '9+' : '$unread',
+                style: TextStyle(
+                  color: tokens.primaryContrast,
+                  fontSize: 10,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Rechtsboven, naast de bel: de acties van het scherm onder een ⋯.

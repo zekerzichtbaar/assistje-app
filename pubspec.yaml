@@ -90,6 +90,9 @@ flutter:
 
   assets:
     - assets/app_icon/
+    # De presentator (Daan op een demo, anders de mascotte); zie
+    # lib/core/widgets/presenter.dart.
+    - assets/presenter/
 
   fonts:
     - family: Figtree

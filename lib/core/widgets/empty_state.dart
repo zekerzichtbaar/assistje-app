@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'glyph.dart';
 import 'status_colors.dart';
 
 /// Standaard "leeg"-blok (`EmptyState.tsx`): duotone-icoon in een zacht
@@ -9,16 +11,24 @@ import 'status_colors.dart';
 /// optionele actie.
 ///
 /// Geef een Phosphor-duotone-icoon mee, bijv. `PhosphorIconsDuotone.calendarBlank`.
+///
+/// Nieuwe stijl: met een [glyph] staat de getekende versie (46 px, in kleur)
+/// in het vlak in plaats van het Phosphor-icoon, net als `glyph` in
+/// `EmptyState.tsx`; zonder [glyph] blijft het [icon].
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.icon,
     required this.title,
+    this.glyph,
     this.description,
     this.action,
   });
 
   final IconData icon;
+
+  /// Getekend icoon voor de nieuwe stijl; wint daar van [icon].
+  final GlyphName? glyph;
   final String title;
   final String? description;
   final Widget? action;
@@ -27,6 +37,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final drawn = AssistjeDesign.isNextOf(context) ? glyph : null;
 
     Widget dot(double size, Color color) => Container(
       width: size,
@@ -91,7 +102,13 @@ class EmptyState extends StatelessWidget {
                     boxShadow: AssistjeTokens.shadowSm,
                   ),
                   alignment: Alignment.center,
-                  child: PhosphorIcon(icon, size: 36, color: t.muted),
+                  child: drawn != null
+                      ? Glyph(
+                          drawn,
+                          key: const ValueKey('empty-state-glyph'),
+                          size: 46,
+                        )
+                      : PhosphorIcon(icon, size: 36, color: t.muted),
                 ),
               ],
             ),
