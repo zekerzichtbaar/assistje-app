@@ -24,9 +24,15 @@ class _FakeSharer extends WrappedSharer {
 /// De webview zelf kan niet in `flutter test`; deze nep toont de URL en kan
 /// een bericht op het deelkanaal zetten.
 void Function(String)? _onShare;
+void Function(String)? _onClose;
 
-Widget _fakeWebView(Uri url, void Function(String) onShare) {
+Widget _fakeWebView(
+  Uri url,
+  void Function(String) onShare,
+  void Function(String) onClose,
+) {
   _onShare = onShare;
+  _onClose = onClose;
   return Center(child: Text('webview $url', key: const Key('fake-webview')));
 }
 
@@ -68,7 +74,10 @@ Future<(TestBackend, _FakeSharer)> _open(
 }
 
 void main() {
-  setUp(() => _onShare = null);
+  setUp(() {
+    _onShare = null;
+    _onClose = null;
+  });
 
   testWidgets('laadt de eenmalige inloglink in de webview', (tester) async {
     await _open(
@@ -141,5 +150,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WrappedScreen), findsNothing);
+  });
+
+  group('de eigen sluitknop van de pagina', () {
+    void session(TestBackend b) =>
+        b.http.on('POST /teams/3/wrapped/session', 200, {
+          'data': {
+            'url': 'https://vogels-3.assistje.nl/magic/abc',
+            'expires_in': 1800,
+          },
+        });
+
+    testWidgets('een oude pagina zegt niets: de knop van de app blijft', (
+      tester,
+    ) async {
+      await _open(tester, setup: session);
+      expect(find.byTooltip('Sluiten'), findsOneWidget);
+    });
+
+    testWidgets('ready: de app haalt haar knop weg, close sluit', (
+      tester,
+    ) async {
+      await _open(tester, setup: session);
+
+      _onClose!('ready');
+      await tester.pump();
+      expect(find.byTooltip('Sluiten'), findsNothing);
+
+      _onClose!('close');
+      await tester.pumpAndSettle();
+      expect(find.byType(WrappedScreen), findsNothing);
+    });
   });
 }

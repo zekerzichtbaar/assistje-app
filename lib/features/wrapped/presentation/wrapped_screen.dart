@@ -19,15 +19,25 @@ import '../data/wrapped_repository.dart';
 import '../data/wrapped_share.dart';
 
 /// Bouwt de webview voor [url]; [onShare] krijgt de berichten van het
-/// deelkanaal. Een naad voor tests: de echte webview heeft een
-/// platformimplementatie nodig die `flutter test` niet heeft.
+/// deelkanaal, [onClose] die van het sluitkanaal. Een naad voor tests: de
+/// echte webview heeft een platformimplementatie nodig die `flutter test`
+/// niet heeft.
 typedef WrappedWebViewBuilder =
-    Widget Function(Uri url, void Function(String message) onShare);
+    Widget Function(
+      Uri url,
+      void Function(String message) onShare,
+      void Function(String message) onClose,
+    );
 
 final wrappedWebViewBuilderProvider = Provider<WrappedWebViewBuilder>(
   (ref) =>
-      (url, onShare) => _WrappedWebView(url: url, onShare: onShare),
+      (url, onShare, onClose) =>
+          _WrappedWebView(url: url, onShare: onShare, onClose: onClose),
 );
+
+/// Het kanaal waarmee de pagina haar eigen sluitknop meldt (`ready`) en het
+/// scherm laat sluiten (`close`); vogels3 `docs/api/v1/wrapped.md`.
+const String wrappedCloseChannel = 'AssistjeClose';
 
 /// "Jouw seizoen": de webpagina `/wrapped` van het team, schermvullend.
 ///
@@ -35,6 +45,11 @@ final wrappedWebViewBuilderProvider = Provider<WrappedWebViewBuilder>(
 /// vraagt een eenmalige inloglink, laadt die in een webview en luistert op het
 /// kanaal `AssistjeShare` naar een plaatje om te delen. Geen Wrapped (`404`):
 /// een rustige lege staat, geen fout.
+///
+/// Zodat het er precies uitziet als op het web, tekent de pagina haar eigen
+/// sluitknop: ze meldt dat met `ready` op het kanaal `AssistjeClose`, en dan
+/// haalt de app haar knop weg. Een oudere pagina meldt niets; dan blijft de
+/// knop van de app staan.
 class WrappedScreen extends ConsumerStatefulWidget {
   const WrappedScreen({super.key});
 
@@ -47,6 +62,18 @@ enum _Phase { loading, ready, missing, failed }
 class _WrappedScreenState extends ConsumerState<WrappedScreen> {
   _Phase _phase = _Phase.loading;
   Uri? _url;
+
+  /// De pagina toont haar eigen sluitknop (`ready` op het sluitkanaal).
+  bool _pageCloses = false;
+
+  void _onCloseMessage(String message) {
+    switch (message) {
+      case 'ready':
+        if (mounted) setState(() => _pageCloses = true);
+      case 'close':
+        _close();
+    }
+  }
 
   @override
   void initState() {
@@ -115,6 +142,7 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
       _Phase.ready when url != null => ref.watch(wrappedWebViewBuilderProvider)(
         url,
         _share,
+        _onCloseMessage,
       ),
       _Phase.missing => Center(
         child: EmptyState(
@@ -137,20 +165,22 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
       body: Stack(
         children: [
           Positioned.fill(child: body),
-          // De pagina heeft zelf geen terugweg: de sluitknop hoort bij de app.
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: IconButton.filledTonal(
-                  tooltip: l10n.close,
-                  onPressed: _close,
-                  icon: const Icon(PhosphorIconsBold.x),
+          // Tot de pagina haar eigen knop meldt (en bij laden, fout of geen
+          // Wrapped) sluit de knop van de app.
+          if (!(_pageCloses && _phase == _Phase.ready))
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton.filledTonal(
+                    tooltip: l10n.close,
+                    onPressed: _close,
+                    icon: const Icon(PhosphorIconsBold.x),
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -160,10 +190,15 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
 /// De echte webview. Blijft op de teamhost van de inloglink; een link naar
 /// buiten (bijv. assistje.nl onder "powered by") opent in de browser.
 class _WrappedWebView extends StatefulWidget {
-  const _WrappedWebView({required this.url, required this.onShare});
+  const _WrappedWebView({
+    required this.url,
+    required this.onShare,
+    required this.onClose,
+  });
 
   final Uri url;
   final void Function(String message) onShare;
+  final void Function(String message) onClose;
 
   @override
   State<_WrappedWebView> createState() => _WrappedWebViewState();
@@ -182,9 +217,14 @@ class _WrappedWebViewState extends State<_WrappedWebView> {
         WrappedShareRequest.channelName,
         onMessageReceived: (message) => widget.onShare(message.message),
       )
+      ..addJavaScriptChannel(
+        wrappedCloseChannel,
+        onMessageReceived: (message) => widget.onClose(message.message),
+      )
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
+            unawaited(_passInsetTop());
             if (mounted) setState(() => _loading = false);
           },
           onNavigationRequest: (request) {
@@ -198,6 +238,28 @@ class _WrappedWebViewState extends State<_WrappedWebView> {
         ),
       )
       ..loadRequest(widget.url);
+  }
+
+  double _insetTop = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _insetTop = MediaQuery.paddingOf(context).top;
+  }
+
+  /// Een webview op Android kent `env(safe-area-inset-top)` niet: de pagina
+  /// leest de statusbalk dan uit `--app-inset-top`. Op iOS is hij gelijk aan
+  /// de env-waarde (de pagina neemt het grootste van de twee).
+  Future<void> _passInsetTop() async {
+    final px = _insetTop.toStringAsFixed(1);
+    try {
+      await _controller.runJavaScript(
+        "document.documentElement.style.setProperty('--app-inset-top', '${px}px')",
+      );
+    } on Exception {
+      // Geen ramp: dan valt de bovenbalk iets hoger, zoals voorheen.
+    }
   }
 
   @override
