@@ -3,6 +3,7 @@ import 'package:assistje/features/agenda/presentation/widgets/event_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/shell.dart';
@@ -11,6 +12,10 @@ import '../../helpers/shell.dart';
 // vogels3 `Components/Agenda/AgendaParts.tsx`. Klassiek blijft EventCard.
 
 const _rsvpRoute = 'PATCH /teams/3/events/412/attendance';
+
+/// Tijd zoals het toestel hem toont (CI draait in UTC).
+String _local(String iso) =>
+    DateFormat('HH:mm').format(DateTime.parse(iso).toLocal());
 
 Finder _inRow(Finder finder) =>
     find.descendant(of: find.byType(B4EventRow), matching: finder);
@@ -66,13 +71,13 @@ void main() {
     expect(find.text('AANKOMEND'), findsOneWidget);
     // Aftrap in het bordje, de ploegen op het veld.
     expect(find.text('AFTRAP'), findsOneWidget);
-    expect(find.text('14:30'), findsOneWidget);
+    expect(find.text(_local('2099-10-11T14:30:00+02:00')), findsOneWidget);
     expect(find.text('Arnhemia 2'), findsOneWidget);
     // Spelers plus gasten, en nog niet gereageerd.
     expect(find.text('8 aanwezig'), findsNWidgets(2));
     expect(find.text('Jij nog niet'), findsNWidgets(2));
     // De training: tijd en soort links.
-    expect(find.text('20:00'), findsOneWidget);
+    expect(find.text(_local('2099-10-11T20:00:00+02:00')), findsOneWidget);
     expect(find.text('TRAINING'), findsOneWidget);
     expect(
       _inRow(find.byKey(const ValueKey('b4-rsvp-present'))),
