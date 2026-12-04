@@ -10,6 +10,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -19,6 +20,7 @@ import '../data/agenda_repository.dart';
 import '../data/models/agenda_models.dart';
 import 'widgets/absence_reason_sheet.dart';
 import 'widgets/agenda_add_event_button.dart';
+import 'widgets/agenda_b4.dart';
 import 'widgets/agenda_schedule_import.dart';
 import 'widgets/agenda_skeleton.dart';
 import 'widgets/birthday_card.dart';
@@ -419,11 +421,59 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       );
     }
 
+    // Nieuwe stijl (B4): de datum staat in een dagkop boven elke nieuwe dag,
+    // en een event is een B4-rij of de wedstrijdkaart met het veld.
+    final next = AssistjeDesign.isNextOf(context);
+    DateTime dayOf(AgendaItem item) =>
+        b4Day(DateTime.fromMillisecondsSinceEpoch(item.sortKey));
+
     slivers.add(
       SliverList.builder(
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
+          if (next) {
+            final day = dayOf(item);
+            final newDay = index == 0 || dayOf(items[index - 1]) != day;
+            final team = membership.team;
+            final body = switch (item) {
+              AgendaEventItem(:final event) => B4EventRow(
+                key: ValueKey(item.key),
+                event: event,
+                ownTeamName: team.name,
+                ownLogoUrl: team.logoUrl,
+                ownLogoFills: team.logoFills,
+                showRsvp: _tab == AgendaTab.upcoming,
+                canRsvpFallback: data.canRsvp,
+                meInjured: meInjured,
+                onTap: () => context.push(AppRoutes.event(event.id)),
+                onRsvp: (option) => _rsvp(membership, event, option),
+              ),
+              AgendaDutyItem(:final duty) => DutyCard(
+                key: ValueKey(item.key),
+                duty: duty,
+              ),
+              AgendaBirthdayItem(:final birthday) => BirthdayCard(
+                key: ValueKey(item.key),
+                birthday: birthday,
+              ),
+            };
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (newDay)
+                    AgendaDayHeader(
+                      key: ValueKey('day-${day.toIso8601String()}'),
+                      day: day,
+                      first: index == 0,
+                    ),
+                  body,
+                ],
+              ),
+            );
+          }
           return spaced(switch (item) {
             AgendaEventItem(:final event, :final dutyChips) => EventCard(
               key: ValueKey(item.key),

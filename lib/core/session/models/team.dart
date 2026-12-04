@@ -22,6 +22,10 @@ abstract class Team with _$Team {
     /// De club achter het team: bepaalt welk clubwapen als app-icoon kan
     /// (`tool/app_icons.dart`); `null` zonder club.
     int? clubId,
+
+    /// Vormgeving van het team: `classic` of `next` (de nieuwe stickertaal),
+    /// gezet in de console. Onbekende waarde = klassiek.
+    @Default('classic') String design,
   }) = _Team;
 
   factory Team.fromJson(Map<String, dynamic> json) => _$TeamFromJson(json);

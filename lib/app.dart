@@ -29,14 +29,16 @@ class AssistjeApp extends ConsumerWidget {
     // Firebase-defines).
     ref.watch(pushControllerProvider);
     final teamColor = ref.watch(teamColorProvider);
+    // Klassiek of de nieuwe stijl, per team gezet in de console.
+    final design = ref.watch(appDesignProvider);
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(teamColor),
-      darkTheme: AppTheme.dark(teamColor),
+      theme: AppTheme.light(teamColor, design: design),
+      darkTheme: AppTheme.dark(teamColor, design: design),
       themeMode: themeMode,
       scrollBehavior: const AppScrollBehavior(),
       locale: const Locale('nl'),

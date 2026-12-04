@@ -103,3 +103,14 @@ flutter:
           weight: 800
         - asset: assets/fonts/Figtree-Black.ttf
           weight: 900
+    # De sportletter van de nieuwe stijl (team.design == next): alleen voor
+    # cijfers en korte hoofdletterlabels, nooit lopende tekst. OFL, zie
+    # assets/fonts/OFL-Archivo.txt.
+    - family: ArchivoBlack
+      fonts:
+        - asset: assets/fonts/ArchivoBlack-Regular.ttf
+          weight: 900
+    # Variabel (wght 400..700); DesignType.cond zet de as via FontVariation.
+    - family: ArchivoNarrow
+      fonts:
+        - asset: assets/fonts/ArchivoNarrow-Variable.ttf

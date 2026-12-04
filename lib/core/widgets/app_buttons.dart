@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_spinner.dart';
 
@@ -126,6 +127,8 @@ class _AppButtonBaseState extends State<AppButtonBase> {
 
   @override
   Widget build(BuildContext context) {
+    final design = AssistjeDesign.of(context);
+    final next = design.isNext;
     final fg = widget.foreground;
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
@@ -150,13 +153,16 @@ class _AppButtonBaseState extends State<AppButtonBase> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: fg,
-              fontSize: 14,
-              fontWeight: widget.fontWeight,
+              // Nieuwe stijl: `font-bold text-[15px]` (BTN_SIZE.md).
+              fontSize: next ? 15 : 14,
+              fontWeight: next ? FontWeight.w700 : widget.fontWeight,
             ),
           ),
         ),
       ],
     );
+
+    if (next) return _sticker(context, design, content);
 
     return Semantics(
       button: true,
@@ -191,6 +197,65 @@ class _AppButtonBaseState extends State<AppButtonBase> {
               alignment: Alignment.center,
               child: content,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// De stickerknop (`lib/buttonStyles.ts`): ronding 12, inkrand 2 en een
+  /// harde schaduw die bij het indrukken wegvalt terwijl de knop 2 px zakt.
+  /// In het donker: primary alleen de clubkleur, de rest een dunne lichte
+  /// rand, en geen schaduw of zakken.
+  Widget _sticker(BuildContext context, AssistjeDesign design, Widget content) {
+    final t = AssistjeTokens.of(context);
+    final isPrimary = widget.background == t.primary;
+    final pressed = _pressed && !design.dark;
+    final Border border;
+    if (!design.dark) {
+      border = Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      );
+    } else if (isPrimary) {
+      border = Border.all(color: Colors.transparent);
+    } else {
+      border = Border.all(color: t.line);
+    }
+    // Lichte secundaire knoppen zijn wit in de nieuwe stijl (`bg-white`).
+    final background = !design.dark && widget.background == t.surface
+        ? Colors.white
+        : widget.background;
+
+    return Semantics(
+      button: true,
+      enabled: _enabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: _enabled ? (_) => _setPressed(true) : null,
+        onTapUp: _enabled ? (_) => _setPressed(false) : null,
+        onTapCancel: _enabled ? () => _setPressed(false) : null,
+        onTap: _enabled ? widget.onPressed : null,
+        child: AnimatedOpacity(
+          opacity: widget.onPressed == null ? 0.5 : 1,
+          duration: const Duration(milliseconds: 150),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            transform: Matrix4.translationValues(0, pressed ? 2 : 0, 0),
+            constraints: BoxConstraints(minHeight: widget.height),
+            width: widget.expand ? double.infinity : null,
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.horizontalPadding,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              border: border,
+              boxShadow: pressed ? const [] : design.hardShadow,
+            ),
+            alignment: Alignment.center,
+            child: content,
           ),
         ),
       ),

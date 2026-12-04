@@ -210,7 +210,8 @@ class _PreferenceRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Switch.adaptive(
+              appSwitch(
+                context,
                 key: ValueKey('pref-${type.key}'),
                 value: type.enabled,
                 activeTrackColor: t.primary,

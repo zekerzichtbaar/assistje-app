@@ -176,7 +176,12 @@ class SettingsToggleRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Switch.adaptive(key: switchKey, value: value, onChanged: onChanged),
+          appSwitch(
+            context,
+            key: switchKey,
+            value: value,
+            onChanged: onChanged,
+          ),
         ],
       ),
     );

@@ -400,7 +400,8 @@ class ScheduleToggleCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Switch.adaptive(
+                      appSwitch(
+                        context,
                         key: switchKey,
                         value: value,
                         onChanged: onChanged == null

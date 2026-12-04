@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
+import '../theme/assistje_design.dart';
 import '../theme/team_color.dart';
 import '../theme/theme_providers.dart';
 import 'me_repository.dart';
@@ -67,4 +69,17 @@ final teamColorSyncProvider = Provider<void>((ref) {
       ref.read(teamColorProvider.notifier).set(hex);
     }
   });
+});
+
+/// Vormgeving forceren in een debugbuild, zolang de backend nog geen
+/// `design` levert: `--dart-define=FORCE_DESIGN=next`. Genegeerd in release.
+const String _forcedDesign = String.fromEnvironment('FORCE_DESIGN');
+
+/// De vormgeving van het actieve team (`Team.design`). Klassiek zonder team.
+/// Een teamwissel zet hem om; `AssistjeApp` bouwt het thema ermee.
+final appDesignProvider = Provider<AppDesign>((ref) {
+  if (kDebugMode && _forcedDesign.isNotEmpty) {
+    return AppDesign.parse(_forcedDesign);
+  }
+  return AppDesign.parse(ref.watch(currentMembershipProvider)?.team.design);
 });

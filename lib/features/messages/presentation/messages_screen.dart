@@ -397,7 +397,8 @@ class _AutoSettingRow extends StatelessWidget {
               const SizedBox(width: 8),
               Semantics(
                 label: setting.label,
-                child: Switch.adaptive(
+                child: appSwitch(
+                  context,
                   key: ValueKey('messages-toggle-${setting.key}'),
                   value: setting.enabled,
                   activeTrackColor: StatusColors.emerald500,

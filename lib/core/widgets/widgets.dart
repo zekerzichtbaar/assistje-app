@@ -10,6 +10,7 @@ export 'app_pickers.dart';
 export 'app_pill.dart';
 export 'app_refresh.dart';
 export 'app_sheet.dart';
+export 'app_switch.dart';
 export 'app_spinner.dart';
 export 'app_toast.dart';
 export 'confetti_burst.dart';

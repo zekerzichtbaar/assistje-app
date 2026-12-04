@@ -429,7 +429,8 @@ class PlayerInjuryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Switch.adaptive(
+            appSwitch(
+              context,
               key: const ValueKey('player-injury-switch'),
               value: injured,
               activeTrackColor: StatusColors.red500,

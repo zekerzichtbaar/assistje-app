@@ -17,6 +17,7 @@ _Team _$TeamFromJson(Map<String, dynamic> json) => _Team(
   url: json['url'] as String?,
   isDemo: json['is_demo'] as bool? ?? false,
   clubId: (json['club_id'] as num?)?.toInt(),
+  design: json['design'] as String? ?? 'classic',
 );
 
 Map<String, dynamic> _$TeamToJson(_Team instance) => <String, dynamic>{
@@ -30,4 +31,5 @@ Map<String, dynamic> _$TeamToJson(_Team instance) => <String, dynamic>{
   'url': instance.url,
   'is_demo': instance.isDemo,
   'club_id': instance.clubId,
+  'design': instance.design,
 };

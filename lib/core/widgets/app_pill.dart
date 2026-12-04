@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Losse ronde chip met geselecteerd-staat (filters, keuzes).
@@ -177,26 +178,46 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
 
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final next = design.isNext;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final radius = BorderRadius.circular(AssistjeTokens.radiusFull);
     final measured = _pill != null;
+
+    // Nieuwe stijl (`TabPills.tsx`): het gekozen segment in inkt met witte
+    // letter, in het donker iets lichter met de letter in de clubkleur. Geen
+    // schaduw: een tabbalk is navigatie, geen sticker.
+    final activeFill = next
+        ? (design.dark ? t.control : AssistjeDesign.ink)
+        : t.control;
+    final activeFg = next
+        ? (design.dark ? t.primary : Colors.white)
+        : t.primary;
+    final activeShadow = next ? const <BoxShadow>[] : AssistjeTokens.shadowSm;
 
     Widget item(int index) {
       final tab = widget.tabs[index];
       final active = tab.value == widget.selected;
       return TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: active ? t.primary : t.inkSoft),
+        tween: ColorTween(end: active ? activeFg : t.inkSoft),
         duration: reduceMotion ? Duration.zero : _fade,
         curve: Curves.easeOut,
         builder: (context, fg, _) {
           final label = Text(
-            tab.label,
+            next ? tab.label.toUpperCase() : tab.label,
             maxLines: 1,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: fg,
-            ),
+            style: next
+                ? DesignType.cond(
+                    fontSize: 13,
+                    color: fg,
+                    height: 20 / 13,
+                    letterSpacing: 13 * 0.08,
+                  )
+                : TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: fg,
+                  ),
           );
           final pill = Semantics(
             button: true,
@@ -219,9 +240,9 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                   // de actieve knop zijn eigen achtergrond.
                   decoration: active && !measured
                       ? BoxDecoration(
-                          color: t.control,
+                          color: activeFill,
                           borderRadius: radius,
-                          boxShadow: AssistjeTokens.shadowSm,
+                          boxShadow: activeShadow,
                         )
                       : null,
                   child: Row(
@@ -280,9 +301,9 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: t.control,
+                  color: activeFill,
                   borderRadius: radius,
-                  boxShadow: AssistjeTokens.shadowSm,
+                  boxShadow: activeShadow,
                 ),
               ),
             ),
@@ -293,10 +314,18 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: widget.darkTrack ? t.track : t.track.withValues(alpha: 0.6),
-        borderRadius: radius,
-      ),
+      decoration: next
+          ? BoxDecoration(
+              color: design.dark ? t.track : t.surface,
+              borderRadius: radius,
+              border: design.dark ? null : Border.all(color: t.line),
+            )
+          : BoxDecoration(
+              color: widget.darkTrack
+                  ? t.track
+                  : t.track.withValues(alpha: 0.6),
+              borderRadius: radius,
+            ),
       child: widget.fullWidth
           ? track
           : SingleChildScrollView(

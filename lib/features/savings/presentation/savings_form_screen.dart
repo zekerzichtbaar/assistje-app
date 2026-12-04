@@ -485,7 +485,8 @@ class _SavingsFormState extends State<_SavingsForm> {
                     const SizedBox(width: 8),
                     Semantics(
                       label: l10n.savingsFormWithoutAmount,
-                      child: Switch.adaptive(
+                      child: appSwitch(
+                        context,
                         key: const ValueKey('savings-form-without-amount'),
                         value: _withoutAmount,
                         onChanged: _busy
@@ -677,7 +678,8 @@ class _SavingsFormState extends State<_SavingsForm> {
                         ),
                         Semantics(
                           label: l10n.savingsFormGuests,
-                          child: Switch.adaptive(
+                          child: appSwitch(
+                            context,
                             key: const ValueKey('savings-form-guests'),
                             value: _includeGuests,
                             onChanged: (on) {
