@@ -186,7 +186,8 @@ void main() {
       },
     );
 
-    await _tap(tester, find.text('Mijlpalen'));
+    // In de nieuwe stijl staan de tablabels in hoofdletters.
+    await _tap(tester, find.text('MIJLPALEN'));
 
     // Koppen: trofee (titels en erelijst), vuur (op dit moment), zegel.
     expect(
