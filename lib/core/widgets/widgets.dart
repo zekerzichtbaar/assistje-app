@@ -23,3 +23,4 @@ export 'reveal.dart';
 export 'screen_header.dart';
 export 'skeleton.dart';
 export 'status_colors.dart';
+export 'title_icon.dart';

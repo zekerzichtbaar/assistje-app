@@ -2,7 +2,7 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/glyph.dart';
-import 'package:assistje/features/stats/presentation/widgets/title_icon.dart';
+import 'package:assistje/core/widgets/title_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -189,8 +189,7 @@ class _ActionPill extends StatelessWidget {
       onPressed: () => context.push(action.path),
       background: action.primary ? t.primary : t.surface,
       foreground: action.primary ? t.primaryContrast : t.ink,
-      horizontalPadding: 14,
-      height: 36,
+      size: AppButtonSize.sm,
     );
   }
 }

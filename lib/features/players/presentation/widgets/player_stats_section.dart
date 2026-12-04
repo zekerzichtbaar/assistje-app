@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -196,24 +197,29 @@ class _StatRows extends StatelessWidget {
         cards == null ? count > 0 : cards.contains(value);
     final points = data.points;
     final trainingPoints = data.trainingPoints;
+    // De getekende bal van de sport (`SPORT_GLYPH` op het web).
+    final scoreGlyph = sportGlyph(sport.fieldVariant) ?? GlyphName.football;
 
     final rows = <Widget>[
       if (sport.tracksScorers) ...[
         _StatRow(
           statKey: 'goals',
           icon: _scoreIcon(sport),
+          glyph: scoreGlyph,
           label: sport.term('goals') ?? l10n.playerDetailGoals,
           value: data.goals,
         ),
         _StatRow(
           statKey: 'assists',
           icon: PhosphorIconsDuotone.target,
+          glyph: GlyphName.target,
           label: sport.term('assists') ?? l10n.playerDetailAssists,
           value: data.assists,
         ),
         _StatRow(
           statKey: 'clean-sheets',
           icon: PhosphorIconsDuotone.shieldCheck,
+          glyph: GlyphName.shield,
           label: l10n.playerDetailCleanSheets,
           value: data.cleanSheets,
         ),
@@ -222,18 +228,21 @@ class _StatRows extends StatelessWidget {
         _StatRow(
           statKey: 'points',
           icon: _scoreIcon(sport),
+          glyph: scoreGlyph,
           label: l10n.playerDetailPoints,
           value: points,
         ),
         _StatRow(
           statKey: 'aces',
           icon: PhosphorIconsDuotone.target,
+          glyph: GlyphName.target,
           label: l10n.playerDetailAces,
           value: data.aces ?? 0,
         ),
         _StatRow(
           statKey: 'blocks',
           icon: PhosphorIconsDuotone.shieldCheck,
+          glyph: GlyphName.shield,
           label: l10n.playerDetailBlocks,
           value: data.blocks ?? 0,
         ),
@@ -241,6 +250,7 @@ class _StatRows extends StatelessWidget {
       _StatRow(
         statKey: 'motm',
         icon: PhosphorIconsDuotone.medal,
+        glyph: GlyphName.medal,
         label: l10n.playerDetailMotm,
         value: data.motm,
       ),
@@ -248,6 +258,7 @@ class _StatRows extends StatelessWidget {
         _StatRow(
           statKey: 'training-points',
           icon: PhosphorIconsDuotone.trophy,
+          glyph: GlyphName.trophy,
           label: l10n.playerDetailTrainingPoints,
           value: trainingPoints,
         ),
@@ -294,11 +305,15 @@ class _StatRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.icon,
+    this.glyph,
     this.cardColor,
   });
 
   final String statKey;
   final IconData? icon;
+
+  /// De tekening in de nieuwe stijl (`PersonalStats.tsx`), 20 groot.
+  final GlyphName? glyph;
   final String label;
   final int value;
 
@@ -308,14 +323,21 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           SizedBox(
-            width: 18,
+            width: next ? 20 : 18,
             child: cardColor == null
-                ? Icon(icon, size: 18, color: t.primary)
+                ? (next && glyph != null
+                      ? Glyph(
+                          glyph!,
+                          key: ValueKey('stat-glyph-$statKey'),
+                          size: 20,
+                        )
+                      : Icon(icon, size: 18, color: t.primary))
                 : Center(
                     child: Container(
                       width: 11,

@@ -63,8 +63,15 @@ void main() {
     expect(glyphOf(tester, 'stats').size, 26);
     expect(glyphOf(tester, 'hallOfFame').name, GlyphName.ranking);
     expect(glyphOf(tester, 'poule').name, GlyphName.poule);
-    // Meer heeft geen tekening.
+    // Meer heeft geen tekening maar je eigen foto, zoals "Mij" op het web.
     expect(find.byKey(const ValueKey('nav-glyph-more')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('tab-more')),
+        matching: find.byKey(const ValueKey('nav-profile-photo')),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('tab-stats')));
     await tester.pumpAndSettle();

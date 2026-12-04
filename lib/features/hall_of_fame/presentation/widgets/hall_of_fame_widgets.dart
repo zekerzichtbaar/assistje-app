@@ -8,7 +8,6 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../stats/presentation/widgets/stats_ui.dart';
-import '../../../stats/presentation/widgets/title_icon.dart';
 import '../../data/models/hall_of_fame_models.dart';
 
 /// Tik op een speler (alleen als er een `player_id` is).

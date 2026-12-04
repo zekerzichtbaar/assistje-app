@@ -1,12 +1,15 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../session/models/team_membership.dart';
+import '../session/session_providers.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import '../widgets/app_avatar.dart';
 import '../widgets/glyph.dart';
 import 'nav_items.dart';
 import 'nav_presentation.dart';
@@ -336,7 +339,7 @@ class _TabButton extends StatelessWidget {
 }
 
 /// Het getekende icoon van een tab, of `null` als er geen tekening is (Meer:
-/// op het web staat daar je eigen foto, "Mij").
+/// daar staat je eigen foto, zoals "Mij" op het web).
 GlyphName? tabGlyph(TeamMembership m, NavItem item) => switch (item) {
   NavItem.agenda => GlyphName.agenda,
   NavItem.stats => switch (m.sport['field_variant']) {
@@ -395,6 +398,8 @@ class _FlatTabButton extends StatelessWidget {
                           size: active ? _size + 2 : _size,
                           tone: active ? GlyphTone.color : GlyphTone.quiet,
                         )
+                      : item == NavItem.more
+                      ? _ProfileBadge(active: active)
                       : PhosphorIcon(
                           tabIcon(membership, item, active: active),
                           size: 24,
@@ -418,6 +423,54 @@ class _FlatTabButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Je eigen foto als icoon van de laatste tab (`ProfileBadge` in
+/// `BottomNav.tsx`, daar "Mij"): 24 px rond; zonder foto je initialen op een
+/// vlakje (actief `control`, anders `line`).
+class _ProfileBadge extends ConsumerWidget {
+  const _ProfileBadge({required this.active});
+
+  final bool active;
+
+  static const double _size = 24;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AssistjeTokens.of(context);
+    final user = ref.watch(meProvider).value?.user;
+    final initials = Container(
+      key: const ValueKey('nav-profile-initials'),
+      width: _size,
+      height: _size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: active ? t.control : t.line,
+      ),
+      child: Text(
+        AppAvatar.initialsOf(user?.name ?? ''),
+        style: TextStyle(
+          fontSize: 10,
+          height: 1,
+          fontWeight: FontWeight.w600,
+          color: active ? t.ink : t.inkSoft,
+        ),
+      ),
+    );
+    final url = user?.avatarUrl;
+    if (url == null || url.isEmpty) return initials;
+    return ClipOval(
+      key: const ValueKey('nav-profile-photo'),
+      child: Image.network(
+        url,
+        width: _size,
+        height: _size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => initials,
       ),
     );
   }

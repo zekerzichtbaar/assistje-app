@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/widgets/glyph.dart';
+import '../session/session_providers.dart';
+import 'glyph.dart';
+import 'presenter.dart';
 
 /// Per titel- of prestatiesleutel de tekening (`TITLE_GLYPH` in
 /// `Components/TitleIcon.tsx`).
@@ -53,6 +56,18 @@ class TitleIcon extends StatelessWidget {
   final double size;
   final bool muted;
 
+  static bool _isDemo(BuildContext context) {
+    // Los gerenderd, zonder app eromheen: het bankje.
+    final scope = context
+        .getElementForInheritedWidgetOfExactType<UncontrolledProviderScope>();
+    if (scope == null) return false;
+    return ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(currentMembershipProvider)?.team.isDemo ??
+        false;
+  }
+
   /// CSS `grayscale(1)`: luminantie-gewogen grijs.
   static const _grayscale = ColorFilter.matrix([
     0.2126, 0.7152, 0.0722, 0, 0, //
@@ -63,9 +78,23 @@ class TitleIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // De Bankzitter is het plekje van de presentator: op een demoteam zit
+    // daar Daan, elders het bankje (zoals `App\Support\Presenter`).
+    if (titleKey == 'bankzitter' && !muted && _isDemo(context)) {
+      return ExcludeSemantics(
+        key: const ValueKey('title-presenter'),
+        child: Image.asset(
+          Presenter.daan.asset,
+          width: (size * 0.85).roundToDouble(),
+          height: (size * 1.05).roundToDouble(),
+          fit: BoxFit.contain,
+        ),
+      );
+    }
     final glyph = titleGlyphs[titleKey];
     if (glyph != null) {
       return Glyph(
+        key: ValueKey('title-glyph-$titleKey'),
         glyph,
         size: size,
         tone: muted ? GlyphTone.quiet : GlyphTone.color,

@@ -8,7 +8,6 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/sport_stats_profile.dart';
 import '../../data/models/stats_models.dart';
 import 'stats_ui.dart';
-import 'title_icon.dart';
 
 /// Een speler in de statistieken (`PlayerCard` in `TeamStats.tsx`): kop met
 /// avatar, rugnummer, positie, titels en kaarten; aanwezigheidsbalken; en

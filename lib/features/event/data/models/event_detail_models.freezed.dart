@@ -3733,7 +3733,9 @@ as int?,
 mixin _$EventDetail {
 
  int get id;@JsonKey(unknownEnumValue: EventType.unknown) EventType get type; String get title; DateTime get startsAt; DateTime? get endsAt; DateTime? get meetAt; String? get venue; String? get notes; bool? get isHome;/// `league`, `cup`, `friendly` of `null`.
- String? get competition; String? get homeTeam; String? get awayTeam; String? get opponentLogo; int? get homeScore; int? get awayScore; DateTime? get cancelledAt; LiveState? get live;@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> get rsvpStatuses; SportlinkInfo? get sportlink;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? get myStatus; String? get myReason; bool get canRsvp; bool get canChange; AttendanceCounts get counts; AttendanceCounts get playerCounts; List<EventPlayer> get players; bool get hasLineup; bool get lineupShared; MotmState? get motm; List<CarpoolOffer>? get carpoolOffers; bool get isTrainer; bool get canAssignTeams; List<EventDuty> get duties; FlagDuty? get flag;/// Inleg bij een activiteit (niet voor toeschouwers), of `null`.
+ String? get competition; String? get homeTeam; String? get awayTeam;// Clublogo van de tegenstander (`opponent_logo`, alleen met een
+// Sportlink-koppeling); zonder logo toont het veld de initialen.
+ String? get opponentLogo; int? get homeScore; int? get awayScore; DateTime? get cancelledAt; LiveState? get live;@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> get rsvpStatuses; SportlinkInfo? get sportlink;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? get myStatus; String? get myReason; bool get canRsvp; bool get canChange; AttendanceCounts get counts; AttendanceCounts get playerCounts; List<EventPlayer> get players; bool get hasLineup; bool get lineupShared; MotmState? get motm; List<CarpoolOffer>? get carpoolOffers; bool get isTrainer; bool get canAssignTeams; List<EventDuty> get duties; FlagDuty? get flag;/// Inleg bij een activiteit (niet voor toeschouwers), of `null`.
  EventSavingsPot? get savingsPot;/// Penningmeester, nog geen pot: de ingang "Inleg vragen".
  bool get canStartSavings;
 /// Create a copy of EventDetail
@@ -4058,6 +4060,8 @@ class _EventDetail extends EventDetail {
 @override final  String? competition;
 @override final  String? homeTeam;
 @override final  String? awayTeam;
+// Clublogo van de tegenstander (`opponent_logo`, alleen met een
+// Sportlink-koppeling); zonder logo toont het veld de initialen.
 @override final  String? opponentLogo;
 @override final  int? homeScore;
 @override final  int? awayScore;

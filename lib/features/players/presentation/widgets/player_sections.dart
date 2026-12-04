@@ -8,7 +8,6 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../team/presentation/widgets/roster_ui.dart';
 import '../../data/models/player_detail_models.dart';
-import 'title_icon.dart';
 
 /// `9 okt 2026`.
 String playerDate(DateTime date) => DateFormat('d MMM y', 'nl').format(date);

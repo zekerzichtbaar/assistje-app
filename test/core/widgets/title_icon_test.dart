@@ -1,7 +1,6 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
-import 'package:assistje/features/players/presentation/widgets/title_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,5 +34,12 @@ void main() {
 
     expect(find.byType(Glyph), findsNothing);
     expect(find.text('🦄'), findsOneWidget);
+  });
+
+  testWidgets('los, zonder team: de Bankzitter is het bankje', (tester) async {
+    await _pump(tester, const TitleIcon(titleKey: 'bankzitter', emoji: '🪑'));
+
+    expect(tester.widget<Glyph>(find.byType(Glyph)).name, GlyphName.bench);
+    expect(find.byKey(const ValueKey('title-presenter')), findsNothing);
   });
 }

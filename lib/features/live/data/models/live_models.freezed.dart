@@ -1175,7 +1175,10 @@ as int,
 /// @nodoc
 mixin _$LiveEvent {
 
- int get id; String get type; String get title; DateTime? get startsAt; String? get homeTeam; String? get awayTeam; String? get competition; String? get opponentLogo; int? get homeScore; int? get awayScore; bool get weAreHome; List<LiveSet> get sets; LiveClock get live; String? get shareUrl;
+ int get id; String get type; String get title; DateTime? get startsAt; String? get homeTeam; String? get awayTeam;// `league`, `cup`, `friendly` of `null`; het veld toont alleen beker
+// en oefen.
+ String? get competition;// Clublogo van de tegenstander (alleen met Sportlink), anders initialen.
+ String? get opponentLogo; int? get homeScore; int? get awayScore; bool get weAreHome; List<LiveSet> get sets; LiveClock get live; String? get shareUrl;
 /// Create a copy of LiveEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1400,7 +1403,10 @@ class _LiveEvent implements LiveEvent {
 @override final  DateTime? startsAt;
 @override final  String? homeTeam;
 @override final  String? awayTeam;
+// `league`, `cup`, `friendly` of `null`; het veld toont alleen beker
+// en oefen.
 @override final  String? competition;
+// Clublogo van de tegenstander (alleen met Sportlink), anders initialen.
 @override final  String? opponentLogo;
 @override final  int? homeScore;
 @override final  int? awayScore;

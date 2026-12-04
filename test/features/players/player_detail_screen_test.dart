@@ -284,5 +284,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.descendant(of: badge, matching: find.text('🥇')), findsNothing);
+
+    // De stat-rijen met de getekende iconen (`PersonalStats.tsx`).
+    Glyph statGlyph(String key) =>
+        tester.widget<Glyph>(find.byKey(ValueKey('stat-glyph-$key')));
+    expect(statGlyph('goals').name, GlyphName.football);
+    expect(statGlyph('assists').name, GlyphName.target);
+    expect(statGlyph('clean-sheets').name, GlyphName.shield);
+    expect(statGlyph('motm').name, GlyphName.medal);
   });
 }

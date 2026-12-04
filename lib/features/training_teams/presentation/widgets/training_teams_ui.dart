@@ -259,7 +259,7 @@ class SoftButton extends StatelessWidget {
         onPressed: onPressed,
         background: primary ? t.primary : t.surface,
         foreground: fg,
-        horizontalPadding: 14,
+        size: AppButtonSize.sm,
         icon: glyph != null
             ? Glyph(glyph!, size: 17)
             : icon == null

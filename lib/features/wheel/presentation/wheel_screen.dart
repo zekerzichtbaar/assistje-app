@@ -454,8 +454,7 @@ class _WinnerCard extends StatelessWidget {
                       label: l10n.wheelAssignTo(match.label, match.date),
                       background: AssistjeTokens.of(context).primary,
                       foreground: AssistjeTokens.of(context).primaryContrast,
-                      height: 36,
-                      horizontalPadding: 14,
+                      size: AppButtonSize.sm,
                       onPressed: busy ? null : () => onAssign(spinId),
                     )
                   : FilledButton(
@@ -810,8 +809,7 @@ class _RecentSpinsCard extends StatelessWidget {
                 background: t.surface,
                 foreground: t.ink,
                 border: t.line,
-                height: 36,
-                horizontalPadding: 14,
+                size: AppButtonSize.sm,
                 onPressed: isBusy ? null : () => onAssign(spin.id),
               )
             else
