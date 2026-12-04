@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/network_logo.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
 /*
@@ -41,13 +42,17 @@ class MatchStickerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        boxShadow: design.hardShadow,
+      ),
+      // De rand óver de inhoud: eronder dekt het veld hem in de hoeken af.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
         border: design.dark
             ? Border.all(color: t.lineSoft)
             : Border.all(
                 color: AssistjeDesign.ink,
                 width: AssistjeDesign.stickerBorder,
               ),
-        boxShadow: design.hardShadow,
       ),
       child: child,
     );
@@ -300,6 +305,10 @@ class _TeamMark extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: own ? Colors.white : const Color(0xFFEBE4DB),
+          ),
+          // De ring óver het logo: eronder zou een vullend logo hem bedekken.
+          foregroundDecoration: BoxDecoration(
+            shape: BoxShape.circle,
             border: Border.all(
               color: own ? t.primary : AssistjeDesign.ink,
               width: own ? 3 : 2,
@@ -309,14 +318,14 @@ class _TeamMark extends StatelessWidget {
           child: logo != null
               ? Padding(
                   // Een logo dat het vlak vult mag tot de rand; een los wapen
-                  // krijgt wat lucht binnen de ring.
-                  padding: EdgeInsets.all(logoFills ? 0 : 4),
-                  child: Image.network(
+                  // past helemaal binnen de ring (≈ 30 van de 48 px).
+                  padding: EdgeInsets.all(logoFills ? 0 : 9),
+                  child: NetworkLogo(
                     logo,
                     fit: logoFills ? BoxFit.cover : BoxFit.contain,
                     width: double.infinity,
                     height: double.infinity,
-                    errorBuilder: (_, _, _) => _initials(),
+                    fallback: _initials(),
                   ),
                 )
               : _initials(),

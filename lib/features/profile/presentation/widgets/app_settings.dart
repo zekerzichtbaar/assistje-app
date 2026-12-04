@@ -579,11 +579,7 @@ class _ClubIconPreview extends StatelessWidget {
         padding: const EdgeInsets.all(60 * 0.14),
         child: url == null || url.isEmpty
             ? Center(child: fallback)
-            : Image.network(
-                url,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Center(child: fallback),
-              ),
+            : NetworkLogo(url, fallback: Center(child: fallback)),
       ),
     );
   }
