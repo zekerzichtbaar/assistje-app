@@ -43,6 +43,8 @@ dependencies:
   shared_preferences: ^2.5.6
   app_links: ^7.0.0
   phosphor_flutter: ^2.1.0
+  # De getekende iconen (Glyph), gegenereerd uit de web-SVG's.
+  flutter_svg: ^2.3.4
   confetti: ^0.8.0
   intl: ^0.20.2
   flutter_localizations:
