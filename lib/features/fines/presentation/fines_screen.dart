@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -122,6 +123,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
           _ManageTile(
             key: const ValueKey('fines-manage-types'),
             icon: PhosphorIconsDuotone.currencyEur,
+            glyph: GlyphName.coins,
             label: l10n.finesManageTypes,
             onTap: () => Navigator.of(context).pop(_ManageAction.types),
           ),
@@ -403,11 +405,16 @@ class _ManageTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.glyph,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// Nieuwe stijl: de getekende variant van [icon] (`SheetAction` met
+  /// `<Glyph … size={20} />` op het web), als die er is.
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -419,7 +426,10 @@ class _ManageTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: t.inkSoft),
+            if (glyph case final glyph? when AssistjeDesign.isNextOf(context))
+              Glyph(glyph, size: 20)
+            else
+              Icon(icon, size: 20, color: t.inkSoft),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

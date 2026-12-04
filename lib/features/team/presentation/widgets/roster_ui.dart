@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -90,6 +91,7 @@ class RosterSectionCard extends StatelessWidget {
     required this.children,
     this.icon,
     this.iconColor,
+    this.glyph,
     this.trailing,
   });
 
@@ -97,11 +99,16 @@ class RosterSectionCard extends StatelessWidget {
   final List<Widget> children;
   final IconData? icon;
   final Color? iconColor;
+
+  /// Nieuwe stijl: het getekende icoon in de kop (`<Glyph … size={18} />`
+  /// in `CardTitle`), in plaats van [icon].
+  final GlyphName? glyph;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final glyph = AssistjeDesign.isNextOf(context) ? this.glyph : null;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -112,7 +119,10 @@ class RosterSectionCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                if (icon != null) ...[
+                if (glyph != null) ...[
+                  Glyph(glyph, size: 18),
+                  const SizedBox(width: 8),
+                ] else if (icon != null) ...[
                   Icon(icon, size: 16, color: iconColor ?? t.muted),
                   const SizedBox(width: 6),
                 ],

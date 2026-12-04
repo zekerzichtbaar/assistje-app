@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -482,14 +483,22 @@ class SeasonAdminCard extends StatelessWidget {
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerLeft,
-                child: AppButtonBase(
-                  key: const ValueKey('seasons-close'),
-                  label: l10n.seasonsCloseButton,
-                  background: t.ink,
-                  foreground: t.surface,
-                  loading: busy,
-                  onPressed: busy ? null : onClose,
-                ),
+                child: AssistjeDesign.isNextOf(context)
+                    // Nieuwe stijl: `btn('primary', 'md')` in plaats van inkt.
+                    ? PrimaryButton(
+                        key: const ValueKey('seasons-close'),
+                        label: l10n.seasonsCloseButton,
+                        loading: busy,
+                        onPressed: busy ? null : onClose,
+                      )
+                    : AppButtonBase(
+                        key: const ValueKey('seasons-close'),
+                        label: l10n.seasonsCloseButton,
+                        background: t.ink,
+                        foreground: t.surface,
+                        loading: busy,
+                        onPressed: busy ? null : onClose,
+                      ),
               ),
             ],
             if (closed != null) ...[

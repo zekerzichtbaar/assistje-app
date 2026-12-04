@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,9 +27,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [_trainer],
     setup: (http) {
       http.on(_index, 200, overview ?? MessagesFixtures.overview());
@@ -350,5 +354,22 @@ void main() {
       'body_template': null,
     });
     expect(find.text('Tekst bewaard'), findsOneWidget);
+  });
+
+  testWidgets('nieuwe stijl: de berichtenkaart heeft de getekende megafoon', (
+    tester,
+  ) async {
+    await _open(tester, design: AppDesign.next);
+
+    final card = find.byKey(const ValueKey('messages-compose-card'));
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (w) => w is Glyph && w.name == GlyphName.megaphone,
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 }

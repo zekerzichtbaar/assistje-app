@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -220,21 +221,36 @@ class _PotTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: StatusColors.emerald500.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
+                if (AssistjeDesign.isNextOf(context))
+                  // Nieuwe stijl: de getekende pot of afvinklijst, zonder
+                  // gekleurd rondje.
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Center(
+                      child: Glyph(
+                        noMoney ? GlyphName.clipboard : GlyphName.piggy,
+                        key: ValueKey('savings-pot-${pot.id}-glyph'),
+                        size: 30,
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: StatusColors.emerald500.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      noMoney
+                          ? PhosphorIconsDuotone.checkSquare
+                          : PhosphorIconsDuotone.piggyBank,
+                      size: 22,
+                      color: StatusColors.emerald600,
+                    ),
                   ),
-                  child: Icon(
-                    noMoney
-                        ? PhosphorIconsDuotone.checkSquare
-                        : PhosphorIconsDuotone.piggyBank,
-                    size: 22,
-                    color: StatusColors.emerald600,
-                  ),
-                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
