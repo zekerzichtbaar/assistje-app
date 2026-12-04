@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
@@ -71,15 +70,14 @@ final teamColorSyncProvider = Provider<void>((ref) {
   });
 });
 
-/// Vormgeving forceren in een debugbuild, zolang de backend nog geen
-/// `design` levert: `--dart-define=FORCE_DESIGN=next`. Genegeerd in release.
-const String _forcedDesign = String.fromEnvironment('FORCE_DESIGN');
-
-/// De vormgeving van het actieve team (`Team.design`). Klassiek zonder team.
-/// Een teamwissel zet hem om; `AssistjeApp` bouwt het thema ermee.
-final appDesignProvider = Provider<AppDesign>((ref) {
-  if (kDebugMode && _forcedDesign.isNotEmpty) {
-    return AppDesign.parse(_forcedDesign);
-  }
-  return AppDesign.parse(ref.watch(currentMembershipProvider)?.team.design);
-});
+/// De vormgeving van de app: altijd de nieuwe stijl.
+///
+/// Alleen de webapp kent per team de keuze klassiek of nieuw (`teams.design`,
+/// gezet in de console); de app volgt die bewust niet. `Team.design` wordt
+/// nog wel gelezen, maar niet gebruikt.
+///
+/// De klassieke takken in de widgets bestaan alleen nog tot elk scherm is
+/// omgebouwd: de bestaande tests zetten deze provider op klassiek
+/// (`TestBackend`) en bewaken zo wat nog niet is omgebouwd. Elke slice die
+/// een scherm ombouwt, zet die tests over en haalt de klassieke tak weg.
+final appDesignProvider = Provider<AppDesign>((ref) => AppDesign.next);

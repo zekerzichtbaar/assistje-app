@@ -1,4 +1,12 @@
-# Nieuwe stijl in de Flutter-app, per team aan te zetten
+# Nieuwe stijl in de Flutter-app
+
+> **Besluit 4 december 2026:** de app krijgt **altijd** de nieuwe stijl. Alleen de webapp
+> houdt de keuze klassiek/nieuw per team (`teams.design`). Waar hieronder staat dat de app
+> `design` volgt, geldt dat niet meer: `appDesignProvider` geeft altijd `next`. De klassieke
+> takken in de widgets blijven alleen tot een scherm is omgebouwd; tests staan via
+> `TestBackend(design:)` standaard op klassiek en worden per slice overgezet, waarna de
+> klassieke tak weg kan. Jouw seizoen ziet er in web en app hetzelfde uit
+> (stadionprogramma, voor elk team).
 
 ## Goal
 De webapp (vogels3) heeft een nieuwe vormgeving gekregen: de "stickertaal" (inkranden,

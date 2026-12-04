@@ -60,3 +60,12 @@
 5. Overige schermen uit `6c4c70f0` nalopen; presentator (Daan).
 6. Jouw seizoen: `wrapped-webview` zit al in deze branch; de stijl komt uit vogels3 `/wrapped`
    (branch `wrapped-stadionprogramma` in vogels3, stadionprogramma-ontwerp).
+
+## Besluit — app altijd nieuw (4 december 2026)
+- `appDesignProvider` geeft altijd `AppDesign.next`; `Team.design` wordt gelezen maar niet
+  gevolgd. De debug-override `FORCE_DESIGN` is weg.
+- Tests: `TestBackend(design:)` en `pumpSignedIn(design:)` staan standaard op klassiek, zodat de
+  ~1500 bestaande tests de nog niet omgebouwde schermen blijven bewaken. Nieuwe tests geven
+  `design: AppDesign.next` mee. **Elke volgende slice**: scherm ombouwen, de tests van dat scherm
+  naar `next` zetten, en de klassieke tak in de widget verwijderen. Is alles over, dan gaan
+  de `design`-parameters en `AppDesign.classic` weg.

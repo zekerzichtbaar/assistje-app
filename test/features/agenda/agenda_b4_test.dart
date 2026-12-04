@@ -1,3 +1,4 @@
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:assistje/features/agenda/presentation/widgets/event_card.dart';
 import 'package:flutter/material.dart';
@@ -8,8 +9,9 @@ import 'package:intl/intl.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/shell.dart';
 
-// De agenda in de nieuwe stijl (team.design == next): ontwerp B4 uit
-// vogels3 `Components/Agenda/AgendaParts.tsx`. Klassiek blijft EventCard.
+// De agenda in de nieuwe stijl: ontwerp B4 uit vogels3
+// `Components/Agenda/AgendaParts.tsx`. De app is altijd nieuw; de klassieke
+// tak (EventCard) bestaat nog tot de agenda-tests zijn overgezet.
 
 const _rsvpRoute = 'PATCH /teams/3/events/412/attendance';
 
@@ -23,13 +25,12 @@ Finder _inRow(Finder finder) =>
 void main() {
   setUpAll(() => initializeDateFormatting('nl'));
 
-  final classic = ApiFixtures.membership();
-  final next = ApiFixtures.membership(design: 'next');
+  final player = ApiFixtures.membership();
 
-  testWidgets('klassiek: de oude kaart, geen dagkoppen', (tester) async {
+  testWidgets('klassieke tak: de oude kaart, geen dagkoppen', (tester) async {
     await pumpSignedIn(
       tester,
-      teams: [classic],
+      teams: [player],
       agenda: ApiFixtures.agendaResponse(),
     );
     await tester.pumpAndSettle();
@@ -45,7 +46,8 @@ void main() {
   ) async {
     await pumpSignedIn(
       tester,
-      teams: [next],
+      teams: [player],
+      design: AppDesign.next,
       agenda: ApiFixtures.agendaResponse(
         upcoming: [
           ApiFixtures.agendaEvent(),
@@ -88,7 +90,8 @@ void main() {
   testWidgets('next: aanwezig tikken telt direct mee', (tester) async {
     await pumpSignedIn(
       tester,
-      teams: [next],
+      teams: [player],
+      design: AppDesign.next,
       agenda: ApiFixtures.agendaResponse(
         upcomingDuties: const [],
         birthdays: const [],

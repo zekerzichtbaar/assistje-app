@@ -1,17 +1,15 @@
-import 'package:assistje/core/auth/auth_controller.dart';
 import 'package:assistje/core/session/models/team.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/api_fixtures.dart';
-import '../../helpers/test_app.dart';
-
-// Klassiek of de nieuwe stijl: `team.design` uit /me, per team gezet in de
-// console van vogels3 (docs/api/v1/me.md).
+// De app is altijd in de nieuwe stijl. `team.design` (klassiek of nieuw, per
+// team in de console van vogels3) geldt alleen voor de webapp; de app leest
+// hem wel, maar volgt hem niet.
 
 void main() {
   test('Team.design: next, klassiek, ontbrekend en onbekend', () {
@@ -59,34 +57,11 @@ void main() {
     );
   });
 
-  test('een teamwissel zet de vormgeving om, zonder herstart', () async {
-    final backend = TestBackend(token: '12|abc');
-    await backend.init();
-    backend.http.on(
-      'GET /me',
-      200,
-      ApiFixtures.meResponse(
-        teams: [
-          ApiFixtures.membership(),
-          ApiFixtures.membership(teamId: 9, name: 'Vogels 1', design: 'next'),
-        ],
-      ),
-    );
-    final container = backend.container();
+  test('de app heeft altijd de nieuwe stijl, los van team.design', () {
+    // Alleen de webapp volgt de keuze per team uit de console.
+    final container = ProviderContainer();
     addTearDown(container.dispose);
-    container
-      ..listen(appDesignProvider, (_, _) {})
-      ..read(authControllerProvider);
-    await Future<void>.delayed(Duration.zero);
-    await container.read(meProvider.future);
-    await Future<void>.delayed(Duration.zero);
 
-    expect(container.read(appDesignProvider), AppDesign.classic);
-
-    await container.read(currentTeamIdProvider.notifier).select(9);
     expect(container.read(appDesignProvider), AppDesign.next);
-
-    await container.read(currentTeamIdProvider.notifier).select(3);
-    expect(container.read(appDesignProvider), AppDesign.classic);
   });
 }

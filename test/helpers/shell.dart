@@ -1,4 +1,5 @@
 import 'package:assistje/app.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,9 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   Map<String, Object>? prefs,
   Map<String, dynamic>? agenda,
   void Function(FakeHttpAdapter http)? setup,
+
+  /// Standaard klassiek; zie [TestBackend.design].
+  AppDesign design = AppDesign.classic,
 }) async {
   // Hoog genoeg om het hele menu te bouwen. 600 pt breed in plaats van een
   // telefoon: het testfont (elk teken een vierkant) is veel breder dan
@@ -27,7 +31,7 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
     ..physicalSize = const Size(1800, 4200)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: '12|abc', prefs: prefs);
+  final backend = TestBackend(token: '12|abc', prefs: prefs, design: design);
   await backend.init();
   backend.http.on('GET /me', 200, ApiFixtures.meResponse(teams: teams));
   // De Agenda-tab is het eerste scherm: standaard een lege agenda per team.
