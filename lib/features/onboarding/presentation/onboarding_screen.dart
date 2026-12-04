@@ -185,10 +185,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     )
                   : Padding(
                       padding: EdgeInsets.all(logoFills ? 0 : 8),
-                      child: Image.network(
+                      child: NetworkLogo(
                         logoUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(
+                        fallback: Icon(
                           PhosphorIconsDuotone.rocket,
                           size: 32,
                           color: t.primary,

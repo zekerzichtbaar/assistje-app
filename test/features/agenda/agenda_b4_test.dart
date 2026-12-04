@@ -1,6 +1,7 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/glyph.dart';
+import 'package:assistje/core/widgets/network_logo.dart';
 import 'package:assistje/features/agenda/application/agenda_items.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
@@ -198,7 +199,7 @@ void main() {
 
       final logo = find.byKey(const ValueKey('b4-opponent-logo'));
       expect(logo, findsOneWidget);
-      expect((tester.widget<Image>(logo).image as NetworkImage).url, _logo);
+      expect(tester.widget<NetworkLogo>(logo).url, _logo);
       // Het logo staat links (thuis), het bordje in het midden.
       expect(
         tester.getCenter(logo).dx,

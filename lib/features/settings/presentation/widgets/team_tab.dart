@@ -497,10 +497,9 @@ class _LogoRow extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: t.muted),
                 )
-              : Image.network(
+              : NetworkLogo(
                   url,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stack) => PhosphorIcon(
+                  fallback: PhosphorIcon(
                     PhosphorIconsDuotone.imageBroken,
                     color: t.muted,
                   ),

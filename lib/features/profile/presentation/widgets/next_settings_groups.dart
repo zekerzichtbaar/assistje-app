@@ -474,11 +474,7 @@ class _TeamLogo extends StatelessWidget {
           ? placeholder
           : ClipRRect(
               borderRadius: BorderRadius.circular(AssistjeTokens.radiusMd),
-              child: Image.network(
-                url,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => placeholder,
-              ),
+              child: NetworkLogo(url, fallback: placeholder),
             ),
     );
   }

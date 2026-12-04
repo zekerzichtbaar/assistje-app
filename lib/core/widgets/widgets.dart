@@ -18,6 +18,7 @@ export 'date_tile.dart';
 export 'empty_state.dart';
 export 'glyph.dart';
 export 'haptics.dart';
+export 'network_logo.dart';
 export 'presenter.dart';
 export 'reveal.dart';
 export 'screen_header.dart';

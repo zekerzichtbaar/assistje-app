@@ -61,12 +61,13 @@ class PouleLogo extends StatelessWidget {
             strokeAlign: BorderSide.strokeAlignOutside,
           ),
         ),
-        child: Image.network(
+        child: NetworkLogo(
           src,
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-          errorBuilder: (context, error, stack) =>
-              OverflowBox(maxWidth: size, maxHeight: size, child: fallback),
+          fallback: OverflowBox(
+            maxWidth: size,
+            maxHeight: size,
+            child: fallback,
+          ),
         ),
       ),
     );

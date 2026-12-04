@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/widgets/network_logo.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/door_scaffold.dart';
 import '../../../join/presentation/widgets/join_door.dart';
@@ -212,11 +213,7 @@ class SignupClubMark extends StatelessWidget {
     if (url == null || url.isEmpty) return letter;
     return SizedBox.square(
       dimension: size,
-      child: Image.network(
-        url,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => letter,
-      ),
+      child: NetworkLogo(url, fallback: letter),
     );
   }
 }
