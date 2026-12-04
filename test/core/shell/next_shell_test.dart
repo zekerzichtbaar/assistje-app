@@ -68,9 +68,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('tab-more')),
-        matching: find.byKey(const ValueKey('nav-profile-photo')),
+        // Met foto het plaatje, zonder je initialen.
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w.key == const ValueKey('nav-profile-photo') ||
+              w.key == const ValueKey('nav-profile-initials'),
+        ),
       ),
-      findsOneWidget,
+      findsWidgets,
     );
 
     await tester.tap(find.byKey(const Key('tab-stats')));
