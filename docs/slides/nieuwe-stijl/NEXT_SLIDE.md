@@ -1,38 +1,23 @@
 # Next slice — nieuwe-stijl
 
-Read `docs/slides/nieuwe-stijl/OVERVIEW.md` first — it's the north star and guardrail.
-(`docs/slides/nieuwe-stijl/PROGRESS.md` does not exist yet; this is the first slice.)
+Read `docs/slides/nieuwe-stijl/OVERVIEW.md` and `PROGRESS.md` first.
+
+## Eerst
+Slice 1 is geschreven zonder Flutter op de machine. Draai vóór iets anders:
+`dart run tool/l10n.dart`, `dart run build_runner build --delete-conflicting-outputs`
+(hoort geen diff te geven op `team.*.dart`), `dart format --set-exit-if-changed .`,
+`flutter analyze`, `flutter test`. Herstel wat faalt en zet het in PROGRESS.md.
 
 ## This slice
-Het fundament: de schakelaar en de basiswidgets, zodat elke volgende slice alleen nog
-schermen hoeft om te bouwen.
-
-1. `design` op het `Team`-model (`lib/core/session/models/team.dart`, `@Default('classic')`,
-   codegen draaien) en een provider die de vormgeving van het **actieve** team geeft.
-2. Een `ThemeExtension` voor de vormgeving (bijv. `AssistjeDesign` met `isNext` plus de
-   stickertokens: inkt `#0c120d`, harde schaduw, ronding 12/20, gekozen-tinten), ingehangen
-   in `app_theme.dart` naast `AssistjeTokens`. Plus een debug-override (alleen in debug)
-   om `next` te forceren zolang de backend nog geen `design` levert.
-3. Archivo Black en Archivo Narrow (600, 700) als OFL-assets in `assets/fonts/` en
-   `pubspec.yaml`.
-4. `next`-varianten van de basiswidgets, letterlijk naar de web-bron
-   (`~/Sites/vogels3`, commit `6c4c70f0`): knoppen uit `resources/js/lib/buttonStyles.ts`
-   + `Button.tsx`/`PrimaryButton.tsx` (in `lib/core/widgets/app_buttons.dart`), schakelaar
-   (`Toggle.tsx`), segmenten (`TabPills.tsx`), ronde plusknop (`AddButton.tsx`), en een
-   nieuwe instellingengroep/-rij (`SettingsGroup.tsx`).
-5. Besluit over de icoonset (`Glyph.tsx`: SVG-assets of CustomPainter) en leg het vast
-   in PROGRESS.md; bouw er nog niet alle iconen mee.
-
-## Scope boundaries
-- Do: model + provider + extensie + fonts + basiswidgets + tests voor beide vormgevingen.
-- Don't: schermen ombouwen (agenda, wedstrijd, profiel, shell) — dat zijn de volgende
-  slices. Niets aan `classic` veranderen.
+Wedstrijddetail + live in `next` (vogels3 `6c4c70f0`: `Pages/Player/EventDetail.tsx`,
+`LiveReactions.tsx`, `MatchClockControls.tsx`, `ShootoutBoard.tsx`, `AddLiveEventSheet.tsx`,
+`ScoreEditSheet.tsx`):
+- hero-veld (hergebruik `B4MatchField` met `large`), `is_home` + `opponent_logo` op
+  `AgendaEvent` en het event-detailmodel (codegen) en in het veld;
+- tijdlijn zonder losse icoontjes: hele regel tikbaar → sheet met de gebeurtenis als kop,
+  emoji in stickerstijl (gekozen = sticker), alleen voor de trainer "Verwijderen";
+- "Assistje" i.p.v. "Voorzet" bij een doelpunt.
 
 ## Done when
+- Widgettests voor tijdlijn-sheet (speler/trainer) en het hero-veld; klassiek ongewijzigd.
 - `flutter analyze` schoon, `flutter test` groen.
-- Widgettests tonen voor elke basiswidget het verschil classic ↔ next (rand, schaduw,
-  ronding, kleuren), en dat een teamwissel de vormgeving omzet.
-- Met de debug-override op `next` zie je op een bestaand scherm de nieuwe knoppen en
-  schakelaars; met `classic` is niets veranderd.
-
-When finished, run `/handoff` to record progress and write the next slice.
