@@ -1,0 +1,67 @@
+# TestFlight vanuit GitHub, zonder eigen Mac met Xcode: de fastlane-lane `beta`
+# (ios/fastlane/Fastfile) op een macOS-runner. Starten met een tag, vanaf elke
+# branch (workflow_dispatch werkt pas als dit bestand ook op main staat):
+#
+#   git tag testflight/<iets> && git push origin testflight/<iets>
+#   gh workflow run testflight.yml --ref <branch>   # zodra hij op main staat
+#
+# Secrets (App Store Connect API-sleutel, rol Admin; zie README → "Release (iOS)"):
+#   APPLE_TEAM_ID       Team ID (10 tekens)
+#   ASC_KEY_ID          sleutel-ID
+#   ASC_ISSUER_ID       issuer-ID
+#   ASC_KEY_P8_BASE64   inhoud van AuthKey_<id>.p8, base64
+#
+# De build komt in TestFlight bij de interne testers; installeren met de
+# TestFlight-app op de iPhone.
+name: TestFlight
+
+on:
+  push:
+    tags: ["testflight/*"]
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.41.x"
+
+jobs:
+  beta:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: ios
+      - name: API-sleutel klaarzetten
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: Bouwen en naar TestFlight
+        working-directory: ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bundle exec fastlane beta
+      - name: API-sleutel opruimen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gym-log
+          path: ~/Library/Logs/gym/
+          if-no-files-found: ignore
