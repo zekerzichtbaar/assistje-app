@@ -47,6 +47,7 @@ class EventMotmSection extends StatelessWidget {
       key: const ValueKey('event-motm'),
       title: l10n.eventDetailMotmTitle,
       icon: PhosphorIconsDuotone.trophy,
+      glyph: GlyphName.trophy,
       titleColor: _amber600,
       trailing: motm.isOpen && closes != null
           ? Text(

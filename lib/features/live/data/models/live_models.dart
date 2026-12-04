@@ -181,6 +181,13 @@ abstract class LiveEvent with _$LiveEvent {
     DateTime? startsAt,
     String? homeTeam,
     String? awayTeam,
+
+    // `league`, `cup`, `friendly` of `null`; het veld toont alleen beker
+    // en oefen.
+    String? competition,
+
+    // Clublogo van de tegenstander (alleen met Sportlink), anders initialen.
+    String? opponentLogo,
     int? homeScore,
     int? awayScore,
     @Default(true) bool weAreHome,

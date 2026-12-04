@@ -112,6 +112,7 @@ class EventCarpoolSection extends StatelessWidget {
       key: const ValueKey('event-carpool'),
       title: l10n.eventDetailCarpoolTitle,
       icon: PhosphorIconsDuotone.car,
+      glyph: GlyphName.car,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

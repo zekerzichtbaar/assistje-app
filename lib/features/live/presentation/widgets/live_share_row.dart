@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -57,17 +58,22 @@ class LiveShareRow extends ConsumerWidget {
             child: Text(
               ended ? l10n.liveShareEndedPrompt : l10n.liveShareLivePrompt,
               key: const ValueKey('live-share-label'),
-              style: TextStyle(fontSize: 12, color: t.muted),
+              style: TextStyle(
+                fontSize: AssistjeDesign.isNextOf(context) ? 13 : 12,
+                color: t.muted,
+              ),
             ),
           ),
           const SizedBox(width: 8),
           Builder(
-            builder: (buttonContext) => AppButtonBase(
+            builder: (buttonContext) => LiveButton(
               key: const ValueKey('live-share'),
               label: l10n.liveShareButton,
               icon: const Icon(PhosphorIconsBold.shareNetwork, size: 16),
               background: StatusColors.emerald700,
               foreground: Colors.white,
+              tone: LiveTone.primary,
+              small: true,
               horizontalPadding: 14,
               onPressed: () => _share(buttonContext, ref),
             ),

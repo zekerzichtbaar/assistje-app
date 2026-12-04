@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -61,7 +62,9 @@ class EventSavingsSection extends StatelessWidget {
               SecondaryButton(
                 key: const ValueKey('event-savings-start'),
                 label: l10n.eventSavingsStart,
-                icon: const Icon(PhosphorIconsDuotone.piggyBank),
+                icon: AssistjeDesign.isNextOf(context)
+                    ? const Glyph(GlyphName.piggy, size: 18)
+                    : const Icon(PhosphorIconsDuotone.piggyBank),
                 onPressed: onStart,
               ),
             ],
@@ -127,15 +130,17 @@ class EventSavingsSection extends StatelessWidget {
                       ? StatusColors.emerald500.withValues(alpha: 0.1)
                       : StatusColors.emerald50,
                 ),
-                child: Icon(
-                  noMoney
-                      ? PhosphorIconsDuotone.checkSquare
-                      : PhosphorIconsDuotone.piggyBank,
-                  size: 22,
-                  color: dark
-                      ? StatusColors.emerald400
-                      : StatusColors.emerald700,
-                ),
+                child: !noMoney && AssistjeDesign.isNextOf(context)
+                    ? const Glyph(GlyphName.piggy, size: 24)
+                    : Icon(
+                        noMoney
+                            ? PhosphorIconsDuotone.checkSquare
+                            : PhosphorIconsDuotone.piggyBank,
+                        size: 22,
+                        color: dark
+                            ? StatusColors.emerald400
+                            : StatusColors.emerald700,
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(

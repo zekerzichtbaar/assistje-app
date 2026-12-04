@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -281,6 +282,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     final names = LivePeriodNames.of(l10n, _match.rules);
     final clock = _clock;
     final now = widget.now;
@@ -318,6 +320,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           icon: PhosphorIconsFill.play,
           background: StatusColors.emerald700,
           foreground: Colors.white,
+          tone: LiveTone.primary,
           onPressed: busy ? null : _start,
         ),
         if (_lateStart)
@@ -371,6 +374,12 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                 ? StatusColors.emerald700
                 : t.sunken,
             foreground: overdue || overrun ? Colors.white : t.inkSoft,
+            // Nieuwe stijl: te laat blijft amber, doorgelopen wordt primary.
+            tone: overdue
+                ? null
+                : overrun
+                ? LiveTone.primary
+                : LiveTone.secondary,
             onPressed: busy ? null : () => _pause(names, overdue: overdue),
           )
         else
@@ -380,6 +389,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             icon: PhosphorIconsFill.play,
             background: t.sunken,
             foreground: t.inkSoft,
+            tone: LiveTone.secondary,
             onPressed: busy ? null : () => _run(_c.resume),
           ),
         if (clock.isPaused && hasNextPart)
@@ -422,12 +432,14 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                     ),
                   ],
                 ),
-                AppButtonBase(
+                LiveButton(
                   key: const ValueKey('live-next'),
                   label: _nextLabel(l10n, names),
                   icon: const Icon(PhosphorIconsFill.play, size: 16),
                   background: StatusColors.emerald700,
                   foreground: Colors.white,
+                  tone: LiveTone.primary,
+                  small: true,
                   horizontalPadding: 12,
                   onPressed: busy ? null : () => _next(names),
                 ),
@@ -445,6 +457,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           icon: PhosphorIconsFill.stop,
           background: overtime ? StatusColors.red600 : StatusColors.red50,
           foreground: overtime ? Colors.white : StatusColors.red700,
+          // Na een half uur te lang blijft hij vol rood: dan moet het nu.
+          tone: overtime ? null : LiveTone.danger,
           onPressed: busy ? null : _stop,
         ),
         // Een correctie, geen handeling die bij elke wedstrijd hoort: een
@@ -516,7 +530,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                 // afgefloten wedstrijd (de server heropent dan ook niet).
                 // Eerst de serie wissen.
                 if (clock.shootout == null) ...[
-                  AppButtonBase(
+                  LiveButton(
                     key: const ValueKey('live-reopen'),
                     label: l10n.liveReopen,
                     icon: const Icon(
@@ -525,6 +539,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                     ),
                     background: t.sunken,
                     foreground: t.inkSoft,
+                    tone: LiveTone.secondary,
+                    small: true,
                     horizontalPadding: 12,
                     onPressed: busy ? null : () => _run(_c.reopen),
                   ),
@@ -537,19 +553,21 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                     child: Semantics(
                       label: l10n.liveResetLabel,
                       button: true,
-                      child: AppButtonBase(
+                      child: LiveButton(
                         key: const ValueKey('live-reset'),
                         label: '',
                         icon: const Icon(PhosphorIconsBold.trash, size: 16),
                         background: StatusColors.red50,
                         foreground: StatusColors.red700,
+                        tone: LiveTone.danger,
+                        small: true,
                         horizontalPadding: 12,
                         onPressed: busy ? null : _resetReport,
                       ),
                     ),
                   )
                 else
-                  AppButtonBase(
+                  LiveButton(
                     key: const ValueKey('live-restore'),
                     label: l10n.liveRestoreLabel,
                     icon: const Icon(
@@ -558,6 +576,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                     ),
                     background: t.sunken,
                     foreground: t.inkSoft,
+                    tone: LiveTone.secondary,
+                    small: true,
                     horizontalPadding: 12,
                     onPressed: busy ? null : _restore,
                   ),
@@ -582,16 +602,20 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                 builder: (context, constraints) {
                   final buttons = [
                     if (_match.canStartExtraTime(isCup: widget.isCup))
-                      AppButtonBase(
+                      LiveButton(
                         key: const ValueKey('live-extra-time'),
                         label: l10n.liveExtraTime,
-                        icon: const Icon(PhosphorIconsDuotone.timer, size: 16),
+                        icon: next
+                            ? const Glyph(GlyphName.timer, size: 18)
+                            : const Icon(PhosphorIconsDuotone.timer, size: 16),
                         background: t.sunken,
                         foreground: t.inkSoft,
+                        tone: LiveTone.secondary,
+                        small: true,
                         expand: true,
                         onPressed: busy ? null : () => _extraTime(names),
                       ),
-                    AppButtonBase(
+                    LiveButton(
                       key: const ValueKey('live-shootout-start'),
                       label: l10n.liveShootout,
                       icon: const Icon(
@@ -600,6 +624,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                       ),
                       background: StatusColors.emerald700,
                       foreground: Colors.white,
+                      tone: LiveTone.primary,
+                      small: true,
                       expand: true,
                       onPressed: busy ? null : _shootout,
                     ),
@@ -659,6 +685,7 @@ class _MainButton extends StatelessWidget {
     required this.background,
     required this.foreground,
     required this.onPressed,
+    this.tone,
   });
 
   final String label;
@@ -667,12 +694,16 @@ class _MainButton extends StatelessWidget {
   final Color foreground;
   final VoidCallback? onPressed;
 
+  /// Vulling in de nieuwe stijl; zonder houdt hij [background].
+  final LiveTone? tone;
+
   @override
-  Widget build(BuildContext context) => AppButtonBase(
+  Widget build(BuildContext context) => LiveButton(
     label: label,
     icon: Icon(icon, size: 16),
     background: background,
     foreground: foreground,
+    tone: tone,
     expand: true,
     height: 48,
     onPressed: onPressed,
@@ -785,11 +816,12 @@ class _OverrunSheetState extends State<_OverrunSheet> {
               ),
             ],
           ),
-          AppButtonBase(
+          LiveButton(
             key: const ValueKey('live-overrun-next'),
             label: widget.nextLabel,
             background: StatusColors.emerald700,
             foreground: Colors.white,
+            tone: LiveTone.primary,
             expand: true,
             onPressed: () => Navigator.of(
               context,
