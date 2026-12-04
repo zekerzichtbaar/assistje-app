@@ -369,9 +369,7 @@ Widget liveFeedNode(
         );
       }
       if (AssistjeDesign.isNextOf(context)) {
-        return circle(
-          Glyph(sportGlyph(sportVariant) ?? GlyphName.football, size: 24),
-        );
+        return circle(Glyph(sportGlyph(sportVariant) ?? GlyphName.football));
       }
       return circle(Icon(PhosphorIconsDuotone.target, size: 20, color: t.ink));
     case LiveFeedKind.sub:

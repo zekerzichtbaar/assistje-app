@@ -2,6 +2,7 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/agenda/presentation/widgets/duty_icons.dart';
 import 'package:assistje/features/profile/presentation/widgets/settings_group.dart';
 import 'package:assistje/features/settings/presentation/widgets/duty_glyphs.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +47,7 @@ void main() {
     expect(dutyGlyphFor('Fries'), GlyphName.fries);
     expect(dutyGlyphFor('t-shirt'), GlyphName.shirt);
     expect(dutyGlyphFor('🍺'), GlyphName.fries);
-    expect(dutyGlyphFor(null, 'canteen'), GlyphName.fries);
+    expect(dutyGlyphFor(null, 'canteen'), GlyphName.beer);
     expect(dutyGlyphFor('Onbekend'), GlyphName.clipboard);
     expect(dutyGlyphFor(null), GlyphName.clipboard);
     // Alleen ClipboardText zelf is het klembord.

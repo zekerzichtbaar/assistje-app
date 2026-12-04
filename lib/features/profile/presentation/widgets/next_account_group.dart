@@ -456,7 +456,6 @@ class _AvatarSticker extends StatelessWidget {
                         color: Color(0x4D000000),
                         child: Center(
                           child: AppSpinner(
-                            size: 20,
                             strokeWidth: 2.5,
                             color: Colors.white,
                           ),

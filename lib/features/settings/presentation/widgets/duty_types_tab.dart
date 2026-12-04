@@ -7,7 +7,6 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/presentation/widgets/duty_icons.dart';
 import '../../data/models/settings_models.dart';
-import 'duty_glyphs.dart';
 
 /// De diensttypes (`DutyTypesTab.tsx`): tik = wijzigen, prullenbak =
 /// verwijderen. Nieuw via de knop in de kop van het scherm.

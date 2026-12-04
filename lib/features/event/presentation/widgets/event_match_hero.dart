@@ -109,7 +109,7 @@ class _EventMatchHeroState extends State<EventMatchHero> {
 
     final String? above;
     if (isLive) {
-      above = live!.clockLabel(DateTime.now());
+      above = live.clockLabel(DateTime.now());
     } else if (e.isCancelled) {
       above = l10n.eventDetailCancelled;
     } else if (hasScore) {

@@ -131,7 +131,7 @@ class EventSavingsSection extends StatelessWidget {
                       : StatusColors.emerald50,
                 ),
                 child: !noMoney && AssistjeDesign.isNextOf(context)
-                    ? const Glyph(GlyphName.piggy, size: 24)
+                    ? const Glyph(GlyphName.piggy)
                     : Icon(
                         noMoney
                             ? PhosphorIconsDuotone.checkSquare
