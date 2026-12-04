@@ -57,15 +57,14 @@ class TitleIcon extends StatelessWidget {
   final bool muted;
 
   static bool _isDemo(BuildContext context) {
-    // Los gerenderd, zonder app eromheen: het bankje.
-    final scope = context
-        .getElementForInheritedWidgetOfExactType<UncontrolledProviderScope>();
-    if (scope == null) return false;
-    return ProviderScope.containerOf(
-          context,
-          listen: false,
-        ).read(currentMembershipProvider)?.team.isDemo ??
-        false;
+    final ProviderContainer container;
+    try {
+      container = ProviderScope.containerOf(context, listen: false);
+      // Los gerenderd, zonder app eromheen (geen ProviderScope): het bankje.
+    } catch (_) {
+      return false;
+    }
+    return container.read(currentMembershipProvider)?.team.isDemo ?? false;
   }
 
   /// CSS `grayscale(1)`: luminantie-gewogen grijs.
