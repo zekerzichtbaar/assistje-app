@@ -6,9 +6,14 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/app_avatar.dart';
+import '../../../../core/widgets/glyph.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
+import 'duty_icons.dart';
 import 'event_card.dart' show eventTypeLabel, rsvpLabel;
+import 'rsvp_fx.dart';
 
 /*
  * De agenda in de nieuwe stijl (team.design == next): ontwerp B4, 1-op-1 met
@@ -211,13 +216,28 @@ class _B4RsvpDotsState extends State<B4RsvpDots> {
         );
       }
 
-      final icon = switch (option) {
-        AttendanceStatus.present => PhosphorIconsBold.check,
-        AttendanceStatus.absent => PhosphorIconsBold.x,
-        _ => PhosphorIconsBold.eye,
-      };
       final label = rsvpLabel(l10n, option);
       final playing = _popping == option && chosen && !reduceMotion;
+
+      // Aanwezig: een vinkje dat zichzelf tekent; kijken: een oog dat
+      // knippert (`CheckMark` en `rsvp-blink` in RsvpFx.tsx).
+      final Widget icon = switch (option) {
+        AttendanceStatus.present => RsvpCheckMark(
+          key: ValueKey('check-${playing ? _popCount : 0}'),
+          draw: playing,
+          color: fg,
+        ),
+        AttendanceStatus.absent => Icon(
+          PhosphorIconsBold.x,
+          size: 18,
+          color: fg,
+        ),
+        _ => RsvpBlink(
+          key: ValueKey('blink-${playing ? _popCount : 0}'),
+          playing: playing,
+          child: Icon(PhosphorIconsBold.eye, size: 18, color: fg),
+        ),
+      };
 
       Widget dot = AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -229,27 +249,12 @@ class _B4RsvpDotsState extends State<B4RsvpDots> {
           border: border,
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 18, color: fg),
+        child: icon,
       );
-      if (playing) {
-        // rsvp-pop: 1 → 0.86 → 1.14 → 1.
-        dot = TweenAnimationBuilder<double>(
-          key: ValueKey('pop-$_popCount'),
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 420),
-          builder: (context, v, child) {
-            final double scale;
-            if (v < 0.25) {
-              scale = 1 - 0.14 * (v / 0.25);
-            } else if (v < 0.65) {
-              scale = 0.86 + 0.28 * ((v - 0.25) / 0.4);
-            } else {
-              scale = 1.14 - 0.14 * ((v - 0.65) / 0.35);
-            }
-            return Transform.scale(scale: scale, child: child);
-          },
-          child: dot,
-        );
+      dot = RsvpPop(playing: playing, playKey: _popCount, child: dot);
+      if (option == AttendanceStatus.present) {
+        // De streepjes spatten alleen bij aanwezig (`-inset-3`).
+        dot = RsvpBurstHost(playing: playing, playKey: _popCount, child: dot);
       }
 
       dots.add(
@@ -292,11 +297,15 @@ class B4StatusLine extends StatelessWidget {
     required this.tone,
     required this.text,
     this.icon,
+    this.glyph,
   });
 
   final B4LineTone tone;
   final String text;
   final IconData? icon;
+
+  /// Een getekend icoon vóór de tekst (blessure, vakantie).
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +341,10 @@ class B4StatusLine extends StatelessWidget {
           ],
           if (icon != null) ...[
             Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+          ],
+          if (glyph case final g?) ...[
+            Glyph(g, size: 16),
             const SizedBox(width: 6),
           ],
           Flexible(
@@ -449,13 +462,16 @@ String b4Initials(String name) {
 }
 
 /// Het rondje van een ploeg op het veld. Je eigen ploeg krijgt het clublogo
-/// in een ring van de clubkleur; de tegenstander zijn initialen.
+/// in een ring van de clubkleur (B4: "ring om eigen logo"). De tegenstander
+/// krijgt zijn clublogo als de Sportlink-koppeling het heeft
+/// (`opponent_logo`), anders de initialen.
 class _TeamMark extends StatelessWidget {
   const _TeamMark({
     required this.name,
     required this.own,
     this.logoUrl,
     this.logoFills = false,
+    this.otherLogo,
   });
 
   final String name;
@@ -463,10 +479,16 @@ class _TeamMark extends StatelessWidget {
   final String? logoUrl;
   final bool logoFills;
 
+  /// Het logo van de tegenstander, als deze kant de tegenstander is.
+  final String? otherLogo;
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final logo = own ? logoUrl : null;
+    final logo = own ? logoUrl : otherLogo;
+    // Alleen ons eigen logo weet of het tot de rand mag; een clublogo van
+    // Sportlink is een los wapen en krijgt altijd wat lucht.
+    final fills = own && logoFills;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -485,10 +507,11 @@ class _TeamMark extends StatelessWidget {
           alignment: Alignment.center,
           child: logo != null
               ? Padding(
-                  padding: EdgeInsets.all(logoFills ? 0 : 4),
+                  padding: EdgeInsets.all(fills ? 0 : 4),
                   child: Image.network(
                     logo,
-                    fit: logoFills ? BoxFit.cover : BoxFit.contain,
+                    key: ValueKey(own ? 'b4-own-logo' : 'b4-opponent-logo'),
+                    fit: fills ? BoxFit.cover : BoxFit.contain,
                     width: double.infinity,
                     height: double.infinity,
                     errorBuilder: (_, _, _) => _initials(),
@@ -633,6 +656,7 @@ class B4MatchField extends StatelessWidget {
     this.below,
     this.ownLogoUrl,
     this.ownLogoFills = false,
+    this.opponentLogo,
   });
 
   final String homeTeam;
@@ -649,6 +673,10 @@ class B4MatchField extends StatelessWidget {
   final String? below;
   final String? ownLogoUrl;
   final bool ownLogoFills;
+
+  /// Het clublogo van de tegenstander (alleen met Sportlink), anders
+  /// initialen.
+  final String? opponentLogo;
 
   @override
   Widget build(BuildContext context) {
@@ -750,6 +778,7 @@ class B4MatchField extends StatelessWidget {
                     own: ownSide == 'home',
                     logoUrl: ownLogoUrl,
                     logoFills: ownLogoFills,
+                    otherLogo: ownSide == 'away' ? opponentLogo : null,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -799,6 +828,7 @@ class B4MatchField extends StatelessWidget {
                     own: ownSide == 'away',
                     logoUrl: ownLogoUrl,
                     logoFills: ownLogoFills,
+                    otherLogo: ownSide == 'home' ? opponentLogo : null,
                   ),
                 ),
               ],
@@ -827,12 +857,24 @@ class B4EventRow extends StatefulWidget {
     this.showRsvp = true,
     this.canRsvpFallback = false,
     this.meInjured = false,
+    this.dutyChips = const [],
+    this.carpoolOn = false,
+    this.onRoute,
     this.now,
   });
 
   final AgendaEvent event;
   final VoidCallback onTap;
   final ValueChanged<AttendanceStatus> onRsvp;
+
+  /// De diensten van deze wedstrijd, in de infostrook onder het veld.
+  final List<DutyChip> dutyChips;
+
+  /// Staat meerijden aan voor dit team (`carpool`)?
+  final bool carpoolOn;
+
+  /// Opent de routeplanner naar [AgendaEvent.venue] (zie [b4MapsUrl]).
+  final ValueChanged<String>? onRoute;
   final String ownTeamName;
   final String? ownLogoUrl;
   final bool ownLogoFills;
@@ -852,6 +894,9 @@ class B4EventRow extends StatefulWidget {
 class _B4EventRowState extends State<B4EventRow> {
   Timer? _ticker;
   bool _pressed = false;
+
+  /// Telt op bij elke eigen "aanwezig": het getal licht dan op en wipt.
+  int _bump = 0;
 
   @override
   void initState() {
@@ -935,9 +980,7 @@ class _B4EventRowState extends State<B4EventRow> {
     } else if (autoAbsent) {
       status = B4StatusLine(
         tone: B4LineTone.muted,
-        icon: injuredOut
-            ? PhosphorIconsBold.bandaids
-            : PhosphorIconsBold.airplaneTilt,
+        glyph: injuredOut ? GlyphName.injury : GlyphName.vacation,
         text: injuredOut ? l10n.agendaB4InjuredOut : l10n.agendaB4VacationOut,
       );
     } else if (!canRsvp) {
@@ -976,21 +1019,38 @@ class _B4EventRowState extends State<B4EventRow> {
             options: shown,
             selected: myStatus,
             interactive: interactive,
-            onPick: widget.onRsvp,
+            onPick: (option) {
+              if (option == AttendanceStatus.present &&
+                  myStatus != AttendanceStatus.present) {
+                setState(() => _bump++);
+              }
+              widget.onRsvp(option);
+            },
           )
         : null;
 
-    final headline = Text(
-      ownTitle ?? comingText,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        height: 1.25,
-        color: t.ink,
-      ),
+    final headlineStyle = TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      height: 1.25,
+      color: t.ink,
     );
+    // Het getal los, zodat het kan oplichten als jij er net bij kwam
+    // (`count-bump`); alleen vóór de aftrap en met iemand erbij.
+    final Widget headline = ownTitle == null && !isPast && !isLive && coming > 0
+        ? _CountBump(
+            key: ValueKey('b4-bump-$_bump'),
+            playing: _bump > 0,
+            count: coming,
+            text: comingText,
+            style: headlineStyle,
+          )
+        : Text(
+            ownTitle ?? comingText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: headlineStyle,
+          );
     final middle = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1022,11 +1082,18 @@ class _B4EventRowState extends State<B4EventRow> {
     );
 
     if (e.isMatch) {
-      final ownSide = e.homeTeam == widget.ownTeamName
-          ? 'home'
-          : e.awayTeam == widget.ownTeamName
-          ? 'away'
-          : null;
+      // Thuis/uit uit de wedstrijd zelf; de naam alleen als terugval, want de
+      // bond schrijft de ploeg vaak anders dan de app ("Valleivogels 3").
+      final ownSide = switch (e.isHome) {
+        true => 'home',
+        false => 'away',
+        null =>
+          e.homeTeam == widget.ownTeamName
+              ? 'home'
+              : e.awayTeam == widget.ownTeamName
+              ? 'away'
+              : null,
+      };
       final hasScore = isLive || e.homeScore != null || e.awayScore != null;
       final label = switch (e.competition) {
         'cup' => l10n.competitionCup,
@@ -1039,6 +1106,7 @@ class _B4EventRowState extends State<B4EventRow> {
         ownSide: ownSide,
         ownLogoUrl: widget.ownLogoUrl,
         ownLogoFills: widget.ownLogoFills,
+        opponentLogo: e.opponentLogo,
         kickoff: time,
         label: label,
         score: hasScore ? (e.homeScore ?? 0, e.awayScore ?? 0) : null,
@@ -1052,30 +1120,76 @@ class _B4EventRowState extends State<B4EventRow> {
 
       final meetAt = e.meetAt;
       final venue = e.venue;
-      final hasInfo = meetAt != null || (venue != null && venue.isNotEmpty);
-      final info = !hasInfo
+      // Rijders alleen als de functie aanstaat en er al iemand rijdt: "0
+      // rijden" is geen informatie maar een verwijt.
+      final carpool = e.carpool;
+      final drivers = widget.carpoolOn && carpool != null && carpool.drivers > 0
+          ? carpool
+          : null;
+      final infoItems = <Widget>[
+        if (meetAt != null)
+          B4InfoItem(
+            glyph: GlyphName.timer,
+            text: DateFormat('HH:mm').format(meetAt.toLocal()),
+            semanticLabel: l10n.agendaB4MeetAtLabel(
+              DateFormat('HH:mm').format(meetAt.toLocal()),
+            ),
+          ),
+        if (drivers != null)
+          B4InfoItem(
+            glyph: GlyphName.car,
+            mine: drivers.mine,
+            text: drivers.mine
+                ? (drivers.drivers > 1
+                      ? l10n.agendaB4CarpoolYouPlus(drivers.drivers - 1)
+                      : l10n.agendaB4CarpoolYou)
+                : l10n.agendaB4CarpoolDrivers(drivers.drivers),
+            semanticLabel: drivers.mine
+                ? l10n.agendaB4CarpoolYouLabel(drivers.drivers - 1)
+                : l10n.agendaB4CarpoolDrivers(drivers.drivers),
+          ),
+        for (final chip in widget.dutyChips)
+          B4InfoItem(
+            key: ValueKey('b4-duty-${chip.key}'),
+            dutyIcon: chip.icon,
+            dutyType: chip.dutyType,
+            mine: chip.mine,
+            text: chip.label.isNotEmpty
+                ? chip.label
+                : l10n.agendaDutyPeople(chip.peopleCount),
+            semanticLabel: l10n.agendaB4DutyLabel(
+              chip.title.isNotEmpty ? chip.title : l10n.agendaDutyFallback,
+              chip.label.isNotEmpty
+                  ? chip.label
+                  : l10n.agendaDutyPeople(chip.peopleCount),
+            ),
+          ),
+        if (venue != null && venue.isNotEmpty)
+          B4InfoItem(
+            key: const ValueKey('b4-route'),
+            glyph: GlyphName.pin,
+            text: l10n.agendaB4Route,
+            semanticLabel: l10n.agendaB4RouteTo(venue),
+            onTap: widget.onRoute == null ? null : () => widget.onRoute!(venue),
+          ),
+      ];
+      // Waar het veld ophoudt: wat je moet weten om er te zijn, op één
+      // rustige regel. De tekening zegt wát het is; de volledige betekenis
+      // staat in het label voor de schermlezer.
+      final info = infoItems.isEmpty
           ? null
           : Container(
               color: t.raised,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
+                mainAxisAlignment: infoItems.length == 1
+                    ? MainAxisAlignment.start
+                    : MainAxisAlignment.spaceBetween,
                 children: [
-                  if (meetAt != null)
-                    _InfoItem(
-                      icon: PhosphorIconsBold.timer,
-                      text: DateFormat('HH:mm').format(meetAt.toLocal()),
-                      semanticLabel:
-                          '${l10n.agendaMeetAt} '
-                          '${DateFormat('HH:mm').format(meetAt.toLocal())}',
-                    ),
-                  const Spacer(),
-                  if (venue != null && venue.isNotEmpty)
-                    _InfoItem(
-                      icon: PhosphorIconsBold.mapPin,
-                      iconColor: const Color(0xFFE5484D),
-                      text: l10n.agendaB4Route,
-                      semanticLabel: '${l10n.agendaB4Route} $venue',
-                    ),
+                  for (var i = 0; i < infoItems.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    Flexible(child: infoItems[i]),
+                  ],
                 ],
               ),
             );
@@ -1172,40 +1286,137 @@ class _B4EventRowState extends State<B4EventRow> {
   }
 }
 
-class _InfoItem extends StatelessWidget {
-  const _InfoItem({
-    required this.icon,
+/// Routeplanner voor een adres; dezelfde als de link op de wedstrijdpagina.
+Uri b4MapsUrl(String venue) => Uri.parse(
+  'https://www.google.com/maps/search/?api=1'
+  '&query=${Uri.encodeQueryComponent(venue)}',
+);
+
+/// Eén item in de infostrook van de wedstrijdkaart (`InfoItem`): tekening
+/// plus waarde. Groen als het over jou gaat; met [onTap] een link (route).
+class B4InfoItem extends StatelessWidget {
+  const B4InfoItem({
+    super.key,
     required this.text,
     required this.semanticLabel,
-    this.iconColor,
+    this.glyph,
+    this.dutyIcon,
+    this.dutyType,
+    this.mine = false,
+    this.onTap,
   });
 
-  final IconData icon;
   final String text;
   final String semanticLabel;
-  final Color? iconColor;
+
+  /// De tekening; zonder [glyph] het diensticoon uit [dutyIcon].
+  final GlyphName? glyph;
+  final String? dutyIcon;
+  final String? dutyType;
+  final bool mine;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    return Semantics(
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: iconColor ?? t.ink),
-          const SizedBox(width: 8),
-          Text(
+    final dark = AssistjeDesign.of(context).dark;
+    final color = mine
+        ? (dark ? const Color(0xFF34D399) : const Color(0xFF047857))
+        : t.ink;
+    final g = glyph;
+    final body = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (g != null)
+          Glyph(g, size: 18)
+        else
+          DutyIcon(icon: dutyIcon, dutyType: dutyType),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
             text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: t.ink,
+              color: color,
             ),
           ),
-        ],
+        ),
+      ],
+    );
+    if (onTap == null) {
+      return Semantics(
+        label: semanticLabel,
+        image: true,
+        excludeSemantics: true,
+        child: body,
+      );
+    }
+    return Semantics(
+      link: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: body,
       ),
+    );
+  }
+}
+
+/// "N aanwezig" met het getal los, dat oplicht in veldgroen en even wipt
+/// (`count-bump`: 1,4 s). De tekst blijft één regel, zodat hij leest als
+/// "9 aanwezig".
+class _CountBump extends StatelessWidget {
+  const _CountBump({
+    super.key,
+    required this.playing,
+    required this.count,
+    required this.text,
+    required this.style,
+  });
+
+  final bool playing;
+  final int count;
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final number = '$count';
+    final rest = text.startsWith(number) ? text.substring(number.length) : '';
+    Widget textAt(double v) {
+      // 0–55%: mint (rgb(97 246 169 / .55)), daarna weg naar 0.
+      final alpha = v < 0.55 ? 0.55 : 0.55 * (1 - (v - 0.55) / 0.45);
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: rest.isEmpty ? text : number,
+              style: TextStyle(
+                fontFeatures: const [FontFeature.tabularFigures()],
+                backgroundColor: v >= 1
+                    ? null
+                    : AssistjeDesign.grass.withValues(alpha: alpha),
+              ),
+            ),
+            if (rest.isNotEmpty) TextSpan(text: rest),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+
+    if (!playing || MediaQuery.disableAnimationsOf(context)) return textAt(1);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1400),
+      builder: (context, v, _) => textAt(v),
     );
   }
 }
@@ -1255,4 +1466,391 @@ class _FollowLiveButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// De gewone B4-rij: links wanneer en wat (62 breed), een streepje, midden
+/// de rest. Een dienst en een jarige delen dit ritme met een training.
+BoxDecoration _b4RowDecoration(BuildContext context) {
+  final t = AssistjeTokens.of(context);
+  return BoxDecoration(
+    color: t.surface,
+    borderRadius: BorderRadius.circular(18),
+    border: AssistjeDesign.of(context).dark
+        ? Border.all(color: t.lineSoft)
+        : null,
+  );
+}
+
+/// Een dienst in de lijst op het ritme van een gewone rij (`BigDutyRow` met
+/// `hideDate`): links de tijd (of zonder tijd het icoon) en de soort, midden
+/// wie, rechts "Jij" en het icoon. De datum staat in de dagkop.
+class B4DutyRow extends StatelessWidget {
+  const B4DutyRow({super.key, required this.duty});
+
+  final AgendaDuty duty;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final d = duty;
+    final label = d.title.isEmpty ? l10n.agendaDutyFallback : d.title;
+    final players = d.playerNames;
+    final group = d.groupName;
+    final who = group != null && group != players.join(', ') ? group : null;
+    final firstNames = players.map((n) => n.split(' ').first).join(', ');
+    final startsAt = d.startsAt;
+    final endsAt = d.endsAt;
+    final sub = who != null && firstNames.isNotEmpty
+        ? firstNames
+        : endsAt != null
+        ? l10n.agendaB4DutyUntil(endsAt)
+        : d.notes ?? '';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      decoration: _b4RowDecoration(context),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 62,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (startsAt != null)
+                  Text(
+                    startsAt,
+                    style:
+                        DesignType.cond(
+                          fontSize: 22,
+                          color: t.ink,
+                          height: 1,
+                        ).copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                  )
+                else
+                  DutyIcon(icon: d.icon, dutyType: d.dutyType, size: 24),
+                const SizedBox(height: 4),
+                Text(
+                  label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                    color: t.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Container(width: 1, height: 44, color: t.line),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  who ?? (firstNames.isNotEmpty ? firstNames : label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                    color: t.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: t.muted),
+                ),
+              ],
+            ),
+          ),
+          if (d.mine) ...[
+            const SizedBox(width: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: t.primary,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                l10n.agendaDutyYou,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: t.primaryContrast,
+                ),
+              ),
+            ),
+          ],
+          // Rechts, waar bij een event de rondjes staan: wat voor dienst het
+          // is, in één oogopslag. Zonder tijd staat hij al links.
+          if (startsAt != null) ...[
+            const SizedBox(width: 14),
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: DutyIcon(icon: d.icon, dutyType: d.dutyType, size: 28),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Een jarige op het ritme van een gewone rij (`BirthdayItem`): links de
+/// persoon met een taartje als stickertje, midden naam en leeftijd. Het feest
+/// zit in de clubkleur en, op de dag zelf, de dwarrelende snippers.
+class B4BirthdayRow extends StatelessWidget {
+  const B4BirthdayRow({super.key, required this.birthday});
+
+  final AgendaBirthday birthday;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final b = birthday;
+    final turning = b.turning;
+    final sub = turning != null
+        ? (b.isToday
+              ? l10n.agendaB4TurnsToday(turning)
+              : l10n.agendaB4Turns(turning))
+        : (b.isToday ? l10n.agendaB4BirthdayToday : l10n.agendaB4Birthday);
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: _b4RowDecoration(context),
+      child: Stack(
+        children: [
+          if (b.isToday) const Positioned.fill(child: B4ConfettiDrift()),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 62,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        AppAvatar(name: b.name, imageUrl: b.avatarUrl),
+                        const Positioned(
+                          left: 26,
+                          bottom: -6,
+                          child: Glyph(GlyphName.cake),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Container(width: 1, height: 44, color: t.line),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        b.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                          color: t.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        sub,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: t.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Eén snipper van [B4ConfettiDrift].
+class _Piece {
+  const _Piece(
+    this.left,
+    this.fall,
+    this.sway,
+    this.delay,
+    this.color, {
+    this.round = false,
+  });
+
+  /// Plek in de rechterhelft (0..1), valtijd, zwaaitijd en vertraging in s.
+  final double left;
+  final double fall;
+  final double sway;
+  final double delay;
+
+  /// `null` = de clubkleur.
+  final Color? color;
+  final bool round;
+}
+
+/// Snippers die in de rechterhelft van de kaart naar beneden dwarrelen
+/// (`ConfettiDrift.tsx`, `.confetti-drift` in app.css). Op het web loopt dat
+/// eindeloos; hier drie rondes (ruim tien seconden), zodat een lijst niet
+/// blijft tekenen. Met minder beweging niets.
+class B4ConfettiDrift extends StatefulWidget {
+  const B4ConfettiDrift({super.key});
+
+  @override
+  State<B4ConfettiDrift> createState() => _B4ConfettiDriftState();
+}
+
+class _B4ConfettiDriftState extends State<B4ConfettiDrift>
+    with SingleTickerProviderStateMixin {
+  static const _pieces = [
+    _Piece(0.06, 3.2, 1.3, 0, null),
+    _Piece(0.20, 3.8, 1.6, 0.6, Color(0xFFF472B6), round: true),
+    _Piece(0.33, 3.0, 1.1, 1.2, Color(0xFF34D399)),
+    _Piece(0.47, 4.1, 1.7, 0.3, Color(0xFF60A5FA), round: true),
+    _Piece(0.60, 3.4, 1.2, 1.7, Color(0xFFFBBF24)),
+    _Piece(0.72, 3.7, 1.5, 0.9, Color(0xFFF472B6), round: true),
+    _Piece(0.83, 3.1, 1.4, 2.1, null),
+    _Piece(0.92, 4.0, 1.6, 1.4, Color(0xFF34D399), round: true),
+    _Piece(0.98, 3.5, 1.2, 0.45, Color(0xFFFBBF24)),
+  ];
+
+  static const double _seconds = 12;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 12000),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating && _controller.value == 0) {
+      unawaited(_controller.forward());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return const SizedBox.shrink();
+    final primary = AssistjeTokens.of(context).primary;
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: ShaderMask(
+          // Zacht beginnen in het midden: `mask-image` van transparant naar
+          // zwart op 22%.
+          shaderCallback: (rect) => const LinearGradient(
+            colors: [Color(0x00000000), Color(0xFF000000)],
+            stops: [0.5, 0.5 + 0.5 * 0.22],
+          ).createShader(rect),
+          blendMode: BlendMode.dstIn,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) => CustomPaint(
+              painter: _DriftPainter(
+                pieces: _pieces,
+                at: _controller.value * _seconds,
+                primary: primary,
+              ),
+              size: Size.infinite,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DriftPainter extends CustomPainter {
+  const _DriftPainter({
+    required this.pieces,
+    required this.at,
+    required this.primary,
+  });
+
+  final List<_Piece> pieces;
+  final double at;
+  final Color primary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final p in pieces) {
+      final local = at - p.delay;
+      if (local < 0) continue;
+      // confetti-fall: van -14 naar 150 px, in- en uitfaden.
+      final f = (local % p.fall) / p.fall;
+      final y = -14 + 164 * f;
+      final opacity = f < 0.1
+          ? f / 0.1
+          : f > 0.88
+          ? (1 - f) / 0.12
+          : 1.0;
+      // confetti-sway: heen en weer (alternate), ease-in-out, met draaiing.
+      final cycle = local / p.sway;
+      final phase = cycle % 1;
+      final forward = cycle.floor().isEven;
+      final eased = Curves.easeInOut.transform(forward ? phase : 1 - phase);
+      final dx = -7 + 14 * eased;
+      final rotation = eased * 200 * 3.141592653589793 / 180;
+      final x = size.width * 0.5 + size.width * 0.5 * p.left + dx;
+
+      canvas
+        ..save()
+        ..translate(x + 3.5, y - 14 + 3.5)
+        ..rotate(rotation);
+      final paint = Paint()
+        ..color = (p.color ?? primary).withValues(
+          alpha: opacity.clamp(0.0, 1.0),
+        );
+      const rect = Rect.fromLTWH(-3.5, -3.5, 7, 7);
+      if (p.round) {
+        canvas.drawOval(rect, paint);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(1)),
+          paint,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DriftPainter oldDelegate) => oldDelegate.at != at;
 }

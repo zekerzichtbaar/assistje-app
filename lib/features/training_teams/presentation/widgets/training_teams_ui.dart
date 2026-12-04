@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -155,6 +156,8 @@ class TrainingCard extends StatelessWidget {
     required this.children,
     this.iconColor,
     this.titleTrailing,
+    this.glyph,
+    this.glyphSize = 18,
   });
 
   final String title;
@@ -163,9 +166,15 @@ class TrainingCard extends StatelessWidget {
   final Widget? titleTrailing;
   final List<Widget> children;
 
+  /// Nieuwe stijl: de getekende kop-icoon (`<Glyph name=…>`) in plaats van
+  /// [icon].
+  final GlyphName? glyph;
+  final double glyphSize;
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final glyph = AssistjeDesign.isNextOf(context) ? this.glyph : null;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -175,7 +184,10 @@ class TrainingCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Row(
               children: [
-                PhosphorIcon(icon, size: 16, color: iconColor ?? t.primary),
+                if (glyph != null)
+                  Glyph(glyph, size: glyphSize)
+                else
+                  PhosphorIcon(icon, size: 16, color: iconColor ?? t.primary),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Semantics(
@@ -204,7 +216,14 @@ class TrainingCard extends StatelessWidget {
   }
 }
 
+/// Welke stickerknop een [SoftButton] in de nieuwe stijl wordt
+/// (`btn('primary' | 'secondary', 'sm')` in `lib/buttonStyles.ts`).
+enum SoftSticker { primary, secondary }
+
 /// Een kleine grijze knop met icoon (`bg-raised` in de PWA).
+///
+/// Met [sticker] wordt hij in de nieuwe stijl een stickerknop; zonder blijft
+/// hij ook daar de zachte knop (zoals de uitslagknoppen per ploeg op het web).
 class SoftButton extends StatelessWidget {
   const SoftButton({
     super.key,
@@ -213,6 +232,8 @@ class SoftButton extends StatelessWidget {
     this.icon,
     this.background,
     this.foreground,
+    this.sticker,
+    this.glyph,
   });
 
   final String label;
@@ -220,10 +241,32 @@ class SoftButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color? background;
   final Color? foreground;
+  final SoftSticker? sticker;
+
+  /// Nieuwe stijl: getekend icoon in plaats van [icon] (17 pt, zoals
+  /// "Iedereen gelijk").
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final sticker = this.sticker;
+    if (sticker != null && AssistjeDesign.isNextOf(context)) {
+      final primary = sticker == SoftSticker.primary;
+      final fg = primary ? t.primaryContrast : t.ink;
+      return AppButtonBase(
+        label: label,
+        onPressed: onPressed,
+        background: primary ? t.primary : t.surface,
+        foreground: fg,
+        horizontalPadding: 14,
+        icon: glyph != null
+            ? Glyph(glyph!, size: 17)
+            : icon == null
+            ? null
+            : PhosphorIcon(icon!, size: 15, color: fg),
+      );
+    }
     final fg = foreground ?? t.inkSoft;
     return Opacity(
       opacity: onPressed == null ? 0.5 : 1,

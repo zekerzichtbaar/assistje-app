@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -31,7 +32,14 @@ class TrainingDrawPrompt extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
       child: Column(
         children: [
-          PhosphorIcon(PhosphorIconsDuotone.shuffle, size: 32, color: t.muted),
+          if (AssistjeDesign.isNextOf(context))
+            const Glyph(GlyphName.shuffle, size: 40)
+          else
+            PhosphorIcon(
+              PhosphorIconsDuotone.shuffle,
+              size: 32,
+              color: t.muted,
+            ),
           const SizedBox(height: 12),
           Text(
             !mayAssign
@@ -63,6 +71,7 @@ class TrainingDrawPrompt extends StatelessWidget {
                   key: const ValueKey('training-open-strengths'),
                   label: l10n.trainingTeamsStrengths,
                   icon: PhosphorIconsBold.slidersHorizontal,
+                  sticker: SoftSticker.secondary,
                   onPressed: onStrengths,
                 ),
               ],
@@ -253,6 +262,8 @@ class TrainingBoardCard extends StatelessWidget {
       key: const ValueKey('training-board'),
       title: l10n.trainingTeamsLineup,
       icon: PhosphorIconsDuotone.shuffle,
+      glyph: GlyphName.shuffle,
+      glyphSize: 24,
       children: [
         if (mayAssign)
           Padding(
@@ -326,18 +337,21 @@ class TrainingBoardCard extends StatelessWidget {
                   key: const ValueKey('training-redraw'),
                   label: l10n.trainingTeamsRedraw,
                   icon: PhosphorIconsBold.arrowsClockwise,
+                  sticker: SoftSticker.secondary,
                   onPressed: busy ? null : onRedraw,
                 ),
                 SoftButton(
                   key: const ValueKey('training-open-strengths'),
                   label: l10n.trainingTeamsStrengths,
                   icon: PhosphorIconsBold.slidersHorizontal,
+                  sticker: SoftSticker.secondary,
                   onPressed: onStrengths,
                 ),
                 SoftButton(
                   key: const ValueKey('training-open-setup'),
                   label: l10n.trainingTeamsSetup,
                   icon: PhosphorIconsBold.scales,
+                  sticker: SoftSticker.secondary,
                   onPressed: busy ? null : onSetup,
                 ),
               ],
@@ -347,6 +361,7 @@ class TrainingBoardCard extends StatelessWidget {
                 icon: PhosphorIconsBold.copy,
                 background: StatusColors.emerald700,
                 foreground: Colors.white,
+                sticker: SoftSticker.primary,
                 onPressed: onCopy,
               ),
               if (mayAssign)
@@ -394,6 +409,7 @@ class TrainingResultCard extends StatelessWidget {
       title: l10n.trainingTeamsResult,
       icon: PhosphorIconsDuotone.trophy,
       iconColor: StatusColors.amber500,
+      glyph: GlyphName.trophy,
       titleTrailing: anyScored
           ? Text(
               '· ${l10n.trainingTeamsResultSaved}',
@@ -540,6 +556,7 @@ class TrainingScoringCard extends StatelessWidget {
       key: const ValueKey('training-scoring'),
       title: l10n.trainingTeamsPoints,
       icon: PhosphorIconsDuotone.chartBar,
+      glyph: GlyphName.chart,
       children: [
         if (scoring.isNotEmpty) ...[
           Divider(height: 1, color: t.lineSoft),
@@ -551,6 +568,8 @@ class TrainingScoringCard extends StatelessWidget {
                 key: const ValueKey('training-draw-points'),
                 label: l10n.trainingTeamsEveryoneDraw,
                 icon: PhosphorIconsDuotone.handshake,
+                glyph: GlyphName.handshake,
+                sticker: SoftSticker.secondary,
                 onPressed: busy ? null : onDrawPoints,
               ),
             ),

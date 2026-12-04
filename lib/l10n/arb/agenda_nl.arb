@@ -250,5 +250,83 @@
         "type": "String"
       }
     }
-  }
+  },
+  "agendaB4MeetAtLabel": "Verzamelen {time}",
+  "@agendaB4MeetAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4RouteTo": "Route naar {venue}",
+  "@agendaB4RouteTo": {
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4DutyLabel": "{title}: {label}",
+  "@agendaB4DutyLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4CarpoolYou": "Jij rijdt",
+  "agendaB4CarpoolYouPlus": "Jij +{count}",
+  "@agendaB4CarpoolYouPlus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4CarpoolYouLabel": "Jij rijdt, met {count} anderen",
+  "@agendaB4CarpoolYouLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4CarpoolDrivers": "{count, plural, =1{1 rijdt} other{{count} rijden}}",
+  "@agendaB4CarpoolDrivers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4DutyUntil": "Tot {time}",
+  "@agendaB4DutyUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4TurnsToday": "Wordt vandaag {age}",
+  "@agendaB4TurnsToday": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4Turns": "Wordt {age}",
+  "@agendaB4Turns": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4BirthdayToday": "Is vandaag jarig",
+  "agendaB4Birthday": "Jarig"
 }

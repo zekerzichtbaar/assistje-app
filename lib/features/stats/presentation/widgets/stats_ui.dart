@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -35,28 +36,36 @@ void showStatsError(BuildContext context, String title, Object? error) {
 
 /// De schermtitel. Draagt `Key('placeholder-title')` in elke staat: de
 /// shell-tests lezen de schermtitel daarmee.
+///
+/// [glyph]: in de nieuwe stijl de tekening vóór de titel (de Ranking:
+/// `<Glyph name="ranking" />` in de `PageHeader`).
 class StatsScreenTitle extends StatelessWidget {
-  const StatsScreenTitle(this.text, {super.key});
+  const StatsScreenTitle(this.text, {super.key, this.glyph});
 
   final String text;
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    Widget title = Text(
+      text,
+      key: const Key('placeholder-title'),
+      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: t.ink),
+    );
+    final glyph = this.glyph;
+    if (glyph != null && AssistjeDesign.isNextOf(context)) {
+      title = Row(
+        children: [
+          Glyph(glyph, size: 30),
+          const SizedBox(width: 8),
+          Flexible(child: title),
+        ],
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          key: const Key('placeholder-title'),
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w700,
-            color: t.ink,
-          ),
-        ),
-      ),
+      child: Semantics(header: true, child: title),
     );
   }
 }
