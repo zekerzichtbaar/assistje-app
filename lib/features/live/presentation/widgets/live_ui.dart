@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -80,6 +81,81 @@ Color liveCardColor(String type) => switch (type) {
   _ => const Color(0xFF9CA3AF),
 };
 
+/// De vulling van een stickerknop in de nieuwe stijl (`BTN_VARIANT` in
+/// `lib/buttonStyles.ts`): primary in de clubkleur, secondary wit, danger
+/// wit met rode letters (nooit vol rood).
+enum LiveTone { primary, secondary, danger }
+
+/// Een knop op het live-scherm. Klassiek precies de [AppButtonBase] met
+/// [background]/[foreground] zoals hij was; in de nieuwe stijl een
+/// stickerknop met de vulling van [tone] (zonder [tone] houdt hij zijn
+/// eigen kleuren, zoals de amber rustknop) in de maat `sm` (36) of `md` (44).
+class LiveButton extends StatelessWidget {
+  const LiveButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    required this.background,
+    required this.foreground,
+    this.tone,
+    this.icon,
+    this.expand = false,
+    this.height = 44,
+    this.horizontalPadding = 20,
+    this.small = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Color background;
+  final Color foreground;
+  final LiveTone? tone;
+  final Widget? icon;
+  final bool expand;
+  final double height;
+  final double horizontalPadding;
+
+  /// Nieuwe stijl: `BTN_SIZE.sm` in plaats van `md`.
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AssistjeDesign.isNextOf(context)) {
+      return AppButtonBase(
+        label: label,
+        onPressed: onPressed,
+        background: background,
+        foreground: foreground,
+        icon: icon,
+        expand: expand,
+        height: height,
+        horizontalPadding: horizontalPadding,
+      );
+    }
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    final (Color bg, Color fg) = switch (tone) {
+      LiveTone.primary => (t.primary, t.primaryContrast),
+      LiveTone.secondary => (t.surface, dark ? t.ink : AssistjeDesign.ink),
+      LiveTone.danger => (
+        t.surface,
+        dark ? AssistjeDesign.dangerTextDark : AssistjeDesign.dangerText,
+      ),
+      null => (background, foreground),
+    };
+    return AppButtonBase(
+      label: label,
+      onPressed: onPressed,
+      background: bg,
+      foreground: fg,
+      icon: icon,
+      expand: expand,
+      height: small ? 36 : 44,
+      horizontalPadding: small ? 14 : 20,
+    );
+  }
+}
+
 /// Vraagt bevestiging in een sheet; `true` als de gebruiker bevestigt.
 Future<bool> confirmLive(
   BuildContext context, {
@@ -102,12 +178,13 @@ Future<bool> confirmLive(
           Text(message, style: TextStyle(fontSize: 15, color: t.inkSoft)),
           const SizedBox(height: 20),
           if (destructive)
-            AppButtonBase(
+            LiveButton(
               key: const ValueKey('live-confirm-ok'),
               label: confirmLabel,
               onPressed: () => Navigator.of(sheetContext).pop(true),
               background: StatusColors.red600,
               foreground: Colors.white,
+              tone: LiveTone.danger,
               expand: true,
             )
           else
@@ -232,7 +309,10 @@ class LiveNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.timer_outlined, size: 16, color: fg),
+              if (AssistjeDesign.isNextOf(context))
+                const Glyph(GlyphName.timer, size: 18)
+              else
+                Icon(Icons.timer_outlined, size: 16, color: fg),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

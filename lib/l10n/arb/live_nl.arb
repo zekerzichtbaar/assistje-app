@@ -407,5 +407,45 @@
     }
   },
   "liveMomentUs": "Wij",
-  "liveOpponent": "Tegenstander"
+  "liveOpponent": "Tegenstander",
+  "liveAssistjeBy": "Assistje: {name}",
+  "@liveAssistjeBy": {
+    "description": "Onder een doelpunt in de tijdlijn (nieuwe stijl)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAssistjeLabel": "Assistje (optioneel)",
+  "liveItemDelete": "Verwijderen",
+  "liveItemReact": "{label}: reageren",
+  "@liveItemReact": {
+    "description": "Toegankelijkheidslabel van een tikbare tijdlijnregel",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "liveItemSubFor": "{on} voor {off}",
+  "@liveItemSubFor": {
+    "description": "Wissel als kop van de sheet: 'Sem voor Bram'",
+    "placeholders": {
+      "on": {
+        "type": "String"
+      },
+      "off": {
+        "type": "String"
+      }
+    }
+  },
+  "liveReactWith": "Reageer met {emoji}",
+  "@liveReactWith": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  }
 }

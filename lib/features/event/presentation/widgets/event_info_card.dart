@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -66,11 +67,15 @@ class EventInfoCard extends StatelessWidget {
     );
     String time(DateTime d) => DateTile.timeLabel(d.toLocal());
 
-    final hasScore = e.isMatch && (e.homeScore != null || e.awayScore != null);
+    // Nieuwe stijl: bij een wedstrijd staat het veld erboven (stand, datum en
+    // verzameltijd); hier alleen nog start en eind.
+    final heroOnTop = e.isMatch && AssistjeDesign.isNextOf(context);
+    final hasScore =
+        e.isMatch && !heroOnTop && (e.homeScore != null || e.awayScore != null);
     final sportlink = e.sportlink;
 
     final times = <InlineSpan>[
-      if (e.meetAt != null) ...[
+      if (e.meetAt != null && !heroOnTop) ...[
         TextSpan(text: '${l10n.eventDetailMeetAt} '),
         TextSpan(text: time(e.meetAt!), style: strong),
         TextSpan(
@@ -127,12 +132,14 @@ class EventInfoCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            eventDetailFullDate(e.startsAt),
-            key: const ValueKey('event-date'),
-            style: soft,
-          ),
-          const SizedBox(height: 4),
+          if (!heroOnTop) ...[
+            Text(
+              eventDetailFullDate(e.startsAt),
+              key: const ValueKey('event-date'),
+              style: soft,
+            ),
+            const SizedBox(height: 4),
+          ],
           Text.rich(
             TextSpan(children: times),
             key: const ValueKey('event-times'),
@@ -263,6 +270,11 @@ class _TypeBadge extends StatelessWidget {
       EventType.activity => PhosphorIconsDuotone.confetti,
       _ => PhosphorIconsDuotone.trophy,
     };
+    final glyph = switch (event.type) {
+      EventType.training => GlyphName.tactics,
+      EventType.activity => GlyphName.party,
+      _ => GlyphName.trophy,
+    };
     final fg = match ? t.primary : t.inkSoft;
     final bg = match
         ? Color.alphaBlend(t.primary.withValues(alpha: 0.12), t.surface)
@@ -277,7 +289,11 @@ class _TypeBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PhosphorIcon(icon, size: 14, color: fg),
+          // Nieuwe stijl (`EventTypeBadge`): het getekende icoon.
+          if (AssistjeDesign.isNextOf(context))
+            Glyph(glyph, size: 16)
+          else
+            PhosphorIcon(icon, size: 14, color: fg),
           const SizedBox(width: 6),
           Text(
             eventDetailTypeLabel(l10n, event).toUpperCase(),

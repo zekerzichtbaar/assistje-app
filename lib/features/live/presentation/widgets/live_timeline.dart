@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -12,6 +13,10 @@ import 'live_ui.dart';
 /// De tijdlijn (Forza-stijl, zoals de PWA): middenkolom met het icoon, aan
 /// de kant van wie het punt krijgt de inhoud, aan de andere kant de minuut.
 /// Thuis links, uit rechts. Duimpjes onder de regel, aan dezelfde kant.
+///
+/// Nieuwe stijl: geen losse smiley en prullenbak naast de regel (die aten de
+/// ruimte van de naam). De hele regel is tikbaar en opent via [onOpenPicker]
+/// de sheet over die gebeurtenis; een duimpje eronder telt direct.
 class LiveTimeline extends StatelessWidget {
   const LiveTimeline({
     super.key,
@@ -20,6 +25,7 @@ class LiveTimeline extends StatelessWidget {
     required this.onToggleReaction,
     required this.onOpenPicker,
     required this.onDelete,
+    this.sportVariant,
   });
 
   final LiveMatch match;
@@ -27,6 +33,9 @@ class LiveTimeline extends StatelessWidget {
   final void Function(String itemKey, String emoji) onToggleReaction;
   final ValueChanged<LiveFeedItem> onOpenPicker;
   final ValueChanged<LiveFeedItem> onDelete;
+
+  /// `sport.field_variant`: de bal bij een doelpunt (nieuwe stijl).
+  final String? sportVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +69,7 @@ class LiveTimeline extends StatelessWidget {
   Widget _row(BuildContext context, LiveFeedItem item) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     final left = item.ours == match.event.weAreHome;
     final minute = Text(
       "${item.minute}'",
@@ -71,14 +81,14 @@ class LiveTimeline extends StatelessWidget {
       ),
     );
     final actions = <Widget>[
-      if (match.canReact)
+      if (match.canReact && !next)
         _IconAction(
           key: ValueKey('live-react-${item.itemKey}'),
           icon: PhosphorIconsDuotone.smiley,
           label: l10n.liveReact,
           onTap: () => onOpenPicker(item),
         ),
-      if (match.canManage)
+      if (match.canManage && !next)
         _IconAction(
           key: ValueKey('live-delete-${item.itemKey}'),
           icon: PhosphorIconsBold.trash,
@@ -122,17 +132,30 @@ class LiveTimeline extends StatelessWidget {
       );
     }
 
+    Widget line = Row(
+      children: [
+        Expanded(child: side(left)),
+        SizedBox(width: 52, child: Center(child: _node(context, item))),
+        Expanded(child: side(!left)),
+      ],
+    );
+    if (next && (match.canReact || match.canManage)) {
+      line = Semantics(
+        button: true,
+        label: l10n.liveItemReact(liveFeedLabel(l10n, item)),
+        child: _PressableRow(
+          key: ValueKey('live-row-${item.itemKey}'),
+          onTap: () => onOpenPicker(item),
+          child: line,
+        ),
+      );
+    }
+
     return Column(
       key: ValueKey('live-item-${item.itemKey}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(child: side(left)),
-            SizedBox(width: 52, child: Center(child: _node(context, item))),
-            Expanded(child: side(!left)),
-          ],
-        ),
+        line,
         if (reactions.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -168,69 +191,8 @@ class LiveTimeline extends StatelessWidget {
     );
   }
 
-  Widget _node(BuildContext context, LiveFeedItem item) {
-    final t = AssistjeTokens.of(context);
-    Widget circle(Widget child, {Color? border, Color? fill}) => Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: fill ?? t.surface,
-        border: Border.all(color: border ?? t.line, width: 2),
-      ),
-      child: child,
-    );
-
-    switch (item.kind) {
-      case LiveFeedKind.goal:
-        final goal = item.goal!;
-        if (goal.isOwnGoal) {
-          return circle(
-            const Icon(
-              PhosphorIconsDuotone.target,
-              size: 20,
-              color: StatusColors.red600,
-            ),
-            border: StatusColors.red100,
-            fill: StatusColors.red50,
-          );
-        }
-        if (goal.isOurs && goal.scorerAvatar != null) {
-          return AppAvatar(
-            name: goal.scorer ?? '',
-            imageUrl: goal.scorerAvatar,
-            size: 36,
-          );
-        }
-        return circle(
-          Icon(PhosphorIconsDuotone.target, size: 20, color: t.ink),
-        );
-      case LiveFeedKind.sub:
-        return circle(
-          const Icon(
-            PhosphorIconsBold.arrowsLeftRight,
-            size: 16,
-            color: StatusColors.emerald600,
-          ),
-        );
-      case LiveFeedKind.card:
-        return circle(
-          Container(
-            key: ValueKey('live-card-${item.card!.type}'),
-            width: 12,
-            height: 16,
-            decoration: BoxDecoration(
-              color: liveCardColor(item.card!.type),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        );
-      case LiveFeedKind.moment:
-        // Grijs en zonder portret: verloop van de wedstrijd, geen prestatie.
-        return circle(LiveMomentIcon(type: item.moment!.type, color: t.muted));
-    }
-  }
+  Widget _node(BuildContext context, LiveFeedItem item) =>
+      liveFeedNode(context, item, sportVariant: sportVariant);
 
   Widget _content(BuildContext context, LiveFeedItem item, TextAlign? align) {
     final l10n = AppLocalizations.of(context);
@@ -264,7 +226,10 @@ class LiveTimeline extends StatelessWidget {
         final name = goal.scorer ?? l10n.liveOpponentGoal;
         final details = [
           if (goal.penalty) l10n.livePenalty,
-          if (goal.assist != null) l10n.liveAssistBy(goal.assist!),
+          if (goal.assist != null)
+            AssistjeDesign.isNextOf(context)
+                ? l10n.liveAssistjeBy(goal.assist!)
+                : l10n.liveAssistBy(goal.assist!),
         ].join(' · ');
         return Column(
           crossAxisAlignment: cross,
@@ -359,6 +324,79 @@ class LiveTimeline extends StatelessWidget {
           ],
         );
     }
+  }
+}
+
+/// Het rondje in de middenkolom van een regel; ook de kop van de sheet over
+/// die regel, zodat de sheet dezelfde gebeurtenis toont.
+Widget liveFeedNode(
+  BuildContext context,
+  LiveFeedItem item, {
+  String? sportVariant,
+}) {
+  final t = AssistjeTokens.of(context);
+  Widget circle(Widget child, {Color? border, Color? fill}) => Container(
+    width: 36,
+    height: 36,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: fill ?? t.surface,
+      border: Border.all(color: border ?? t.line, width: 2),
+    ),
+    child: child,
+  );
+
+  switch (item.kind) {
+    case LiveFeedKind.goal:
+      final goal = item.goal!;
+      if (goal.isOwnGoal) {
+        return circle(
+          const Icon(
+            PhosphorIconsDuotone.target,
+            size: 20,
+            color: StatusColors.red600,
+          ),
+          border: StatusColors.red100,
+          fill: StatusColors.red50,
+        );
+      }
+      if (goal.isOurs && goal.scorerAvatar != null) {
+        return AppAvatar(
+          name: goal.scorer ?? '',
+          imageUrl: goal.scorerAvatar,
+          size: 36,
+        );
+      }
+      if (AssistjeDesign.isNextOf(context)) {
+        return circle(
+          Glyph(sportGlyph(sportVariant) ?? GlyphName.football, size: 24),
+        );
+      }
+      return circle(Icon(PhosphorIconsDuotone.target, size: 20, color: t.ink));
+    case LiveFeedKind.sub:
+      return circle(
+        const Icon(
+          PhosphorIconsBold.arrowsLeftRight,
+          size: 16,
+          color: StatusColors.emerald600,
+        ),
+      );
+    case LiveFeedKind.card:
+      return circle(
+        Container(
+          key: ValueKey('live-card-${item.card!.type}'),
+          width: 12,
+          height: 16,
+          decoration: BoxDecoration(
+            color: liveCardColor(item.card!.type),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      );
+    case LiveFeedKind.moment:
+      // Grijs en zonder portret: verloop van de wedstrijd, geen prestatie.
+      return circle(LiveMomentIcon(type: item.moment!.type, color: t.muted));
   }
 }
 
@@ -498,6 +536,217 @@ class LiveEmojiPicker extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Waar gaat de regel over? De kop van de sheet ("12' Bram Visser"), zodat
+/// die niet los van zijn gebeurtenis staat (`feedLabel` in de PWA).
+String liveFeedLabel(AppLocalizations l10n, LiveFeedItem item) {
+  final minute = "${item.minute}'";
+  switch (item.kind) {
+    case LiveFeedKind.goal:
+      return '$minute ${item.goal!.scorer ?? l10n.liveOpponentGoal}';
+    case LiveFeedKind.sub:
+      final sub = item.sub!;
+      return '$minute ${l10n.liveItemSubFor(sub.on ?? '', sub.off ?? '')}';
+    case LiveFeedKind.card:
+      return '$minute ${item.card!.player ?? ''}';
+    case LiveFeedKind.moment:
+      final moment = item.moment!;
+      final label = moment.label.isEmpty ? moment.type : moment.label;
+      final player = moment.player;
+      return player == null || player.isEmpty
+          ? '$minute $label'
+          : '$minute $label: $player';
+  }
+}
+
+/// Een tikbare tijdlijnregel (`ROW_TAP`): alleen een lichte vlek bij het
+/// indrukken. De duimpjes eronder vangen hun eigen tik.
+class _PressableRow extends StatefulWidget {
+  const _PressableRow({super.key, required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_PressableRow> createState() => _PressableRowState();
+}
+
+class _PressableRowState extends State<_PressableRow> {
+  bool _pressed = false;
+
+  void _set(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        // `-mx-1 px-1 py-0.5 rounded-xl`.
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        decoration: BoxDecoration(
+          color: _pressed ? t.raised : t.raised.withValues(alpha: 0),
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Wat er in de sheet over een regel gekozen is: een emoji, of weghalen.
+typedef LiveItemChoice = ({String? emoji, bool delete});
+
+/// De sheet over één gebeurtenis (`ReactionPickerSheet` in de nieuwe stijl):
+/// de gebeurtenis als kop met het icoon uit de tijdlijn, de emoji om te
+/// reageren in één rij en — alleen voor wie de wedstrijd bijhoudt —
+/// "Verwijderen". Een gekozen emoji krijgt de stickerstijl van het gekozen
+/// antwoord in de agenda: lichte tint, inkrand, harde schaduw.
+class LiveItemSheet extends StatelessWidget {
+  const LiveItemSheet({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.emoji,
+    required this.mine,
+    required this.canReact,
+    required this.canDelete,
+  });
+
+  final String label;
+  final Widget icon;
+  final List<String> emoji;
+
+  /// De emoji die je al gaf onder deze regel.
+  final String? mine;
+  final bool canReact;
+  final bool canDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    return Column(
+      key: const ValueKey('live-item-sheet'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            icon,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                key: const ValueKey('live-item-sheet-title'),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                  color: t.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (canReact) ...[
+          const SizedBox(height: 20),
+          // Eén rij, wat de set ook groot is: de emoji krimpen samen.
+          Row(
+            children: [
+              for (var i = 0; i < emoji.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _EmojiSticker(emoji: emoji[i], mine: emoji[i] == mine),
+                ),
+              ],
+            ],
+          ),
+        ],
+        if (canDelete) ...[
+          const SizedBox(height: 20),
+          LiveButton(
+            key: const ValueKey('live-item-delete'),
+            label: l10n.liveItemDelete,
+            icon: const Icon(PhosphorIconsBold.trash, size: 16),
+            background: StatusColors.red600,
+            foreground: Colors.white,
+            tone: LiveTone.danger,
+            expand: true,
+            onPressed: () => Navigator.of(
+              context,
+            ).pop<LiveItemChoice>((emoji: null, delete: true)),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+class _EmojiSticker extends StatelessWidget {
+  const _EmojiSticker({required this.emoji, required this.mine});
+
+  final String emoji;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final Color border;
+    final Color fill;
+    if (!mine) {
+      border = Colors.transparent;
+      fill = t.raised;
+    } else if (design.dark) {
+      border = t.primary;
+      fill = Color.alphaBlend(t.primary.withValues(alpha: 0.2), t.surface);
+    } else {
+      border = AssistjeDesign.ink;
+      fill = Color.alphaBlend(t.primary.withValues(alpha: 0.15), t.surface);
+    }
+    return Semantics(
+      button: true,
+      selected: mine,
+      label: l10n.liveReactWith(emoji),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: ValueKey('live-emoji-$emoji'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(
+          context,
+        ).pop<LiveItemChoice>((emoji: emoji, delete: false)),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              border: Border.all(color: border, width: 2),
+              boxShadow: mine ? design.hardShadow : const [],
+            ),
+            child: FittedBox(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Text(emoji, style: const TextStyle(fontSize: 26)),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -26,6 +29,7 @@ import 'widgets/event_carpool_section.dart';
 import 'widgets/event_detail_skeleton.dart';
 import 'widgets/event_duties_section.dart';
 import 'widgets/event_info_card.dart';
+import 'widgets/event_match_hero.dart';
 import 'widgets/event_motm_section.dart';
 import 'widgets/event_players_section.dart';
 import 'widgets/event_responses_card.dart';
@@ -285,7 +289,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               .length
         : 0;
 
+    // Nieuwe stijl: een wedstrijd opent met het veld, zodat dit dezelfde
+    // wedstrijd is als de kaart in de agenda waar je op tikte.
+    final hero = event.isMatch && AssistjeDesign.isNextOf(context);
+    final canOpenLive = event.isLive || event.hasEnded;
+
     final children = <Widget>[
+      if (hero)
+        EventMatchHero(
+          event: event,
+          teamName: membership.team.name,
+          logoUrl: membership.team.logoUrl,
+          logoFills: membership.team.logoFills,
+          onOpenLive: canOpenLive
+              ? () => context.push('${AppRoutes.event(event.id)}/live')
+              : null,
+        ),
       if (event.isMatch &&
           membership.hasFeature('motm') &&
           motm != null &&
