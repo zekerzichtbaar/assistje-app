@@ -19,6 +19,11 @@ on:
   push:
     tags: ["testflight/*"]
   workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Buildnummer (leeg: laatste TestFlight-build + 1)"
+        required: false
+        default: ""
 
 concurrency:
   group: testflight
@@ -29,10 +34,15 @@ env:
 
 jobs:
   beta:
-    runs-on: macos-15
+    # Apple eist de iOS 26-SDK (Xcode 26); macos-15 heeft standaard Xcode 16
+    # en die build werd na de upload afgekeurd (ITMS-90725).
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -55,7 +65,10 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: bundle exec fastlane beta
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        # Een build die Apple na de upload afkeurt, telt niet als laatste
+        # TestFlight-build maar zijn nummer is wel op: geef dan build_number.
+        run: bundle exec fastlane beta ${BUILD_NUMBER:+build_number:$BUILD_NUMBER}
       - name: API-sleutel opruimen
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
