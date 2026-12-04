@@ -107,3 +107,17 @@ tests (sportbewaker, tablabel in hoofdletters, tikken onder de zwevende kop).
   bewegingsjes per icoon, snippers stoppen na ±12 s, pushschakelaar kan niet zelf uit.
 - Niemand heeft de app op een toestel gezien: een rondje op iOS en Android is nodig.
 - `build_runner` nog niet gedraaid op de met de hand bijgewerkte freezed/json-bestanden.
+
+## Gaten gedicht (4 december 2026)
+- Jouw seizoen: het stadionprogramma staat sinds vogels3 PR #6 op `prod-deploy`; de app toont
+  die pagina. Nieuw (vogels3 branch `wrapped-in-de-app`, nog niet gepusht): kanaal `AssistjeClose`
+  (de pagina toont haar eigen ×, meldt `ready`, sluit met `close`) en `--app-inset-top` voor de
+  statusbalk op Android. De app houdt haar eigen knop tot de pagina `ready` meldt.
+- Live-stand (vogels3, zelfde branch): `competition` en `opponent_logo` in `LiveStateResource`.
+- Eén `TitleIcon` in core (Daan op de Bankzitter bij een demoteam); spelersstats met Glyphs;
+  kleine knoppen via `AppButtonSize.sm`; tab Meer met je eigen foto of initialen.
+- CI controleert nu de codegen (`build_runner` + `git diff --exit-code`); de met de hand
+  bijgewerkte bestanden kloppen. CI run 47302713704 groen.
+
+**Bewust niet**: bewegingsjes per icoon (alleen het gedeelde sprongetje), eindeloze snippers bij
+een jarige (stoppen na ±12 s), de pushschakelaar uitzetten vanuit de app (kan het OS niet).
