@@ -143,7 +143,10 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        const IntroBadge(icon: PhosphorIconsDuotone.usersThree),
+        const IntroBadge(
+          icon: PhosphorIconsDuotone.usersThree,
+          glyph: GlyphName.team,
+        ),
         const SizedBox(height: 20),
         IntroHeading(title: l10n.introInviteTitle, body: l10n.introInviteBody),
         const SizedBox(height: 24),

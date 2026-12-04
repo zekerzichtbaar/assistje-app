@@ -136,23 +136,49 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
       IntroHighlight(
         key: const ValueKey('intro-step-fines'),
         icon: PhosphorIconsDuotone.coins,
+        glyph: GlyphName.coins,
         title: l10n.introFinesTitle,
         body: l10n.introFinesBody,
         points: [
-          IntroPoint(PhosphorIconsDuotone.piggyBank, l10n.introFinesPot),
-          IntroPoint(PhosphorIconsDuotone.car, l10n.introFinesDuties),
-          IntroPoint(PhosphorIconsDuotone.listChecks, l10n.introFinesReminders),
+          IntroPoint(
+            PhosphorIconsDuotone.piggyBank,
+            l10n.introFinesPot,
+            glyph: GlyphName.piggy,
+          ),
+          IntroPoint(
+            PhosphorIconsDuotone.car,
+            l10n.introFinesDuties,
+            glyph: GlyphName.car,
+          ),
+          IntroPoint(
+            PhosphorIconsDuotone.listChecks,
+            l10n.introFinesReminders,
+            glyph: GlyphName.clipboard,
+          ),
         ],
       ),
       IntroHighlight(
         key: const ValueKey('intro-step-lineup'),
         icon: PhosphorIconsDuotone.strategy,
+        glyph: GlyphName.tactics,
         title: l10n.introLineupTitle,
         body: l10n.introLineupBody,
         points: [
-          IntroPoint(PhosphorIconsDuotone.soccerBall, l10n.introLineupField),
-          IntroPoint(PhosphorIconsDuotone.broadcast, l10n.introLineupLive),
-          IntroPoint(PhosphorIconsDuotone.trophy, l10n.introLineupReport),
+          IntroPoint(
+            PhosphorIconsDuotone.soccerBall,
+            l10n.introLineupField,
+            glyph: sportGlyph(membership.team.sport) ?? GlyphName.football,
+          ),
+          IntroPoint(
+            PhosphorIconsDuotone.broadcast,
+            l10n.introLineupLive,
+            glyph: GlyphName.timer,
+          ),
+          IntroPoint(
+            PhosphorIconsDuotone.trophy,
+            l10n.introLineupReport,
+            glyph: GlyphName.trophy,
+          ),
         ],
       ),
       if (_offerPush)

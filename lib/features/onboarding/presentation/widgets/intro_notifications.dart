@@ -24,12 +24,25 @@ class IntroNotificationsStep extends StatelessWidget {
     final result = this.result;
     return IntroHighlight(
       icon: PhosphorIconsDuotone.bellRinging,
+      glyph: GlyphName.bell,
       title: l10n.introPushTitle,
       body: l10n.introPushBody,
       points: [
-        IntroPoint(PhosphorIconsDuotone.calendarPlus, l10n.introPushEvents),
-        IntroPoint(PhosphorIconsDuotone.chatsCircle, l10n.introPushMessages),
-        IntroPoint(PhosphorIconsDuotone.userFocus, l10n.introPushForYou),
+        IntroPoint(
+          PhosphorIconsDuotone.calendarPlus,
+          l10n.introPushEvents,
+          glyph: GlyphName.calendarPlus,
+        ),
+        IntroPoint(
+          PhosphorIconsDuotone.chatsCircle,
+          l10n.introPushMessages,
+          glyph: GlyphName.megaphone,
+        ),
+        IntroPoint(
+          PhosphorIconsDuotone.userFocus,
+          l10n.introPushForYou,
+          glyph: GlyphName.target,
+        ),
       ],
       footer: result == null ? null : _Outcome(granted: result.isGranted),
     );
@@ -97,7 +110,10 @@ class _PushPromptSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const IntroBadge(icon: PhosphorIconsDuotone.bellRinging),
+        const IntroBadge(
+          icon: PhosphorIconsDuotone.bellRinging,
+          glyph: GlyphName.bell,
+        ),
         const SizedBox(height: 16),
         IntroHeading(title: l10n.pushPromptTitle, body: l10n.pushPromptBody),
         const SizedBox(height: 24),
