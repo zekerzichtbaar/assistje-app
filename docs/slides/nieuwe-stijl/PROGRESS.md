@@ -69,3 +69,41 @@
   `design: AppDesign.next` mee. **Elke volgende slice**: scherm ombouwen, de tests van dat scherm
   naar `next` zetten, en de klassieke tak in de widget verwijderen. Is alles over, dan gaan
   de `design`-parameters en `AppDesign.classic` weg.
+
+## Slice 2 — alle schermen in de nieuwe stijl (4 december 2026)
+Gebouwd in vijf parallelle worktrees (`ns/detail-live`, `ns/profiel`, `ns/shell`, `ns/agenda`,
+`ns/overig`), elk met de diff vogels3 `resources/js-classic` → `resources/js` als specificatie,
+daarna samengevoegd in `nieuwe-stijl`. Klassieke takken staan er nog (zie het besluit hierboven).
+
+- **Glyph**: alle 65 getekende iconen, gegenereerd uit `Components/Glyph.tsx`
+  (`lib/core/widgets/glyph_data.dart`, `tool/glyphs/README.md`), via `flutter_svg` 2.3.4.
+- **Shell en gedeelde widgets**: tabbalk effen met Glyph-iconen (actief kleur, stil grijs) en een
+  sprongetje; bel met badge; `DangerButton`, `GhostButton`, `AppButtonSize.sm`; bevestigen als
+  sheet; `EmptyState(glyph:)`; de presentator (`presenter.dart`, Daan op demoteams, anders de
+  mascotte), aangesloten op je eigen "Ik ben er" in de agenda.
+- **Agenda/trainer/stats**: diensten en jarigen in het B4-ritme, RSVP-effecten (`rsvp_fx.dart`),
+  `is_home`/`opponent_logo`/`carpool` op `AgendaEvent`, infostrook met route, diensticonen
+  (`dutyGlyphFor`, één tabel), aanwezigheid, teams indelen, Hall of Fame (podium), stats,
+  eventformulier.
+- **Wedstrijddetail en live**: hero-veld (`event_match_field.dart`), tijdlijn met tikbare regel en
+  sheet (Verwijderen alleen voor wie bijhoudt), "Assistje" i.p.v. "Voorzet", klok- en
+  strafschopknoppen (`LiveButton`), scorebord als stickerkaart. `opponent_logo` op `EventDetail`,
+  `competition`/`opponentLogo` op `LiveEvent`.
+- **Profiel en instellingen**: gegroepeerd (`SettingsGroup`), vakantie-sheet, pushschakelaar in
+  Meldingen, weergave als segmenten; teaminstellingen en diensttypes met Glyph-kiezer.
+- **Overige schermen**: boetes, berichten, spelers, rad, spaarpot, feedback, teamlink, team,
+  diensten, seizoenen: stickerknoppen, danger-knoppen en Glyph-iconen.
+
+**Verificatie**: CI run 47295602391 groen (format, analyze, test, a11y, android-build na een
+herhaling om een 429 van Maven Central). Onderweg: een dubbele `dutyGlyphFor`, lints, en drie
+tests (sportbewaker, tablabel in hoofdletters, tikken onder de zwevende kop).
+
+**Bekende gaten**
+- Het live-eindpunt (vogels3 `LiveStateResource`) stuurt geen `opponent_logo`/`competition`;
+  op het live-scherm daardoor initialen en geen bekerlabel. Toevoegen in vogels3.
+- `PersonalStats` (spelersstats-sectie) nog zonder Glyphs; twee `TitleIcon`s (players en stats)
+  samenvoegen; kleine knoppen in teams indelen/rad naar `AppButtonSize.sm`.
+- Afwijkingen per scherm staan in de agentrapporten: o.a. "Meer"-tab zonder eigen foto, geen
+  bewegingsjes per icoon, snippers stoppen na ±12 s, pushschakelaar kan niet zelf uit.
+- Niemand heeft de app op een toestel gezien: een rondje op iOS en Android is nodig.
+- `build_runner` nog niet gedraaid op de met de hand bijgewerkte freezed/json-bestanden.
