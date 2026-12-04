@@ -1,5 +1,7 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,9 +19,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   Map<String, dynamic>? membership,
   void Function(FakeHttpAdapter http)? setup,
   String waitFor = 'pm-teamlink-card',
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership ?? PmFixtures.trainerMembership()],
     setup: (http) {
       http.on(_index, 200, PmFixtures.overview());
@@ -450,5 +454,29 @@ void main() {
     await _tap(tester, 'pm-retry');
 
     expect(_key('pm-player-12'), findsOneWidget);
+  });
+
+  testWidgets('nieuwe stijl: verwijderen is een danger-knop, opnieuw '
+      'uitnodigen een stickerknop', (tester) async {
+    await _open(
+      tester,
+      design: AppDesign.next,
+      setup: (http) => http.on(
+        _index,
+        200,
+        PmFixtures.overview(
+          players: [
+            PmFixtures.kees(inviteStatus: 'pending', email: 'kees@example.com'),
+          ],
+        ),
+      ),
+    );
+
+    await _tap(tester, 'pm-player-13');
+
+    final delete = tester.widget<AppButtonBase>(_key('pm-manage-delete'));
+    expect(delete.foreground, AssistjeDesign.dangerText);
+    expect(_key('pm-invite-pending'), findsOneWidget);
+    expect(tester.widget(_key('pm-invite-resend')), isA<SecondaryButton>());
   });
 }

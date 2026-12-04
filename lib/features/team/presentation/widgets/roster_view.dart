@@ -9,6 +9,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/session_providers.dart';
 import '../../../../core/shell/shell_bar.dart';
 import '../../../../core/shell/shell_insets.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -211,11 +212,16 @@ class _AgreementsLink extends StatelessWidget {
               color: t.raised,
               borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
             ),
-            child: Icon(
-              PhosphorIconsDuotone.scroll,
-              size: 20,
-              color: t.inkSoft,
-            ),
+            child: AssistjeDesign.isNextOf(context)
+                // Nieuwe stijl: de getekende rol (`<Glyph name="scroll" />`).
+                ? const Center(
+                    child: Glyph(
+                      GlyphName.scroll,
+                      key: ValueKey('roster-agreements-glyph'),
+                      size: 22,
+                    ),
+                  )
+                : Icon(PhosphorIconsDuotone.scroll, size: 20, color: t.inkSoft),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,9 +32,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   required Map<String, dynamic> membership,
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership],
     setup: (http) {
       http.on(_overview, 200, overview ?? FinesFixtures.overview());
@@ -330,5 +334,25 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('pot-line-period-7')));
       expect(find.byKey(const ValueKey('pot-form-save')), findsNothing);
     });
+  });
+
+  testWidgets('nieuwe stijl: verwijderen in het boetedetail is een '
+      'danger-knop (wit, rode letters)', (tester) async {
+    await _open(
+      tester,
+      membership: _treasurer,
+      overview: FinesFixtures.treasurerOverview(),
+      design: AppDesign.next,
+      setup: (http) =>
+          http.on(_player17, 200, FinesFixtures.player(canManage: true)),
+    );
+
+    await _tap(tester, find.byKey(const ValueKey('fines-row-p17')));
+    await _tap(tester, find.byKey(const ValueKey('fine-501')));
+
+    final delete = find.byKey(const ValueKey('fine-edit-delete'));
+    expect(delete, findsOneWidget);
+    final button = tester.widget<AppButtonBase>(delete);
+    expect(button.foreground, AssistjeDesign.dangerText);
   });
 }

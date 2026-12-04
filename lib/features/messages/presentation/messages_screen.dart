@@ -213,6 +213,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
           key: const ValueKey('messages-compose-card'),
           title: l10n.messagesComposeCardTitle,
           icon: PhosphorIconsDuotone.megaphone,
+          glyph: GlyphName.megaphone,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -98,6 +99,34 @@ class DutyOverviewScreen extends ConsumerWidget {
   List<Widget> _content(BuildContext context, DutyOverview overview) {
     final l10n = AppLocalizations.of(context);
     if (overview.duties.isEmpty) {
+      if (AssistjeDesign.isNextOf(context)) {
+        // Nieuwe stijl (`Player/Duties.tsx`): een kaart met de getekende
+        // vlag en één regel.
+        final t = AssistjeTokens.of(context);
+        return [
+          SliverToBoxAdapter(
+            child: AppCard(
+              key: const ValueKey('duty-overview-empty'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 80),
+              child: Column(
+                children: [
+                  const Glyph(
+                    GlyphName.flag,
+                    key: ValueKey('duty-overview-empty-glyph'),
+                    size: 48,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.dutyOverviewEmpty,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: t.muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ];
+      }
       return [
         SliverToBoxAdapter(
           child: EmptyState(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -216,12 +217,25 @@ class _FineEditFormState extends State<FineEditForm> {
           onPressed: _busy ? null : _save,
         ),
         const SizedBox(height: 8),
-        SecondaryButton(
-          key: const ValueKey('fine-edit-delete'),
-          label: l10n.finesDelete,
-          expand: true,
-          onPressed: _busy ? null : _delete,
-        ),
+        if (AssistjeDesign.isNextOf(context))
+          // Nieuwe stijl: `btn('danger')` (wit met rode letters).
+          AppButtonBase(
+            key: const ValueKey('fine-edit-delete'),
+            label: l10n.finesDelete,
+            expand: true,
+            background: t.surface,
+            foreground: AssistjeDesign.of(context).dark
+                ? AssistjeDesign.dangerTextDark
+                : AssistjeDesign.dangerText,
+            onPressed: _busy ? null : _delete,
+          )
+        else
+          SecondaryButton(
+            key: const ValueKey('fine-edit-delete'),
+            label: l10n.finesDelete,
+            expand: true,
+            onPressed: _busy ? null : _delete,
+          ),
         const SizedBox(height: 8),
       ],
     );

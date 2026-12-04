@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,9 +20,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   String role = 'player',
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [ApiFixtures.membership(role: role, hasDuties: true)],
     setup: (http) {
       http.on(_overview, 200, DutiesFixtures.overview());
@@ -223,5 +227,29 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('nieuwe stijl: leeg toont de getekende vlag en één regel', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      design: AppDesign.next,
+      setup: (http) => http.on(
+        _overview,
+        200,
+        DutiesFixtures.overview(mine: const [], duties: const []),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('duty-overview-empty')), findsOneWidget);
+    expect(find.byType(EmptyState), findsNothing);
+    final flag = tester.widget<Glyph>(
+      find.byKey(const ValueKey('duty-overview-empty-glyph')),
+    );
+    expect(flag.name, GlyphName.flag);
+    expect(flag.size, 48);
+    expect(find.text('Er staan nog geen diensten gepland.'), findsOneWidget);
+    expect(find.text('Nog geen diensten'), findsNothing);
   });
 }

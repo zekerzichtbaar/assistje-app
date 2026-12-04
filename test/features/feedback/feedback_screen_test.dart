@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/feedback/data/feedback_image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,12 +40,13 @@ Future<(FakeHttpAdapter, FakeFeedbackImagePicker)> _open(
   Map<String, dynamic>? list,
   String role = 'player',
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   tester.view
     ..physicalSize = const Size(1800, 4200)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: '12|abc');
+  final backend = TestBackend(token: '12|abc', design: design);
   await backend.init();
   backend.http
     ..on(
@@ -300,5 +303,35 @@ void main() {
       find.byKey(const ValueKey('feedback-reply-body-88')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('nieuwe stijl: een open idee krijgt de getekende gloeilamp', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      design: AppDesign.next,
+      list: {
+        'data': [
+          FeedbackFixtures.item(),
+          FeedbackFixtures.item(
+            id: 90,
+            kind: 'idea',
+            body: 'Een knop voor de kantinedienst',
+            imageUrl: null,
+            messages: const [],
+          ),
+          FeedbackFixtures.resolvedIdea(),
+        ],
+      },
+    );
+
+    final idea = tester.widget<Glyph>(
+      find.byKey(const ValueKey('feedback-item-90-glyph')),
+    );
+    expect(idea.name, GlyphName.lightbulb);
+    // Een melding en een opgelost idee houden hun lijnicoon.
+    expect(find.byKey(const ValueKey('feedback-item-88-glyph')), findsNothing);
+    expect(find.byKey(const ValueKey('feedback-item-87-glyph')), findsNothing);
   });
 }

@@ -1,5 +1,7 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,9 +20,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   String route = AppRoutes.team,
   String screenKey = 'team-screen',
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership],
     setup: setup,
   );
@@ -189,5 +193,22 @@ void main() {
     // Het beheer (zie test/features/player_management), niet de selectie.
     expect(find.byKey(const ValueKey('pm-player-14')), findsOneWidget);
     expect(find.byKey(const ValueKey('roster-player-14')), findsNothing);
+  });
+
+  testWidgets('nieuwe stijl: teamafspraken met de getekende rol', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: RosterFixtures.membership(features: {'agreements': true}),
+      design: AppDesign.next,
+      setup: (http) => http.on(_roster, 200, RosterFixtures.roster()),
+    );
+
+    final glyph = tester.widget<Glyph>(
+      find.byKey(const ValueKey('roster-agreements-glyph')),
+    );
+    expect(glyph.name, GlyphName.scroll);
+    expect(glyph.size, 22);
   });
 }
