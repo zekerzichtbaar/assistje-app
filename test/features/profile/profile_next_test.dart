@@ -33,6 +33,12 @@ class _FakePush implements PushMessaging {
   }
 
   @override
+  Future<PushPermissionStatus> permissionStatus() async =>
+      permission == PushPermission.granted
+      ? PushPermissionStatus.granted
+      : PushPermissionStatus.denied;
+
+  @override
   Future<String?> getToken() async => null;
 
   @override
