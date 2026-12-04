@@ -148,7 +148,18 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     if (!mounted) return;
     switch (outcome) {
       case RsvpSaved():
-        break;
+        // Net "Ik ben er" getikt: de presentator zegt kort iets
+        // (`showPresenterNote(cheerForRsvp(…))` op het web).
+        if (option == AttendanceStatus.present &&
+            event.myStatus != AttendanceStatus.present &&
+            AssistjeDesign.isNextOf(context)) {
+          final cheer = presenterCheerForRsvp(
+            l10n,
+            _comingWithYou(event),
+            event.type.name,
+          );
+          showPresenterNote(context, cheer.title, body: cheer.body);
+        }
       case RsvpNeedsReason(:final status, :final message):
         final given = await showAbsenceReasonSheet(
           context,
@@ -167,6 +178,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           closeLabel: l10n.close,
         );
     }
+  }
+
+  /// Wie er na jouw "Ik ben er" komen, jij meegeteld: dezelfde som als
+  /// "N aanwezig" in de rij (spelers en gasten; bij een activiteit ook de
+  /// staf). Gerekend op de stand van vóór je tik.
+  static int _comingWithYou(AgendaEvent event) {
+    final players = event.playerCounts ?? event.counts;
+    final staff = event.type == EventType.activity
+        ? event.counts.present - players.present
+        : 0;
+    return players.present + event.guestCounts.present + staff + 1;
   }
 
   @override

@@ -140,6 +140,16 @@ void main() {
     expect(find.text('9 aanwezig'), findsOneWidget);
     expect(find.text('Jij nog niet'), findsNothing);
     expect(find.text('4 open'), findsOneWidget);
+
+    // De presentator zegt kort iets: jij bent nummer 9, bij een wedstrijd.
+    expect(find.byKey(const Key('presenter-note')), findsOneWidget);
+    expect(find.text('Top, jij bent nummer 9.'), findsOneWidget);
+    expect(find.text('Zo staat er straks een team.'), findsOneWidget);
+
+    // En gaat vanzelf weer weg.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('presenter-note')), findsNothing);
   });
 
   group('is_home en opponent_logo', () {
