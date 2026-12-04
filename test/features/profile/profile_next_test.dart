@@ -107,7 +107,8 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
+  // In het midden, niet bovenaan: daar ligt de zwevende kop eroverheen.
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
