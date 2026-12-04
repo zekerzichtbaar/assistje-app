@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -267,7 +268,10 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             },
           ),
           field(
-            l10n.liveAssistLabel,
+            // Nieuwe stijl: "Assistje" in plaats van "Voorzet".
+            AssistjeDesign.isNextOf(context)
+                ? l10n.liveAssistjeLabel
+                : l10n.liveAssistLabel,
             'assist',
             value: _assist,
             exclude: _player,

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,9 +33,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   required Map<String, dynamic> membership,
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership],
     setup: (http) {
       http.on(_list, 200, overview ?? SavingsFixtures.overview());
@@ -624,5 +628,39 @@ void main() {
       expect(find.byKey(const ValueKey('savings-pot-screen')), findsNothing);
       expect(find.text('Pot gearchiveerd'), findsOneWidget);
     });
+  });
+
+  testWidgets('nieuwe stijl: getekende pot en afvinklijst zonder rondje', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: _player,
+      design: AppDesign.next,
+      overview: SavingsFixtures.overview(
+        pots: [
+          {
+            'id': 3,
+            'name': 'Trainingskamp',
+            'amount_cents': 4000,
+            'goal_cents': 440000,
+            'months': 11,
+            'member_count': 14,
+            'saved_cents': 96000,
+          },
+          SavingsFixtures.checklistRow(),
+        ],
+      ),
+    );
+
+    final piggy = tester.widget<Glyph>(
+      find.byKey(const ValueKey('savings-pot-3-glyph')),
+    );
+    expect(piggy.name, GlyphName.piggy);
+    expect(piggy.size, 30);
+    final checklist = tester.widget<Glyph>(
+      find.byKey(const ValueKey('savings-pot-11-glyph')),
+    );
+    expect(checklist.name, GlyphName.clipboard);
   });
 }

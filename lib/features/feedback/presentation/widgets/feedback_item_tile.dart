@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -52,11 +53,23 @@ class FeedbackItemTile extends StatelessWidget {
                   ? StatusColors.emerald500.withValues(alpha: 0.15)
                   : t.sunken,
             ),
-            child: Icon(
-              _icon(item),
-              size: 16,
-              color: resolved ? StatusColors.emerald600 : t.muted,
-            ),
+            child:
+                // Nieuwe stijl: een idee krijgt de getekende gloeilamp.
+                !resolved &&
+                    item.kindValue == FeedbackKind.idea &&
+                    AssistjeDesign.isNextOf(context)
+                ? Center(
+                    child: Glyph(
+                      GlyphName.lightbulb,
+                      key: ValueKey('feedback-item-${item.id}-glyph'),
+                      size: 18,
+                    ),
+                  )
+                : Icon(
+                    _icon(item),
+                    size: 16,
+                    color: resolved ? StatusColors.emerald600 : t.muted,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(

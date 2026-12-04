@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,9 +20,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   required Map<String, dynamic> membership,
   int playerId = 14,
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership],
     setup: setup,
   );
@@ -230,5 +234,63 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('player-retry')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('player-header')), findsOneWidget);
+  });
+
+  testWidgets('nieuwe stijl: badge met de getekende titel, vakanties met het '
+      'getekende eiland', (tester) async {
+    await _open(
+      tester,
+      membership: RosterFixtures.membership(
+        role: 'trainer',
+        features: {'vacations': true},
+      ),
+      design: AppDesign.next,
+      setup: (http) =>
+          http.on(_detail, 200, RosterFixtures.managedPlayerDetail()),
+    );
+
+    final vacations = find.byKey(const ValueKey('player-vacations'));
+    expect(
+      find.descendant(
+        of: vacations,
+        matching: find.byWidgetPredicate(
+          (w) => w is Glyph && w.name == GlyphName.vacation,
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('nieuwe stijl: prestatie als tekening in plaats van emoji', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: RosterFixtures.membership(),
+      design: AppDesign.next,
+      setup: (http) => http.on(_detail, 200, RosterFixtures.playerDetail()),
+    );
+
+    final badge = find.byKey(
+      const ValueKey('player-achievement-hattrick_hero'),
+    );
+    expect(
+      find.descendant(
+        of: badge,
+        matching: find.byWidgetPredicate(
+          (w) => w is Glyph && w.name == GlyphName.medal,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: badge, matching: find.text('🥇')), findsNothing);
+
+    // De stat-rijen met de getekende iconen (`PersonalStats.tsx`).
+    Glyph statGlyph(String key) =>
+        tester.widget<Glyph>(find.byKey(ValueKey('stat-glyph-$key')));
+    expect(statGlyph('goals').name, GlyphName.football);
+    expect(statGlyph('assists').name, GlyphName.target);
+    expect(statGlyph('clean-sheets').name, GlyphName.shield);
+    expect(statGlyph('motm').name, GlyphName.medal);
   });
 }

@@ -122,17 +122,24 @@ class _PlayerIntroScreenState extends ConsumerState<PlayerIntroScreen> {
       IntroHighlight(
         key: const ValueKey('player-intro-step-rsvp'),
         icon: PhosphorIconsDuotone.calendarCheck,
+        glyph: GlyphName.agenda,
         title: l10n.playerIntroRsvpTitle,
         body: l10n.playerIntroRsvpBody(membership.team.name),
         points: [
-          IntroPoint(PhosphorIconsDuotone.handTap, l10n.playerIntroRsvpTap),
+          IntroPoint(
+            PhosphorIconsDuotone.handTap,
+            l10n.playerIntroRsvpTap,
+            glyph: GlyphName.done,
+          ),
           IntroPoint(
             PhosphorIconsDuotone.arrowsClockwise,
             l10n.playerIntroRsvpChange,
+            glyph: GlyphName.shuffle,
           ),
           IntroPoint(
             PhosphorIconsDuotone.airplaneTilt,
             l10n.playerIntroRsvpVacation,
+            glyph: GlyphName.vacation,
           ),
         ],
       ),

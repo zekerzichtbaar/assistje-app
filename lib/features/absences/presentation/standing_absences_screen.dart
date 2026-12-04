@@ -216,7 +216,8 @@ class _DayRow extends StatelessWidget {
         ),
         trailing: busy
             ? const AppSpinner(size: 24)
-            : Switch.adaptive(
+            : appSwitch(
+                context,
                 key: ValueKey('standing-switch-$weekday'),
                 value: on,
                 activeTrackColor: StatusColors.red500,

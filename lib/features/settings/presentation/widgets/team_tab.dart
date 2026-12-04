@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/theme/team_color.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../profile/presentation/widgets/settings_group.dart';
 import '../../data/models/settings_models.dart';
 import 'settings_ui.dart';
 
@@ -472,6 +474,7 @@ class _LogoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     final url = logoUrl;
     return Row(
       children: [
@@ -508,28 +511,57 @@ class _LogoRow extends StatelessWidget {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [
-              if (onUpload != null)
-                SecondaryButton(
-                  key: const ValueKey('settings-logo-upload'),
-                  label: l10n.settingsLogoUpload,
-                  icon: const PhosphorIcon(
-                    PhosphorIconsBold.uploadSimple,
-                    size: 16,
-                  ),
-                  onPressed: busy ? null : onUpload,
-                ),
-              if (onRemove != null)
-                TextButton.icon(
-                  key: const ValueKey('settings-logo-remove'),
-                  onPressed: busy ? null : onRemove,
-                  style: TextButton.styleFrom(
-                    foregroundColor: StatusColors.red600,
-                  ),
-                  icon: const PhosphorIcon(PhosphorIconsBold.trash, size: 16),
-                  label: Text(l10n.settingsRemove),
-                ),
-            ],
+            children: next
+                ? [
+                    // Nieuwe stijl: `btn('secondary', 'sm')` en
+                    // `btn('danger', 'sm')` (TeamTab.tsx).
+                    if (onUpload != null)
+                      SettingsButton(
+                        key: const ValueKey('settings-logo-upload'),
+                        label: l10n.settingsLogoUpload,
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.uploadSimple,
+                          size: 16,
+                        ),
+                        onPressed: busy ? null : onUpload,
+                      ),
+                    if (onRemove != null)
+                      SettingsButton(
+                        key: const ValueKey('settings-logo-remove'),
+                        label: l10n.settingsRemove,
+                        variant: SettingsButtonVariant.danger,
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.trash,
+                          size: 16,
+                        ),
+                        onPressed: busy ? null : onRemove,
+                      ),
+                  ]
+                : [
+                    if (onUpload != null)
+                      SecondaryButton(
+                        key: const ValueKey('settings-logo-upload'),
+                        label: l10n.settingsLogoUpload,
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.uploadSimple,
+                          size: 16,
+                        ),
+                        onPressed: busy ? null : onUpload,
+                      ),
+                    if (onRemove != null)
+                      TextButton.icon(
+                        key: const ValueKey('settings-logo-remove'),
+                        onPressed: busy ? null : onRemove,
+                        style: TextButton.styleFrom(
+                          foregroundColor: StatusColors.red600,
+                        ),
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.trash,
+                          size: 16,
+                        ),
+                        label: Text(l10n.settingsRemove),
+                      ),
+                  ],
           ),
         ),
       ],

@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/models/team_membership.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -61,6 +62,13 @@ class OnboardingProgressCard extends ConsumerWidget {
     _ => PhosphorIconsDuotone.calendarPlus,
   };
 
+  /// De getekende versie van [_icon] (nieuwe stijl).
+  static GlyphName _glyph(String key) => switch (key) {
+    'team' => GlyphName.team,
+    'attendance' => GlyphName.flag,
+    _ => GlyphName.calendarPlus,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!appliesTo(membership)) return const SizedBox.shrink();
@@ -73,6 +81,7 @@ class OnboardingProgressCard extends ConsumerWidget {
 
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     final step = onboarding.steps[onboarding.currentIndex];
     final title = l10n.onboardingCardTitle(onboarding.left);
     final action = nextAction(l10n, onboarding);
@@ -96,15 +105,13 @@ class OnboardingProgressCard extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: t.primary.withValues(alpha: 0.12),
+                  color: next ? t.raised : t.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
                 ),
                 alignment: Alignment.center,
-                child: PhosphorIcon(
-                  _icon(step.key),
-                  size: 24,
-                  color: t.primary,
-                ),
+                child: next
+                    ? Glyph(_glyph(step.key), size: 30)
+                    : PhosphorIcon(_icon(step.key), size: 24, color: t.primary),
               ),
               const SizedBox(width: 12),
               Expanded(

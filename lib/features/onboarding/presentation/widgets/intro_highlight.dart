@@ -1,40 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 
 /// Eén regel op een highlight-kaart: icoon + korte zin.
 class IntroPoint {
-  const IntroPoint(this.icon, this.text);
+  const IntroPoint(this.icon, this.text, {this.glyph});
 
   final IconData icon;
   final String text;
+
+  /// De getekende versie voor de nieuwe stijl; wint daar van [icon].
+  final GlyphName? glyph;
 }
+
+/// De tekening in de nieuwe stijl, anders het Phosphor-icoon.
+Widget _mark(
+  BuildContext context,
+  IconData icon,
+  GlyphName? glyph,
+  double size,
+  Color color,
+) => glyph != null && AssistjeDesign.isNextOf(context)
+    ? Glyph(glyph, size: size + 6)
+    : PhosphorIcon(icon, size: size, color: color);
 
 /// Groot icoon in een vlak in de teamkleur, bovenaan een intro-stap.
 class IntroBadge extends StatelessWidget {
-  const IntroBadge({super.key, required this.icon});
+  const IntroBadge({super.key, required this.icon, this.glyph});
 
   final IconData icon;
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     // Align: in een ListView zou het vlak anders de hele breedte pakken.
-    return Align(alignment: AlignmentDirectional.centerStart, child: _badge(t));
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: _badge(context, t),
+    );
   }
 
-  Widget _badge(AssistjeTokens t) {
+  Widget _badge(BuildContext context, AssistjeTokens t) {
+    final drawn = glyph != null && AssistjeDesign.isNextOf(context);
     return Container(
       width: 72,
       height: 72,
       decoration: BoxDecoration(
-        color: t.primary.withValues(alpha: 0.12),
+        // De tekening heeft zijn eigen kleuren: een rustig vlak eronder,
+        // zoals EmptyState.
+        color: drawn ? t.raised : t.primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(22),
       ),
       alignment: Alignment.center,
-      child: PhosphorIcon(icon, size: 38, color: t.primary),
+      child: _mark(context, icon, glyph, 38, t.primary),
     );
   }
 }
@@ -81,10 +103,12 @@ class IntroHighlight extends StatelessWidget {
     required this.title,
     required this.body,
     required this.points,
+    this.glyph,
     this.footer,
   });
 
   final IconData icon;
+  final GlyphName? glyph;
   final String title;
   final String body;
   final List<IntroPoint> points;
@@ -98,7 +122,7 @@ class IntroHighlight extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        IntroBadge(icon: icon),
+        IntroBadge(icon: icon, glyph: glyph),
         const SizedBox(height: 20),
         IntroHeading(title: title, body: body),
         const SizedBox(height: 24),
@@ -119,10 +143,12 @@ class IntroHighlight extends StatelessWidget {
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: PhosphorIcon(
+                      child: _mark(
+                        context,
                         points[i].icon,
-                        size: 22,
-                        color: t.primary,
+                        points[i].glyph,
+                        22,
+                        t.primary,
                       ),
                     ),
                     const SizedBox(width: 14),

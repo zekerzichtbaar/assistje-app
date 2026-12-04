@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -111,11 +112,13 @@ class _DutyTypeTile extends StatelessWidget {
                 color: t.raised,
                 borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
               ),
-              child: PhosphorIcon(
-                dutyIconFor(type.icon, type.slug),
-                size: 20,
-                color: t.inkSoft,
-              ),
+              child: AssistjeDesign.isNextOf(context)
+                  ? Glyph(dutyGlyphFor(type.icon, type.slug), size: 22)
+                  : PhosphorIcon(
+                      dutyIconFor(type.icon, type.slug),
+                      size: 20,
+                      color: t.inkSoft,
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(

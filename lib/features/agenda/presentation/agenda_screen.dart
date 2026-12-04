@@ -10,6 +10,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -17,10 +18,12 @@ import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../onboarding/presentation/widgets/onboarding_progress_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
+import '../application/calendar_feed.dart';
 import '../data/agenda_repository.dart';
 import '../data/models/agenda_models.dart';
 import 'widgets/absence_reason_sheet.dart';
 import 'widgets/agenda_add_event_button.dart';
+import 'widgets/agenda_b4.dart';
 import 'widgets/agenda_schedule_import.dart';
 import 'widgets/agenda_skeleton.dart';
 import 'widgets/birthday_card.dart';
@@ -152,6 +155,18 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     if (!mounted) return;
     switch (outcome) {
       case RsvpSaved():
+        // Net "Ik ben er" getikt: de presentator zegt kort iets
+        // (`showPresenterNote(cheerForRsvp(…))` op het web).
+        if (option == AttendanceStatus.present &&
+            event.myStatus != AttendanceStatus.present &&
+            AssistjeDesign.isNextOf(context)) {
+          final cheer = presenterCheerForRsvp(
+            l10n,
+            _comingWithYou(event),
+            event.type.name,
+          );
+          showPresenterNote(context, cheer.title, body: cheer.body);
+        }
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
       case RsvpNeedsReason(:final status, :final message):
@@ -172,6 +187,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           closeLabel: l10n.close,
         );
     }
+  }
+
+  /// Wie er na jouw "Ik ben er" komen, jij meegeteld: dezelfde som als
+  /// "N aanwezig" in de rij (spelers en gasten; bij een activiteit ook de
+  /// staf). Gerekend op de stand van vóór je tik.
+  static int _comingWithYou(AgendaEvent event) {
+    final players = event.playerCounts ?? event.counts;
+    final staff = event.type == EventType.activity
+        ? event.counts.present - players.present
+        : 0;
+    return players.present + event.guestCounts.present + staff + 1;
   }
 
   @override
@@ -421,6 +447,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               ? EmptyState(
                   key: const ValueKey('agenda-empty'),
                   icon: PhosphorIconsDuotone.calendarBlank,
+                  glyph: GlyphName.agenda,
                   title: l10n.agendaEmptyTitle,
                   description: membership.isTrainer
                       ? l10n.agendaEmptyTrainer
@@ -431,11 +458,64 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       );
     }
 
+    // Nieuwe stijl (B4): de datum staat in een dagkop boven elke nieuwe dag,
+    // en een event is een B4-rij of de wedstrijdkaart met het veld.
+    final next = AssistjeDesign.isNextOf(context);
+    DateTime dayOf(AgendaItem item) =>
+        b4Day(DateTime.fromMillisecondsSinceEpoch(item.sortKey));
+
     slivers.add(
       SliverList.builder(
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
+          if (next) {
+            final day = dayOf(item);
+            final newDay = index == 0 || dayOf(items[index - 1]) != day;
+            final team = membership.team;
+            final body = switch (item) {
+              AgendaEventItem(:final event, :final dutyChips) => B4EventRow(
+                key: ValueKey(item.key),
+                event: event,
+                ownTeamName: team.name,
+                ownLogoUrl: team.logoUrl,
+                ownLogoFills: team.logoFills,
+                showRsvp: _tab == AgendaTab.upcoming,
+                canRsvpFallback: data.canRsvp,
+                meInjured: meInjured,
+                dutyChips: dutyChips,
+                carpoolOn: membership.hasFeature('carpool'),
+                onRoute: (venue) => unawaited(
+                  ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
+                ),
+                onTap: () => context.push(AppRoutes.event(event.id)),
+                onRsvp: (option) => _rsvp(membership, event, option),
+              ),
+              AgendaDutyItem(:final duty) => B4DutyRow(
+                key: ValueKey(item.key),
+                duty: duty,
+              ),
+              AgendaBirthdayItem(:final birthday) => B4BirthdayRow(
+                key: ValueKey(item.key),
+                birthday: birthday,
+              ),
+            };
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (newDay)
+                    AgendaDayHeader(
+                      key: ValueKey('day-${day.toIso8601String()}'),
+                      day: day,
+                      first: index == 0,
+                    ),
+                  body,
+                ],
+              ),
+            );
+          }
           return spaced(switch (item) {
             AgendaEventItem(:final event, :final dutyChips) => EventCard(
               key: ValueKey(item.key),

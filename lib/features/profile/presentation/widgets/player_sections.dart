@@ -47,7 +47,8 @@ class InjuryCard extends StatelessWidget {
           const SizedBox(width: 12),
           Semantics(
             label: l10n.profileInjuryLabel,
-            child: Switch.adaptive(
+            child: appSwitch(
+              context,
               key: const ValueKey('profile-injury-switch'),
               value: injured,
               activeTrackColor: StatusColors.red500,

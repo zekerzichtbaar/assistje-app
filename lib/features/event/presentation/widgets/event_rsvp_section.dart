@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
@@ -90,6 +91,7 @@ class _RsvpChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AssistjeDesign.isNextOf(context)) return _next(context);
     final t = AssistjeTokens.of(context);
     final style = eventStatusStyle(context, status);
     final bg = selected ? style.solid : t.sunken;
@@ -121,6 +123,63 @@ class _RsvpChoice extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: fg,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Nieuwe stijl (`rsvpBtnClass` in `EventDetail.tsx`): een pil van 44 pt.
+  /// Je gekozen antwoord is een lichte tint met een inkrand, de rest blijft
+  /// stil. Geen vol rood voor afwezig — dat botst met rode clubs.
+  Widget _next(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    final (Color tint, Color text) = switch (status) {
+      AttendanceStatus.present =>
+        dark
+            ? (const Color(0x4010B981), const Color(0xFFA7F3D0))
+            : (AssistjeDesign.chosenPresent, const Color(0xFF0D5C34)),
+      AttendanceStatus.absent =>
+        dark
+            ? (const Color(0x40EF4444), const Color(0xFFFECACA))
+            : (AssistjeDesign.chosenAbsent, const Color(0xFF8F1010)),
+      _ =>
+        dark
+            ? (const Color(0x4006B6D4), const Color(0xFFA5F3FC))
+            : (AssistjeDesign.chosenWatching, const Color(0xFF0A4F57)),
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.6 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: selected ? tint : t.surface,
+              borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+              border: selected
+                  ? Border.all(color: t.ink, width: 2)
+                  : Border.all(color: t.line, width: 1.5),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: selected ? text : t.inkSoft,
               ),
             ),
           ),

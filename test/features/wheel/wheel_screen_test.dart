@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/wheel/presentation/widgets/wheel_painter.dart';
 import 'package:flutter/material.dart';
@@ -28,9 +29,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [_player],
     setup: (http) {
       http.on(_index, 200, overview ?? WheelFixtures.overview());
@@ -330,5 +333,23 @@ void main() {
     );
     expect(haptics, contains('HapticFeedbackType.successNotification'));
     expect(find.text('Draai!'), findsOneWidget);
+  });
+
+  testWidgets('nieuwe stijl: de winnaarsknop en "koppelen" zijn '
+      'stickerknoppen', (tester) async {
+    await _open(tester, design: AppDesign.next, setup: _recordAs32);
+
+    await _tap(tester, find.byKey(const ValueKey('wheel-fill-team')));
+    await _spinWheel(tester);
+
+    expect(find.byType(FilledButton), findsNothing);
+    expect(
+      tester.widget(find.byKey(const ValueKey('wheel-winner-assign'))),
+      isA<AppButtonBase>(),
+    );
+    expect(
+      tester.widget(find.byKey(const ValueKey('wheel-spin-32-assign'))),
+      isA<AppButtonBase>(),
+    );
   });
 }

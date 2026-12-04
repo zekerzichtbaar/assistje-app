@@ -143,6 +143,11 @@ abstract final class AppRoutes {
   static const String standingAbsences = '/standing-absences';
   static const String teamlink = '/teamlink';
 
+  /// "Jouw seizoen" (Wrapped): de webpagina `/wrapped` schermvullend in een
+  /// webview, buiten de tabshell (zoals de deur-routes, maar ingelogd). Zelfde pad als het web, zodat een push met
+  /// `data.url = /wrapped` hier landt.
+  static const String wrapped = '/wrapped';
+
   /// De paden waar een tab bij hoort (de wortel van elke tab).
   static const List<String> tabRoots = [agenda, stats, hallOfFame, poule, more];
 

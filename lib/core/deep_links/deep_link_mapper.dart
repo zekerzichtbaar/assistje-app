@@ -168,6 +168,7 @@ abstract final class DeepLinkMapper {
     AppRoutes.vacations,
     AppRoutes.standingAbsences,
     AppRoutes.teamlink,
+    AppRoutes.wrapped,
   ];
 
   /// Push-data van FCM: `{url, team_id, team_slug}` (allemaal strings, zie

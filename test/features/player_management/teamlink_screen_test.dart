@@ -1,5 +1,7 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +20,11 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   Map<String, dynamic>? membership,
   void Function(FakeHttpAdapter http)? setup,
   String waitFor = 'tl-joined',
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership ?? PmFixtures.trainerMembership()],
     setup: (http) {
       http.on(_link, 200, PmFixtures.teamLink());
@@ -227,5 +231,18 @@ void main() {
     );
 
     expect(_key('tl-forbidden'), findsOneWidget);
+  });
+
+  testWidgets('nieuwe stijl: verlopen link maakt een nieuwe met de '
+      'hoofdknop', (tester) async {
+    await _open(
+      tester,
+      design: AppDesign.next,
+      setup: (http) =>
+          http.on(_link, 200, PmFixtures.teamLink(state: 'expired')),
+    );
+
+    expect(_key('tl-expired'), findsOneWidget);
+    expect(tester.widget(_key('tl-create')), isA<PrimaryButton>());
   });
 }

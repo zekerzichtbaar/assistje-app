@@ -1175,7 +1175,10 @@ as int,
 /// @nodoc
 mixin _$LiveEvent {
 
- int get id; String get type; String get title; DateTime? get startsAt; String? get homeTeam; String? get awayTeam; int? get homeScore; int? get awayScore; bool get weAreHome; List<LiveSet> get sets; LiveClock get live; String? get shareUrl;
+ int get id; String get type; String get title; DateTime? get startsAt; String? get homeTeam; String? get awayTeam;// `league`, `cup`, `friendly` of `null`; het veld toont alleen beker
+// en oefen.
+ String? get competition;// Clublogo van de tegenstander (alleen met Sportlink), anders initialen.
+ String? get opponentLogo; int? get homeScore; int? get awayScore; bool get weAreHome; List<LiveSet> get sets; LiveClock get live; String? get shareUrl;
 /// Create a copy of LiveEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1188,16 +1191,16 @@ $LiveEventCopyWith<LiveEvent> get copyWith => _$LiveEventCopyWithImpl<LiveEvent>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.weAreHome, weAreHome) || other.weAreHome == weAreHome)&&const DeepCollectionEquality().equals(other.sets, sets)&&(identical(other.live, live) || other.live == live)&&(identical(other.shareUrl, shareUrl) || other.shareUrl == shareUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.weAreHome, weAreHome) || other.weAreHome == weAreHome)&&const DeepCollectionEquality().equals(other.sets, sets)&&(identical(other.live, live) || other.live == live)&&(identical(other.shareUrl, shareUrl) || other.shareUrl == shareUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,homeTeam,awayTeam,homeScore,awayScore,weAreHome,const DeepCollectionEquality().hash(sets),live,shareUrl);
+int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,homeTeam,awayTeam,competition,opponentLogo,homeScore,awayScore,weAreHome,const DeepCollectionEquality().hash(sets),live,shareUrl);
 
 @override
 String toString() {
-  return 'LiveEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, homeTeam: $homeTeam, awayTeam: $awayTeam, homeScore: $homeScore, awayScore: $awayScore, weAreHome: $weAreHome, sets: $sets, live: $live, shareUrl: $shareUrl)';
+  return 'LiveEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, homeTeam: $homeTeam, awayTeam: $awayTeam, competition: $competition, opponentLogo: $opponentLogo, homeScore: $homeScore, awayScore: $awayScore, weAreHome: $weAreHome, sets: $sets, live: $live, shareUrl: $shareUrl)';
 }
 
 
@@ -1208,7 +1211,7 @@ abstract mixin class $LiveEventCopyWith<$Res>  {
   factory $LiveEventCopyWith(LiveEvent value, $Res Function(LiveEvent) _then) = _$LiveEventCopyWithImpl;
 @useResult
 $Res call({
- int id, String type, String title, DateTime? startsAt, String? homeTeam, String? awayTeam, int? homeScore, int? awayScore, bool weAreHome, List<LiveSet> sets, LiveClock live, String? shareUrl
+ int id, String type, String title, DateTime? startsAt, String? homeTeam, String? awayTeam, String? competition, String? opponentLogo, int? homeScore, int? awayScore, bool weAreHome, List<LiveSet> sets, LiveClock live, String? shareUrl
 });
 
 
@@ -1225,7 +1228,7 @@ class _$LiveEventCopyWithImpl<$Res>
 
 /// Create a copy of LiveEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? weAreHome = null,Object? sets = null,Object? live = null,Object? shareUrl = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? competition = freezed,Object? opponentLogo = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? weAreHome = null,Object? sets = null,Object? live = null,Object? shareUrl = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -1233,6 +1236,8 @@ as String,title: null == title ? _self.title : title // ignore: cast_nullable_to
 as String,startsAt: freezed == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,homeTeam: freezed == homeTeam ? _self.homeTeam : homeTeam // ignore: cast_nullable_to_non_nullable
 as String?,awayTeam: freezed == awayTeam ? _self.awayTeam : awayTeam // ignore: cast_nullable_to_non_nullable
+as String?,competition: freezed == competition ? _self.competition : competition // ignore: cast_nullable_to_non_nullable
+as String?,opponentLogo: freezed == opponentLogo ? _self.opponentLogo : opponentLogo // ignore: cast_nullable_to_non_nullable
 as String?,homeScore: freezed == homeScore ? _self.homeScore : homeScore // ignore: cast_nullable_to_non_nullable
 as int?,awayScore: freezed == awayScore ? _self.awayScore : awayScore // ignore: cast_nullable_to_non_nullable
 as int?,weAreHome: null == weAreHome ? _self.weAreHome : weAreHome // ignore: cast_nullable_to_non_nullable
@@ -1333,10 +1338,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime? startsAt,  String? homeTeam,  String? awayTeam,  int? homeScore,  int? awayScore,  bool weAreHome,  List<LiveSet> sets,  LiveClock live,  String? shareUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime? startsAt,  String? homeTeam,  String? awayTeam,  String? competition,  String? opponentLogo,  int? homeScore,  int? awayScore,  bool weAreHome,  List<LiveSet> sets,  LiveClock live,  String? shareUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LiveEvent() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.weAreHome,_that.sets,_that.live,_that.shareUrl);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_that.awayTeam,_that.competition,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.weAreHome,_that.sets,_that.live,_that.shareUrl);case _:
   return orElse();
 
 }
@@ -1354,10 +1359,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime? startsAt,  String? homeTeam,  String? awayTeam,  int? homeScore,  int? awayScore,  bool weAreHome,  List<LiveSet> sets,  LiveClock live,  String? shareUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime? startsAt,  String? homeTeam,  String? awayTeam,  String? competition,  String? opponentLogo,  int? homeScore,  int? awayScore,  bool weAreHome,  List<LiveSet> sets,  LiveClock live,  String? shareUrl)  $default,) {final _that = this;
 switch (_that) {
 case _LiveEvent():
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.weAreHome,_that.sets,_that.live,_that.shareUrl);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_that.awayTeam,_that.competition,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.weAreHome,_that.sets,_that.live,_that.shareUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1374,10 +1379,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String type,  String title,  DateTime? startsAt,  String? homeTeam,  String? awayTeam,  int? homeScore,  int? awayScore,  bool weAreHome,  List<LiveSet> sets,  LiveClock live,  String? shareUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String type,  String title,  DateTime? startsAt,  String? homeTeam,  String? awayTeam,  String? competition,  String? opponentLogo,  int? homeScore,  int? awayScore,  bool weAreHome,  List<LiveSet> sets,  LiveClock live,  String? shareUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _LiveEvent() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.weAreHome,_that.sets,_that.live,_that.shareUrl);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_that.awayTeam,_that.competition,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.weAreHome,_that.sets,_that.live,_that.shareUrl);case _:
   return null;
 
 }
@@ -1389,7 +1394,7 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.homeTeam,_t
 @JsonSerializable()
 
 class _LiveEvent implements LiveEvent {
-  const _LiveEvent({required this.id, this.type = 'match', this.title = '', this.startsAt, this.homeTeam, this.awayTeam, this.homeScore, this.awayScore, this.weAreHome = true, final  List<LiveSet> sets = const <LiveSet>[], this.live = const LiveClock(), this.shareUrl}): _sets = sets;
+  const _LiveEvent({required this.id, this.type = 'match', this.title = '', this.startsAt, this.homeTeam, this.awayTeam, this.competition, this.opponentLogo, this.homeScore, this.awayScore, this.weAreHome = true, final  List<LiveSet> sets = const <LiveSet>[], this.live = const LiveClock(), this.shareUrl}): _sets = sets;
   factory _LiveEvent.fromJson(Map<String, dynamic> json) => _$LiveEventFromJson(json);
 
 @override final  int id;
@@ -1398,6 +1403,11 @@ class _LiveEvent implements LiveEvent {
 @override final  DateTime? startsAt;
 @override final  String? homeTeam;
 @override final  String? awayTeam;
+// `league`, `cup`, `friendly` of `null`; het veld toont alleen beker
+// en oefen.
+@override final  String? competition;
+// Clublogo van de tegenstander (alleen met Sportlink), anders initialen.
+@override final  String? opponentLogo;
 @override final  int? homeScore;
 @override final  int? awayScore;
 @override@JsonKey() final  bool weAreHome;
@@ -1424,16 +1434,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.weAreHome, weAreHome) || other.weAreHome == weAreHome)&&const DeepCollectionEquality().equals(other._sets, _sets)&&(identical(other.live, live) || other.live == live)&&(identical(other.shareUrl, shareUrl) || other.shareUrl == shareUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.weAreHome, weAreHome) || other.weAreHome == weAreHome)&&const DeepCollectionEquality().equals(other._sets, _sets)&&(identical(other.live, live) || other.live == live)&&(identical(other.shareUrl, shareUrl) || other.shareUrl == shareUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,homeTeam,awayTeam,homeScore,awayScore,weAreHome,const DeepCollectionEquality().hash(_sets),live,shareUrl);
+int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,homeTeam,awayTeam,competition,opponentLogo,homeScore,awayScore,weAreHome,const DeepCollectionEquality().hash(_sets),live,shareUrl);
 
 @override
 String toString() {
-  return 'LiveEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, homeTeam: $homeTeam, awayTeam: $awayTeam, homeScore: $homeScore, awayScore: $awayScore, weAreHome: $weAreHome, sets: $sets, live: $live, shareUrl: $shareUrl)';
+  return 'LiveEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, homeTeam: $homeTeam, awayTeam: $awayTeam, competition: $competition, opponentLogo: $opponentLogo, homeScore: $homeScore, awayScore: $awayScore, weAreHome: $weAreHome, sets: $sets, live: $live, shareUrl: $shareUrl)';
 }
 
 
@@ -1444,7 +1454,7 @@ abstract mixin class _$LiveEventCopyWith<$Res> implements $LiveEventCopyWith<$Re
   factory _$LiveEventCopyWith(_LiveEvent value, $Res Function(_LiveEvent) _then) = __$LiveEventCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String type, String title, DateTime? startsAt, String? homeTeam, String? awayTeam, int? homeScore, int? awayScore, bool weAreHome, List<LiveSet> sets, LiveClock live, String? shareUrl
+ int id, String type, String title, DateTime? startsAt, String? homeTeam, String? awayTeam, String? competition, String? opponentLogo, int? homeScore, int? awayScore, bool weAreHome, List<LiveSet> sets, LiveClock live, String? shareUrl
 });
 
 
@@ -1461,7 +1471,7 @@ class __$LiveEventCopyWithImpl<$Res>
 
 /// Create a copy of LiveEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? weAreHome = null,Object? sets = null,Object? live = null,Object? shareUrl = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? competition = freezed,Object? opponentLogo = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? weAreHome = null,Object? sets = null,Object? live = null,Object? shareUrl = freezed,}) {
   return _then(_LiveEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -1469,6 +1479,8 @@ as String,title: null == title ? _self.title : title // ignore: cast_nullable_to
 as String,startsAt: freezed == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,homeTeam: freezed == homeTeam ? _self.homeTeam : homeTeam // ignore: cast_nullable_to_non_nullable
 as String?,awayTeam: freezed == awayTeam ? _self.awayTeam : awayTeam // ignore: cast_nullable_to_non_nullable
+as String?,competition: freezed == competition ? _self.competition : competition // ignore: cast_nullable_to_non_nullable
+as String?,opponentLogo: freezed == opponentLogo ? _self.opponentLogo : opponentLogo // ignore: cast_nullable_to_non_nullable
 as String?,homeScore: freezed == homeScore ? _self.homeScore : homeScore // ignore: cast_nullable_to_non_nullable
 as int?,awayScore: freezed == awayScore ? _self.awayScore : awayScore // ignore: cast_nullable_to_non_nullable
 as int?,weAreHome: null == weAreHome ? _self.weAreHome : weAreHome // ignore: cast_nullable_to_non_nullable

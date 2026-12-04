@@ -8,6 +8,7 @@ import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -17,8 +18,12 @@ import '../data/models/profile_models.dart';
 import 'widgets/account_card.dart';
 import 'widgets/app_settings.dart';
 import 'widgets/delete_account_card.dart';
+import 'widgets/next_absence_group.dart';
+import 'widgets/next_account_group.dart';
+import 'widgets/next_settings_groups.dart';
 import 'widgets/player_sections.dart';
 import 'widgets/profile_ui.dart';
+import 'widgets/settings_group.dart';
 import 'widgets/teams_card.dart';
 
 /// De Mij-tab (`Pages/Profile/Edit` in de PWA, tab "Profiel"): je account
@@ -106,8 +111,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profile = async?.value;
     final multiTeam = (ref.watch(meProvider).value?.teams.length ?? 0) > 1;
 
+    final next = AssistjeDesign.isNextOf(context);
     final List<Widget> cards;
-    if (teamId != null && membership != null && profile != null) {
+    if (next) {
+      cards = _nextGroups(
+        teamId,
+        membership,
+        profile,
+        async,
+        multiTeam: multiTeam,
+      );
+    } else if (teamId != null && membership != null && profile != null) {
       cards = _profileCards(teamId, membership, profile, multiTeam: multiTeam);
     } else {
       cards = [
@@ -179,7 +193,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final (index, card) in cards.indexed) ...[
-                    if (index > 0) const SizedBox(height: 12),
+                    // Nieuwe stijl: `space-y-6` tussen de groepen.
+                    if (index > 0) SizedBox(height: next ? 24 : 12),
                     card,
                   ],
                 ],
@@ -232,6 +247,91 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       DeleteAccountCard(
         onDelete: (confirm) => _controller(teamId).deleteAccount(confirm),
       ),
+    ];
+  }
+
+  /// De Mij-tab in de nieuwe stijl (`Pages/Profile/Edit.tsx`): groepen met
+  /// een label boven de kaart, in de volgorde van het web. Zonder geladen
+  /// profiel blijven meldingen, weergave, teams en uitloggen staan.
+  List<Widget> _nextGroups(
+    int? teamId,
+    TeamMembership? membership,
+    Profile? profile,
+    AsyncValue<Profile>? async, {
+    required bool multiTeam,
+  }) {
+    final l10n = AppLocalizations.of(context);
+
+    final List<Widget> top;
+    if (teamId != null && membership != null && profile != null) {
+      final player = profile.player;
+      final standing = profile.standingAbsences;
+      final sport = SportInfo.of(membership);
+      final showInjury = player != null && membership.hasFeature('injuries');
+      final showVacation =
+          profile.canUseVacations && membership.hasFeature('vacations');
+      final showStanding =
+          standing != null &&
+          standing.choices.isNotEmpty &&
+          membership.hasFeature('standing_absences');
+      top = [
+        NextAccountGroup(teamId: teamId, account: profile.user),
+        if (showInjury || showVacation || showStanding)
+          NextAbsenceGroup(
+            teamId: teamId,
+            profile: profile,
+            showInjury: showInjury,
+            showVacation: showVacation,
+            showStanding: showStanding,
+            onInjuryChanged: (value) => _setInjured(teamId, injured: value),
+          ),
+        const NextNotificationsGroup(),
+        const NextThemeGroup(),
+        if (!membership.isSpectator || player != null)
+          NextPlayerGroup(
+            player: player,
+            positionLabel: sport.positionLabel,
+            onActivate: () => _activatePlayer(teamId, sport),
+            onRemove: () => _removePlayer(teamId),
+          ),
+      ];
+    } else {
+      top = [
+        if (async != null && async.hasError)
+          SettingsGroup(
+            key: const ValueKey('profile-error'),
+            children: [
+              SettingsRow(
+                title: l10n.profileLoadError,
+                trailing: SettingsButton(
+                  key: const ValueKey('profile-retry'),
+                  label: l10n.retry,
+                  onPressed: () => _refresh(teamId!),
+                ),
+              ),
+            ],
+          )
+        else if (async != null)
+          const Skeleton(
+            key: ValueKey('profile-loading'),
+            height: 220,
+            radius: AssistjeTokens.radius2xl,
+          ),
+        const NextNotificationsGroup(),
+        const NextThemeGroup(),
+      ];
+    }
+
+    return [
+      ...top,
+      if (multiTeam) const NextTeamsGroup(),
+      const NextAppGroup(),
+      NextAccountActionsGroup(
+        onDelete: teamId != null && profile != null
+            ? (confirm) => _controller(teamId).deleteAccount(confirm)
+            : null,
+      ),
+      const NextLegalLinks(),
     ];
   }
 }

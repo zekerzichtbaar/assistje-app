@@ -1,7 +1,9 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/glyph.dart';
 import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
 import 'package:assistje/features/player_management/application/share_service.dart';
 import 'package:flutter/material.dart';
@@ -57,10 +59,12 @@ Future<(ProviderContainer, FakeHttpAdapter, _FakeShare)> _start(
   Map<String, Object>? prefs,
   void Function(FakeHttpAdapter http)? setup,
   Finder? until,
+  AppDesign design = AppDesign.classic,
 }) async {
   final share = _FakeShare();
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership ?? _trainer()],
     introSeen: false,
     prefs: prefs,
@@ -90,6 +94,21 @@ Future<void> _settleToast(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('nieuwe stijl: de getekende iconen', (tester) async {
+    await _start(
+      tester,
+      design: AppDesign.next,
+      until: _key('intro-invite-active'),
+    );
+    final glyph = tester.widget<Glyph>(
+      find.descendant(
+        of: _key('intro-step-invite'),
+        matching: find.byType(Glyph),
+      ),
+    );
+    expect(glyph.name, GlyphName.team);
+  });
+
   group('wanneer de intro opent', () {
     testWidgets('trainer met open onboarding: intro op stap 1, geen agenda', (
       tester,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -112,6 +113,7 @@ class StatsPlayerCard extends StatelessWidget {
               Expanded(
                 child: _AttendanceBar(
                   icon: PhosphorIconsDuotone.trophy,
+                  glyph: GlyphName.trophy,
                   label: l10n.statsAttendanceMatch,
                   pct: row.attendanceMatchRate,
                 ),
@@ -120,6 +122,7 @@ class StatsPlayerCard extends StatelessWidget {
               Expanded(
                 child: _AttendanceBar(
                   icon: PhosphorIconsDuotone.strategy,
+                  glyph: GlyphName.tactics,
                   label: l10n.statsAttendanceTraining,
                   pct: row.attendanceTrainingRate,
                 ),
@@ -181,9 +184,15 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     final chip = BoxDecoration(
       color: t.raised,
       borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+    );
+    final label = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+      color: t.inkSoft,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,14 +272,24 @@ class _Header extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: chip,
-                  child: Text(
-                    '${title.icon} ${title.label}'.trim(),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: t.inkSoft,
-                    ),
-                  ),
+                  child: next
+                      ? Row(
+                          key: ValueKey('stats-title-${title.key}'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TitleIcon(
+                              titleKey: title.key,
+                              emoji: title.icon,
+                              size: 15,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(child: Text(title.label, style: label)),
+                          ],
+                        )
+                      : Text(
+                          '${title.icon} ${title.label}'.trim(),
+                          style: label,
+                        ),
                 ),
             ],
           ),
@@ -399,11 +418,15 @@ class StatsFormDots extends StatelessWidget {
 class _AttendanceBar extends StatelessWidget {
   const _AttendanceBar({
     required this.icon,
+    required this.glyph,
     required this.label,
     required this.pct,
   });
 
   final IconData icon;
+
+  /// De tekening in de nieuwe stijl (`TeamStats.tsx`: trophy en tactics).
+  final GlyphName glyph;
   final String label;
   final double pct;
 
@@ -417,7 +440,10 @@ class _AttendanceBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 14, color: t.muted),
+            if (AssistjeDesign.isNextOf(context))
+              Glyph(glyph, size: 16)
+            else
+              Icon(icon, size: 14, color: t.muted),
             const SizedBox(width: 4),
             Expanded(
               child: Text(

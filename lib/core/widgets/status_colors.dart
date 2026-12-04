@@ -20,6 +20,7 @@ abstract final class StatusColors {
 
   static const Color red50 = Color(0xFFFEF2F2);
   static const Color red100 = Color(0xFFFEE2E2);
+  static const Color red200 = Color(0xFFFECACA);
   static const Color red400 = Color(0xFFF87171);
   static const Color red500 = Color(0xFFEF4444);
   static const Color red600 = Color(0xFFDC2626);

@@ -7,6 +7,7 @@ import 'package:assistje/core/auth/device_name.dart';
 import 'package:assistje/core/auth/token_store.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/features/player_management/data/csv_file_picker.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +68,7 @@ Future<MultipartHttpAdapter> _open(
       apiHttpAdapterProvider.overrideWithValue(http),
       deviceNameProvider.overrideWithValue('iPhone'),
       csvFilePickerProvider.overrideWithValue(picker),
+      appDesignProvider.overrideWithValue(backend.design),
     ],
     retry: (_, _) => null,
   );

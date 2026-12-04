@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -266,16 +267,33 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                     ? null
                     : () => Navigator.of(context).pop(PlayerManageResult.edit),
               ),
-              SecondaryButton(
-                key: const ValueKey('pm-manage-delete'),
-                label: l10n.pmDelete,
-                icon: const PhosphorIcon(
-                  PhosphorIconsDuotone.trash,
-                  size: 16,
-                  color: StatusColors.red600,
+              if (AssistjeDesign.isNextOf(context))
+                // Nieuwe stijl: `btn('danger', 'sm')`, wit met rode letters.
+                AppButtonBase(
+                  key: const ValueKey('pm-manage-delete'),
+                  label: l10n.pmDelete,
+                  icon: const PhosphorIcon(
+                    PhosphorIconsDuotone.trash,
+                    size: 16,
+                  ),
+                  background: t.surface,
+                  foreground: AssistjeDesign.of(context).dark
+                      ? AssistjeDesign.dangerTextDark
+                      : AssistjeDesign.dangerText,
+                  horizontalPadding: 16,
+                  onPressed: _busy ? null : () => _delete(player),
+                )
+              else
+                SecondaryButton(
+                  key: const ValueKey('pm-manage-delete'),
+                  label: l10n.pmDelete,
+                  icon: const PhosphorIcon(
+                    PhosphorIconsDuotone.trash,
+                    size: 16,
+                    color: StatusColors.red600,
+                  ),
+                  onPressed: _busy ? null : () => _delete(player),
                 ),
-                onPressed: _busy ? null : () => _delete(player),
-              ),
             ],
           ],
         ),
@@ -387,16 +405,29 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                     ],
                   ),
                 ),
-                TextButton(
-                  key: const ValueKey('pm-invite-resend'),
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () => _controller.resendPlayerInvite(player.id),
-                          success: l10n.pmInviteResent,
-                        ),
-                  child: Text(l10n.pmInviteResend),
-                ),
+                if (AssistjeDesign.isNextOf(context))
+                  // Nieuwe stijl: `btn('secondary', 'sm')`.
+                  SecondaryButton(
+                    key: const ValueKey('pm-invite-resend'),
+                    label: l10n.pmInviteResend,
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => _controller.resendPlayerInvite(player.id),
+                            success: l10n.pmInviteResent,
+                          ),
+                  )
+                else
+                  TextButton(
+                    key: const ValueKey('pm-invite-resend'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => _controller.resendPlayerInvite(player.id),
+                            success: l10n.pmInviteResent,
+                          ),
+                    child: Text(l10n.pmInviteResend),
+                  ),
               ],
             ),
           ),

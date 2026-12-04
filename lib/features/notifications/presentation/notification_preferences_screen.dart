@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/push/push_messaging.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../profile/presentation/widgets/next_settings_groups.dart';
+import '../../profile/presentation/widgets/settings_group.dart';
 import '../application/notification_preferences_controller.dart';
 import '../data/models/notification_models.dart';
 
@@ -75,7 +79,34 @@ class NotificationPreferencesScreen extends ConsumerWidget {
     final hasPoule = ref.watch(currentMembershipProvider)?.hasPoule ?? true;
 
     final List<Widget> content;
-    if (prefs != null) {
+    if (prefs != null && AssistjeDesign.isNextOf(context)) {
+      // Nieuwe stijl: dezelfde groep als op de Mij-tab (`Profile/Edit.tsx`),
+      // met de schakelaar voor dit toestel bovenaan.
+      content = [
+        SliverToBoxAdapter(
+          child: SettingsGroup(
+            key: const ValueKey('notification-preferences-list'),
+            footer: l10n.profileNextNotificationsFooter,
+            children: [
+              if (ref.watch(pushMessagingProvider) != null) const NextPushRow(),
+              for (final type in prefs.types)
+                if (!type.pouleOnly || hasPoule)
+                  SettingsRow(
+                    title: type.label,
+                    detail: type.description,
+                    trailing: appSwitch(
+                      context,
+                      key: ValueKey('pref-${type.key}'),
+                      value: type.enabled,
+                      onChanged: (value) =>
+                          _toggle(context, ref, type.key, value),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ];
+    } else if (prefs != null) {
       final types = [
         for (final type in prefs.types)
           if (!type.pouleOnly || hasPoule) type,
@@ -210,7 +241,8 @@ class _PreferenceRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Switch.adaptive(
+              appSwitch(
+                context,
                 key: ValueKey('pref-${type.key}'),
                 value: type.enabled,
                 activeTrackColor: t.primary,

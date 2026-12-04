@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,9 +28,11 @@ Future<FakeHttpAdapter> _open(
   required Map<String, dynamic> membership,
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
+  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
+    design: design,
     teams: [membership],
     setup: (http) {
       http.on(_overview, 200, overview ?? FinesFixtures.treasurerOverview());
@@ -291,5 +295,32 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('nieuwe stijl: "Boetes beheren" met de getekende munten', (
+    tester,
+  ) async {
+    await _open(tester, membership: _treasurer, design: AppDesign.next);
+    await _openActions(tester);
+
+    final tile = find.byKey(const ValueKey('fines-manage-types'));
+    expect(tile, findsOneWidget);
+    expect(
+      find.descendant(
+        of: tile,
+        matching: find.byWidgetPredicate(
+          (w) => w is Glyph && w.name == GlyphName.coins,
+        ),
+      ),
+      findsOneWidget,
+    );
+    // De andere acties houden hun lijnicoon.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('fines-manage-rename')),
+        matching: find.byType(Glyph),
+      ),
+      findsNothing,
+    );
   });
 }

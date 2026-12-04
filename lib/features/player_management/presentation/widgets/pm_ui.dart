@@ -155,7 +155,7 @@ class PmToggleRow extends StatelessWidget {
                 ],
               ),
             ),
-            Switch.adaptive(value: value, onChanged: onChanged),
+            appSwitch(context, value: value, onChanged: onChanged),
           ],
         ),
       ),

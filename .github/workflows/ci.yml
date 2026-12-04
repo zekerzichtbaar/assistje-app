@@ -48,6 +48,12 @@ jobs:
       - run: dart tool/l10n.dart --no-gen
       - run: flutter pub get
       - run: dart run tool/l10n.dart
+      # De .freezed.dart/.g.dart staan in git; ze moeten kloppen met de modellen
+      # (ook als iemand ze met de hand bijwerkte).
+      - name: Codegen klopt met de modellen
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- lib
       - run: dart format --output=none --set-exit-if-changed lib test tool integration_test
       - run: flutter analyze
       - run: flutter test --exclude-tags a11y

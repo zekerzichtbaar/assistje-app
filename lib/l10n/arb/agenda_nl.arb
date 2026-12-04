@@ -179,5 +179,154 @@
   "agendaSignpostPasteLink": "Agendalink plakken",
   "agendaScheduleAdd": "Programma erbij",
   "agendaPlanSelf": "Zelf inplannen",
-  "agendaScheduleButtonLabel": "Wedstrijdprogramma"
+  "agendaScheduleButtonLabel": "Wedstrijdprogramma",
+  "agendaB4Present": "{count} aanwezig",
+  "@agendaB4Present": {
+    "description": "Nieuwe stijl: aanwezigen in de agendarij",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4YouNotYet": "Jij nog niet",
+  "@agendaB4YouNotYet": {
+    "description": "Nieuwe stijl: je hebt nog niet gereageerd"
+  },
+  "agendaB4Complete": "compleet",
+  "@agendaB4Complete": {
+    "description": "Nieuwe stijl: iedereen heeft gereageerd"
+  },
+  "agendaB4Open": "{count} open",
+  "@agendaB4Open": {
+    "description": "Nieuwe stijl: zoveel reacties ontbreken nog",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4ResponsesLabel": "{present} aanwezig, {absent} afwezig, {nonplay} kijken, {pending} nog open",
+  "@agendaB4ResponsesLabel": {
+    "description": "Schermlezer: het reactiebalkje",
+    "placeholders": {
+      "present": {
+        "type": "int"
+      },
+      "absent": {
+        "type": "int"
+      },
+      "nonplay": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4Kickoff": "Aftrap",
+  "agendaB4Final": "Eindstand",
+  "agendaB4Route": "Route",
+  "agendaB4FollowLive": "Volg live",
+  "agendaB4Opponent": "Tegenstander",
+  "agendaB4Today": "vandaag",
+  "agendaB4Tomorrow": "morgen",
+  "agendaB4Yesterday": "gisteren",
+  "agendaB4InjuredOut": "Geblesseerd, afgemeld",
+  "agendaB4VacationOut": "Op vakantie, afgemeld",
+  "agendaB4SpectatorsWelcome": "Toeschouwers welkom",
+  "agendaB4Spectators": "{count, plural, =1{1 toeschouwer} other{{count} toeschouwers}}",
+  "@agendaB4Spectators": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4YourChoice": "{label}, jouw keuze",
+  "@agendaB4YourChoice": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4MeetAtLabel": "Verzamelen {time}",
+  "@agendaB4MeetAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4RouteTo": "Route naar {venue}",
+  "@agendaB4RouteTo": {
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4DutyLabel": "{title}: {label}",
+  "@agendaB4DutyLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4CarpoolYou": "Jij rijdt",
+  "agendaB4CarpoolYouPlus": "Jij +{count}",
+  "@agendaB4CarpoolYouPlus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4CarpoolYouLabel": "Jij rijdt, met {count} anderen",
+  "@agendaB4CarpoolYouLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4CarpoolDrivers": "{count, plural, =1{1 rijdt} other{{count} rijden}}",
+  "@agendaB4CarpoolDrivers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4DutyUntil": "Tot {time}",
+  "@agendaB4DutyUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaB4TurnsToday": "Wordt vandaag {age}",
+  "@agendaB4TurnsToday": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4Turns": "Wordt {age}",
+  "@agendaB4Turns": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4BirthdayToday": "Is vandaag jarig",
+  "agendaB4Birthday": "Jarig"
 }

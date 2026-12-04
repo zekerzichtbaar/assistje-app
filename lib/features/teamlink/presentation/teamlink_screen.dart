@@ -9,6 +9,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -260,17 +261,32 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
             ),
             if (!readOnly) ...[
               const SizedBox(height: 14),
-              SecondaryButton(
-                key: const ValueKey('tl-create'),
-                label: l10n.pmTlCreate,
-                expand: true,
-                loading: _busy,
-                icon: const PhosphorIcon(
-                  PhosphorIconsBold.linkSimple,
-                  size: 18,
+              if (AssistjeDesign.isNextOf(context))
+                // Nieuwe stijl: de hoofdactie van een verlopen link is
+                // `btn('primary', 'md')`.
+                PrimaryButton(
+                  key: const ValueKey('tl-create'),
+                  label: l10n.pmTlCreate,
+                  expand: true,
+                  loading: _busy,
+                  icon: const PhosphorIcon(
+                    PhosphorIconsBold.linkSimple,
+                    size: 18,
+                  ),
+                  onPressed: _busy ? null : () => _create(teamId),
+                )
+              else
+                SecondaryButton(
+                  key: const ValueKey('tl-create'),
+                  label: l10n.pmTlCreate,
+                  expand: true,
+                  loading: _busy,
+                  icon: const PhosphorIcon(
+                    PhosphorIconsBold.linkSimple,
+                    size: 18,
+                  ),
+                  onPressed: _busy ? null : () => _create(teamId),
                 ),
-                onPressed: _busy ? null : () => _create(teamId),
-              ),
             ],
           ],
         ),

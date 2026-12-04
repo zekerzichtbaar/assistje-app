@@ -9,9 +9,13 @@ class DutyChip {
     required this.label,
     required this.mine,
     this.peopleCount = 0,
+    this.title = '',
   });
 
   final String key;
+
+  /// De naam van de dienst ("Wassen"), voor de schermlezer.
+  final String title;
   final String? icon;
   final String dutyType;
 
@@ -124,6 +128,7 @@ List<AgendaItem> buildAgendaItems({
       label: label,
       mine: d.mine,
       peopleCount: label.isEmpty ? names.length : 0,
+      title: d.title,
     );
     final eventId = d.eventId;
     if (eventId != null && eventIds.contains(eventId)) {

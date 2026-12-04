@@ -117,6 +117,11 @@ _AgendaEvent _$AgendaEventFromJson(Map<String, dynamic> json) => _AgendaEvent(
       ],
   spectatorsCanRsvp: json['spectators_can_rsvp'] as bool? ?? false,
   spectatorsPresent: (json['spectators_present'] as num?)?.toInt() ?? 0,
+  isHome: json['is_home'] as bool?,
+  opponentLogo: json['opponent_logo'] as String?,
+  carpool: json['carpool'] == null
+      ? null
+      : AgendaCarpool.fromJson(json['carpool'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AgendaEventToJson(_AgendaEvent instance) =>
@@ -146,6 +151,9 @@ Map<String, dynamic> _$AgendaEventToJson(_AgendaEvent instance) =>
           .toList(),
       'spectators_can_rsvp': instance.spectatorsCanRsvp,
       'spectators_present': instance.spectatorsPresent,
+      'is_home': instance.isHome,
+      'opponent_logo': instance.opponentLogo,
+      'carpool': instance.carpool?.toJson(),
     };
 
 const _$EventTypeEnumMap = {

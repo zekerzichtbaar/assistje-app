@@ -213,6 +213,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
           key: const ValueKey('messages-compose-card'),
           title: l10n.messagesComposeCardTitle,
           icon: PhosphorIconsDuotone.megaphone,
+          glyph: GlyphName.megaphone,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -397,7 +398,8 @@ class _AutoSettingRow extends StatelessWidget {
               const SizedBox(width: 8),
               Semantics(
                 label: setting.label,
-                child: Switch.adaptive(
+                child: appSwitch(
+                  context,
                   key: ValueKey('messages-toggle-${setting.key}'),
                   value: setting.enabled,
                   activeTrackColor: StatusColors.emerald500,

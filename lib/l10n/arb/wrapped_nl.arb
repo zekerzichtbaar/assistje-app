@@ -1,0 +1,7 @@
+{
+  "@@locale": "nl",
+  "wrappedMissingTitle": "Nog geen terugblik",
+  "wrappedMissingText": "Zodra jouw seizoen klaarstaat, krijg je een melding.",
+  "wrappedLoadError": "Je terugblik laden lukte niet",
+  "wrappedShareFailed": "Delen lukte niet"
+}

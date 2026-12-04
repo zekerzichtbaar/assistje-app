@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -211,11 +212,19 @@ class SchedulePickerField extends StatelessWidget {
 
 /// Eén knop in een [ScheduleSegmented].
 class ScheduleSegment<T> {
-  const ScheduleSegment({required this.value, required this.label, this.icon});
+  const ScheduleSegment({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.glyph,
+  });
 
   final T value;
   final String label;
   final IconData? icon;
+
+  /// De tekening in de nieuwe stijl (in plaats van [icon]).
+  final GlyphName? glyph;
 }
 
 /// Knoppen naast elkaar waarvan er één aan staat (type, thuis/uit, soort).
@@ -252,6 +261,7 @@ class ScheduleSegmented<T> extends StatelessWidget {
               ),
               label: segment.label,
               icon: segment.icon,
+              glyph: segment.glyph,
               active: segment.value == selected,
               tokens: t,
               onTap: onChanged == null
@@ -274,6 +284,7 @@ class _SegmentButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.icon,
+    required this.glyph,
     required this.active,
     required this.tokens,
     required this.onTap,
@@ -281,6 +292,7 @@ class _SegmentButton extends StatelessWidget {
 
   final String label;
   final IconData? icon;
+  final GlyphName? glyph;
   final bool active;
   final AssistjeTokens tokens;
   final VoidCallback? onTap;
@@ -289,6 +301,7 @@ class _SegmentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tokens;
     final fg = active ? t.primaryContrast : t.inkSoft;
+    final glyph = AssistjeDesign.isNextOf(context) ? this.glyph : null;
     return Semantics(
       button: true,
       selected: active,
@@ -306,7 +319,10 @@ class _SegmentButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (icon != null) ...[
+                if (glyph != null) ...[
+                  Glyph(glyph, size: 20),
+                  const SizedBox(width: 6),
+                ] else if (icon != null) ...[
                   PhosphorIcon(icon!, size: 18, color: fg),
                   const SizedBox(width: 6),
                 ],
@@ -343,10 +359,14 @@ class ScheduleToggleCard extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.child,
+    this.glyph,
   });
 
   final Key switchKey;
   final IconData icon;
+
+  /// De tekening in de nieuwe stijl (in plaats van [icon]).
+  final GlyphName? glyph;
   final String title;
   final String body;
   final bool value;
@@ -367,7 +387,9 @@ class ScheduleToggleCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: PhosphorIcon(icon, size: 20, color: t.muted),
+            child: glyph != null && AssistjeDesign.isNextOf(context)
+                ? Glyph(glyph!, size: 22)
+                : PhosphorIcon(icon, size: 20, color: t.muted),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -400,7 +422,8 @@ class ScheduleToggleCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Switch.adaptive(
+                      appSwitch(
+                        context,
                         key: switchKey,
                         value: value,
                         onChanged: onChanged == null

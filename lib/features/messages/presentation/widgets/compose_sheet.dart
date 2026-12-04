@@ -334,7 +334,8 @@ class _SpectatorsSwitch extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Switch.adaptive(
+              appSwitch(
+                context,
                 key: const ValueKey('messages-compose-spectators'),
                 value: value,
                 onChanged: onChanged == null

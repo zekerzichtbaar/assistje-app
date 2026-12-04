@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -53,8 +52,9 @@ class DutyCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            PhosphorIcon(
-                              dutyIconFor(d.icon, d.dutyType),
+                            DutyIcon(
+                              icon: d.icon,
+                              dutyType: d.dutyType,
                               size: 14,
                               color: t.inkSoft,
                             ),

@@ -143,22 +143,26 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
     Widget kickButtons(String side) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppButtonBase(
+        LiveButton(
           key: ValueKey('live-kick-$side-scored'),
           label: l10n.liveShootoutScored,
           icon: const Icon(PhosphorIconsBold.check, size: 14),
           background: StatusColors.emerald700,
           foreground: Colors.white,
+          tone: LiveTone.primary,
+          small: true,
           horizontalPadding: 12,
           onPressed: busy ? null : () => _kick(side, true),
         ),
         const SizedBox(width: 8),
-        AppButtonBase(
+        LiveButton(
           key: ValueKey('live-kick-$side-missed'),
           label: l10n.liveShootoutMissed,
           icon: const Icon(PhosphorIconsBold.x, size: 14),
           background: StatusColors.red700,
           foreground: Colors.white,
+          tone: LiveTone.danger,
+          small: true,
           horizontalPadding: 12,
           onPressed: busy ? null : () => _kick(side, false),
         ),

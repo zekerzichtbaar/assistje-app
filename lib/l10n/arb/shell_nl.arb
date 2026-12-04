@@ -60,5 +60,31 @@
         "type": "int"
       }
     }
-  }
+  },
+  "presenterCheerFirstTitle": "Top, jij bent de eerste.",
+  "@presenterCheerFirstTitle": {
+    "description": "De presentator na je eigen \"Ik ben er\" als je de eerste bent (Presenter.tsx, cheerForRsvp)"
+  },
+  "presenterCheerFirstBody": "De rest volgt vanzelf.",
+  "presenterCheerNumberTitle": "Top, jij bent nummer {count}.",
+  "@presenterCheerNumberTitle": {
+    "description": "De presentator na je eigen \"Ik ben er\": hoeveelste je bent, jij meegeteld",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "presenterCheerMatchBody": "Zo staat er straks een team.",
+  "presenterCheerActivityBody": "Hoe meer zielen, hoe meer vreugd.",
+  "presenterCheerTrainingEnough": "{half, select, n4{Genoeg voor vier tegen vier.} n5{Genoeg voor vijf tegen vijf.} n6{Genoeg voor zes tegen zes.} n7{Genoeg voor zeven tegen zeven.} n8{Genoeg voor acht tegen acht.} n9{Genoeg voor negen tegen negen.} n10{Genoeg voor tien tegen tien.} other{Genoeg voor elf tegen elf.}}",
+  "@presenterCheerTrainingEnough": {
+    "description": "Training met 8+ aanwezigen: de helft in woorden (\"vijf tegen vijf\"); half is 'n4'..'n10', daarboven elf",
+    "placeholders": {
+      "half": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterCheerTrainingBuilding": "Het begint ergens op te lijken."
 }

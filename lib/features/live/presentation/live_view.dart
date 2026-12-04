@@ -9,6 +9,7 @@ import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -132,12 +133,36 @@ class _LiveViewState extends ConsumerState<LiveView> {
   Future<void> _openPicker(
     LiveController controller,
     LiveMatch match,
-    LiveFeedItem item,
-  ) async {
+    LiveFeedItem item, {
+    String? sportVariant,
+  }) async {
     final l10n = AppLocalizations.of(context);
     String? mine;
     for (final r in match.reactions[item.itemKey] ?? const <LiveReaction>[]) {
       if (r.mine) mine = r.emoji;
+    }
+    if (AssistjeDesign.isNextOf(context)) {
+      // Nieuwe stijl: de hele regel opent de sheet over die gebeurtenis —
+      // reageren, en voor wie bijhoudt weghalen.
+      final choice = await showAppSheet<LiveItemChoice>(
+        context: context,
+        builder: (sheetContext) => LiveItemSheet(
+          label: liveFeedLabel(l10n, item),
+          icon: liveFeedNode(sheetContext, item, sportVariant: sportVariant),
+          emoji: match.reactionEmoji,
+          mine: mine,
+          canReact: match.canReact,
+          canDelete: match.canManage,
+        ),
+      );
+      if (choice == null || !mounted) return;
+      final picked = choice.emoji;
+      if (choice.delete) {
+        await _delete(controller, item);
+      } else if (picked != null) {
+        await _toggleReaction(controller, item.itemKey, picked);
+      }
+      return;
     }
     final emoji = await showAppSheet<String>(
       context: context,
@@ -334,6 +359,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final t = AssistjeTokens.of(context);
     final feed = buildLiveFeed(match);
     final title = match.event.title;
+    final variant = membership.sport['field_variant'];
+    final sportVariant = variant is String ? variant : null;
     return [
       if (title.isNotEmpty)
         SliverToBoxAdapter(
@@ -351,6 +378,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
           match: match,
           now: _now,
           onToggleFollow: () => _toggleFollow(controller),
+          teamName: membership.team.name,
+          logoUrl: membership.team.logoUrl,
+          logoFills: membership.team.logoFills,
           footer: [
             // Strafschoppen: iedereen kijkt mee, wie bijhoudt legt vast.
             if (match.clock.shootout != null)
@@ -394,12 +424,13 @@ class _LiveViewState extends ConsumerState<LiveView> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: AppButtonBase(
+                child: LiveButton(
                   key: const ValueKey('live-add'),
                   label: l10n.liveAddEvent,
                   icon: const Icon(PhosphorIconsBold.plus, size: 16),
                   background: t.primary.withValues(alpha: 0.12),
                   foreground: t.primary,
+                  tone: LiveTone.primary,
                   expand: true,
                   height: 48,
                   onPressed: _busy
@@ -418,8 +449,10 @@ class _LiveViewState extends ConsumerState<LiveView> {
           feed: feed,
           onToggleReaction: (itemKey, emoji) =>
               _toggleReaction(controller, itemKey, emoji),
-          onOpenPicker: (item) => _openPicker(controller, match, item),
+          onOpenPicker: (item) =>
+              _openPicker(controller, match, item, sportVariant: sportVariant),
           onDelete: (item) => _delete(controller, item),
+          sportVariant: sportVariant,
         ),
       ),
     ];

@@ -4,7 +4,10 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/models/team_membership.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/glyph.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/event_detail_models.dart';
 
@@ -126,6 +129,7 @@ class _ActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AssistjeDesign.isNextOf(context)) return _next(context);
     final t = AssistjeTokens.of(context);
     final bg = action.primary ? t.primary : t.raised;
     final fg = action.primary ? t.primaryContrast : t.ink;
@@ -162,6 +166,30 @@ class _ActionPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// Nieuwe stijl (`TrainerActionLink`): een stickerknop in de kleine maat,
+  /// primary of secondary, met het getekende icoon van de handeling.
+  Widget _next(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final glyph = switch (action.id) {
+      'lineup' => GlyphName.tactics,
+      'report' => GlyphName.chart,
+      'attendance' => GlyphName.team,
+      'teams' => GlyphName.shuffle,
+      _ => null,
+    };
+    return AppButtonBase(
+      key: ValueKey('event-action-${action.id}'),
+      label: action.label,
+      icon: glyph != null
+          ? Glyph(glyph, size: 18)
+          : PhosphorIcon(action.icon, size: 16),
+      onPressed: () => context.push(action.path),
+      background: action.primary ? t.primary : t.surface,
+      foreground: action.primary ? t.primaryContrast : t.ink,
+      size: AppButtonSize.sm,
     );
   }
 }

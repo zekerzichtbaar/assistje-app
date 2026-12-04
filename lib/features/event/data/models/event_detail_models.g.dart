@@ -366,6 +366,7 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
   competition: json['competition'] as String?,
   homeTeam: json['home_team'] as String?,
   awayTeam: json['away_team'] as String?,
+  opponentLogo: json['opponent_logo'] as String?,
   homeScore: (json['home_score'] as num?)?.toInt(),
   awayScore: (json['away_score'] as num?)?.toInt(),
   cancelledAt: json['cancelled_at'] == null
@@ -451,6 +452,7 @@ Map<String, dynamic> _$EventDetailToJson(_EventDetail instance) =>
       'competition': instance.competition,
       'home_team': instance.homeTeam,
       'away_team': instance.awayTeam,
+      'opponent_logo': instance.opponentLogo,
       'home_score': instance.homeScore,
       'away_score': instance.awayScore,
       'cancelled_at': instance.cancelledAt?.toIso8601String(),

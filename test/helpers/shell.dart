@@ -1,4 +1,5 @@
 import 'package:assistje/app.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
 import 'package:assistje/features/onboarding/application/player_intro.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +28,9 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   Map<String, Object>? prefs,
   Map<String, dynamic>? agenda,
   void Function(FakeHttpAdapter http)? setup,
+
+  /// Standaard klassiek; zie [TestBackend.design].
+  AppDesign design = AppDesign.classic,
   bool introSeen = true,
   List<Override> overrides = const [],
   Finder? waitFor,
@@ -41,6 +45,7 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   final backend = TestBackend(
     token: '12|abc',
     prefs: {if (introSeen) ...introSeenPrefs(teams), ...?prefs},
+    design: design,
   );
   await backend.init();
   backend.http.on('GET /me', 200, ApiFixtures.meResponse(teams: teams));

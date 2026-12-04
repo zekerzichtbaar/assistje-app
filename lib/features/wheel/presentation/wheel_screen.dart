@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -446,23 +447,33 @@ class _WinnerCard extends StatelessWidget {
           if (spinId != null && match != null && !assigned)
             Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: FilledButton(
-                key: const ValueKey('wheel-winner-assign'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _amber950,
-                  foregroundColor: StatusColors.amber50,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      AssistjeTokens.radiusLg,
+              child: AssistjeDesign.isNextOf(context)
+                  // Nieuwe stijl: `btn('primary', 'sm')`.
+                  ? AppButtonBase(
+                      key: const ValueKey('wheel-winner-assign'),
+                      label: l10n.wheelAssignTo(match.label, match.date),
+                      background: AssistjeTokens.of(context).primary,
+                      foreground: AssistjeTokens.of(context).primaryContrast,
+                      size: AppButtonSize.sm,
+                      onPressed: busy ? null : () => onAssign(spinId),
+                    )
+                  : FilledButton(
+                      key: const ValueKey('wheel-winner-assign'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _amber950,
+                        foregroundColor: StatusColors.amber50,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AssistjeTokens.radiusLg,
+                          ),
+                        ),
+                      ),
+                      onPressed: busy ? null : () => onAssign(spinId),
+                      child: Text(
+                        l10n.wheelAssignTo(match.label, match.date),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                ),
-                onPressed: busy ? null : () => onAssign(spinId),
-                child: Text(
-                  l10n.wheelAssignTo(match.label, match.date),
-                  textAlign: TextAlign.center,
-                ),
-              ),
             ),
           if (spinId != null && match != null && assigned)
             Padding(
@@ -790,11 +801,23 @@ class _RecentSpinsCard extends StatelessWidget {
               label: l10n.wheelAssignedElsewhere,
             ),
           if (spin.eventId == null && match != null && spin.canDelete)
-            AppPill(
-              key: ValueKey('wheel-spin-${spin.id}-assign'),
-              label: l10n.wheelAssignShort,
-              onTap: isBusy ? null : () => onAssign(spin.id),
-            ),
+            if (AssistjeDesign.isNextOf(context))
+              // Nieuwe stijl: `btn('secondary', 'sm')`.
+              AppButtonBase(
+                key: ValueKey('wheel-spin-${spin.id}-assign'),
+                label: l10n.wheelAssignShort,
+                background: t.surface,
+                foreground: t.ink,
+                border: t.line,
+                size: AppButtonSize.sm,
+                onPressed: isBusy ? null : () => onAssign(spin.id),
+              )
+            else
+              AppPill(
+                key: ValueKey('wheel-spin-${spin.id}-assign'),
+                label: l10n.wheelAssignShort,
+                onTap: isBusy ? null : () => onAssign(spin.id),
+              ),
           if (spin.canDelete)
             IconButton(
               key: ValueKey('wheel-spin-${spin.id}-delete'),

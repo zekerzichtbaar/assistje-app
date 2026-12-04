@@ -92,6 +92,7 @@ abstract final class ApiFixtures {
     bool onboardingOpen = false,
     int unread = 0,
     String fieldVariant = 'football',
+    String design = 'classic',
   }) => {
     'team': {
       ...(vogelsMembership()['team'] as Map<String, dynamic>),
@@ -99,6 +100,7 @@ abstract final class ApiFixtures {
       'name': name,
       'slug': 'team-$teamId',
       'logo_url': null,
+      'design': design,
     },
     'role': role,
     'abilities': abilities,

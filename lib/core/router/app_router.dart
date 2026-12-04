@@ -45,6 +45,7 @@ import '../../features/stats/presentation/stats_screen.dart';
 import '../../features/team/presentation/team_screen.dart';
 import '../../features/teamlink/presentation/teamlink_screen.dart';
 import '../../features/wheel/presentation/wheel_screen.dart';
+import '../../features/wrapped/presentation/wrapped_screen.dart';
 import '../auth/auth_controller.dart';
 import '../session/session_providers.dart';
 import '../shell/app_shell.dart';
@@ -160,6 +161,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.root,
         redirect: (context, state) => AppRoutes.home,
+      ),
+      // Jouw seizoen: schermvullend, dus buiten de tabshell (geen pills of
+      // tabbalk over de slides). Wel ingelogd: authRedirect geldt hier gewoon.
+      GoRoute(
+        path: AppRoutes.wrapped,
+        builder: (context, state) => const WrappedScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),

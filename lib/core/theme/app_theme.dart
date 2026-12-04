@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'assistje_design.dart';
 import 'assistje_tokens.dart';
 import 'team_color.dart';
 
@@ -14,7 +15,12 @@ import 'team_color.dart';
 abstract final class AppTheme {
   static const String fontFamily = 'Figtree';
 
-  static ThemeData light(String? teamColorHex) {
+  /// [design] is de vormgeving van het actieve team (`Team.design`);
+  /// klassiek als hij ontbreekt, zodat klassiek precies blijft wat hij was.
+  static ThemeData light(
+    String? teamColorHex, {
+    AppDesign design = AppDesign.classic,
+  }) {
     final palette = TeamPalette.fromHex(teamColorHex);
     return _build(
       Brightness.light,
@@ -22,21 +28,48 @@ abstract final class AppTheme {
         primary: palette.light,
         primaryContrast: palette.lightContrast,
       ),
+      AssistjeDesign(design: design, dark: false),
     );
   }
 
-  static ThemeData dark(String? teamColorHex) {
+  static ThemeData dark(
+    String? teamColorHex, {
+    AppDesign design = AppDesign.classic,
+  }) {
     final palette = TeamPalette.fromHex(teamColorHex);
+    final tokens = AssistjeTokens.dark(
+      primary: palette.dark,
+      primaryContrast: palette.darkContrast,
+    );
     return _build(
       Brightness.dark,
-      AssistjeTokens.dark(
-        primary: palette.dark,
-        primaryContrast: palette.darkContrast,
-      ),
+      design == AppDesign.next ? _nextDark(tokens) : tokens,
+      AssistjeDesign(design: design, dark: true),
     );
   }
 
-  static ThemeData _build(Brightness brightness, AssistjeTokens t) {
+  /// Het donkere palet van board "B4 · Donkere modus" (vogels3 app.css,
+  /// commit `a0d57907`): zwart met een groene ondertoon in plaats van een
+  /// blauwe. Alleen voor de nieuwe stijl.
+  static AssistjeTokens _nextDark(AssistjeTokens t) => t.copyWith(
+    surface: const Color(0xFF1A211C),
+    sunken: const Color(0xFF0F1411),
+    raised: const Color(0xFF262E28),
+    ink: const Color(0xFFEEF2EA),
+    inkSoft: const Color(0xFFCDD4CC),
+    muted: const Color(0xFF9AA69C),
+    line: const Color(0xFF2C352F),
+    lineSoft: const Color(0xFF29312B),
+    control: const Color(0xFF2C352F),
+    track: const Color(0xFF1D241F),
+    surfaceHairline: const Color(0xFF29312B),
+  );
+
+  static ThemeData _build(
+    Brightness brightness,
+    AssistjeTokens t,
+    AssistjeDesign d,
+  ) {
     final scheme =
         ColorScheme.fromSeed(
           seedColor: t.primary,
@@ -76,7 +109,7 @@ abstract final class AppTheme {
         primaryColor: t.primary,
         scaffoldBackgroundColor: t.sunken,
       ),
-      extensions: [t],
+      extensions: [t, d],
     );
 
     return base.copyWith(

@@ -300,6 +300,10 @@ abstract class EventDetail with _$EventDetail {
     String? competition,
     String? homeTeam,
     String? awayTeam,
+
+    // Clublogo van de tegenstander (`opponent_logo`, alleen met een
+    // Sportlink-koppeling); zonder logo toont het veld de initialen.
+    String? opponentLogo,
     int? homeScore,
     int? awayScore,
     DateTime? cancelledAt,

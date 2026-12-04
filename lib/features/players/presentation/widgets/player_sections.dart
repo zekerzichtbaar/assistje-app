@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -117,6 +118,7 @@ class PlayerVacationsCard extends StatelessWidget {
       title: l10n.playerDetailVacationsTitle,
       icon: PhosphorIconsDuotone.island,
       iconColor: StatusColors.vacation,
+      glyph: GlyphName.vacation,
       children: [
         if (vacations.isEmpty)
           Padding(
@@ -223,6 +225,7 @@ class PlayerAchievementsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     return RosterSectionCard(
       key: const ValueKey('player-achievements'),
       title: l10n.playerDetailAchievementsTitle,
@@ -251,7 +254,11 @@ class PlayerAchievementsCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (a.icon.isNotEmpty) ...[
+                        if (next) ...[
+                          // Nieuwe stijl: de getekende titel (`TitleIcon`).
+                          TitleIcon(titleKey: a.key, emoji: a.icon, size: 18),
+                          const SizedBox(width: 6),
+                        ] else if (a.icon.isNotEmpty) ...[
                           Text(a.icon, style: const TextStyle(fontSize: 14)),
                           const SizedBox(width: 6),
                         ],
@@ -429,7 +436,8 @@ class PlayerInjuryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Switch.adaptive(
+            appSwitch(
+              context,
               key: const ValueKey('player-injury-switch'),
               value: injured,
               activeTrackColor: StatusColors.red500,

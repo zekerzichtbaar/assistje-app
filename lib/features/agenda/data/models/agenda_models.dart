@@ -116,6 +116,33 @@ abstract class LiveState with _$LiveState {
   }
 }
 
+/// Het meerijden bij een uitwedstrijd: hoeveel er rijden en of jij erbij
+/// bent (`carpool` in `GET teams/{team}/agenda`). Namen en plekken staan op
+/// het wedstrijddetail.
+class AgendaCarpool {
+  const AgendaCarpool({this.drivers = 0, this.mine = false});
+
+  factory AgendaCarpool.fromJson(Map<String, dynamic> json) => AgendaCarpool(
+    drivers: (json['drivers'] as num?)?.toInt() ?? 0,
+    mine: json['mine'] as bool? ?? false,
+  );
+
+  final int drivers;
+  final bool mine;
+
+  Map<String, dynamic> toJson() => {'drivers': drivers, 'mine': mine};
+
+  @override
+  bool operator ==(Object other) =>
+      other is AgendaCarpool && other.drivers == drivers && other.mine == mine;
+
+  @override
+  int get hashCode => Object.hash(drivers, mine);
+
+  @override
+  String toString() => 'AgendaCarpool(drivers: $drivers, mine: $mine)';
+}
+
 /// Eén event in de agenda.
 @freezed
 abstract class AgendaEvent with _$AgendaEvent {
@@ -158,6 +185,16 @@ abstract class AgendaEvent with _$AgendaEvent {
     List<AttendanceStatus> rsvpStatuses,
     @Default(false) bool spectatorsCanRsvp,
     @Default(0) int spectatorsPresent,
+
+    /// Spelen wij thuis? `null` als het niet vaststaat; dan beslist de
+    /// ploegnaam.
+    bool? isHome,
+
+    /// Clublogo van de tegenstander (alleen met Sportlink), anders `null`.
+    String? opponentLogo,
+
+    /// Wie er rijden (alleen bij een uitwedstrijd), anders `null`.
+    AgendaCarpool? carpool,
   }) = _AgendaEvent;
 
   const AgendaEvent._();

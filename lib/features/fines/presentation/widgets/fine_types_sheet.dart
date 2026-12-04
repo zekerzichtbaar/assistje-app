@@ -252,7 +252,8 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
               tried: _tried,
               serverError: _serverAmountError(type.id),
               onAmountChanged: () => setState(() {}),
-              trailing: Switch.adaptive(
+              trailing: appSwitch(
+                context,
                 key: ValueKey('fine-type-toggle-${type.id}'),
                 value: !type.archived,
                 onChanged: _pending.contains(type.id) || _saving

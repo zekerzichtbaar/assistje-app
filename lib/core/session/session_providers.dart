@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
+import '../theme/assistje_design.dart';
 import '../theme/team_color.dart';
 import '../theme/theme_providers.dart';
 import 'me_repository.dart';
@@ -68,3 +69,15 @@ final teamColorSyncProvider = Provider<void>((ref) {
     }
   });
 });
+
+/// De vormgeving van de app: altijd de nieuwe stijl.
+///
+/// Alleen de webapp kent per team de keuze klassiek of nieuw (`teams.design`,
+/// gezet in de console); de app volgt die bewust niet. `Team.design` wordt
+/// nog wel gelezen, maar niet gebruikt.
+///
+/// De klassieke takken in de widgets bestaan alleen nog tot elk scherm is
+/// omgebouwd: de bestaande tests zetten deze provider op klassiek
+/// (`TestBackend`) en bewaken zo wat nog niet is omgebouwd. Elke slice die
+/// een scherm ombouwt, zet die tests over en haalt de klassieke tak weg.
+final appDesignProvider = Provider<AppDesign>((ref) => AppDesign.next);

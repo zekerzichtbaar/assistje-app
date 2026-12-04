@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -30,6 +31,7 @@ class EventSectionCard extends StatelessWidget {
     this.trailing,
     this.titleColor,
     this.icon,
+    this.glyph,
   });
 
   final String title;
@@ -37,6 +39,9 @@ class EventSectionCard extends StatelessWidget {
   final Widget? trailing;
   final Color? titleColor;
   final IconData? icon;
+
+  /// Nieuwe stijl: het getekende icoon in plaats van [icon].
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +57,10 @@ class EventSectionCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                if (icon != null) ...[
+                if (glyph != null && AssistjeDesign.isNextOf(context)) ...[
+                  Glyph(glyph!, size: 18),
+                  const SizedBox(width: 6),
+                ] else if (icon != null) ...[
                   Icon(icon, size: 16, color: color),
                   const SizedBox(width: 6),
                 ],

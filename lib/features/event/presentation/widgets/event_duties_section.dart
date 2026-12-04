@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -79,10 +80,13 @@ class EventDutiesSection extends StatelessWidget {
 
 /// Het icoonrondje, groen als het jouw dienst is.
 class _DutyIcon extends StatelessWidget {
-  const _DutyIcon({required this.icon, required this.mine});
+  const _DutyIcon({required this.icon, required this.mine, this.glyph});
 
   final IconData icon;
   final bool mine;
+
+  /// Nieuwe stijl: het getekende icoon in plaats van [icon].
+  final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -99,13 +103,17 @@ class _DutyIcon extends StatelessWidget {
                   : StatusColors.emerald50)
             : t.sunken,
       ),
-      child: Icon(
-        icon,
-        size: 18,
-        color: mine
-            ? (dark ? StatusColors.emerald400 : StatusColors.emerald600)
-            : t.muted,
-      ),
+      // Een getekend icoon heeft een eigen maat en moet in het midden.
+      alignment: AssistjeDesign.isNextOf(context) ? Alignment.center : null,
+      child: glyph != null && AssistjeDesign.isNextOf(context)
+          ? Glyph(glyph!, size: 20)
+          : Icon(
+              icon,
+              size: 18,
+              color: mine
+                  ? (dark ? StatusColors.emerald400 : StatusColors.emerald600)
+                  : t.muted,
+            ),
     );
   }
 }
@@ -142,6 +150,7 @@ class _MineBadge extends StatelessWidget {
 class _RowBody extends StatelessWidget {
   const _RowBody({
     required this.icon,
+    this.glyph,
     required this.name,
     required this.mine,
     required this.who,
@@ -152,6 +161,7 @@ class _RowBody extends StatelessWidget {
   });
 
   final IconData icon;
+  final GlyphName? glyph;
   final String name;
   final bool mine;
   final bool done;
@@ -170,7 +180,7 @@ class _RowBody extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          _DutyIcon(icon: icon, mine: mine),
+          _DutyIcon(icon: icon, mine: mine, glyph: glyph),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -306,6 +316,7 @@ class _FlagRow extends StatelessWidget {
       key: const ValueKey('event-duty-flag'),
       child: _RowBody(
         icon: PhosphorIconsDuotone.flag,
+        glyph: GlyphName.flag,
         name: l10n.dutiesEventFlag,
         mine: flag.mine,
         who: flag.names.isEmpty
