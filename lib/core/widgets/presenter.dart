@@ -85,8 +85,9 @@ class PresenterAvatar extends StatelessWidget {
     );
   }
   final title = l10n.presenterCheerNumberTitle(count);
-  if (type == 'match')
+  if (type == 'match') {
     return (title: title, body: l10n.presenterCheerMatchBody);
+  }
   if (type == 'activity') {
     return (title: title, body: l10n.presenterCheerActivityBody);
   }
