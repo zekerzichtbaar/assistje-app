@@ -67,7 +67,7 @@ void main() {
       200,
       ApiFixtures.meResponse(
         teams: [
-          ApiFixtures.membership(teamId: 3, name: 'Vogels 3'),
+          ApiFixtures.membership(),
           ApiFixtures.membership(teamId: 9, name: 'Vogels 1', design: 'next'),
         ],
       ),

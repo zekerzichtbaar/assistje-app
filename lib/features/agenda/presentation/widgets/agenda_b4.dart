@@ -1091,8 +1091,8 @@ class _B4EventRowState extends State<B4EventRow> {
                 label: l10n.agendaB4FollowLive,
                 onTap: widget.onTap,
               )
-            else if (dots != null)
-              dots,
+            else
+              ?dots,
           ],
         ),
       );
