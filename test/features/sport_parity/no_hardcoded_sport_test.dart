@@ -25,6 +25,8 @@ void main() {
     // terugval.
     'lib/features/players/presentation/widgets/player_stats_section.dart':
         'sporticoon per sport.key',
+    // De getekende bal per `sport.key` (`sportGlyph`), `null` als terugval.
+    'lib/core/widgets/glyph.dart': 'getekende bal per sport.key',
   };
 
   // Bewust zonder "soccer": `SoccerBall` is een Phosphor-icoonnaam (ook
