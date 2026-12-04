@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/presentation/widgets/duty_icons.dart';
 import '../../data/models/settings_models.dart';
+import 'duty_glyphs.dart';
 import 'settings_ui.dart';
 
 /// De gecureerde iconen van de PWA (`DUTY_ICON_KEYS` in dutyIcons.ts), in
@@ -219,6 +221,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
 
   @override
   Widget build(BuildContext context) {
+    final next = AssistjeDesign.isNextOf(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final choice = DutyPoolChoice.of(_pool);
@@ -274,10 +277,12 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final key in dutyIconKeys)
+            for (final key in next ? nextDutyIconKeys : dutyIconKeys)
               _IconChoice(
                 key: ValueKey('settings-duty-icon-$key'),
                 icon: dutyIconFor(key),
+                // Nieuwe stijl: hetzelfde getekende icoon als in de agenda.
+                glyph: next ? dutyGlyphFor(key) : null,
                 selected: _icon == key,
                 label: key,
                 onTap: () => setState(() => _icon = _icon == key ? null : key),
@@ -450,9 +455,13 @@ class _IconChoice extends StatelessWidget {
     required this.selected,
     required this.label,
     required this.onTap,
+    this.glyph,
   });
 
   final IconData icon;
+
+  /// Nieuwe stijl: de getekende versie in plaats van [icon].
+  final GlyphName? glyph;
   final bool selected;
   final String label;
   final VoidCallback onTap;
@@ -480,11 +489,13 @@ class _IconChoice extends StatelessWidget {
             width: 44,
             height: 44,
             child: Center(
-              child: PhosphorIcon(
-                icon,
-                size: 22,
-                color: selected ? t.primary : t.inkSoft,
-              ),
+              child: glyph != null
+                  ? Glyph(glyph!, size: 22)
+                  : PhosphorIcon(
+                      icon,
+                      size: 22,
+                      color: selected ? t.primary : t.inkSoft,
+                    ),
             ),
           ),
         ),

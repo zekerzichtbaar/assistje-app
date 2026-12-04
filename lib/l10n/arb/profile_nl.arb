@@ -154,5 +154,49 @@
       }
     }
   },
-  "profileTellSubject": "Assistje, de teamapp"
+  "profileTellSubject": "Assistje, de teamapp",
+  "profileNextGroupAbsent": "Afwezig",
+  "profileNextGroupNotifications": "Meldingen",
+  "profileNextGroupPlayer": "Speler",
+  "profileNextGroupApp": "Assistje",
+  "profileNextGroupAccount": "Account",
+  "profileNextAvatarPick": "Profielfoto kiezen",
+  "profileNextAvatarOther": "Andere foto",
+  "profileNextAvatarRemove": "Foto verwijderen",
+  "profileNextInjuryBody": "Je wordt afgemeld voor komende wedstrijden en trainingen, en telt niet mee voor de boetepot. Activiteiten niet: daar geef je je zelf op.",
+  "profileNextVacationTitle": "Vakantie",
+  "profileNextVacationEmpty": "Wedstrijden en trainingen in die periode staan vanzelf op afwezig.",
+  "profileNextVacationMore": "{range} en nog {count}",
+  "@profileNextVacationMore": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileNextVacationIntro": "Wedstrijden en trainingen in deze periode staan vanzelf op afwezig.",
+  "profileNextVacationNote": "Notitie (optioneel, alleen de trainer ziet het)",
+  "profileNextVacationNoteHint": "Frankrijk",
+  "profileNextVacationAdd": "Periode toevoegen",
+  "profileNextStandingBody": "Trainingen op deze dagen staan vanzelf op afwezig. Kun je een keer wél, tik dat dan aan bij die training.",
+  "profileNextNotificationsFooter": "Uit betekent geen ping op je telefoon. In de app blijven berichten gewoon zichtbaar.",
+  "profileNextPushTitle": "Op dit toestel",
+  "profileNextPushLabel": "Pushmeldingen",
+  "profileNextPushOn": "Aan",
+  "profileNextPushOff": "Uit",
+  "profileNextPushBlocked": "Uit in de instellingen van je telefoon",
+  "profileNextPushBlockedHint": "Meldingen staan voor Assistje uit in de instellingen van je telefoon. Zet ze daar aan om ze hier te krijgen.",
+  "profileNextPushOffHint": "Uitzetten doe je in de instellingen van je telefoon. Hieronder kun je per soort melding kiezen.",
+  "profileNextThemeFooter": "Systeem volgt je toestel: licht overdag, donker als je telefoon dat is.",
+  "profileNextPlayerActive": "Je speelt mee",
+  "profileNextPlayerFooter": "Je geeft je aanwezigheid door en staat in de opstelling, de statistieken en de diensten.",
+  "profileNextPlayerJoinBody": "Dan geef je je aanwezigheid door en tel je mee in de opstelling en de statistieken.",
+  "profileNextTeamsFooter": "Onder Meer wissel je tussen teams. Zit je ergens in waar je niet (meer) bij hoort? Dan stap je er hier uit.",
+  "profileNextDeleteTitle": "Account verwijderen",
+  "profileNextDeleteBody": "Permanent. Je spelersprofiel (aanwezigheid en statistieken) blijft bij het team, los van je account.",
+  "profileNextPrivacyLink": "Privacyverklaring",
+  "profileNextDeletionLink": "Wat verwijderen precies doet"
 }

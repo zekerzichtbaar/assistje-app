@@ -1,0 +1,804 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/app_icon/app_icon_service.dart';
+import '../../../../core/auth/auth_controller.dart';
+import '../../../../core/push/device_repository.dart';
+import '../../../../core/push/push_messaging.dart';
+import '../../../../core/session/models/team.dart';
+import '../../../../core/session/session_providers.dart';
+import '../../../../core/store/review_prompt.dart';
+import '../../../../core/store/store_links.dart';
+import '../../../../core/theme/assistje_design.dart';
+import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/theme/theme_providers.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import '../../../notifications/application/notification_preferences_controller.dart';
+import '../../../player_management/application/share_service.dart';
+import '../../application/profile_controller.dart';
+import '../../application/team_leave_controller.dart';
+import '../../data/models/profile_models.dart';
+import 'app_settings.dart';
+import 'profile_ui.dart';
+import 'settings_group.dart';
+
+// ── Meldingen ───────────────────────────────────────────────────────────────
+
+/// De groep "Meldingen": bovenaan de schakelaar voor dit toestel, daaronder
+/// de categorieën. Ze stonden eerst kaarten uit elkaar, terwijl de een over
+/// de ander gaat.
+class NextNotificationsGroup extends ConsumerWidget {
+  const NextNotificationsGroup({super.key});
+
+  static String _errorText(AppLocalizations l10n, Object? error) =>
+      switch (error) {
+        NetworkException() => l10n.errorNetwork,
+        final ApiException e when e.message != null => e.message!,
+        _ => l10n.errorGeneric,
+      };
+
+  Future<void> _toggle(
+    BuildContext context,
+    WidgetRef ref,
+    String key,
+    bool enabled,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    unawaited(Haptics.selection());
+    final error = await ref
+        .read(notificationPreferencesControllerProvider.notifier)
+        .toggle(key, enabled: enabled);
+    if (error != null && context.mounted) {
+      unawaited(Haptics.error());
+      showAppToast(
+        context,
+        title: l10n.notificationsPreferencesSaveFailed,
+        message: error is ApiException ? error.message : null,
+        variant: AppToastVariant.error,
+        closeLabel: l10n.close,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final async = ref.watch(notificationPreferencesControllerProvider);
+    final prefs = async.value;
+    final hasPush = ref.watch(pushMessagingProvider) != null;
+    // Uitslagen komen alleen uit een competitiekoppeling; zonder poule
+    // belooft die schakelaar iets wat nooit komt. Zonder team: alles.
+    final hasPoule = ref.watch(currentMembershipProvider)?.hasPoule ?? true;
+
+    final List<Widget> rows;
+    if (prefs != null) {
+      rows = [
+        for (final type in prefs.types)
+          if (!type.pouleOnly || hasPoule)
+            SettingsRow(
+              key: ValueKey('profile-pref-${type.key}'),
+              title: type.label,
+              detail: type.description,
+              trailing: appSwitch(
+                context,
+                key: ValueKey('pref-${type.key}'),
+                value: type.enabled,
+                onChanged: (value) => _toggle(context, ref, type.key, value),
+              ),
+            ),
+      ];
+    } else if (async.hasError) {
+      rows = [
+        SettingsRow(
+          key: const ValueKey('notification-preferences-error'),
+          title: l10n.notificationsPreferencesLoadError,
+          detail: _errorText(l10n, async.error),
+          trailing: SettingsButton(
+            key: const ValueKey('notification-preferences-retry'),
+            label: l10n.retry,
+            onPressed: () => unawaited(
+              ref
+                  .read(notificationPreferencesControllerProvider.notifier)
+                  .refresh(),
+            ),
+          ),
+        ),
+      ];
+    } else {
+      rows = const [
+        Padding(
+          key: ValueKey('notification-preferences-skeleton'),
+          padding: EdgeInsets.all(16),
+          child: Skeleton(height: 40),
+        ),
+      ];
+    }
+
+    return SettingsGroup(
+      key: const ValueKey('profile-group-notifications'),
+      label: l10n.profileNextGroupNotifications,
+      footer: l10n.profileNextNotificationsFooter,
+      children: [if (hasPush) const NextPushRow(), ...rows],
+    );
+  }
+}
+
+/// Hoe het met push op dit toestel staat. `requestPermission` vraagt het
+/// systeem niets meer als de gebruiker al gekozen heeft (dat gebeurt bij het
+/// inloggen); dan geeft hij alleen de stand terug.
+final nextPushPermissionProvider = FutureProvider.autoDispose<PushPermission?>((
+  ref,
+) async {
+  final messaging = ref.watch(pushMessagingProvider);
+  if (messaging == null) return null;
+  return messaging.requestPermission();
+});
+
+/// "Op dit toestel" (`PushToggle` met label): de stand van push hier, met
+/// een schakelaar. Anders dan in de browser kan een app zijn eigen
+/// toestemming niet intrekken of opnieuw vragen nadat je hebt geweigerd: dat
+/// gaat via de instellingen van de telefoon, en dat zegt de rij dan ook.
+class NextPushRow extends ConsumerStatefulWidget {
+  const NextPushRow({super.key});
+
+  @override
+  ConsumerState<NextPushRow> createState() => _NextPushRowState();
+}
+
+class _NextPushRowState extends ConsumerState<NextPushRow> {
+  String? _feedback;
+  bool _busy = false;
+
+  Future<void> _changed(bool on) async {
+    final l10n = AppLocalizations.of(context);
+    unawaited(Haptics.selection());
+    if (!on) {
+      setState(() => _feedback = l10n.profileNextPushOffHint);
+      return;
+    }
+    final messaging = ref.read(pushMessagingProvider);
+    if (messaging == null) return;
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    try {
+      final permission = await messaging.requestPermission();
+      if (permission == PushPermission.granted) {
+        final token = await messaging.getToken();
+        if (token != null && token.isNotEmpty) {
+          await ref.read(deviceRepositoryProvider).register(token);
+        }
+      }
+    } on Object catch (_) {
+      // Lukt het aanmelden niet, dan probeert de app het bij de volgende
+      // start opnieuw; de stand hieronder klopt in elk geval.
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ref.invalidate(nextPushPermissionProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final async = ref.watch(nextPushPermissionProvider);
+    final permission = async.value;
+    final loading = async.isLoading && permission == null;
+    final on = permission == PushPermission.granted;
+    final blocked = permission == PushPermission.denied;
+    final feedback = _feedback;
+
+    return SettingsRow(
+      key: const ValueKey('profile-push'),
+      title: l10n.profileNextPushTitle,
+      detail: loading
+          ? '…'
+          : on
+          ? l10n.profileNextPushOn
+          : blocked
+          ? l10n.profileNextPushBlocked
+          : l10n.profileNextPushOff,
+      trailing: Semantics(
+        label: l10n.profileNextPushLabel,
+        child: appSwitch(
+          context,
+          key: const ValueKey('profile-push-switch'),
+          value: on,
+          onChanged: loading || blocked || _busy ? null : _changed,
+        ),
+      ),
+      child: blocked || feedback != null
+          ? Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                blocked ? l10n.profileNextPushBlockedHint : feedback!,
+                key: const ValueKey('profile-push-hint'),
+                style: TextStyle(fontSize: 12, color: t.muted),
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+// ── Weergave ────────────────────────────────────────────────────────────────
+
+/// Licht, donker of wat het toestel doet, als segmenten. In de app staat
+/// daaronder ook de keuze voor het app-icoon (alleen als het wapen van deze
+/// club in de build zit).
+class NextThemeGroup extends ConsumerWidget {
+  const NextThemeGroup({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final choice = ref.watch(themeModeProvider);
+    final icon = ref.watch(clubIconProvider).value;
+    final team = ref.watch(currentMembershipProvider)?.team;
+
+    return SettingsGroup(
+      key: const ValueKey('profile-theme'),
+      label: l10n.profileThemeTitle,
+      footer: l10n.profileNextThemeFooter,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: AppTabPills<ThemeMode>(
+            key: const ValueKey('profile-theme-pills'),
+            fullWidth: true,
+            selected: choice,
+            onChanged: (mode) {
+              unawaited(Haptics.selection());
+              unawaited(ref.read(themeModeProvider.notifier).set(mode));
+            },
+            tabs: [
+              AppTabPill(value: ThemeMode.light, label: l10n.themeModeLight),
+              AppTabPill(value: ThemeMode.dark, label: l10n.themeModeDark),
+              AppTabPill(value: ThemeMode.system, label: l10n.themeModeSystem),
+            ],
+          ),
+        ),
+        if (icon != null && team != null)
+          SettingsRow(
+            key: const ValueKey('profile-app-icon'),
+            title: l10n.profileAppIconTitle,
+            detail: l10n.profileAppIconBody(team.name),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: AppIconChoices(
+                club: ref.watch(clubAppIconEnabledProvider),
+                logoUrl: team.logoUrl,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ── Speler ──────────────────────────────────────────────────────────────────
+
+/// Je spelersprofiel in dit team: "Je speelt mee" met Verwijder, of "Speel
+/// je mee in dit team?" met Activeer.
+class NextPlayerGroup extends StatelessWidget {
+  const NextPlayerGroup({
+    super.key,
+    required this.player,
+    required this.positionLabel,
+    required this.onActivate,
+    required this.onRemove,
+  });
+
+  final OwnPlayer? player;
+  final String? Function(String? code) positionLabel;
+  final VoidCallback onActivate;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final player = this.player;
+
+    if (player == null) {
+      return SettingsGroup(
+        key: const ValueKey('profile-group-player'),
+        label: l10n.profileNextGroupPlayer,
+        children: [
+          SettingsRow(
+            key: const ValueKey('profile-player-join'),
+            title: l10n.profilePlayerJoinTitle,
+            detail: l10n.profileNextPlayerJoinBody,
+            trailing: SettingsButton(
+              key: const ValueKey('profile-player-activate'),
+              label: l10n.profilePlayerActivate,
+              variant: SettingsButtonVariant.primary,
+              onPressed: onActivate,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final shirt = player.shirtNumber;
+    final position = positionLabel(player.position) ?? player.position ?? '';
+    return SettingsGroup(
+      key: const ValueKey('profile-group-player'),
+      label: l10n.profileNextGroupPlayer,
+      footer: l10n.profileNextPlayerFooter,
+      children: [
+        SettingsRow(
+          key: const ValueKey('profile-player'),
+          title: l10n.profileNextPlayerActive,
+          detail: [
+            position,
+            if (shirt != null) l10n.profilePlayerShirtNumber(shirt),
+          ].where((part) => part.isNotEmpty).join(' · '),
+          trailing: SettingsButton(
+            key: const ValueKey('profile-player-remove'),
+            label: l10n.profilePlayerRemove,
+            variant: SettingsButtonVariant.danger,
+            onPressed: onRemove,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Mijn teams ──────────────────────────────────────────────────────────────
+
+/// De teams waar je in zit, met een uitweg. Alleen bij meer dan één team:
+/// met één team zou vertrekken je uitsluiten, en dat weigert de server ook.
+class NextTeamsGroup extends ConsumerStatefulWidget {
+  const NextTeamsGroup({super.key});
+
+  @override
+  ConsumerState<NextTeamsGroup> createState() => _NextTeamsGroupState();
+}
+
+class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
+  int? _leaving;
+
+  Future<void> _leave(Team team) async {
+    final l10n = AppLocalizations.of(context);
+    unawaited(Haptics.light());
+    final ok = await confirmProfileAction(
+      context,
+      title: l10n.profileTeamLeaveTitle(team.name),
+      question: l10n.profileTeamLeaveBody,
+      confirmLabel: l10n.profileTeamLeave,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _leaving = team.id);
+    final error = await ref.read(teamLeaveControllerProvider).leave(team.id);
+    if (!mounted) return;
+    setState(() => _leaving = null);
+    if (error != null) {
+      showProfileError(context, l10n.profileTeamLeaveFailed, error);
+    } else {
+      showProfileSuccess(context, l10n.profileTeamLeft(team.name));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final teams = ref.watch(meProvider).value?.teams ?? const [];
+    final current = ref.watch(currentMembershipProvider);
+
+    return SettingsGroup(
+      key: const ValueKey('profile-teams'),
+      label: l10n.profileTeamsTitle,
+      footer: l10n.profileNextTeamsFooter,
+      children: [
+        for (final membership in teams)
+          Padding(
+            key: ValueKey('profile-teams-${membership.team.id}'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                _TeamLogo(team: membership.team),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      text: membership.team.name,
+                      children: [
+                        if (current?.team.id == membership.team.id)
+                          TextSpan(
+                            text: '  ${l10n.profileTeamsCurrent}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: t.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: t.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SettingsButton(
+                  key: ValueKey('profile-teams-leave-${membership.team.id}'),
+                  label: l10n.profileTeamLeave,
+                  variant: SettingsButtonVariant.danger,
+                  loading: _leaving == membership.team.id,
+                  onPressed: _leaving == null
+                      ? () => _leave(membership.team)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TeamLogo extends StatelessWidget {
+  const _TeamLogo({required this.team});
+
+  final Team team;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final url = team.logoUrl;
+    final placeholder = DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.raised,
+        borderRadius: BorderRadius.circular(AssistjeTokens.radiusMd),
+      ),
+    );
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: url == null
+          ? placeholder
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(AssistjeTokens.radiusMd),
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
+            ),
+    );
+  }
+}
+
+// ── Assistje (alleen in de app) ─────────────────────────────────────────────
+
+/// Assistje aanraden en beoordelen: in de webapp bestaat dit niet, in de
+/// app wel (store-links), dus een eigen kleine groep.
+class NextAppGroup extends ConsumerWidget {
+  const NextAppGroup({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return SettingsGroup(
+      key: const ValueKey('profile-group-app'),
+      label: l10n.profileNextGroupApp,
+      children: [
+        Builder(
+          builder: (rowContext) => SettingsRow(
+            key: const ValueKey('profile-tell'),
+            title: l10n.profileTellTitle,
+            detail: l10n.profileTellBody,
+            onTap: () {
+              unawaited(Haptics.light());
+              final box = rowContext.findRenderObject() as RenderBox?;
+              final origin = box == null || !box.hasSize
+                  ? null
+                  : box.localToGlobal(Offset.zero) & box.size;
+              unawaited(
+                ref
+                    .read(shareServiceProvider)
+                    .share(
+                      l10n.profileTellMessage(
+                        StoreLinks.shareLink().toString(),
+                      ),
+                      subject: l10n.profileTellSubject,
+                      origin: origin,
+                    )
+                    .catchError((Object _) {}),
+              );
+            },
+          ),
+        ),
+        SettingsRow(
+          key: const ValueKey('profile-rate'),
+          title: l10n.profileRateTitle,
+          detail: l10n.profileRateBody,
+          onTap: () {
+            unawaited(Haptics.light());
+            unawaited(
+              ref
+                  .read(reviewRequesterProvider)
+                  .openStoreListing()
+                  .catchError((Object _) {}),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+// ── Account ─────────────────────────────────────────────────────────────────
+
+/// De groep "Account": uitloggen (in de webapp zit dat in het menu, in de
+/// app moet het hier altijd kunnen) en je account verwijderen, dat openklapt
+/// naar een rood vak waarin je [deleteAccountConfirmWord] typt.
+class NextAccountActionsGroup extends ConsumerStatefulWidget {
+  const NextAccountActionsGroup({super.key, this.onDelete});
+
+  /// Geeft de fout terug of `null` (dan logt de controller al uit). Zonder
+  /// geladen profiel `null`: dan alleen uitloggen.
+  final Future<Object?> Function(String confirm)? onDelete;
+
+  @override
+  ConsumerState<NextAccountActionsGroup> createState() =>
+      _NextAccountActionsGroupState();
+}
+
+class _NextAccountActionsGroupState
+    extends ConsumerState<NextAccountActionsGroup> {
+  final _confirm = TextEditingController();
+  bool _open = false;
+  bool _busy = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _confirm.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  bool get _matches =>
+      _confirm.text.trim().toUpperCase() == deleteAccountConfirmWord;
+
+  Future<void> _submit() async {
+    final onDelete = widget.onDelete;
+    if (onDelete == null) return;
+    final l10n = AppLocalizations.of(context);
+    unawaited(Haptics.light());
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await onDelete(deleteAccountConfirmWord);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
+    if (error != null && profileFieldError(error, 'confirm') == null) {
+      showProfileError(context, l10n.profileDeleteFailed, error);
+    }
+  }
+
+  void _cancel() => setState(() {
+    _open = false;
+    _error = null;
+    _confirm.clear();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+
+    return SettingsGroup(
+      key: const ValueKey('profile-group-account'),
+      label: l10n.profileNextGroupAccount,
+      children: [
+        SettingsRow(
+          key: const Key('logout'),
+          title: l10n.logout,
+          onTap: () {
+            unawaited(Haptics.light());
+            unawaited(ref.read(authControllerProvider.notifier).logout());
+          },
+        ),
+        if (widget.onDelete != null)
+          SettingsRow(
+            key: const ValueKey('profile-delete'),
+            title: l10n.profileNextDeleteTitle,
+            detail: l10n.profileNextDeleteBody,
+            trailing: _open
+                ? null
+                : SettingsButton(
+                    key: const ValueKey('profile-delete-open'),
+                    label: l10n.profileDeleteButton,
+                    variant: SettingsButtonVariant.danger,
+                    icon: const Icon(PhosphorIconsRegular.trash, size: 14),
+                    onPressed: () {
+                      unawaited(Haptics.light());
+                      setState(() => _open = true);
+                    },
+                  ),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.topCenter,
+              child: !_open
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? const Color(0x26EF4444)
+                              : StatusColors.red50,
+                          borderRadius: BorderRadius.circular(
+                            AssistjeTokens.radiusXl,
+                          ),
+                          border: Border.all(
+                            color: dark
+                                ? const Color(0x4DEF4444)
+                                : const Color(0xFFFECACA),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l10n.profileDeleteConfirmBody(
+                                deleteAccountConfirmWord,
+                              ),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: dark
+                                    ? const Color(0xFFFCA5A5)
+                                    : const Color(0xFF991B1B),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              key: const ValueKey('profile-delete-confirm'),
+                              controller: _confirm,
+                              autofocus: true,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              textCapitalization: TextCapitalization.characters,
+                              decoration: InputDecoration(
+                                hintText: deleteAccountConfirmWord,
+                                errorText: profileFieldError(_error, 'confirm'),
+                                filled: true,
+                                fillColor: t.surface,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                SettingsButton(
+                                  key: const ValueKey('profile-delete-cancel'),
+                                  label: l10n.profileCancel,
+                                  onPressed: _busy ? null : _cancel,
+                                ),
+                                SettingsButton(
+                                  key: const ValueKey('profile-delete-submit'),
+                                  label: l10n.profileDelete,
+                                  variant: SettingsButtonVariant.danger,
+                                  loading: _busy,
+                                  onPressed: _matches && !_busy
+                                      ? _submit
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ── Onderaan ────────────────────────────────────────────────────────────────
+
+/// "Privacyverklaring · Wat verwijderen precies doet", klein en gecentreerd
+/// onder de laatste groep (Apple en Google willen het privacybeleid in de
+/// app vindbaar).
+class NextLegalLinks extends StatefulWidget {
+  const NextLegalLinks({super.key});
+
+  static final Uri privacy = Uri.parse('https://assistje.nl/privacy');
+  static final Uri deletion = Uri.parse(
+    'https://assistje.nl/account-verwijderen',
+  );
+
+  @override
+  State<NextLegalLinks> createState() => _NextLegalLinksState();
+}
+
+class _NextLegalLinksState extends State<NextLegalLinks> {
+  late final TapGestureRecognizer _privacy;
+  late final TapGestureRecognizer _deletion;
+
+  @override
+  void initState() {
+    super.initState();
+    _privacy = TapGestureRecognizer()
+      ..onTap = () => _open(NextLegalLinks.privacy);
+    _deletion = TapGestureRecognizer()
+      ..onTap = () => _open(NextLegalLinks.deletion);
+  }
+
+  @override
+  void dispose() {
+    _privacy.dispose();
+    _deletion.dispose();
+    super.dispose();
+  }
+
+  void _open(Uri url) {
+    unawaited(Haptics.light());
+    unawaited(launchUrl(url, mode: LaunchMode.inAppBrowserView));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final link = TextStyle(
+      decoration: TextDecoration.underline,
+      decorationColor: t.muted,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Text.rich(
+        key: const ValueKey('profile-privacy'),
+        TextSpan(
+          children: [
+            TextSpan(
+              text: l10n.profileNextPrivacyLink,
+              style: link,
+              recognizer: _privacy,
+            ),
+            const TextSpan(text: ' · '),
+            TextSpan(
+              text: l10n.profileNextDeletionLink,
+              style: link,
+              recognizer: _deletion,
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 12, color: t.muted),
+      ),
+    );
+  }
+}

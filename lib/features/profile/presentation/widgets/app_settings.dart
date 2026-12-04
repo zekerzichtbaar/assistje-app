@@ -390,13 +390,6 @@ class AppIconCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final club = ref.watch(clubAppIconEnabledProvider);
 
-    void choose({required bool club}) {
-      unawaited(Haptics.selection());
-      unawaited(
-        ref.read(clubAppIconEnabledProvider.notifier).set(enabled: club),
-      );
-    }
-
     return AppCard(
       key: const ValueKey('profile-app-icon'),
       child: Column(
@@ -408,34 +401,58 @@ class AppIconCard extends ConsumerWidget {
             body: l10n.profileAppIconBody(team.name),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _AppIconOption(
-                  key: const ValueKey('profile-app-icon-default'),
-                  label: l10n.profileAppIconDefault,
-                  selected: !club,
-                  onTap: () => choose(club: false),
-                  preview: Image.asset(
-                    'assets/app_icon/assistje.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _AppIconOption(
-                  key: const ValueKey('profile-app-icon-club'),
-                  label: l10n.profileAppIconClub,
-                  selected: club,
-                  onTap: () => choose(club: true),
-                  preview: _ClubIconPreview(url: team.logoUrl),
-                ),
-              ),
-            ],
-          ),
+          AppIconChoices(club: club, logoUrl: team.logoUrl),
         ],
       ),
+    );
+  }
+}
+
+/// De twee keuzes van [AppIconCard] naast elkaar: het Assistje-icoon en het
+/// clublogo. Ook gebruikt in de groep "Weergave" van de nieuwe stijl.
+class AppIconChoices extends ConsumerWidget {
+  const AppIconChoices({super.key, required this.club, required this.logoUrl});
+
+  /// Staat het clublogo nu als icoon?
+  final bool club;
+  final String? logoUrl;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+
+    void choose({required bool club}) {
+      unawaited(Haptics.selection());
+      unawaited(
+        ref.read(clubAppIconEnabledProvider.notifier).set(enabled: club),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: _AppIconOption(
+            key: const ValueKey('profile-app-icon-default'),
+            label: l10n.profileAppIconDefault,
+            selected: !club,
+            onTap: () => choose(club: false),
+            preview: Image.asset(
+              'assets/app_icon/assistje.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _AppIconOption(
+            key: const ValueKey('profile-app-icon-club'),
+            label: l10n.profileAppIconClub,
+            selected: club,
+            onTap: () => choose(club: true),
+            preview: _ClubIconPreview(url: logoUrl),
+          ),
+        ),
+      ],
     );
   }
 }
