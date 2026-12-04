@@ -38,8 +38,8 @@ class FlutterLocalNotifier implements LocalNotifier {
         // Wit silhouet (android/app/src/main/res/drawable); hetzelfde als
         // FCM's default_notification_icon in de AndroidManifest.
         android: AndroidInitializationSettings('@drawable/ic_stat_assistje'),
-        // Geen toestemmingsvraag hier: die stelt PushController na het
-        // inloggen (via Firebase).
+        // Geen toestemmingsvraag hier: die stelt PushController (via
+        // Firebase), pas na een uitleg in de app (PushPrompt).
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,

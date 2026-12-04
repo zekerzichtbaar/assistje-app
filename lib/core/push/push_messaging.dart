@@ -20,11 +20,30 @@ class PushMessage {
 /// Uitkomst van de toestemmingsvraag.
 enum PushPermission { granted, denied }
 
+/// De huidige toestemming, opgevraagd zonder iets te vragen.
+enum PushPermissionStatus {
+  /// Meldingen mogen: het token kan meteen aangemeld worden.
+  granted,
+
+  /// Bewust geweigerd (iOS): niet opnieuw vragen, het systeem toont de
+  /// vraag toch niet meer.
+  denied,
+
+  /// Nog niet gevraagd. Op Android 13+ ook "staat uit" vóór de eerste vraag
+  /// (het systeem maakt daar geen onderscheid); opnieuw vragen kan daar geen
+  /// kwaad.
+  undecided,
+}
+
 /// Wat de app van de pushdienst gebruikt. In productie Firebase
 /// (`FirebasePushMessaging`), in tests een nep.
 abstract interface class PushMessaging {
-  /// Vraagt toestemming voor meldingen (iOS-dialoog / Android 13+).
+  /// Vraagt toestemming voor meldingen (iOS-dialoog / Android 13+). Alleen
+  /// na een uitleg in de app (zie `PushPrompt`).
   Future<PushPermission> requestPermission();
+
+  /// De huidige toestemming, zonder systeemvraag.
+  Future<PushPermissionStatus> permissionStatus();
 
   /// Het huidige FCM-token, of `null` als dat (nog) niet beschikbaar is.
   Future<String?> getToken();

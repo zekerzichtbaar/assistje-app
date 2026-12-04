@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
+import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
 import 'onboarding_fixtures.dart';
 
@@ -24,16 +25,18 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     ..physicalSize = const Size(1800, 4200)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: '12|abc');
+  final membership = ApiFixtures.membership(
+    role: 'trainer',
+    onboardingOpen: true,
+  );
+  // De intro is al gezien: dit test de checklist zelf.
+  final backend = TestBackend(
+    token: '12|abc',
+    prefs: introSeenPrefs([membership]),
+  );
   await backend.init();
   backend.http
-    ..on(
-      'GET /me',
-      200,
-      ApiFixtures.meResponse(
-        teams: [ApiFixtures.membership(role: 'trainer', onboardingOpen: true)],
-      ),
-    )
+    ..on('GET /me', 200, ApiFixtures.meResponse(teams: [membership]))
     ..on('GET /teams/3/agenda', 200, ApiFixtures.emptyAgendaResponse())
     ..on(_show, status, checklist);
   setup?.call(backend.http);

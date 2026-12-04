@@ -28,7 +28,11 @@ import '../../features/join/presentation/join_screen.dart';
 import '../../features/messages/presentation/messages_screen.dart';
 import '../../features/notifications/presentation/notification_preferences_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/onboarding/application/onboarding_intro.dart';
+import '../../features/onboarding/application/player_intro.dart';
+import '../../features/onboarding/presentation/onboarding_intro_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/onboarding/presentation/player_intro_screen.dart';
 import '../../features/players/presentation/player_detail_screen.dart';
 import '../../features/players/presentation/players_screen.dart';
 import '../../features/poule/presentation/poule_screen.dart';
@@ -89,7 +93,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             me: ref.read(meProvider),
             location: location,
           ) ??
-          navGuardRedirect(ref.read(currentMembershipProvider), location);
+          navGuardRedirect(ref.read(currentMembershipProvider), location) ??
+          introRedirect(ref, location) ??
+          playerIntroRedirect(ref, location);
     },
     routes: [
       GoRoute(
@@ -112,6 +118,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.noTeam,
         name: AppRoutes.noTeamName,
         builder: (context, state) => const NoTeamScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.intro,
+        name: AppRoutes.introName,
+        builder: (context, state) => const OnboardingIntroScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerIntro,
+        name: AppRoutes.playerIntroName,
+        builder: (context, state) => const PlayerIntroScreen(),
       ),
       // Publiek (teamlink, uitnodiging, team aanmelden): buiten de tabshell,
       // in- én uitgelogd.

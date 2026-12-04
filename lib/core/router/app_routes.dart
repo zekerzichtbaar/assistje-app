@@ -21,6 +21,16 @@ abstract final class AppRoutes {
   static const String noTeam = '/geen-team';
   static const String noTeamName = 'noTeam';
 
+  /// De trainer-intro na het activeren van een nieuw team: schermvullend,
+  /// buiten de tabshell. De router stuurt er eenmalig heen vanaf [home].
+  static const String intro = '/welkom';
+  static const String introName = 'intro';
+
+  /// De speler-intro na het joinen van een team (teamlink of uitnodiging):
+  /// schermvullend, eenmalig, vanaf [home].
+  static const String playerIntro = '/welkom-speler';
+  static const String playerIntroName = 'playerIntro';
+
   // ── Publiek (in- én uitgelogd) ──────────────────────────────────────────
   // Zelfde paden als het web, zodat een Universal/App Link 1-op-1 landt.
 

@@ -18,6 +18,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/application/agenda_controller.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/absence_reason_sheet.dart';
+import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../savings/data/models/savings_models.dart';
 import '../../savings/data/savings_repository.dart';
 import '../../savings/presentation/savings_form_screen.dart';
@@ -150,6 +151,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     switch (outcome) {
       case RsvpSaved():
         unawaited(Haptics.success());
+        // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
+        unawaited(offerPushAfterRsvp(context, ref));
       case RsvpNeedsReason(:final status, :final message):
         final given = await showAbsenceReasonSheet(
           context,

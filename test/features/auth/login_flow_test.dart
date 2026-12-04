@@ -16,7 +16,12 @@ void main() {
   late TestBackend backend;
 
   Future<ProviderContainer> launch(WidgetTester tester, {String? token}) async {
-    backend = TestBackend(token: token);
+    // Deze tests gaan over inloggen: de trainer-intro van Zwaluwen is al
+    // gezien (die heeft eigen tests).
+    backend = TestBackend(
+      token: token,
+      prefs: introSeenPrefs([ApiFixtures.zwaluwenMembership()]),
+    );
     await backend.init();
     final container = backend.container();
     addTearDown(container.dispose);

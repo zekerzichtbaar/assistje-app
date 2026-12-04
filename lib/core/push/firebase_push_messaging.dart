@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'push_config.dart';
 import 'push_messaging.dart';
@@ -41,6 +42,37 @@ class FirebasePushMessaging implements PushMessaging {
       AuthorizationStatus.provisional => PushPermission.granted,
       _ => PushPermission.denied,
     };
+  }
+
+  @override
+  Future<PushPermissionStatus> permissionStatus() async {
+    final settings = await _messaging.getNotificationSettings();
+    return switch (settings.authorizationStatus) {
+      AuthorizationStatus.authorized ||
+      AuthorizationStatus.provisional => PushPermissionStatus.granted,
+      AuthorizationStatus.notDetermined => PushPermissionStatus.undecided,
+      // Op Android 13+ kan het systeem na "uit" nog een keer vragen; daarvoor
+      // (geen systeemvraag) en op iOS is "uit" definitief.
+      AuthorizationStatus.denied =>
+        await _androidCanAsk()
+            ? PushPermissionStatus.undecided
+            : PushPermissionStatus.denied,
+      AuthorizationStatus.deniedPermanently => PushPermissionStatus.denied,
+    };
+  }
+
+  static const _device = MethodChannel('nl.assistje.app/device');
+
+  /// Android 13+ (SDK 33) kent de systeemvraag voor meldingen. Onbekend
+  /// (kanaal faalt) → aannemen van wel, zoals voorheen.
+  Future<bool> _androidCanAsk() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final sdk = await _device.invokeMethod<int>('sdkInt');
+      return sdk == null || sdk >= 33;
+    } on Object {
+      return true;
+    }
   }
 
   @override

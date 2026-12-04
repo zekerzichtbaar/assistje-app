@@ -14,6 +14,8 @@ import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../onboarding/presentation/widgets/intro_notifications.dart';
+import '../../onboarding/presentation/widgets/onboarding_progress_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
 import '../application/calendar_feed.dart';
@@ -79,6 +81,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   }
 
   Future<void> _refresh(int teamId) async {
+    // De voortgangskaart ververst stil mee; een fout daar laat hem weg.
+    final membership = ref.read(currentMembershipProvider);
+    if (membership != null) {
+      unawaited(OnboardingProgressCard.refresh(ref, membership));
+    }
     final error = await _controller(teamId).refresh();
     if (error != null && mounted) {
       showAppToast(
@@ -160,6 +167,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           );
           showPresenterNote(context, cheer.title, body: cheer.body);
         }
+        // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
+        unawaited(offerPushAfterRsvp(context, ref));
       case RsvpNeedsReason(:final status, :final message):
         final given = await showAbsenceReasonSheet(
           context,
@@ -277,6 +286,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                   ],
                 ),
               ),
+            ),
+            // Trainer met open onboarding: "Nog N stappen" bovenaan.
+            SliverToBoxAdapter(
+              child: OnboardingProgressCard(membership: membership),
             ),
             SliverToBoxAdapter(
               child: Padding(
