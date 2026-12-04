@@ -78,8 +78,20 @@ void main() {
       findsWidgets,
     );
 
+    // Bij het openen speelt niets: dat is de begintoestand, geen wissel.
+    Finder moving(String item) => find.descendant(
+      of: find.byKey(ValueKey('nav-glyph-$item')),
+      matching: find.byType(Transform),
+    );
+    expect(moving('agenda'), findsNothing);
+
+    // Een tik op Stats: de bal stuitert (`NavGlyph`), en houdt daarna op.
     await tester.tap(find.byKey(const Key('tab-stats')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(moving('stats'), findsWidgets);
     await tester.pumpAndSettle();
+    expect(moving('stats'), findsNothing);
     expect(router.state.uri.path, '/stats');
     expect(glyphOf(tester, 'stats').tone, GlyphTone.color);
     expect(glyphOf(tester, 'agenda').tone, GlyphTone.quiet);

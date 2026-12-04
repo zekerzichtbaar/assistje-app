@@ -389,23 +389,34 @@ class _FlatTabButton extends StatelessWidget {
             SizedBox(
               height: _size + 2,
               child: Center(
-                child: TabHop(
-                  active: active,
-                  child: glyph != null
-                      ? Glyph(
-                          glyph,
-                          key: ValueKey('nav-glyph-${item.name}'),
-                          size: active ? _size + 2 : _size,
-                          tone: active ? GlyphTone.color : GlyphTone.quiet,
-                        )
-                      : item == NavItem.more
-                      ? _ProfileBadge(active: active)
-                      : PhosphorIcon(
-                          tabIcon(membership, item, active: active),
-                          size: 24,
-                          color: active ? tokens.primary : tokens.muted,
+                child: glyph != null
+                    // Het eigen bewegingsje van de tekening (`NavGlyph`):
+                    // de bal stuitert, het podium groeit, de kalender
+                    // kantelt.
+                    ? SwitchPlay(
+                        active: active,
+                        builder: (play) => KeyedSubtree(
+                          key: ValueKey('nav-play-$play'),
+                          child: Glyph(
+                            glyph,
+                            key: ValueKey('nav-glyph-${item.name}'),
+                            size: active ? _size + 2 : _size,
+                            tone: active ? GlyphTone.color : GlyphTone.quiet,
+                            playing: play > 0 && active,
+                          ),
                         ),
-                ),
+                      )
+                    // Je foto (en de terugval-iconen) maken het sprongetje.
+                    : TabHop(
+                        active: active,
+                        child: item == NavItem.more
+                            ? _ProfileBadge(active: active)
+                            : PhosphorIcon(
+                                tabIcon(membership, item, active: active),
+                                size: 24,
+                                color: active ? tokens.primary : tokens.muted,
+                              ),
+                      ),
               ),
             ),
             const SizedBox(height: 2),
@@ -474,6 +485,32 @@ class _ProfileBadge extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Telt op elke keer dat [active] van uit naar aan gaat, niet bij de eerste
+/// opbouw (`useSwitchPlay` op het web): de tabbalk staat er al, dus de eerste
+/// stand is geen wissel.
+class SwitchPlay extends StatefulWidget {
+  const SwitchPlay({super.key, required this.active, required this.builder});
+
+  final bool active;
+  final Widget Function(int play) builder;
+
+  @override
+  State<SwitchPlay> createState() => _SwitchPlayState();
+}
+
+class _SwitchPlayState extends State<SwitchPlay> {
+  int _play = 0;
+
+  @override
+  void didUpdateWidget(SwitchPlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _play++;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_play);
 }
 
 /// Het sprongetje van een tabicoon dat actief wordt (`glyph-bounce`, 0,8 s):

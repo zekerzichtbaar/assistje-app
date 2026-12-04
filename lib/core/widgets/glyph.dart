@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/assistje_tokens.dart';
 
 part 'glyph_data.dart';
+part 'glyph_motion.dart';
+part 'glyph_motion_data.dart';
 
 /// De getekende iconen van assistje (vogels3 `Components/Glyph.tsx`): dikke
 /// inktlijn, platte kleurvlakken, ronde hoeken. Eén set voor alles met
@@ -13,7 +18,7 @@ part 'glyph_data.dart';
 ///
 /// De tekeningen staan als SVG in `glyph_data.dart`, gegenereerd uit de
 /// web-component, zodat ze gelijk zijn aan het web. De bewegingsjes van de
-/// tabbalk (`playing` op het web) zitten er niet in.
+/// tabbalk (`playing`) staan per onderdeel in `glyph_motion_data.dart`.
 enum GlyphName {
   agenda,
   ranking,
@@ -113,6 +118,7 @@ class Glyph extends StatelessWidget {
     this.size = 24,
     this.tone = GlyphTone.color,
     this.semanticLabel,
+    this.playing = false,
   });
 
   final GlyphName name;
@@ -121,6 +127,15 @@ class Glyph extends StatelessWidget {
 
   /// Zonder label is de tekening decoratief (`aria-hidden` op het web).
   final String? semanticLabel;
+
+  /// Speelt het bewegingsje van deze tekening één keer (de bal stuitert, het
+  /// podium groeit…), alleen in kleur en als de tekening er een heeft. Om het
+  /// opnieuw te spelen: opnieuw opbouwen met een andere key, net als op het
+  /// web. Met "beweging beperken" blijft de tekening stil.
+  final bool playing;
+
+  /// Heeft deze tekening een bewegingsje?
+  static bool canMove(GlyphName name) => _motion.containsKey(name);
 
   static String _hex(Color c) =>
       '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
@@ -138,12 +153,16 @@ class Glyph extends StatelessWidget {
           .replaceAll('{paper}', _hex(t.surface))
           .replaceAll('{ink}', _hex(t.muted));
     }
-    final picture = SvgPicture.string(
+    final still = SvgPicture.string(
       svg,
       width: size,
       height: size,
       clipBehavior: Clip.none,
     );
+    final scene = _motion[name];
+    final picture = playing && tone == GlyphTone.color && scene != null
+        ? _MovingGlyph(scene: scene, size: size, still: still)
+        : still;
     if (semanticLabel == null) return ExcludeSemantics(child: picture);
     return Semantics(label: semanticLabel, image: true, child: picture);
   }
