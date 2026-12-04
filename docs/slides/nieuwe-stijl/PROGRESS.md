@@ -46,8 +46,10 @@
 - Op deze Mac staat geen Flutter; de engine-download (storage.googleapis.com) werd door de
   sandbox geweigerd. Wel gedraaid: `dart format` (Dart 3.11.5) op alle gewijzigde bestanden en
   een syntaxcontrole met `dart analyze` zonder pakketten (geen syntaxfouten).
-- **Niet** gedraaid: `flutter analyze`, `flutter test`, `build_runner`, `tool/l10n.dart`.
-  Eerst CI of een machine met Flutter laten draaien.
+- CI (handmatig, run 47287619971) **groen**: format, analyze, test (incl. de nieuwe tests),
+  a11y, android-build, api-contract. Onderweg hersteld: 4 lintmeldingen en een agendatest die
+  van de tijdzone van de runner afhing. `ios-build` slaat CI over bij een handmatige run.
+- Nog niet lokaal gedraaid: `build_runner` (de met de hand bijgewerkte `team.*.dart`).
 
 **Nog te doen (volgende slices)**
 1. Diensten/jarigen in B4-ritme, Glyph-iconen, `is_home`/`opponent_logo`.

@@ -3,10 +3,9 @@
 Read `docs/slides/nieuwe-stijl/OVERVIEW.md` and `PROGRESS.md` first.
 
 ## Eerst
-Slice 1 is geschreven zonder Flutter op de machine. Draai vóór iets anders:
-`dart run tool/l10n.dart`, `dart run build_runner build --delete-conflicting-outputs`
-(hoort geen diff te geven op `team.*.dart`), `dart format --set-exit-if-changed .`,
-`flutter analyze`, `flutter test`. Herstel wat faalt en zet het in PROGRESS.md.
+CI is groen op slice 1. Draai op een machine met Flutter nog één keer
+`dart run build_runner build --delete-conflicting-outputs`: dat hoort geen diff te geven
+op de met de hand bijgewerkte `team.*.dart`.
 
 ## This slice
 Wedstrijddetail + live in `next` (vogels3 `6c4c70f0`: `Pages/Player/EventDetail.tsx`,
