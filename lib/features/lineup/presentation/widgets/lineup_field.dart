@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/lineup_models.dart';
@@ -287,6 +288,9 @@ class _FieldToken extends StatelessWidget {
     final number = player.shirtNumber;
     final toggle = onToggleCaptain;
     final remove = onRemove;
+    // Nieuwe stijl: inkt rond het rondje en een inktlabel, zoals de stickers
+    // op de wedstrijdkaart.
+    final next = AssistjeDesign.isNextOf(context);
     return Column(
       key: ValueKey('lineup-player-${player.id}'),
       mainAxisSize: MainAxisSize.min,
@@ -302,7 +306,11 @@ class _FieldToken extends StatelessWidget {
                 name: player.name,
                 imageUrl: player.avatarUrl,
                 size: _avatarSize,
-                ring: selected ? lineupAmber : Colors.white,
+                ring: selected
+                    ? lineupAmber
+                    : next
+                    ? AssistjeDesign.ink
+                    : Colors.white,
                 ringWidth: over ? 4 : 2,
               ),
               if (number != null)
@@ -356,17 +364,17 @@ class _FieldToken extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: _tokenWidth),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: const Color(0x73000000),
-            borderRadius: BorderRadius.circular(4),
+            color: next ? AssistjeDesign.ink : const Color(0x73000000),
+            borderRadius: BorderRadius.circular(next ? 6 : 4),
           ),
           child: Text(
             player.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontSize: 11,
-              fontWeight: FontWeight.w500,
+              fontWeight: next ? FontWeight.w700 : FontWeight.w500,
               height: 1.2,
             ),
           ),

@@ -584,17 +584,24 @@ class _ParticipantsCard extends StatelessWidget {
       ],
     );
 
-    return AppCard(
+    final next = AssistjeDesign.isNextOf(context);
+    final card = AppCard(
       key: const ValueKey('wheel-participants'),
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      padding: EdgeInsets.fromLTRB(12, next ? 12 : 14, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: WheelCardTitle(l10n.wheelParticipantsTitle, color: t.muted),
-          ),
-          const SizedBox(height: 10),
+          // Nieuwe stijl: het label staat boven de kaart (SectionLabel).
+          if (!next) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: WheelCardTitle(
+                l10n.wheelParticipantsTitle,
+                color: t.muted,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -647,6 +654,11 @@ class _ParticipantsCard extends StatelessWidget {
           if (staff.isNotEmpty) section(l10n.wheelStaff, staff),
         ],
       ),
+    );
+    if (!next) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [SectionLabel(l10n.wheelParticipantsTitle), card],
     );
   }
 
@@ -723,16 +735,18 @@ class _RecentSpinsCard extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final match = this.match;
 
-    return AppCard(
+    final next = AssistjeDesign.isNextOf(context);
+    final card = AppCard(
       key: const ValueKey('wheel-recent'),
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: EdgeInsets.symmetric(vertical: next ? 6 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: WheelCardTitle(l10n.wheelRecentTitle, color: t.muted),
-          ),
+          if (!next)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: WheelCardTitle(l10n.wheelRecentTitle, color: t.muted),
+            ),
           for (final (index, spin) in spins.indexed) ...[
             if (index > 0)
               Divider(height: 1, indent: 16, endIndent: 16, color: t.lineSoft),
@@ -740,6 +754,11 @@ class _RecentSpinsCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+    if (!next) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [SectionLabel(l10n.wheelRecentTitle), card],
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_icon.dart';
+import 'glyph.dart';
 
 /// Losse ronde chip met geselecteerd-staat (filters, keuzes).
 ///
@@ -83,11 +84,19 @@ class AppPill extends StatelessWidget {
 /// Eén tab in [AppTabPills].
 @immutable
 class AppTabPill<T> {
-  const AppTabPill({required this.value, required this.label, this.icon});
+  const AppTabPill({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.glyph,
+  });
 
   final T value;
   final String label;
   final IconData? icon;
+
+  /// De tekening in de nieuwe stijl, als die niet uit [icon] volgt.
+  final GlyphName? glyph;
 }
 
 /// Segmented control als ronde baan met pills (`TabPills.tsx`).
@@ -250,8 +259,23 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (tab.icon != null) ...[
-                        Icon(tab.icon, size: 16, color: fg),
+                      if (tab.icon case final icon?) ...[
+                        if (next ? tab.glyph ?? glyphForIcon(icon) : null
+                            case final drawn?)
+                          // De tekening heeft een inktlijn: op de zwarte
+                          // actieve pil krijgt ze een wit rondje.
+                          Container(
+                            width: 24,
+                            height: 24,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Glyph(drawn, size: 18),
+                          )
+                        else
+                          Icon(icon, size: 16, color: fg),
                         const SizedBox(width: 6),
                       ],
                       if (widget.fullWidth)

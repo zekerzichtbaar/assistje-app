@@ -132,7 +132,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
           ShellAction(
             key: const ValueKey('savings-new'),
             label: l10n.savingsNewPot,
-            icon: PhosphorIconsDuotone.plus,
+            icon: PhosphorIconsBold.plus,
             onTap: () => _newPot(teamId),
           ),
       ],

@@ -297,6 +297,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                       value: type.slug,
                       label: type.name,
                       icon: dutyIconFor(type.icon),
+                      glyph: dutyGlyphFor(type.icon),
                     ),
                 ],
               ),

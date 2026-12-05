@@ -167,7 +167,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         if (state != null && !readOnly && _tab == SettingsTab.types)
           ShellAction(
             key: const ValueKey('settings-duty-add'),
-            icon: PhosphorIconsDuotone.plus,
+            icon: PhosphorIconsBold.plus,
             label: l10n.settingsDutyNew,
             onTap: () => _openDutyType(teamId, state.data, null),
           ),

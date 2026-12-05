@@ -88,9 +88,21 @@ void main() {
         dark: false,
         design: AppDesign.next,
       );
+      // Zichtbaar h-9; het tikvlak eromheen blijft 44 pt.
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.text('Klein'),
+                matching: find.byType(AnimatedContainer),
+              ),
+            )
+            .height,
+        moreOrLessEquals(36),
+      );
       expect(
         tester.getSize(find.byType(PrimaryButton)).height,
-        moreOrLessEquals(36),
+        moreOrLessEquals(44),
       );
       expect(tester.widget<Text>(find.text('Klein')).style!.fontSize, 14);
       expect(

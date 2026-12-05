@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -150,7 +151,7 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
         if (canManage && overview != null)
           ShellAction(
             key: const ValueKey('agreements-add'),
-            icon: PhosphorIconsDuotone.plus,
+            icon: PhosphorIconsBold.plus,
             label: l10n.agreementsAdd,
             onTap: () => _openForm(teamId, overview),
           ),
@@ -281,6 +282,29 @@ class _GroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final onEdit = this.onEdit;
+    final next = AssistjeDesign.isNextOf(context);
+    final items = [
+      for (final (index, item) in group.items.indexed) ...[
+        if (index > 0)
+          Divider(height: 1, indent: 16, endIndent: 16, color: t.lineSoft),
+        _row(context, item, onEdit),
+      ],
+    ];
+    // Nieuwe stijl: het label met tekening boven de kaart (SectionCard).
+    if (next) {
+      return SectionCard(
+        key: ValueKey('agreements-group-${group.key}'),
+        title: group.label,
+        glyph: agreementCategoryGlyph(group.key),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: items,
+          ),
+        ),
+      );
+    }
     return AppCard(
       key: ValueKey('agreements-group-${group.key}'),
       padding: EdgeInsets.zero,
@@ -314,66 +338,67 @@ class _GroupCard extends StatelessWidget {
               ),
             ),
           ),
-          for (final (index, item) in group.items.indexed) ...[
-            if (index > 0)
-              Divider(height: 1, indent: 16, endIndent: 16, color: t.lineSoft),
-            InkWell(
-              key: ValueKey('agreement-${item.id}'),
-              onTap: onEdit == null ? null : () => onEdit(item),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: t.ink,
-                            ),
-                          ),
-                          if (item.body case final body?
-                              when body.trim().isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                body,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 1.5,
-                                  color: t.muted,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+          ...items,
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    Agreement item,
+    void Function(Agreement agreement)? onEdit,
+  ) {
+    final t = AssistjeTokens.of(context);
+    return InkWell(
+      key: ValueKey('agreement-${item.id}'),
+      onTap: onEdit == null ? null : () => onEdit(item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
                     ),
-                    if (onEdit != null) ...[
-                      const SizedBox(width: 12),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Icon(
-                          PhosphorIconsBold.pencilSimple,
-                          size: 16,
+                  ),
+                  if (item.body case final body? when body.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        body,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.5,
                           color: t.muted,
                         ),
                       ),
-                    ],
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
+            if (onEdit != null) ...[
+              const SizedBox(width: 12),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  PhosphorIconsBold.pencilSimple,
+                  size: 16,
+                  color: t.muted,
+                ),
+              ),
+            ],
           ],
-          const SizedBox(height: 4),
-        ],
+        ),
       ),
     );
   }

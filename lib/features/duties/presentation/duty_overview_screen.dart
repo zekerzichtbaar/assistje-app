@@ -315,8 +315,9 @@ class _DutyRow extends StatelessWidget {
                             : StatusColors.emerald50)
                       : t.sunken,
                 ),
-                child: Icon(
-                  dutyIconFor(row.icon, row.dutyType),
+                child: DutyIcon(
+                  icon: row.icon,
+                  dutyType: row.dutyType,
                   size: 18,
                   color: row.mine
                       ? (dark

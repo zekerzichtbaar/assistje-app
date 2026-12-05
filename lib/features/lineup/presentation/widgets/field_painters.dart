@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
+
 /// De kleuren rond het veld (`CHROME` in de PWA): de rand volgt de ondergrond.
 @immutable
 class FieldChrome {
@@ -11,6 +13,10 @@ class FieldChrome {
     required this.track,
     required this.subtle,
     required this.activeText,
+    this.activeFill = Colors.white,
+    this.idleText = const Color(0xCCFFFFFF),
+    this.trackBorder,
+    this.foreground = Colors.white,
   });
 
   /// Achtergrond van het scherm rond het veld.
@@ -27,6 +33,16 @@ class FieldChrome {
 
   /// Tekstkleur van de gekozen formatie (op wit).
   final Color activeText;
+
+  /// De gekozen formatie zelf, en de tekst van de andere.
+  final Color activeFill;
+  final Color idleText;
+
+  /// Rand om het spoor van de formatiekiezer (nieuwe stijl).
+  final Color? trackBorder;
+
+  /// Titel en knoppen in de kopbalk.
+  final Color foreground;
 }
 
 /// Tekent een veld van boven gezien. Eén subklasse per `field_variant`; de
@@ -35,7 +51,14 @@ class FieldChrome {
 /// Maten komen uit `Components/Lineup/Field.tsx` (Tailwind-pixels bij een
 /// telefoon van ~390 pt breed) en schalen mee met de breedte.
 abstract class FieldPainter extends CustomPainter {
-  const FieldPainter();
+  const FieldPainter({this.next = false});
+
+  /// Nieuwe stijl (alleen het grasveld): plat fel gras met maaibanen en
+  /// inktlijnen, zoals de wedstrijdkaart; geen verloop of vignet.
+  final bool next;
+
+  /// Of dit veld in de nieuwe stijl als gras getekend wordt.
+  bool get drawsGrass => false;
 
   /// Naam voor tests en semantiek (`football`, `neutral`, …).
   String get variant;
@@ -60,10 +83,13 @@ abstract class FieldPainter extends CustomPainter {
       (size.width / referenceWidth).clamp(0.6, 1.6).toDouble();
 
   /// Lijn met [opacity] en [width] (pt).
+  /// In de nieuwe stijl op gras: inktlijnen, vol en iets dikker.
+  bool get _ink => next && drawsGrass;
+
   Paint stroke(double opacity, [double width = 2]) => Paint()
-    ..color = line.withValues(alpha: opacity)
+    ..color = _ink ? AssistjeDesign.ink : line.withValues(alpha: opacity)
     ..style = PaintingStyle.stroke
-    ..strokeWidth = width;
+    ..strokeWidth = _ink ? width + 0.5 : width;
 
   Paint fill(double opacity) => Paint()
     ..color = line.withValues(alpha: opacity)
@@ -72,6 +98,16 @@ abstract class FieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    if (_ink) {
+      canvas.drawRect(rect, Paint()..color = AssistjeDesign.grass);
+      // Maaibanen van 32 pt, zoals op de wedstrijdkaart (dwars op het veld).
+      final stripe = Paint()..color = AssistjeDesign.grassStripe;
+      for (double y = 32; y < size.height; y += 64) {
+        canvas.drawRect(Rect.fromLTWH(0, y, size.width, 32), stripe);
+      }
+      paintMarkings(canvas, size);
+      return;
+    }
     canvas.drawRect(
       rect,
       Paint()
@@ -126,18 +162,19 @@ abstract class FieldPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant FieldPainter oldDelegate) =>
-      oldDelegate.runtimeType != runtimeType;
+      oldDelegate.runtimeType != runtimeType || oldDelegate.next != next;
 }
 
 /// Kiest de veldtekening bij `field_variant`. De enige plek in de app waar de
 /// sport zelf een keuze stuurt; onbekende varianten krijgen een neutraal veld.
-FieldPainter fieldPainterFor(String fieldVariant) => switch (fieldVariant) {
-  'football' => const FootballFieldPainter(),
-  'hockey' => const HockeyFieldPainter(),
-  'korfball' => const KorfballFieldPainter(),
-  'volleyball' => const VolleyballFieldPainter(),
-  _ => const NeutralFieldPainter(),
-};
+FieldPainter fieldPainterFor(String fieldVariant, {bool next = false}) =>
+    switch (fieldVariant) {
+      'football' => FootballFieldPainter(next: next),
+      'hockey' => HockeyFieldPainter(next: next),
+      'korfball' => KorfballFieldPainter(next: next),
+      'volleyball' => VolleyballFieldPainter(next: next),
+      _ => NeutralFieldPainter(next: next),
+    };
 
 /// Gras (emerald-600 → 700).
 const _grass = [Color(0xFF059669), Color(0xFF047857)];
@@ -163,7 +200,7 @@ const _blueChrome = FieldChrome(
 
 /// Voetbalveld: maaistrepen, middencirkel en twee strafschopgebieden.
 class FootballFieldPainter extends FieldPainter {
-  const FootballFieldPainter();
+  const FootballFieldPainter({super.next});
 
   @override
   String get variant => 'football-pitch';
@@ -175,12 +212,17 @@ class FootballFieldPainter extends FieldPainter {
   FieldChrome get chrome => _greenChrome;
 
   @override
+  bool get drawsGrass => true;
+
+  @override
   void paintMarkings(Canvas canvas, Size size) {
     final s = scale(size);
-    // Maaistrepen: 9% licht, 9% niet.
-    final band = size.height * 0.09;
-    for (var y = 0.0; y < size.height; y += band * 2) {
-      canvas.drawRect(Rect.fromLTWH(0, y, size.width, band), fill(0.06));
+    // Maaistrepen: 9% licht, 9% niet (de nieuwe stijl tekent eigen banen).
+    if (!next) {
+      final band = size.height * 0.09;
+      for (var y = 0.0; y < size.height; y += band * 2) {
+        canvas.drawRect(Rect.fromLTWH(0, y, size.width, band), fill(0.06));
+      }
     }
     paintOutline(canvas, size, 0.6);
     paintCrossLine(canvas, size, 0.5, 0.6);
@@ -211,7 +253,7 @@ class FootballFieldPainter extends FieldPainter {
 
 /// Hockeyveld: de cirkels (D) bij de doelen en de 23-meterlijnen.
 class HockeyFieldPainter extends FieldPainter {
-  const HockeyFieldPainter();
+  const HockeyFieldPainter({super.next});
 
   @override
   String get variant => 'hockey-field';
@@ -272,7 +314,7 @@ class HockeyFieldPainter extends FieldPainter {
 /// Korfbalveld: twee vakken, een korf op een zesde van elke achterlijn en de
 /// strafworpstippen; verder leeg.
 class KorfballFieldPainter extends FieldPainter {
-  const KorfballFieldPainter();
+  const KorfballFieldPainter({super.next});
 
   @override
   String get variant => 'korfball-field';
@@ -308,7 +350,7 @@ class KorfballFieldPainter extends FieldPainter {
 /// Volleybalcourt: de eigen speelhelft met het net bovenaan en de
 /// aanvalslijn; wat onder de achterlijn staat (libero) valt buiten het veld.
 class VolleyballFieldPainter extends FieldPainter {
-  const VolleyballFieldPainter();
+  const VolleyballFieldPainter({super.next});
 
   @override
   String get variant => 'volleyball-court';
@@ -351,7 +393,7 @@ class VolleyballFieldPainter extends FieldPainter {
 /// Een sport die deze appversie niet kent: alleen buitenlijn en middenlijn,
 /// op een neutrale ondergrond (slate).
 class NeutralFieldPainter extends FieldPainter {
-  const NeutralFieldPainter();
+  const NeutralFieldPainter({super.next});
 
   @override
   String get variant => 'neutral';

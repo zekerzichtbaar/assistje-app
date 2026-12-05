@@ -237,7 +237,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
           ShellAction(
             key: const ValueKey('pm-add'),
             label: _l10n.pmAdd,
-            icon: PhosphorIconsDuotone.plus,
+            icon: PhosphorIconsBold.plus,
             onTap: () => _add(teamId, sport),
           ),
       ],

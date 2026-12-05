@@ -319,26 +319,34 @@ class _AppButtonBaseState extends State<AppButtonBase> {
         onTapUp: _enabled ? (_) => _setPressed(false) : null,
         onTapCancel: _enabled ? () => _setPressed(false) : null,
         onTap: _enabled ? widget.onPressed : null,
-        child: AnimatedScale(
-          scale: _pressed ? 0.95 : 1,
-          duration: const Duration(milliseconds: 120),
-          child: AnimatedOpacity(
-            // Alleen "uit" is half doorzichtig; laden houdt de kleur vol.
-            opacity: widget.onPressed == null ? 0.5 : 1,
-            duration: const Duration(milliseconds: 150),
-            child: Container(
-              constraints: BoxConstraints(minHeight: height),
-              width: widget.expand ? double.infinity : null,
-              padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),
-              decoration: BoxDecoration(
-                color: widget.background,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-                border: widget.border == null
-                    ? null
-                    : Border.all(color: widget.border!),
+        // Een lage knop (sm) houdt een tikvlak van 44 pt.
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: height < 44 ? (44 - height) / 2 : 0,
+          ),
+          child: AnimatedScale(
+            scale: _pressed ? 0.95 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: AnimatedOpacity(
+              // Alleen "uit" is half doorzichtig; laden houdt de kleur vol.
+              opacity: widget.onPressed == null ? 0.5 : 1,
+              duration: const Duration(milliseconds: 150),
+              child: Container(
+                constraints: BoxConstraints(minHeight: height),
+                width: widget.expand ? double.infinity : null,
+                padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),
+                decoration: BoxDecoration(
+                  color: widget.background,
+                  borderRadius: BorderRadius.circular(
+                    AssistjeTokens.radiusFull,
+                  ),
+                  border: widget.border == null
+                      ? null
+                      : Border.all(color: widget.border!),
+                ),
+                alignment: widget.expand ? Alignment.center : null,
+                child: content,
               ),
-              alignment: widget.expand ? Alignment.center : null,
-              child: content,
             ),
           ),
         ),
@@ -425,13 +433,20 @@ class _AppButtonBaseState extends State<AppButtonBase> {
         child: AnimatedOpacity(
           opacity: widget.onPressed == null ? 0.5 : 1,
           duration: const Duration(milliseconds: 150),
-          child: ghost
-              ? AnimatedScale(
-                  scale: _pressed ? 0.95 : 1,
-                  duration: const Duration(milliseconds: 120),
-                  child: box,
-                )
-              : box,
+          // Een lage knop (sm, h-9) krijgt boven en onder een strook
+          // tikvlak erbij, zodat hij toch 44 pt hoog te raken is.
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: height < 44 ? (44 - height) / 2 : 0,
+            ),
+            child: ghost
+                ? AnimatedScale(
+                    scale: _pressed ? 0.95 : 1,
+                    duration: const Duration(milliseconds: 120),
+                    child: box,
+                  )
+                : box,
+          ),
         ),
       ),
     );

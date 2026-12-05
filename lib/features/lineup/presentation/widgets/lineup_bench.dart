@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -51,12 +52,20 @@ class LineupBench extends StatelessWidget {
                     ? l10n.lineupBench(bench.length)
                     : l10n.lineupSubstitutes(bench.length))
                 .toUpperCase(),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
-              color: t.muted,
-            ),
+            // Nieuwe stijl: de smalle sectiekop van de agenda.
+            style: AssistjeDesign.isNextOf(context)
+                ? DesignType.cond(
+                    fontSize: 13,
+                    color: t.ink,
+                    height: 1.2,
+                    letterSpacing: 13 * 0.1,
+                  )
+                : TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.6,
+                    color: t.muted,
+                  ),
           ),
           const Spacer(),
           if (hint != null)

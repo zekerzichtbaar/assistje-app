@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -221,21 +222,28 @@ class PouleMatchDayCard extends StatelessWidget {
       key: ValueKey(keyPrefix),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-          child: Semantics(
-            header: true,
-            child: Text(
-              pouleDayLabel(l10n, day.date).toUpperCase(),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: t.muted,
+        // Nieuwe stijl: dezelfde smalle sectiekop als elders.
+        if (AssistjeDesign.isNextOf(context))
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: SectionLabel(pouleDayLabel(l10n, day.date)),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+            child: Semantics(
+              header: true,
+              child: Text(
+                pouleDayLabel(l10n, day.date).toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: t.muted,
+                ),
               ),
             ),
           ),
-        ),
         AppCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(

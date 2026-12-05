@@ -76,6 +76,18 @@ IconData agreementCategoryIcon(String key) => switch (key) {
   _ => PhosphorIconsBold.note,
 };
 
+/// De getekende tegenhanger van [agreementCategoryIcon] (nieuwe stijl).
+GlyphName agreementCategoryGlyph(String key) => switch (key) {
+  'training' => GlyphName.muscle,
+  'match' => GlyphName.football,
+  'attendance' => GlyphName.agenda,
+  'locker' => GlyphName.key,
+  'gear' => GlyphName.shirt,
+  'money' => GlyphName.coins,
+  'conduct' => GlyphName.handshake,
+  _ => GlyphName.scroll,
+};
+
 /// Een foutmelding bovenin een formulier.
 class AgreementsFormError extends StatelessWidget {
   const AgreementsFormError(this.message, {super.key});

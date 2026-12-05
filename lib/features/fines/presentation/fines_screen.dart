@@ -279,7 +279,6 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
 
   List<Widget> _content(int teamId, FinesState state) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final overview = state.overview;
     final canManage = overview.canManage;
 
@@ -348,9 +347,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
             ),
           ),
         ),
-      SliverToBoxAdapter(
-        child: FinesSectionTitle(l10n.finesPeopleTitle, color: t.muted),
-      ),
+      SliverToBoxAdapter(child: FinesSectionTitle(l10n.finesPeopleTitle)),
       if (overview.rows.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
@@ -384,9 +381,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
             );
           },
         ),
-      SliverToBoxAdapter(
-        child: FinesSectionTitle(l10n.finesPotTitle, color: t.muted),
-      ),
+      SliverToBoxAdapter(child: FinesSectionTitle(l10n.finesPotTitle)),
       SliverToBoxAdapter(
         child: _PotCard(
           pot: overview.pot,
