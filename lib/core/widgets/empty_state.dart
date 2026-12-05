@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'app_icon.dart';
 import 'glyph.dart';
 import 'status_colors.dart';
 
@@ -37,7 +38,11 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final drawn = AssistjeDesign.isNextOf(context) ? glyph : null;
+    // Zonder eigen glyph de getekende tegenhanger van [icon] (bijv. het
+    // geschrokken gezichtje bij een fout).
+    final drawn = AssistjeDesign.isNextOf(context)
+        ? glyph ?? glyphForIcon(icon)
+        : null;
 
     Widget dot(double size, Color color) => Container(
       width: size,

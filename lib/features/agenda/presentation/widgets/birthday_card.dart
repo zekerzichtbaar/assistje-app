@@ -83,7 +83,7 @@ class _BirthdayCardState extends State<BirthdayCard> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PhosphorIcon(
+                      AppIcon(
                         PhosphorIconsDuotone.cake,
                         size: 14,
                         color: badgeFg,

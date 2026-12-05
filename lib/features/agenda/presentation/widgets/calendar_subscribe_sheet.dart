@@ -45,11 +45,7 @@ class AgendaCalendarButton extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
               child: Padding(
                 padding: const EdgeInsets.all(9),
-                child: PhosphorIcon(
-                  PhosphorIconsDuotone.calendarPlus,
-                  size: 20,
-                  color: t.ink,
-                ),
+                child: AppIcon(PhosphorIconsDuotone.calendarPlus, color: t.ink),
               ),
             ),
           ),
@@ -321,7 +317,7 @@ class _FeedRow extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: PhosphorIcon(icon, size: 20, color: t.ink),
+                    child: AppIcon(icon, color: t.ink),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

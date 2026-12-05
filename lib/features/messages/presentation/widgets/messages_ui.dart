@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -73,48 +72,12 @@ class MessagesSection extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final icon = this.icon;
-    final glyph = AssistjeDesign.isNextOf(context) ? this.glyph : null;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Semantics(
-              header: true,
-              child: Row(
-                children: [
-                  if (glyph != null) ...[
-                    Glyph(glyph, size: 18),
-                    const SizedBox(width: 8),
-                  ] else if (icon != null) ...[
-                    Icon(icon, size: 14, color: t.muted),
-                    const SizedBox(width: 6),
-                  ],
-                  Expanded(
-                    child: Text(
-                      title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: t.muted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(padding: const EdgeInsets.all(16), child: child),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SectionCard(
+    title: title,
+    glyph: glyph,
+    icon: icon,
+    child: Padding(padding: const EdgeInsets.all(16), child: child),
+  );
 }
 
 /// Een foutmelding bovenin een formulier.

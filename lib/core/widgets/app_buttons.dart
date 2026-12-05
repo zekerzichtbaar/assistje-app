@@ -337,7 +337,7 @@ class _AppButtonBaseState extends State<AppButtonBase> {
                     ? null
                     : Border.all(color: widget.border!),
               ),
-              alignment: Alignment.center,
+              alignment: widget.expand ? Alignment.center : null,
               child: content,
             ),
           ),
@@ -407,7 +407,9 @@ class _AppButtonBaseState extends State<AppButtonBase> {
         border: border,
         boxShadow: pressed || ghost ? const [] : design.hardShadow,
       ),
-      alignment: Alignment.center,
+      // Alleen bij [expand] uitlijnen: een Container met alignment vult
+      // anders elke ruimere ouder (Wrap, Align) en de knop werd volle breedte.
+      alignment: widget.expand ? Alignment.center : null,
       child: content,
     );
 

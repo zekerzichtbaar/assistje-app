@@ -8,6 +8,7 @@ import '../app_icon/app_icon_service.dart';
 import '../session/models/team.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/glyph.dart';
 import '../widgets/status_colors.dart';
 import 'shell_bar.dart';
@@ -197,7 +198,7 @@ class BellPill extends StatelessWidget {
                   alignment: Alignment.center,
                   clipBehavior: Clip.none,
                   children: [
-                    PhosphorIcon(
+                    AppIcon(
                       PhosphorIconsRegular.bell,
                       size: 22,
                       color: tokens.ink,

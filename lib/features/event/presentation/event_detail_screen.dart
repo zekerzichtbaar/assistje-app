@@ -397,7 +397,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       SliverList.separated(
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        // Ruimer dan tussen kale kaarten: elke sectie heeft haar label
+        // bóven de kaart.
+        separatorBuilder: (context, index) => const SizedBox(height: 20),
       ),
     ];
   }

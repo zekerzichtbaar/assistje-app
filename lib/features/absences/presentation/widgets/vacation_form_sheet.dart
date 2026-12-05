@@ -286,7 +286,7 @@ class _DateField extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(PhosphorIconsRegular.calendarBlank, color: t.muted),
+                    AppIcon(PhosphorIconsRegular.calendarBlank, color: t.muted),
                     const SizedBox(width: 10),
                     Expanded(
                       child: ExcludeSemantics(

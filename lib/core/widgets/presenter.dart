@@ -1,19 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../session/session_providers.dart';
 import '../shell/shell_insets.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// De presentator: wie er in de feestmomenten tegen je praat
-/// (`Components/Presenter.tsx`). Welk gezicht dat is beslist de server
-/// (`App\Support\Presenter`): op een demoteam Daan, elders de
-/// assistje-mascotte. De app leidt het af van `Team.isDemo`, dezelfde regel.
+/// (`Components/Presenter.tsx`). Op het web kiest de server
+/// (`App\Support\Presenter`): Daan op een demoteam, elders de mascotte. In
+/// de app praat altijd Daan; de mascotte blijft voor wie hem expliciet vraagt.
 enum Presenter {
   assistje(name: 'Assistje', asset: 'assets/presenter/assistje.svg'),
   daan(name: 'Daan', asset: 'assets/presenter/daan.png');
@@ -22,10 +20,6 @@ enum Presenter {
 
   final String name;
   final String asset;
-
-  /// Daan alleen op een demoteam, net als `Presenter::for()` in vogels3.
-  static Presenter forTeam({required bool isDemo}) =>
-      isDemo ? Presenter.daan : Presenter.assistje;
 }
 
 /// Het gezicht. Daan staat als los, uitgesneden poppetje (de dikke inktlijn
@@ -108,23 +102,16 @@ OverlayEntry? _activeNote;
 /// eerder als je erop tikt; geen confetti en geen knop. Een nieuw kaartje
 /// vervangt een vorig.
 ///
-/// Zonder [presenter] kiest hij het gezicht van het actieve team.
+/// In de app praat altijd Daan (anders dan op het web, waar alleen een
+/// demoteam hem krijgt): zijn gezicht hoort bij de nieuwe stijl, het
+/// robotje in een groen rondje oogde als een systeemmelding.
 void showPresenterNote(
   BuildContext context,
   String title, {
   String? body,
-  Presenter? presenter,
+  Presenter presenter = Presenter.daan,
 }) {
-  final who =
-      presenter ??
-      Presenter.forTeam(
-        isDemo:
-            ProviderScope.containerOf(
-              context,
-              listen: false,
-            ).read(currentMembershipProvider)?.team.isDemo ??
-            false,
-      );
+  final who = presenter;
   hidePresenterNote();
   final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;

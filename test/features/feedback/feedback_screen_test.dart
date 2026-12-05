@@ -305,33 +305,41 @@ void main() {
     );
   });
 
-  testWidgets('nieuwe stijl: een open idee krijgt de getekende gloeilamp', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      design: AppDesign.next,
-      list: {
-        'data': [
-          FeedbackFixtures.item(),
-          FeedbackFixtures.item(
-            id: 90,
-            kind: 'idea',
-            body: 'Een knop voor de kantinedienst',
-            imageUrl: null,
-            messages: const [],
-          ),
-          FeedbackFixtures.resolvedIdea(),
-        ],
-      },
-    );
+  testWidgets(
+    'nieuwe stijl: een open melding krijgt de tekening van haar soort',
+    (tester) async {
+      await _open(
+        tester,
+        design: AppDesign.next,
+        list: {
+          'data': [
+            FeedbackFixtures.item(),
+            FeedbackFixtures.item(
+              id: 90,
+              kind: 'idea',
+              body: 'Een knop voor de kantinedienst',
+              imageUrl: null,
+              messages: const [],
+            ),
+            FeedbackFixtures.resolvedIdea(),
+          ],
+        },
+      );
 
-    final idea = tester.widget<Glyph>(
-      find.byKey(const ValueKey('feedback-item-90-glyph')),
-    );
-    expect(idea.name, GlyphName.lightbulb);
-    // Een melding en een opgelost idee houden hun lijnicoon.
-    expect(find.byKey(const ValueKey('feedback-item-88-glyph')), findsNothing);
-    expect(find.byKey(const ValueKey('feedback-item-87-glyph')), findsNothing);
-  });
+      final idea = tester.widget<Glyph>(
+        find.byKey(const ValueKey('feedback-item-90-glyph')),
+      );
+      expect(idea.name, GlyphName.lightbulb);
+      // Een open melding krijgt het geschrokken gezichtje.
+      final issue = tester.widget<Glyph>(
+        find.byKey(const ValueKey('feedback-item-88-glyph')),
+      );
+      expect(issue.name, GlyphName.oops);
+      // Opgelost houdt het groene vinkje.
+      expect(
+        find.byKey(const ValueKey('feedback-item-87-glyph')),
+        findsNothing,
+      );
+    },
+  );
 }

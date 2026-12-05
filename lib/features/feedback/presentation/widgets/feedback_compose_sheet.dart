@@ -284,7 +284,7 @@ class _KindOption extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 16, color: selected ? t.ink : t.inkSoft),
+                AppIcon(icon, size: 16, color: selected ? t.ink : t.inkSoft),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(

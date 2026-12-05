@@ -302,9 +302,9 @@ class _TeamMark extends StatelessWidget {
           width: 48,
           height: 48,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: own ? Colors.white : const Color(0xFFEBE4DB),
+            color: Colors.white,
           ),
           // De ring óver het logo: eronder zou een vullend logo hem bedekken.
           foregroundDecoration: BoxDecoration(

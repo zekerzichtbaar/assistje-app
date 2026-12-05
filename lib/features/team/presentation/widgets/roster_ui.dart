@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -108,42 +107,15 @@ class RosterSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final glyph = AssistjeDesign.isNextOf(context) ? this.glyph : null;
-    return AppCard(
-      padding: EdgeInsets.zero,
+    return SectionCard(
+      title: title,
+      glyph: glyph,
+      icon: icon,
+      iconColor: iconColor,
+      trailing: trailing,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            color: t.raised,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                if (glyph != null) ...[
-                  Glyph(glyph, size: 18),
-                  const SizedBox(width: 8),
-                ] else if (icon != null) ...[
-                  Icon(icon, size: 16, color: iconColor ?? t.muted),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                        color: t.muted,
-                      ),
-                    ),
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-          ),
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0) Divider(height: 1, thickness: 1, color: t.lineSoft),
             children[i],

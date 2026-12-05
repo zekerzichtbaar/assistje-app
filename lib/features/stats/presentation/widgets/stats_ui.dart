@@ -79,34 +79,10 @@ class StatsSectionTitle extends StatelessWidget {
   final Color? iconColor;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      child: Semantics(
-        header: true,
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: iconColor ?? t.muted),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Text(
-                text.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                  color: t.muted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: SectionLabel(text, icon: icon, iconColor: iconColor),
+  );
 }
 
 /// Laadstaat: een paar grijze kaarten.

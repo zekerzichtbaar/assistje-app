@@ -455,7 +455,7 @@ class _FlagSection extends ConsumerWidget {
             SecondaryButton(
               key: const ValueKey('report-edit-flag'),
               label: l10n.reportFlagAssign,
-              icon: const Icon(PhosphorIconsBold.flag, size: 16),
+              icon: const AppIcon(PhosphorIconsBold.flag, size: 16),
               expand: true,
               onPressed: () => _edit(context, ref, flag),
             ),

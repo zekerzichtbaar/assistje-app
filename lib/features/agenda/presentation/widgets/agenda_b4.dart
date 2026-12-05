@@ -400,7 +400,10 @@ class B4RespondedLine extends StatelessWidget {
           width: 1.5,
         ),
       ),
+      // Stretch: een kaal [ColoredBox] krijgt anders hoogte 0 en het balkje
+      // bleef leeg (alleen de grijze ondergrond).
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (n, color) in parts)
             if (n > 0 && total > 0)
@@ -497,9 +500,9 @@ class _TeamMark extends StatelessWidget {
           width: 48,
           height: 48,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: own ? Colors.white : const Color(0xFFEBE4DB),
+            color: Colors.white,
           ),
           // De ring óver het logo: eronder zou een vullend logo hem bedekken.
           foregroundDecoration: BoxDecoration(

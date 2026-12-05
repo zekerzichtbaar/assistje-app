@@ -259,7 +259,6 @@ void main() {
               context,
               'Top, jij bent nummer 5.',
               body: 'Het begint ergens op te lijken.',
-              presenter: Presenter.daan,
             ),
             child: const Text('rsvp'),
           ),
@@ -314,11 +313,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('presenter-note')), findsNothing);
       hidePresenterNote();
-    });
-
-    test('Daan alleen op een demoteam', () {
-      expect(Presenter.forTeam(isDemo: true), Presenter.daan);
-      expect(Presenter.forTeam(isDemo: false), Presenter.assistje);
     });
 
     testWidgets('wat hij zegt na "Ik ben er" (cheerForRsvp)', (tester) async {

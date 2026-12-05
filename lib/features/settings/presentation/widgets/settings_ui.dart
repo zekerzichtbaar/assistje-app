@@ -86,41 +86,8 @@ class SettingsSection extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            color: t.raised,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                        color: t.muted,
-                      ),
-                    ),
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      SectionCard(title: title, trailing: trailing, child: child);
 }
 
 /// Rij met titel, uitleg en schakelaar (`Toggle` in de PWA). [onChanged]
@@ -239,7 +206,7 @@ class SettingsNotice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: fg),
+            AppIcon(icon!, size: 18, color: fg),
             const SizedBox(width: 10),
           ],
           Expanded(

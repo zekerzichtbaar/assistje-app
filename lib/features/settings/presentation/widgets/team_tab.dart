@@ -637,7 +637,7 @@ class _IcalRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: Row(
         children: [
-          PhosphorIcon(
+          AppIcon(
             PhosphorIconsDuotone.calendarBlank,
             size: 22,
             color: t.inkSoft,

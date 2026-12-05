@@ -35,11 +35,7 @@ class TrainingDrawPrompt extends StatelessWidget {
           if (AssistjeDesign.isNextOf(context))
             const Glyph(GlyphName.shuffle, size: 40)
           else
-            PhosphorIcon(
-              PhosphorIconsDuotone.shuffle,
-              size: 32,
-              color: t.muted,
-            ),
+            AppIcon(PhosphorIconsDuotone.shuffle, size: 32, color: t.muted),
           const SizedBox(height: 12),
           Text(
             !mayAssign
@@ -61,10 +57,7 @@ class TrainingDrawPrompt extends StatelessWidget {
                   PrimaryButton(
                     key: const ValueKey('training-open-setup'),
                     label: l10n.trainingTeamsDraw,
-                    icon: const PhosphorIcon(
-                      PhosphorIconsBold.shuffle,
-                      size: 16,
-                    ),
+                    icon: const AppIcon(PhosphorIconsBold.shuffle, size: 16),
                     onPressed: onDraw,
                   ),
                 SoftButton(

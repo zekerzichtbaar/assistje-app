@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'app_icon.dart';
 
 /// Losse ronde chip met geselecteerd-staat (filters, keuzes).
 ///
@@ -52,7 +53,7 @@ class AppPill extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: fg),
+                  AppIcon(icon!, size: 16, color: fg),
                   const SizedBox(width: 6),
                 ],
                 // Lange labels breken af in plaats van over te lopen (grote

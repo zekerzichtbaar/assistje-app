@@ -92,28 +92,37 @@ class _DutyIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final mineTint = dark
+        ? StatusColors.emerald500.withValues(alpha: 0.15)
+        : StatusColors.emerald50;
+    final glyph = this.glyph;
+    if (glyph != null && AssistjeDesign.isNextOf(context)) {
+      // Nieuwe stijl: de tekening zelf, zonder grijs rondje erachter (zoals
+      // in de agenda); alleen jouw dienst krijgt het groene rondje.
+      return Container(
+        width: 36,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: mine
+            ? BoxDecoration(shape: BoxShape.circle, color: mineTint)
+            : null,
+        child: Glyph(glyph, size: mine ? 22 : 28),
+      );
+    }
     return Container(
       width: 36,
       height: 36,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: mine
-            ? (dark
-                  ? StatusColors.emerald500.withValues(alpha: 0.15)
-                  : StatusColors.emerald50)
-            : t.sunken,
+        color: mine ? mineTint : t.sunken,
       ),
-      // Een getekend icoon heeft een eigen maat en moet in het midden.
-      alignment: AssistjeDesign.isNextOf(context) ? Alignment.center : null,
-      child: glyph != null && AssistjeDesign.isNextOf(context)
-          ? Glyph(glyph!, size: 20)
-          : Icon(
-              icon,
-              size: 18,
-              color: mine
-                  ? (dark ? StatusColors.emerald400 : StatusColors.emerald600)
-                  : t.muted,
-            ),
+      child: Icon(
+        icon,
+        size: 18,
+        color: mine
+            ? (dark ? StatusColors.emerald400 : StatusColors.emerald600)
+            : t.muted,
+      ),
     );
   }
 }
@@ -274,10 +283,12 @@ class _DutyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    // Bij een groep of meerdere mensen zeggen de namen meer dan de kop; de
-    // notitie komt er los achteraan.
+    // Bij een groep of meerdere mensen zeggen de namen meer dan de kop
+    // (niet als ze precies de kop zijn); de notitie komt er los achteraan.
     final detail = [
-      if (row.mode != 'individual' && row.memberNames.isNotEmpty)
+      if (row.mode != 'individual' &&
+          row.memberNames.isNotEmpty &&
+          row.memberNames.join(', ') != row.label)
         row.memberNames.join(', '),
       if ((row.notes ?? '').trim().isNotEmpty) row.notes!,
     ].join(' · ');
@@ -285,6 +296,7 @@ class _DutyRow extends StatelessWidget {
       key: ValueKey('event-duty-${row.dutyTypeId}'),
       child: _RowBody(
         icon: dutyIconFor(row.icon),
+        glyph: dutyGlyphFor(row.icon),
         name: row.name,
         mine: row.mine,
         done: row.done,

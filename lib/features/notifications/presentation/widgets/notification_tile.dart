@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -31,6 +32,33 @@ IconData notificationTypeIcon(String type) {
   if (type.startsWith('feedback')) return PhosphorIconsDuotone.chatCircle;
   if (type.startsWith('admin')) return PhosphorIconsDuotone.megaphone;
   return PhosphorIconsDuotone.bell;
+}
+
+/// De tekening per soort melding in de nieuwe stijl; zelfde indeling als
+/// [notificationTypeIcon].
+GlyphName notificationTypeGlyph(String type) {
+  if (type.startsWith('lineup')) return GlyphName.clipboard;
+  if (type.startsWith('duty')) return GlyphName.handshake;
+  if (type.startsWith('carpool')) return GlyphName.car;
+  if (type.startsWith('birthday')) return GlyphName.cake;
+  if (type.startsWith('live')) return GlyphName.goal;
+  if (type.startsWith('motm')) return GlyphName.trophy;
+  if (type.startsWith('rsvp') ||
+      type.startsWith('event') ||
+      type.startsWith('schedule')) {
+    return GlyphName.agenda;
+  }
+  if (type.startsWith('poule')) return GlyphName.poule;
+  if (type.startsWith('season') || type.startsWith('period')) {
+    return GlyphName.flag;
+  }
+  if (type.startsWith('title')) return GlyphName.crown;
+  if (type.startsWith('match_report')) return GlyphName.scroll;
+  if (type.startsWith('player_status')) return GlyphName.injury;
+  if (type.startsWith('savings')) return GlyphName.piggy;
+  if (type.startsWith('feedback')) return GlyphName.lightbulb;
+  if (type.startsWith('admin')) return GlyphName.megaphone;
+  return GlyphName.bell;
 }
 
 /// Eén melding in de inbox: icoon, titel, tekst en relatieve tijd. Ongelezen
@@ -74,19 +102,33 @@ class NotificationTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: t.primary.withValues(alpha: dark ? 0.2 : 0.1),
-                borderRadius: BorderRadius.circular(12),
+            if (AssistjeDesign.isNextOf(context))
+              // Nieuwe stijl: de tekening van de soort, zonder getint vlak.
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: Center(
+                  child: Glyph(
+                    notificationTypeGlyph(notification.type),
+                    key: const ValueKey('notification-glyph'),
+                    size: 30,
+                  ),
+                ),
+              )
+            else
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: t.primary.withValues(alpha: dark ? 0.2 : 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  notificationTypeIcon(notification.type),
+                  size: 22,
+                  color: t.primary,
+                ),
               ),
-              child: Icon(
-                notificationTypeIcon(notification.type),
-                size: 22,
-                color: t.primary,
-              ),
-            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -427,7 +427,7 @@ class _Badge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            PhosphorIcon(icon!, size: 11, color: foreground),
+            AppIcon(icon!, size: 11, color: foreground),
             const SizedBox(width: 3),
           ],
           Flexible(

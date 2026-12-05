@@ -429,7 +429,7 @@ class _ManageTile extends StatelessWidget {
             if (glyph case final glyph? when AssistjeDesign.isNextOf(context))
               Glyph(glyph, size: 20)
             else
-              Icon(icon, size: 20, color: t.inkSoft),
+              AppIcon(icon, color: t.inkSoft),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

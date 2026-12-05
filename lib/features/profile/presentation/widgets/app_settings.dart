@@ -567,7 +567,7 @@ class _ClubIconPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final fallback = Icon(
+    final fallback = AppIcon(
       PhosphorIconsDuotone.shield,
       size: 28,
       color: t.muted,

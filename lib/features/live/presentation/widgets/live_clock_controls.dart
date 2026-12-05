@@ -607,7 +607,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                         label: l10n.liveExtraTime,
                         icon: next
                             ? const Glyph(GlyphName.timer, size: 18)
-                            : const Icon(PhosphorIconsDuotone.timer, size: 16),
+                            : const AppIcon(
+                                PhosphorIconsDuotone.timer,
+                                size: 16,
+                              ),
                         background: t.sunken,
                         foreground: t.inkSoft,
                         tone: LiveTone.secondary,
@@ -618,7 +621,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                     LiveButton(
                       key: const ValueKey('live-shootout-start'),
                       label: l10n.liveShootout,
-                      icon: const Icon(
+                      icon: const AppIcon(
                         PhosphorIconsDuotone.soccerBall,
                         size: 16,
                       ),

@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../session/models/team_membership.dart';
+import '../widgets/glyph.dart';
 import 'nav_items.dart';
 
 /// Het label van [item] in het menu.
@@ -68,6 +69,26 @@ IconData navIcon(NavItem item, {required bool active}) => active
         NavItem.profile => PhosphorIconsDuotone.user,
         NavItem.more => PhosphorIconsDuotone.dotsThreeCircle,
       };
+
+/// Het getekende icoon van [item] in de lijst van Meer: dezelfde set als de
+/// tabbalk, in kleur, in plaats van een rood lijnicoon.
+GlyphName navGlyph(NavItem item) => switch (item) {
+  NavItem.onboarding => GlyphName.rocket,
+  NavItem.agenda => GlyphName.agenda,
+  NavItem.players || NavItem.team || NavItem.profile => GlyphName.team,
+  NavItem.duties || NavItem.dutyOverview => GlyphName.flag,
+  NavItem.stats => GlyphName.chart,
+  NavItem.hallOfFame => GlyphName.trophy,
+  NavItem.poule => GlyphName.poule,
+  NavItem.fines => GlyphName.coins,
+  NavItem.savings => GlyphName.piggy,
+  NavItem.wheel => GlyphName.party,
+  NavItem.messages => GlyphName.megaphone,
+  NavItem.agreements => GlyphName.scroll,
+  NavItem.settings => GlyphName.toolbox,
+  NavItem.feedback => GlyphName.lightbulb,
+  NavItem.more => GlyphName.sparkle,
+};
 
 /// Tab-icoon, als `BottomNav.tsx`: agenda = kalender, stats = de bal van de
 /// sport (`sport.field_variant`), ranking, poule, en de drie puntjes van Meer.

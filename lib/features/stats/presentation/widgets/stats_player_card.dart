@@ -443,7 +443,7 @@ class _AttendanceBar extends StatelessWidget {
             if (AssistjeDesign.isNextOf(context))
               Glyph(glyph, size: 16)
             else
-              Icon(icon, size: 14, color: t.muted),
+              AppIcon(icon, size: 14, color: t.muted),
             const SizedBox(width: 4),
             Expanded(
               child: Text(

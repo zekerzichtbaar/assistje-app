@@ -352,9 +352,8 @@ Widget liveFeedNode(
       final goal = item.goal!;
       if (goal.isOwnGoal) {
         return circle(
-          const Icon(
+          const AppIcon(
             PhosphorIconsDuotone.target,
-            size: 20,
             color: StatusColors.red600,
           ),
           border: StatusColors.red100,
@@ -371,7 +370,7 @@ Widget liveFeedNode(
       if (AssistjeDesign.isNextOf(context)) {
         return circle(Glyph(sportGlyph(sportVariant) ?? GlyphName.football));
       }
-      return circle(Icon(PhosphorIconsDuotone.target, size: 20, color: t.ink));
+      return circle(AppIcon(PhosphorIconsDuotone.target, color: t.ink));
     case LiveFeedKind.sub:
       return circle(
         const Icon(

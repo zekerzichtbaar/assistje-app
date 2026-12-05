@@ -49,7 +49,7 @@ class HofCard extends StatelessWidget {
                   if (glyph != null && AssistjeDesign.isNextOf(context))
                     Glyph(glyph!, size: 18)
                   else
-                    Icon(icon, size: 16, color: iconColor ?? t.muted),
+                    AppIcon(icon, size: 16, color: iconColor ?? t.muted),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

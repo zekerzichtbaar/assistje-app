@@ -7,6 +7,7 @@ import '../../../../core/session/models/team_membership.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/glyph.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/event_detail_models.dart';
@@ -150,7 +151,7 @@ class _ActionPill extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  PhosphorIcon(action.icon, size: 16, color: fg),
+                  AppIcon(action.icon, size: 16, color: fg),
                   const SizedBox(width: 6),
                   Text(
                     action.label,
@@ -185,7 +186,7 @@ class _ActionPill extends StatelessWidget {
       label: action.label,
       icon: glyph != null
           ? Glyph(glyph, size: 18)
-          : PhosphorIcon(action.icon, size: 16),
+          : AppIcon(action.icon, size: 16),
       onPressed: () => context.push(action.path),
       background: action.primary ? t.primary : t.surface,
       foreground: action.primary ? t.primaryContrast : t.ink,

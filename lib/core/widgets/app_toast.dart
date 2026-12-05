@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'glyph.dart';
 import 'status_colors.dart';
 
 /// Soort toast; bepaalt alleen het icoon en de kleur ervan.
@@ -165,7 +167,15 @@ class _ToastHostState extends State<_ToastHost>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PhosphorIcon(icon, size: 24, color: color),
+          // Nieuwe stijl: getekend (vinkje, geschrokken gezichtje, lampje).
+          if (AssistjeDesign.isNextOf(context))
+            Glyph(switch (widget.variant) {
+              AppToastVariant.success => GlyphName.done,
+              AppToastVariant.error => GlyphName.oops,
+              AppToastVariant.info => GlyphName.lightbulb,
+            }, size: 28)
+          else
+            PhosphorIcon(icon, size: 24, color: color),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

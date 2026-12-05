@@ -130,7 +130,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             key: const ValueKey('profile-error'),
             child: Row(
               children: [
-                const Icon(
+                const AppIcon(
                   PhosphorIconsDuotone.warningCircle,
                   color: StatusColors.red500,
                 ),

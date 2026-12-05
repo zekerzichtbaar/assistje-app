@@ -88,11 +88,7 @@ class MoreScreen extends ConsumerWidget {
                 for (final item in items)
                   _Row(
                     key: ValueKey('menu-${item.name}'),
-                    leading: PhosphorIcon(
-                      navIcon(item, active: false),
-                      size: 24,
-                      color: tokens.primary,
-                    ),
+                    leading: Glyph(navGlyph(item), size: 28),
                     title: navLabel(l10n, item),
                     onTap: () => context.push(item.path),
                   ),
@@ -134,7 +130,7 @@ class _Group extends StatelessWidget {
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)
-              Divider(height: 1, thickness: 1, indent: 56, color: tokens.line),
+              Divider(height: 1, thickness: 1, indent: 60, color: tokens.line),
             children[i],
           ],
         ],

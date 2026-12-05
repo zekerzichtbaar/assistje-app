@@ -144,19 +144,8 @@ class FinesSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-    child: Semantics(
-      header: true,
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
-          color: color,
-        ),
-      ),
-    ),
+    padding: const EdgeInsets.only(top: 16),
+    child: SectionLabel(text, color: color),
   );
 }
 

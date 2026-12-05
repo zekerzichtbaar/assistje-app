@@ -152,7 +152,7 @@ class EventInfoCard extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: PhosphorIcon(
+                  child: AppIcon(
                     PhosphorIconsDuotone.mapPin,
                     size: 14,
                     color: t.muted,

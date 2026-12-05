@@ -337,7 +337,7 @@ class _StatRow extends StatelessWidget {
                           key: ValueKey('stat-glyph-$statKey'),
                           size: 20,
                         )
-                      : Icon(icon, size: 18, color: t.primary))
+                      : AppIcon(icon!, size: 18, color: t.primary))
                 : Center(
                     child: Container(
                       width: 11,

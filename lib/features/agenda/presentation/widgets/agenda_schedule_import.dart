@@ -65,11 +65,7 @@ class AgendaScheduleButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             child: Padding(
               padding: const EdgeInsets.all(9),
-              child: PhosphorIcon(
-                PhosphorIconsDuotone.trophy,
-                size: 20,
-                color: t.ink,
-              ),
+              child: AppIcon(PhosphorIconsDuotone.trophy, color: t.ink),
             ),
           ),
         ),
@@ -190,7 +186,7 @@ class _AgendaScheduleSignpostState extends ConsumerState<AgendaScheduleSignpost>
                   borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
                 ),
                 alignment: Alignment.center,
-                child: PhosphorIcon(
+                child: AppIcon(
                   PhosphorIconsDuotone.trophy,
                   size: 24,
                   color: t.muted,

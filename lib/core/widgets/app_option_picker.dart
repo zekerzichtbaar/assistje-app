@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/assistje_tokens.dart';
 import 'app_card.dart';
+import 'app_icon.dart';
 import 'app_sheet.dart';
 import 'haptics.dart';
 
@@ -119,7 +120,7 @@ class AppOptionPicker<T> extends StatelessWidget {
         onTap: enabled ? () => _open(context) : null,
         child: Row(
           children: [
-            Icon(icon, size: 18, color: t.muted),
+            AppIcon(icon, size: 18, color: t.muted),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

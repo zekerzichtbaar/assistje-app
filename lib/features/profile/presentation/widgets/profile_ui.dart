@@ -118,7 +118,7 @@ class ProfileCardHeader extends StatelessWidget {
         Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: iconColor ?? t.primary),
+              AppIcon(icon!, size: 18, color: iconColor ?? t.primary),
               const SizedBox(width: 8),
             ],
             Flexible(

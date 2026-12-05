@@ -287,11 +287,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
           onTap: () => _openEvent(event.id),
           child: Row(
             children: [
-              Icon(
-                PhosphorIconsRegular.calendarBlank,
-                size: 20,
-                color: t.muted,
-              ),
+              AppIcon(PhosphorIconsRegular.calendarBlank, color: t.muted),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

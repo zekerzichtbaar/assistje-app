@@ -121,7 +121,7 @@ class _PushPromptSheet extends StatelessWidget {
           key: const ValueKey('push-prompt-enable'),
           label: l10n.pushPromptEnable,
           expand: true,
-          icon: const PhosphorIcon(PhosphorIconsBold.bellRinging, size: 18),
+          icon: const AppIcon(PhosphorIconsBold.bellRinging, size: 18),
           onPressed: () => Navigator.of(context).pop(true),
         ),
         const SizedBox(height: 8),

@@ -151,11 +151,10 @@ class EventCarpoolSection extends StatelessWidget {
                   onPressed: () => _open(context),
                 ),
                 if (mine != null)
-                  TextButton(
+                  GhostButton(
                     key: const ValueKey('carpool-remove'),
+                    label: l10n.eventDetailCarpoolRemove,
                     onPressed: () => _confirmRemove(context),
-                    style: TextButton.styleFrom(foregroundColor: t.muted),
-                    child: Text(l10n.eventDetailCarpoolRemove),
                   ),
               ],
             ),

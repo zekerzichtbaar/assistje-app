@@ -2,6 +2,7 @@ import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/glyph.dart';
 import 'package:assistje/core/widgets/network_logo.dart';
+import 'package:assistje/core/widgets/presenter.dart';
 import 'package:assistje/features/agenda/application/agenda_items.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
@@ -146,6 +147,11 @@ void main() {
     expect(find.byKey(const Key('presenter-note')), findsOneWidget);
     expect(find.text('Top, jij bent nummer 9.'), findsOneWidget);
     expect(find.text('Zo staat er straks een team.'), findsOneWidget);
+    // Altijd Daan, ook buiten een demoteam.
+    expect(
+      tester.widget<PresenterAvatar>(find.byType(PresenterAvatar)).presenter,
+      Presenter.daan,
+    );
 
     // En gaat vanzelf weer weg.
     await tester.pump(const Duration(seconds: 4));

@@ -323,7 +323,7 @@ class _SegmentButton extends StatelessWidget {
                   Glyph(glyph, size: 20),
                   const SizedBox(width: 6),
                 ] else if (icon != null) ...[
-                  PhosphorIcon(icon!, size: 18, color: fg),
+                  AppIcon(icon!, size: 18, color: fg),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
@@ -389,7 +389,7 @@ class ScheduleToggleCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2),
             child: glyph != null && AssistjeDesign.isNextOf(context)
                 ? Glyph(glyph!, size: 22)
-                : PhosphorIcon(icon, size: 20, color: t.muted),
+                : AppIcon(icon, color: t.muted),
           ),
           const SizedBox(width: 12),
           Expanded(

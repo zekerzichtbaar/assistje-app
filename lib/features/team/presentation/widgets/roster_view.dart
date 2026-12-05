@@ -221,7 +221,7 @@ class _AgreementsLink extends StatelessWidget {
                       size: 22,
                     ),
                   )
-                : Icon(PhosphorIconsDuotone.scroll, size: 20, color: t.inkSoft),
+                : AppIcon(PhosphorIconsDuotone.scroll, color: t.inkSoft),
           ),
           const SizedBox(width: 12),
           Expanded(

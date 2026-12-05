@@ -131,55 +131,15 @@ class DutiesCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            color: t.raised,
-            padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 14, color: t.inkSoft),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text.rich(
-                      TextSpan(
-                        text: title.toUpperCase(),
-                        children: [
-                          if (count != null)
-                            TextSpan(
-                              text: '  $count',
-                              style: TextStyle(color: t.muted),
-                            ),
-                        ],
-                      ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                        color: t.inkSoft,
-                      ),
-                    ),
-                  ),
-                ),
-                ...actions,
-              ],
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SectionCard(
+    title: title,
+    count: count,
+    icon: icon,
+    trailing: actions.isEmpty
+        ? null
+        : Row(mainAxisSize: MainAxisSize.min, children: actions),
+    child: child,
+  );
 }
 
 /// Klein label boven een formulierveld.

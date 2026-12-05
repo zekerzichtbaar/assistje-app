@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -21,8 +20,8 @@ AttendanceStatusStyle eventStatusStyle(
   AttendanceStatus status,
 ) => AttendanceStatusStyle.of(context, AttendanceTone.fromApi(status.name));
 
-/// Een kaart met een kopregel (`bg-raised`, hoofdletters) en een
-/// optioneel pilletje rechts, zoals de groepskaarten op de eventpagina.
+/// Een groepskaart op de eventpagina: label met telling boven de kaart
+/// ([SectionCard]).
 class EventSectionCard extends StatelessWidget {
   const EventSectionCard({
     super.key,
@@ -40,53 +39,18 @@ class EventSectionCard extends StatelessWidget {
   final Color? titleColor;
   final IconData? icon;
 
-  /// Nieuwe stijl: het getekende icoon in plaats van [icon].
+  /// Het getekende icoon in plaats van [icon].
   final GlyphName? glyph;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final color = titleColor ?? t.muted;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            color: t.raised,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                if (glyph != null && AssistjeDesign.isNextOf(context)) ...[
-                  Glyph(glyph!, size: 18),
-                  const SizedBox(width: 6),
-                ] else if (icon != null) ...[
-                  Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                        color: color,
-                      ),
-                    ),
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SectionCard(
+    title: title,
+    trailing: trailing,
+    titleColor: titleColor,
+    icon: icon,
+    glyph: glyph,
+    child: child,
+  );
 }
 
 /// Klein getal-pilletje in een statuskleur.

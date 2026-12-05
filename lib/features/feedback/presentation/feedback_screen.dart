@@ -128,7 +128,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 ),
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            const SliverToBoxAdapter(child: SizedBox(height: 20)),
             SliverToBoxAdapter(child: list),
           ],
         ),
@@ -151,35 +151,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       );
     }
     final controller = _controller(teamId);
-    return AppCard(
+    return SectionCard(
       key: const ValueKey('feedback-list'),
-      padding: EdgeInsets.zero,
+      title: l10n.feedbackMine,
+      count: items.length,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Semantics(
-              header: true,
-              child: Text.rich(
-                TextSpan(
-                  text: l10n.feedbackMine.toUpperCase(),
-                  children: [
-                    TextSpan(
-                      text: '  ${items.length}',
-                      style: TextStyle(color: t.muted.withValues(alpha: 0.7)),
-                    ),
-                  ],
-                ),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                  color: t.muted,
-                ),
-              ),
-            ),
-          ),
           for (final (index, item) in items.indexed) ...[
             if (index > 0) Divider(height: 1, thickness: 1, color: t.lineSoft),
             FeedbackItemTile(

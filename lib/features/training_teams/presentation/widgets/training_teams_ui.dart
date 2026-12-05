@@ -187,7 +187,7 @@ class TrainingCard extends StatelessWidget {
                 if (glyph != null)
                   Glyph(glyph, size: glyphSize)
                 else
-                  PhosphorIcon(icon, size: 16, color: iconColor ?? t.primary),
+                  AppIcon(icon, size: 16, color: iconColor ?? t.primary),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Semantics(

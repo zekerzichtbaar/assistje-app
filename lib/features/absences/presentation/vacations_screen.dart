@@ -240,7 +240,7 @@ class _VacationTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       child: Row(
         children: [
-          Icon(PhosphorIconsDuotone.island, color: t.primary),
+          AppIcon(PhosphorIconsDuotone.island, color: t.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

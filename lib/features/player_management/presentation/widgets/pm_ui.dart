@@ -183,7 +183,7 @@ class PmNotice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: t.inkSoft),
+            AppIcon(icon!, size: 18, color: t.inkSoft),
             const SizedBox(width: 10),
           ],
           Expanded(

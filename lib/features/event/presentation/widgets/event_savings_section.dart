@@ -64,7 +64,7 @@ class EventSavingsSection extends StatelessWidget {
                 label: l10n.eventSavingsStart,
                 icon: AssistjeDesign.isNextOf(context)
                     ? const Glyph(GlyphName.piggy, size: 18)
-                    : const Icon(PhosphorIconsDuotone.piggyBank),
+                    : const AppIcon(PhosphorIconsDuotone.piggyBank),
                 onPressed: onStart,
               ),
             ],

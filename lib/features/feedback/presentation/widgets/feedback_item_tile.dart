@@ -43,34 +43,37 @@ class FeedbackItemTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            margin: const EdgeInsets.only(top: 2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: resolved
-                  ? StatusColors.emerald500.withValues(alpha: 0.15)
-                  : t.sunken,
+          if (!resolved && AssistjeDesign.isNextOf(context))
+            // Nieuwe stijl: een open melding krijgt de tekening van haar
+            // soort, zonder grijs rondje; opgelost blijft het groene vinkje.
+            SizedBox(
+              width: 32,
+              height: 32,
+              child: Center(
+                child: Glyph(
+                  _glyph(item),
+                  key: ValueKey('feedback-item-${item.id}-glyph'),
+                  size: 26,
+                ),
+              ),
+            )
+          else
+            Container(
+              width: 32,
+              height: 32,
+              margin: const EdgeInsets.only(top: 2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: resolved
+                    ? StatusColors.emerald500.withValues(alpha: 0.15)
+                    : t.sunken,
+              ),
+              child: Icon(
+                _icon(item),
+                size: 16,
+                color: resolved ? StatusColors.emerald600 : t.muted,
+              ),
             ),
-            child:
-                // Nieuwe stijl: een idee krijgt de getekende gloeilamp.
-                !resolved &&
-                    item.kindValue == FeedbackKind.idea &&
-                    AssistjeDesign.isNextOf(context)
-                ? Center(
-                    child: Glyph(
-                      GlyphName.lightbulb,
-                      key: ValueKey('feedback-item-${item.id}-glyph'),
-                      size: 18,
-                    ),
-                  )
-                : Icon(
-                    _icon(item),
-                    size: 16,
-                    color: resolved ? StatusColors.emerald600 : t.muted,
-                  ),
-          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -115,6 +118,12 @@ class FeedbackItemTile extends StatelessWidget {
       ),
     );
   }
+
+  static GlyphName _glyph(FeedbackItem item) => switch (item.kindValue) {
+    FeedbackKind.schedule => GlyphName.calendarPlus,
+    FeedbackKind.idea => GlyphName.lightbulb,
+    _ => GlyphName.oops,
+  };
 
   static IconData _icon(FeedbackItem item) {
     if (item.statusValue == FeedbackStatus.resolved) {
@@ -437,34 +446,27 @@ class _ConversationState extends State<_Conversation> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                TextButton(
+                GhostButton(
                   key: ValueKey('feedback-reply-cancel-$id'),
+                  label: l10n.feedbackCancel,
                   onPressed: _busy ? null : _cancel,
-                  style: TextButton.styleFrom(foregroundColor: t.muted),
-                  child: Text(l10n.feedbackCancel),
                 ),
               ],
             ),
           ] else
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: ValueKey('feedback-reply-$id'),
-                onPressed: () {
-                  unawaited(Haptics.light());
-                  setState(() => _replying = true);
-                },
-                style: TextButton.styleFrom(
-                  foregroundColor: t.muted,
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 36),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.underline,
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: SecondaryButton(
+                  key: ValueKey('feedback-reply-$id'),
+                  label: l10n.feedbackReply,
+                  size: AppButtonSize.sm,
+                  onPressed: () {
+                    unawaited(Haptics.light());
+                    setState(() => _replying = true);
+                  },
                 ),
-                child: Text(l10n.feedbackReply),
               ),
             ),
         ],

@@ -124,7 +124,7 @@ class SettingsSeasonTab extends StatelessWidget {
                 color: t.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: PhosphorIcon(
+              child: AppIcon(
                 PhosphorIconsDuotone.calendarDots,
                 size: 22,
                 color: t.primary,

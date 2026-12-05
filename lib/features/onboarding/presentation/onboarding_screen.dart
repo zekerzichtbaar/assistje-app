@@ -178,7 +178,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               clipBehavior: Clip.antiAlias,
               alignment: Alignment.center,
               child: logoUrl == null
-                  ? Icon(
+                  ? AppIcon(
                       PhosphorIconsDuotone.rocket,
                       size: 32,
                       color: t.primary,
@@ -187,7 +187,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       padding: EdgeInsets.all(logoFills ? 0 : 8),
                       child: NetworkLogo(
                         logoUrl,
-                        fallback: Icon(
+                        fallback: AppIcon(
                           PhosphorIconsDuotone.rocket,
                           size: 32,
                           color: t.primary,

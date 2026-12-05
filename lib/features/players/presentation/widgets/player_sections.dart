@@ -398,7 +398,7 @@ class PlayerInjuryCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      const AppIcon(
                         PhosphorIconsDuotone.ambulance,
                         size: 18,
                         color: StatusColors.red500,
