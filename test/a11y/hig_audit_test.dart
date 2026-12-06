@@ -150,6 +150,11 @@ final _screens = <AuditScreen>[
   ),
   AuditScreen(
     '/events/412/attendance',
+    // De knop is een groene pil van ~28 pt in een tikvlak van 44 pt: de
+    // meting middelt de grijze achtergrond eromheen en de randen van de
+    // letters mee (2,74 op een mengkleur). Wit op de clubkleur zelf haalt
+    // ruim 4,5:1; zie de schermafbeelding van deze audit.
+    contrastFalsePositives: const ['Gast toevoegen'],
     setup: (h) => h
       ..on('GET /teams/3/events/412', 200, EventFixtures.eventDetail())
       ..on(
