@@ -67,6 +67,18 @@ final _screens = <AuditScreen>[
     '/poule',
     setup: (h) => h.on('GET /teams/3/poule', 200, PouleFixtures.poule()),
   ),
+  AuditScreen(
+    '/poule',
+    label: 'uitslagen',
+    setup: (h) => h.on('GET /teams/3/poule', 200, PouleFixtures.poule()),
+    open: (t) => auditTap(t, find.text('Uitslagen')),
+  ),
+  AuditScreen(
+    '/poule',
+    label: 'programma',
+    setup: (h) => h.on('GET /teams/3/poule', 200, PouleFixtures.poule()),
+    open: (t) => auditTap(t, find.text('Programma')),
+  ),
   const AuditScreen('/more'),
   AuditScreen(
     '/profile',
