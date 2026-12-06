@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/data/models/agenda_models.dart';
 
+/// Deze sessie al aangetikt: de agenda weet `opened` pas na verversen, dus
+/// meteen bij terugkomen de rustige rij (zoals `tappedThisSession` op het web).
+final wrappedCardTappedProvider = NotifierProvider<WrappedCardTapped, bool>(
+  WrappedCardTapped.new,
+);
+
+class WrappedCardTapped extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void tap() => state = true;
+}
+
 /// De kaart bovenaan de agenda naar "Jouw winterstop" / "Jouw seizoen", voor
 /// wie de push niet kreeg of wegveegde (vogels3 `Wrapped/AgendaCard.tsx`).
 /// Komt van de server (`wrapped` in de agenda): alleen bij een live editie,
 /// en hij blijft staan (ook na openen) tot de eerste wedstrijd na het
-/// uitsturen begonnen is. Geen wegklikknop.
-class WrappedAgendaCard extends StatelessWidget {
+/// uitsturen begonnen is. Nog niet geopend: de aankondiging in de clubkleur;
+/// geopend: een rustige rij "Opnieuw bekijken". Geen wegklikknop.
+class WrappedAgendaCard extends ConsumerWidget {
   const WrappedAgendaCard({
     super.key,
     required this.card,
@@ -22,8 +39,16 @@ class WrappedAgendaCard extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    void open() {
+      ref.read(wrappedCardTappedProvider.notifier).tap();
+      onOpen();
+    }
+
+    if (card.opened || ref.watch(wrappedCardTappedProvider)) {
+      return _OpenedRow(card: card, onOpen: open);
+    }
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final fg = t.primaryContrast;
@@ -36,7 +61,7 @@ class WrappedAgendaCard extends StatelessWidget {
         child: GestureDetector(
           key: const ValueKey('agenda-wrapped-card'),
           behavior: HitTestBehavior.opaque,
-          onTap: onOpen,
+          onTap: open,
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -103,8 +128,75 @@ class WrappedAgendaCard extends StatelessWidget {
                 SecondaryButton(
                   label: l10n.wrappedCardOpen,
                   size: AppButtonSize.sm,
-                  onPressed: onOpen,
+                  onPressed: open,
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Geopend: een rustige rij om terug te kijken, op het ritme van een agendarij.
+class _OpenedRow extends StatelessWidget {
+  const _OpenedRow({required this.card, required this.onOpen});
+
+  final AgendaWrapped card;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AppCard(
+        key: const ValueKey('agenda-wrapped-card'),
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      card.isWinter ? '❄️' : '🏁',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.title,
+                        style: next
+                            ? DesignType.wide(fontSize: 14, color: t.ink)
+                            : TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: t.ink,
+                              ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.wrappedCardAgain,
+                        style: TextStyle(fontSize: 13, color: t.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
               ],
             ),
           ),

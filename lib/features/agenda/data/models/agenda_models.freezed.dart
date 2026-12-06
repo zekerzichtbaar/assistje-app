@@ -2584,7 +2584,8 @@ $AgendaWrappedCopyWith<$Res>? get wrapped {
 /// @nodoc
 mixin _$AgendaWrapped {
 
- String get edition; String? get season; String get title; String get url;
+ String get edition; String? get season; String get title; String get url;/// Al eens geopend: dan een rustige rij om terug te kijken.
+ bool get opened;
 /// Create a copy of AgendaWrapped
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2597,16 +2598,16 @@ $AgendaWrappedCopyWith<AgendaWrapped> get copyWith => _$AgendaWrappedCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaWrapped&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.season, season) || other.season == season)&&(identical(other.title, title) || other.title == title)&&(identical(other.url, url) || other.url == url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaWrapped&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.season, season) || other.season == season)&&(identical(other.title, title) || other.title == title)&&(identical(other.url, url) || other.url == url)&&(identical(other.opened, opened) || other.opened == opened));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,edition,season,title,url);
+int get hashCode => Object.hash(runtimeType,edition,season,title,url,opened);
 
 @override
 String toString() {
-  return 'AgendaWrapped(edition: $edition, season: $season, title: $title, url: $url)';
+  return 'AgendaWrapped(edition: $edition, season: $season, title: $title, url: $url, opened: $opened)';
 }
 
 
@@ -2617,7 +2618,7 @@ abstract mixin class $AgendaWrappedCopyWith<$Res>  {
   factory $AgendaWrappedCopyWith(AgendaWrapped value, $Res Function(AgendaWrapped) _then) = _$AgendaWrappedCopyWithImpl;
 @useResult
 $Res call({
- String edition, String? season, String title, String url
+ String edition, String? season, String title, String url, bool opened
 });
 
 
@@ -2634,13 +2635,14 @@ class _$AgendaWrappedCopyWithImpl<$Res>
 
 /// Create a copy of AgendaWrapped
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? edition = null,Object? season = freezed,Object? title = null,Object? url = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? edition = null,Object? season = freezed,Object? title = null,Object? url = null,Object? opened = null,}) {
   return _then(_self.copyWith(
 edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
 as String,season: freezed == season ? _self.season : season // ignore: cast_nullable_to_non_nullable
 as String?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,
+as String,opened: null == opened ? _self.opened : opened // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -2725,10 +2727,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String edition,  String? season,  String title,  String url)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String edition,  String? season,  String title,  String url,  bool opened)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AgendaWrapped() when $default != null:
-return $default(_that.edition,_that.season,_that.title,_that.url);case _:
+return $default(_that.edition,_that.season,_that.title,_that.url,_that.opened);case _:
   return orElse();
 
 }
@@ -2746,10 +2748,10 @@ return $default(_that.edition,_that.season,_that.title,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String edition,  String? season,  String title,  String url)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String edition,  String? season,  String title,  String url,  bool opened)  $default,) {final _that = this;
 switch (_that) {
 case _AgendaWrapped():
-return $default(_that.edition,_that.season,_that.title,_that.url);case _:
+return $default(_that.edition,_that.season,_that.title,_that.url,_that.opened);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2766,10 +2768,10 @@ return $default(_that.edition,_that.season,_that.title,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String edition,  String? season,  String title,  String url)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String edition,  String? season,  String title,  String url,  bool opened)?  $default,) {final _that = this;
 switch (_that) {
 case _AgendaWrapped() when $default != null:
-return $default(_that.edition,_that.season,_that.title,_that.url);case _:
+return $default(_that.edition,_that.season,_that.title,_that.url,_that.opened);case _:
   return null;
 
 }
@@ -2781,13 +2783,15 @@ return $default(_that.edition,_that.season,_that.title,_that.url);case _:
 @JsonSerializable()
 
 class _AgendaWrapped extends AgendaWrapped {
-  const _AgendaWrapped({this.edition = 'season', this.season, this.title = '', this.url = '/wrapped'}): super._();
+  const _AgendaWrapped({this.edition = 'season', this.season, this.title = '', this.url = '/wrapped', this.opened = false}): super._();
   factory _AgendaWrapped.fromJson(Map<String, dynamic> json) => _$AgendaWrappedFromJson(json);
 
 @override@JsonKey() final  String edition;
 @override final  String? season;
 @override@JsonKey() final  String title;
 @override@JsonKey() final  String url;
+/// Al eens geopend: dan een rustige rij om terug te kijken.
+@override@JsonKey() final  bool opened;
 
 /// Create a copy of AgendaWrapped
 /// with the given fields replaced by the non-null parameter values.
@@ -2802,16 +2806,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaWrapped&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.season, season) || other.season == season)&&(identical(other.title, title) || other.title == title)&&(identical(other.url, url) || other.url == url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaWrapped&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.season, season) || other.season == season)&&(identical(other.title, title) || other.title == title)&&(identical(other.url, url) || other.url == url)&&(identical(other.opened, opened) || other.opened == opened));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,edition,season,title,url);
+int get hashCode => Object.hash(runtimeType,edition,season,title,url,opened);
 
 @override
 String toString() {
-  return 'AgendaWrapped(edition: $edition, season: $season, title: $title, url: $url)';
+  return 'AgendaWrapped(edition: $edition, season: $season, title: $title, url: $url, opened: $opened)';
 }
 
 
@@ -2822,7 +2826,7 @@ abstract mixin class _$AgendaWrappedCopyWith<$Res> implements $AgendaWrappedCopy
   factory _$AgendaWrappedCopyWith(_AgendaWrapped value, $Res Function(_AgendaWrapped) _then) = __$AgendaWrappedCopyWithImpl;
 @override @useResult
 $Res call({
- String edition, String? season, String title, String url
+ String edition, String? season, String title, String url, bool opened
 });
 
 
@@ -2839,13 +2843,14 @@ class __$AgendaWrappedCopyWithImpl<$Res>
 
 /// Create a copy of AgendaWrapped
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? edition = null,Object? season = freezed,Object? title = null,Object? url = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? edition = null,Object? season = freezed,Object? title = null,Object? url = null,Object? opened = null,}) {
   return _then(_AgendaWrapped(
 edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
 as String,season: freezed == season ? _self.season : season // ignore: cast_nullable_to_non_nullable
 as String?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as String,
+as String,opened: null == opened ? _self.opened : opened // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

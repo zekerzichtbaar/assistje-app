@@ -241,5 +241,6 @@ void main() {
     container.read(routerProvider).go(AppRoutes.agenda);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('agenda-wrapped-card')), findsOneWidget);
+    expect(find.text('Opnieuw bekijken'), findsOneWidget);
   });
 }

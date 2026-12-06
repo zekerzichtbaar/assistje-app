@@ -347,6 +347,7 @@ _AgendaWrapped _$AgendaWrappedFromJson(Map<String, dynamic> json) =>
       season: json['season'] as String?,
       title: json['title'] as String? ?? '',
       url: json['url'] as String? ?? '/wrapped',
+      opened: json['opened'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$AgendaWrappedToJson(_AgendaWrapped instance) =>
@@ -355,6 +356,7 @@ Map<String, dynamic> _$AgendaWrappedToJson(_AgendaWrapped instance) =>
       'season': instance.season,
       'title': instance.title,
       'url': instance.url,
+      'opened': instance.opened,
     };
 
 _AgendaMeta _$AgendaMetaFromJson(Map<String, dynamic> json) => _AgendaMeta(

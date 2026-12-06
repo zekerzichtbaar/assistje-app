@@ -343,6 +343,9 @@ abstract class AgendaWrapped with _$AgendaWrapped {
     String? season,
     @Default('') String title,
     @Default('/wrapped') String url,
+
+    /// Al eens geopend: dan een rustige rij om terug te kijken.
+    @Default(false) bool opened,
   }) = _AgendaWrapped;
 
   const AgendaWrapped._();
