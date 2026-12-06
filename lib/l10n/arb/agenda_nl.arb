@@ -328,5 +328,23 @@
     }
   },
   "agendaB4BirthdayToday": "Is vandaag jarig",
-  "agendaB4Birthday": "Jarig"
+  "agendaB4Birthday": "Jarig",
+  "agendaBreakLabel": "Winterstop",
+  "agendaBreakDays": "{count, plural, =1{dag vrij} other{dagen vrij}}",
+  "@agendaBreakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaBreakUntil": "Tot en met {date}",
+  "@agendaBreakUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaBreakQuiet": "Geen trainingen of wedstrijden"
 }

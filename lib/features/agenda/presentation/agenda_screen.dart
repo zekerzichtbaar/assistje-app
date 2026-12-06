@@ -31,6 +31,7 @@ import 'widgets/birthday_card.dart';
 import 'widgets/calendar_subscribe_sheet.dart';
 import 'widgets/duty_card.dart';
 import 'widgets/event_card.dart';
+import 'widgets/winter_break_card.dart';
 
 /// Tabbladen van de agenda.
 enum AgendaTab { upcoming, past, tasks }
@@ -349,6 +350,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       events: state.data.upcoming,
       duties: state.data.upcomingDuties,
       birthdays: state.data.birthdays,
+      winterBreak: findWinterBreak(state.data.upcoming),
     ),
     AgendaTab.past => buildAgendaItems(
       events: state.data.past,
@@ -512,6 +514,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 key: ValueKey(item.key),
                 birthday: birthday,
               ),
+              AgendaBreakItem() => WinterBreakCard(
+                key: ValueKey(item.key),
+                item: item,
+              ),
             };
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -547,6 +553,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             AgendaBirthdayItem(:final birthday) => BirthdayCard(
               key: ValueKey(item.key),
               birthday: birthday,
+            ),
+            AgendaBreakItem() => WinterBreakCard(
+              key: ValueKey(item.key),
+              item: item,
             ),
           });
         },

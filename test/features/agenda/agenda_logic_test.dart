@@ -194,4 +194,58 @@ void main() {
     );
     expect(running.clockLabel(now), "12'");
   });
+
+  group('winterstop', () {
+    final now = DateTime(2026, 12, 6, 12);
+    AgendaEvent at(int id, String day, {String type = 'training'}) =>
+        _event(id: id, type: type, startsAt: '${day}T19:00:00+01:00');
+
+    test('een gat rond kerst van 14+ dagen, tot en met de dag ervoor', () {
+      final gap = findWinterBreak([
+        at(1, '2026-12-10'),
+        at(2, '2026-12-19', type: 'match'),
+        at(3, '2027-01-14'),
+      ], now: now)!;
+      expect(gap.from, DateTime(2026, 12, 20));
+      expect(gap.until, DateTime(2027, 1, 13));
+      expect(gap.days, 25);
+    });
+
+    test('geen winterstop zonder kerst erin, te kort of zonder vervolg', () {
+      expect(
+        findWinterBreak([at(1, '2026-10-01'), at(2, '2026-10-30')], now: now),
+        isNull,
+      );
+      expect(
+        findWinterBreak([at(1, '2026-12-20'), at(2, '2027-01-02')], now: now),
+        isNull,
+      );
+      expect(findWinterBreak([at(1, '2026-12-10')], now: now), isNull);
+      expect(findWinterBreak([at(1, '2099-10-11')], now: now), isNull);
+    });
+
+    test('middenin de stop telt hij vanaf vandaag', () {
+      final gap = findWinterBreak([
+        at(1, '2027-01-14'),
+      ], now: DateTime(2026, 12, 28, 9))!;
+      expect(gap.from, DateTime(2026, 12, 28));
+      expect(gap.days, 17);
+    });
+
+    test('de kaart staat in de lijst op zijn eerste dag', () {
+      final items = buildAgendaItems(
+        events: [at(1, '2026-12-19'), at(2, '2027-01-14')],
+        duties: const [],
+        winterBreak: findWinterBreak([
+          at(1, '2026-12-19'),
+          at(2, '2027-01-14'),
+        ], now: now),
+      );
+      expect(items.map((i) => i.runtimeType).toList(), [
+        AgendaEventItem,
+        AgendaBreakItem,
+        AgendaEventItem,
+      ]);
+    });
+  });
 }

@@ -164,7 +164,7 @@ class EventMatchField extends StatelessWidget {
             top: -16,
             bottom: -20,
             child: CustomPaint(
-              painter: _MowPainter(stripe: design.fieldStripe),
+              painter: FieldMowPainter(stripe: design.fieldStripe),
             ),
           ),
           const Positioned(
@@ -175,7 +175,7 @@ class EventMatchField extends StatelessWidget {
               alignment: Alignment(0, 0.12),
               child: CustomPaint(
                 size: Size(17, 60),
-                painter: _BoxPainter(left: true),
+                painter: FieldBoxPainter(left: true),
               ),
             ),
           ),
@@ -187,7 +187,7 @@ class EventMatchField extends StatelessWidget {
               alignment: Alignment(0, 0.12),
               child: CustomPaint(
                 size: Size(17, 60),
-                painter: _BoxPainter(left: false),
+                painter: FieldBoxPainter(left: false),
               ),
             ),
           ),
@@ -385,8 +385,8 @@ class _ScoreTile extends StatelessWidget {
 }
 
 /// De zestienmeter aan één kant van het veld.
-class _BoxPainter extends CustomPainter {
-  const _BoxPainter({required this.left});
+class FieldBoxPainter extends CustomPainter {
+  const FieldBoxPainter({required this.left});
 
   final bool left;
 
@@ -429,12 +429,12 @@ class _BoxPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BoxPainter oldDelegate) => oldDelegate.left != left;
+  bool shouldRepaint(FieldBoxPainter oldDelegate) => oldDelegate.left != left;
 }
 
 /// De maaibanen van het veld: elke tweede baan van 32 px iets donkerder.
-class _MowPainter extends CustomPainter {
-  const _MowPainter({required this.stripe});
+class FieldMowPainter extends CustomPainter {
+  const FieldMowPainter({required this.stripe});
 
   final Color stripe;
 
@@ -447,5 +447,6 @@ class _MowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MowPainter oldDelegate) => oldDelegate.stripe != stripe;
+  bool shouldRepaint(FieldMowPainter oldDelegate) =>
+      oldDelegate.stripe != stripe;
 }

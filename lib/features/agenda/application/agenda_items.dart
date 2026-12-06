@@ -83,6 +83,74 @@ final class AgendaBirthdayItem extends AgendaItem {
   String get key => 'b-${birthday.key}';
 }
 
+/// De winterstop: een gat in het programma rond de jaarwisseling, van [from]
+/// tot en met [until] (lokale middernachten). Komt uit [findWinterBreak].
+final class AgendaBreakItem extends AgendaItem {
+  const AgendaBreakItem({required this.from, required this.until});
+
+  final DateTime from;
+  final DateTime until;
+
+  /// Vrije dagen vanaf [from], die dag en [until] meegeteld.
+  int get days =>
+      DateTime.utc(
+        until.year,
+        until.month,
+        until.day,
+      ).difference(DateTime.utc(from.year, from.month, from.day)).inDays +
+      1;
+
+  @override
+  int get sortKey => from.millisecondsSinceEpoch;
+
+  @override
+  String get key => 'break-${from.toIso8601String()}';
+}
+
+/// Zo lang moet het stil zijn om een winterstop te heten.
+const winterBreakMinDays = 14;
+
+/// Langer stil is geen winterstop meer, maar een programma dat nog niet rond
+/// is (of een seizoen dat stopt).
+const winterBreakMaxDays = 70;
+
+/// Het eerste gat van minstens [winterBreakMinDays] dagen zonder (niet
+/// afgelaste) training, wedstrijd of activiteit waarin kerst of nieuwjaar
+/// valt, niet langer dan [winterBreakMaxDays], en waarna weer iets gepland
+/// staat. Zit je er al middenin, dan telt
+/// het vanaf vandaag. Geen instelling: het programma bepaalt het per team.
+AgendaBreakItem? findWinterBreak(List<AgendaEvent> events, {DateTime? now}) {
+  final today = parseDay((now ?? DateTime.now()).toIso8601String());
+  final days = {
+    for (final e in events)
+      if (!e.isCancelled) parseDay(e.dayKey),
+  }.toList()..sort();
+  var previous = today.subtract(const Duration(days: 1));
+  for (final day in days) {
+    if (!day.isAfter(previous)) continue;
+    final from = DateTime(previous.year, previous.month, previous.day + 1);
+    final until = DateTime(day.year, day.month, day.day - 1);
+    final gap = AgendaBreakItem(from: from, until: until);
+    if (!until.isBefore(from) &&
+        gap.days >= winterBreakMinDays &&
+        gap.days <= winterBreakMaxDays &&
+        (_holds(from, until, 12, 25) || _holds(from, until, 1, 1))) {
+      return gap;
+    }
+    previous = day;
+  }
+  return null;
+}
+
+/// Valt [month]-[day] (in enig jaar) binnen [from]..[until]?
+bool _holds(DateTime from, DateTime until, int month, int day) {
+  for (var y = from.year; y <= until.year; y++) {
+    final d = DateTime(y, month, day);
+    if (!d.isBefore(from) && !d.isAfter(until)) return true;
+  }
+  return false;
+}
+
 /// `YYYY-MM-DD…` → lokale middernacht van die dag.
 DateTime parseDay(String value) {
   final day = value.length >= 10 ? value.substring(0, 10) : value;
@@ -104,6 +172,7 @@ List<AgendaItem> buildAgendaItems({
   required List<AgendaDuty> duties,
   List<AgendaBirthday> birthdays = const [],
   bool descending = false,
+  AgendaBreakItem? winterBreak,
 }) {
   final eventIds = {for (final e in events) e.id};
   final matchDays = {
@@ -142,6 +211,8 @@ List<AgendaItem> buildAgendaItems({
   }
 
   final items = <AgendaItem>[
+    // Vooraan: bij een gelijke dag (een verjaardag) staat de winterstop eerst.
+    ?winterBreak,
     for (final e in events)
       AgendaEventItem(
         e,
