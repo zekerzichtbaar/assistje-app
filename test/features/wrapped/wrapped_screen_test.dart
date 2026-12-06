@@ -183,7 +183,7 @@ void main() {
     });
   });
 
-  testWidgets('kaart bovenaan de agenda opent Jouw seizoen en dooft', (
+  testWidgets('kaart bovenaan de agenda opent Jouw seizoen en blijft staan', (
     tester,
   ) async {
     tester.view
@@ -237,8 +237,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('fake-webview')), findsOneWidget);
 
+    // Terug: de kaart staat er nog (tot de eerste wedstrijd, zegt de server).
     container.read(routerProvider).go(AppRoutes.agenda);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('agenda-wrapped-card')), findsNothing);
+    expect(find.byKey(const Key('agenda-wrapped-card')), findsOneWidget);
   });
 }

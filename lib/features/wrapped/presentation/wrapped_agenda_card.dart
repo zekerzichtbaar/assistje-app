@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
@@ -7,25 +6,12 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/data/models/agenda_models.dart';
 
-/// Of de kaart deze sessie al is aangetikt: de server weet het pas als de
-/// terugblik in de webview geopend is (`opened_at`), de agenda nog niet. Zo
-/// staat hij er na terugkomen niet meer, ook vóór de volgende verversing.
-final wrappedCardTappedProvider = NotifierProvider<WrappedCardTapped, bool>(
-  WrappedCardTapped.new,
-);
-
-class WrappedCardTapped extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void tap() => state = true;
-}
-
 /// De kaart bovenaan de agenda naar "Jouw winterstop" / "Jouw seizoen", voor
 /// wie de push niet kreeg of wegveegde (vogels3 `Wrapped/AgendaCard.tsx`).
-/// Komt van de server (`wrapped` in de agenda): alleen bij een live editie en
-/// tot de speler hem een keer opende. Geen wegklikknop: hij dooft vanzelf.
-class WrappedAgendaCard extends ConsumerWidget {
+/// Komt van de server (`wrapped` in de agenda): alleen bij een live editie,
+/// en hij blijft staan (ook na openen) tot de eerste wedstrijd na het
+/// uitsturen begonnen is. Geen wegklikknop.
+class WrappedAgendaCard extends StatelessWidget {
   const WrappedAgendaCard({
     super.key,
     required this.card,
@@ -36,18 +22,12 @@ class WrappedAgendaCard extends ConsumerWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(wrappedCardTappedProvider)) return const SizedBox.shrink();
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final fg = t.primaryContrast;
     final border = design.dark ? Colors.black : AssistjeDesign.ink;
-
-    void open() {
-      ref.read(wrappedCardTappedProvider.notifier).tap();
-      onOpen();
-    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -56,7 +36,7 @@ class WrappedAgendaCard extends ConsumerWidget {
         child: GestureDetector(
           key: const ValueKey('agenda-wrapped-card'),
           behavior: HitTestBehavior.opaque,
-          onTap: open,
+          onTap: onOpen,
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -123,7 +103,7 @@ class WrappedAgendaCard extends ConsumerWidget {
                 SecondaryButton(
                   label: l10n.wrappedCardOpen,
                   size: AppButtonSize.sm,
-                  onPressed: open,
+                  onPressed: onOpen,
                 ),
               ],
             ),
