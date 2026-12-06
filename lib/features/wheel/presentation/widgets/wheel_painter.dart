@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../application/wheel_math.dart';
 
 /// Casino-goud uit de PWA.
@@ -11,6 +12,28 @@ const Color wheelGoldDark = Color(0xFFA07B1E);
 const Color _black = Color(0xFF0A0A0A);
 const Color _segmentDark = Color(0xFF111111);
 const Color _segmentLight = Color(0xFFFAFAFA);
+
+/// De kleuren van het rad in de nieuwe stijl: de clubkleur naast gras en wit.
+@immutable
+class WheelNextColors {
+  const WheelNextColors({required this.primary});
+
+  final Color primary;
+
+  /// De segmenten om de beurt; buren zijn nooit gelijk.
+  List<Color> get segments => [AssistjeDesign.grass, Colors.white, primary];
+
+  /// Inkt op licht, wit op donker.
+  static Color textOn(Color fill) =>
+      fill.computeLuminance() > 0.35 ? AssistjeDesign.ink : Colors.white;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WheelNextColors && other.primary == primary;
+
+  @override
+  int get hashCode => primary.hashCode;
+}
 
 /// Tekent het rad zoals de SVG in `Pages/Wheel.tsx`: zwarte rand met dubbele
 /// gouden ring en lampjes, zwart-witte segmenten met namen, gouden naaf met
@@ -26,6 +49,7 @@ class WheelPainter extends CustomPainter {
     this.pointerTilt = 0,
     this.bulbPhase = 0,
     this.spinning = false,
+    this.next,
   });
 
   final List<String> names;
@@ -33,6 +57,9 @@ class WheelPainter extends CustomPainter {
   final double pointerTilt;
   final double bulbPhase;
   final bool spinning;
+
+  /// Nieuwe stijl (Assistje-sticker) in plaats van casino-goud.
+  final WheelNextColors? next;
 
   static const int bulbCount = 24;
 
@@ -48,6 +75,11 @@ class WheelPainter extends CustomPainter {
       ..save()
       ..translate((size.width - side) / 2, (size.height - side) / 2)
       ..scale(side / 100);
+    if (next case final colors?) {
+      _paintNext(canvas, colors);
+      canvas.restore();
+      return;
+    }
 
     const center = Offset(50, 50);
     final ringShader = const LinearGradient(
@@ -239,6 +271,147 @@ class WheelPainter extends CustomPainter {
       ..restore();
   }
 
+  /// De Assistje-sticker: harde inkschaduw, witte rand met inklijnen en
+  /// stippen, segmenten in gras/wit/clubkleur met inklijnen ertussen, een
+  /// witte naaf met het aantal en een witte wijzer met inkrand.
+  void _paintNext(Canvas canvas, WheelNextColors colors) {
+    const center = Offset(50, 50);
+    const ink = AssistjeDesign.ink;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = ink;
+
+    // Harde schaduw en rand.
+    canvas
+      ..drawCircle(center.translate(0, 1.4), 49, Paint()..color = ink)
+      ..drawCircle(center, 49, Paint()..color = Colors.white)
+      ..drawCircle(center, 49, line..strokeWidth = 1.2);
+
+    // Stippen in de rand: tijdens het draaien loopt er een groene rond.
+    for (var i = 0; i < bulbCount; i++) {
+      final pos = _polar(45.6, i * 360 / bulbCount);
+      final distance = ((i / bulbCount) - bulbPhase) % 1;
+      final lit = spinning ? distance < 0.18 : i.isEven;
+      canvas
+        ..drawCircle(
+          pos,
+          1.1,
+          Paint()..color = lit ? AssistjeDesign.grass : Colors.white,
+        )
+        ..drawCircle(pos, 1.1, line..strokeWidth = 0.45);
+    }
+
+    // Het draaiende deel.
+    canvas
+      ..save()
+      ..translate(50, 50)
+      ..rotate(rotation * math.pi / 180)
+      ..translate(-50, -50);
+    const radius = 42;
+    final rect = Rect.fromCircle(center: center, radius: radius.toDouble());
+    final count = names.length;
+    if (count == 0) {
+      canvas.drawCircle(center, 42, Paint()..color = AssistjeDesign.grass);
+    } else {
+      final palette = colors.segments;
+      final fills = [
+        for (var i = 0; i < count; i++) palette[i % palette.length],
+      ];
+      // Het laatste segment grenst aan het eerste: nooit dezelfde kleur.
+      if (count > 1 && fills.last == fills.first) {
+        fills[count - 1] = palette[(count - 1 + 1) % palette.length];
+        if (fills[count - 1] == fills[count - 2]) {
+          fills[count - 1] = palette[(count + 1) % palette.length];
+        }
+      }
+      final seg = segmentAngle(count);
+      for (var i = 0; i < count; i++) {
+        final path = Path()
+          ..moveTo(50, 50)
+          ..arcTo(
+            rect,
+            (i * seg - 90) * math.pi / 180,
+            seg * math.pi / 180,
+            false,
+          )
+          ..close();
+        canvas
+          ..drawPath(path, Paint()..color = fills[i])
+          ..drawPath(path, line..strokeWidth = 0.9);
+      }
+      final fontSize = count > 12
+          ? 2.8
+          : count > 8
+          ? 3.4
+          : 4.0;
+      final maxChars = seg < 25
+          ? 7
+          : seg < 35
+          ? 10
+          : 13;
+      for (var i = 0; i < count; i++) {
+        final mid = i * seg + seg / 2;
+        final pos = _polar(26, mid);
+        canvas
+          ..save()
+          ..translate(pos.dx, pos.dy)
+          ..rotate(mid * math.pi / 180);
+        _paintText(
+          canvas,
+          shortWheelName(names[i], maxChars).toUpperCase(),
+          Offset.zero,
+          fontSize: fontSize,
+          color: WheelNextColors.textOn(fills[i]),
+          weight: FontWeight.w700,
+          family: 'ArchivoNarrow',
+          letterSpacing: 0.15,
+        );
+        canvas.restore();
+      }
+    }
+    canvas
+      ..restore()
+      ..drawCircle(center, 42, line..strokeWidth = 1.2);
+
+    // Naaf.
+    canvas
+      ..drawCircle(center.translate(0, 0.8), 9, Paint()..color = ink)
+      ..drawCircle(center, 9, Paint()..color = Colors.white)
+      ..drawCircle(center, 9, line..strokeWidth = 1.2);
+    _paintText(
+      canvas,
+      '${names.length}',
+      center,
+      fontSize: 7,
+      color: ink,
+      weight: FontWeight.w900,
+      family: 'ArchivoBlack',
+    );
+
+    // Wijzer: wit met inkrand en harde schaduw.
+    canvas
+      ..save()
+      ..translate(50, 0.6)
+      ..rotate(pointerTilt * math.pi / 180);
+    final pointer = Path()
+      ..moveTo(0, 9)
+      ..lineTo(-3.6, 1.6)
+      ..quadraticBezierTo(-3.6, -0.6, 0, -0.6)
+      ..quadraticBezierTo(3.6, -0.6, 3.6, 1.6)
+      ..close();
+    canvas
+      ..drawPath(pointer.shift(const Offset(0, 0.9)), Paint()..color = ink)
+      ..drawPath(pointer, Paint()..color = Colors.white)
+      ..drawPath(
+        pointer,
+        line
+          ..strokeWidth = 1
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawCircle(const Offset(0, 1.8), 0.9, Paint()..color = ink)
+      ..restore();
+  }
+
   static void _paintText(
     Canvas canvas,
     String text,
@@ -246,15 +419,19 @@ class WheelPainter extends CustomPainter {
     required double fontSize,
     required Color color,
     required FontWeight weight,
+    String? family,
+    double? letterSpacing,
   }) {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: family,
           fontSize: fontSize,
           fontWeight: weight,
           color: color,
           height: 1,
+          letterSpacing: letterSpacing,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -273,6 +450,7 @@ class WheelPainter extends CustomPainter {
       oldDelegate.pointerTilt != pointerTilt ||
       oldDelegate.bulbPhase != bulbPhase ||
       oldDelegate.spinning != spinning ||
+      oldDelegate.next != next ||
       !_sameNames(oldDelegate.names, names);
 
   static bool _sameNames(List<String> a, List<String> b) {

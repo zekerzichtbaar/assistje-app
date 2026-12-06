@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
+import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../application/wheel_math.dart';
 import 'wheel_painter.dart';
@@ -91,6 +93,10 @@ class WheelSpinnerState extends State<WheelSpinner>
             pointerTilt: spinning ? pointerTilt(_rotation, count) : 0,
             bulbPhase: spinning ? (_controller.value * 6) % 1 : 0,
             spinning: spinning,
+            // Nieuwe stijl: een sticker in gras, wit en de clubkleur.
+            next: AssistjeDesign.isNextOf(context)
+                ? WheelNextColors(primary: AssistjeTokens.of(context).primary)
+                : null,
           ),
         ),
       ),
