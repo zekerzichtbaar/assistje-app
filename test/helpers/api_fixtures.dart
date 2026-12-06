@@ -240,6 +240,7 @@ abstract final class ApiFixtures {
     int? upcomingTotal,
     int? pastTotal,
     int limit = 30,
+    Map<String, dynamic>? wrapped,
   }) {
     final up = upcoming ?? [agendaEvent()];
     return {
@@ -263,6 +264,7 @@ abstract final class ApiFixtures {
         'can_fetch_schedule': false,
         'schedule_request': null,
         'schedule_feed': null,
+        'wrapped': wrapped,
       },
       'meta': {
         'limit': limit,

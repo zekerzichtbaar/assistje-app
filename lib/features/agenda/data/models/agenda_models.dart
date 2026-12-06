@@ -325,10 +325,32 @@ abstract class AgendaData with _$AgendaData {
     /// `available`, `pending` of `null` (trainerdingen).
     String? scheduleRequest,
     Map<String, dynamic>? scheduleFeed,
+
+    /// De kaart naar "Jouw seizoen" (Wrapped), tot de speler hem opende.
+    AgendaWrapped? wrapped,
   }) = _AgendaData;
 
   factory AgendaData.fromJson(Map<String, dynamic> json) =>
       _$AgendaDataFromJson(json);
+}
+
+/// `wrapped` van `GET teams/{team}/agenda`: "Jouw winterstop" of "Jouw
+/// seizoen" staat klaar (vogels3 `docs/api/v1/agenda.md`).
+@freezed
+abstract class AgendaWrapped with _$AgendaWrapped {
+  const factory AgendaWrapped({
+    @Default('season') String edition,
+    String? season,
+    @Default('') String title,
+    @Default('/wrapped') String url,
+  }) = _AgendaWrapped;
+
+  const AgendaWrapped._();
+
+  factory AgendaWrapped.fromJson(Map<String, dynamic> json) =>
+      _$AgendaWrappedFromJson(json);
+
+  bool get isWinter => edition == 'winter';
 }
 
 /// `meta` van `GET teams/{team}/agenda`.

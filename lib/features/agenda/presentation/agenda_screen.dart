@@ -16,6 +16,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../onboarding/presentation/widgets/onboarding_progress_card.dart';
+import '../../wrapped/presentation/wrapped_agenda_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
 import '../application/calendar_feed.dart';
@@ -428,6 +429,18 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final importer = canImportSchedule(membership);
     // De wegwijzer: trainer zonder één wedstrijd terwijl de trainingen er al
     // staan. Verdwijnt vanzelf zodra er een wedstrijd is.
+    // "Jouw seizoen staat klaar": bovenaan, zolang de speler hem niet opende.
+    final wrapped = data.wrapped;
+    if (_tab == AgendaTab.upcoming && wrapped != null) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: WrappedAgendaCard(
+            card: wrapped,
+            onOpen: () => context.push(AppRoutes.wrapped),
+          ),
+        ),
+      );
+    }
     if (_tab == AgendaTab.upcoming &&
         importer &&
         data.needsSchedule &&

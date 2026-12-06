@@ -3,5 +3,12 @@
   "wrappedMissingTitle": "Nog geen terugblik",
   "wrappedMissingText": "Zodra jouw seizoen klaarstaat, krijg je een melding.",
   "wrappedLoadError": "Je terugblik laden lukte niet",
-  "wrappedShareFailed": "Delen lukte niet"
+  "wrappedShareFailed": "Delen lukte niet",
+  "wrappedCardTitle": "{title} staat klaar",
+  "@wrappedCardTitle": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "wrappedCardWinter": "Halverwege: zo sta je ervoor.",
+  "wrappedCardSeason": "Je seizoen in een paar tikken.",
+  "wrappedCardOpen": "Bekijk"
 }

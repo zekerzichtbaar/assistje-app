@@ -2172,7 +2172,8 @@ as bool,
 mixin _$AgendaData {
 
  bool get canRsvp; AgendaMe? get me; List<AgendaEvent> get upcoming; List<AgendaEvent> get past; List<AgendaDuty> get upcomingDuties; List<AgendaDuty> get pastDuties; List<AgendaDuty> get myTasks; List<AgendaBirthday> get birthdays; List<DutyTypeMeta> get dutyTypes; bool get hasMatches; bool get hasTrainings; String? get agendaFeedUrl; bool get needsSchedule; bool get canFetchSchedule;/// `available`, `pending` of `null` (trainerdingen).
- String? get scheduleRequest; Map<String, dynamic>? get scheduleFeed;
+ String? get scheduleRequest; Map<String, dynamic>? get scheduleFeed;/// De kaart naar "Jouw seizoen" (Wrapped), tot de speler hem opende.
+ AgendaWrapped? get wrapped;
 /// Create a copy of AgendaData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2185,16 +2186,16 @@ $AgendaDataCopyWith<AgendaData> get copyWith => _$AgendaDataCopyWithImpl<AgendaD
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaData&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.me, me) || other.me == me)&&const DeepCollectionEquality().equals(other.upcoming, upcoming)&&const DeepCollectionEquality().equals(other.past, past)&&const DeepCollectionEquality().equals(other.upcomingDuties, upcomingDuties)&&const DeepCollectionEquality().equals(other.pastDuties, pastDuties)&&const DeepCollectionEquality().equals(other.myTasks, myTasks)&&const DeepCollectionEquality().equals(other.birthdays, birthdays)&&const DeepCollectionEquality().equals(other.dutyTypes, dutyTypes)&&(identical(other.hasMatches, hasMatches) || other.hasMatches == hasMatches)&&(identical(other.hasTrainings, hasTrainings) || other.hasTrainings == hasTrainings)&&(identical(other.agendaFeedUrl, agendaFeedUrl) || other.agendaFeedUrl == agendaFeedUrl)&&(identical(other.needsSchedule, needsSchedule) || other.needsSchedule == needsSchedule)&&(identical(other.canFetchSchedule, canFetchSchedule) || other.canFetchSchedule == canFetchSchedule)&&(identical(other.scheduleRequest, scheduleRequest) || other.scheduleRequest == scheduleRequest)&&const DeepCollectionEquality().equals(other.scheduleFeed, scheduleFeed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaData&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.me, me) || other.me == me)&&const DeepCollectionEquality().equals(other.upcoming, upcoming)&&const DeepCollectionEquality().equals(other.past, past)&&const DeepCollectionEquality().equals(other.upcomingDuties, upcomingDuties)&&const DeepCollectionEquality().equals(other.pastDuties, pastDuties)&&const DeepCollectionEquality().equals(other.myTasks, myTasks)&&const DeepCollectionEquality().equals(other.birthdays, birthdays)&&const DeepCollectionEquality().equals(other.dutyTypes, dutyTypes)&&(identical(other.hasMatches, hasMatches) || other.hasMatches == hasMatches)&&(identical(other.hasTrainings, hasTrainings) || other.hasTrainings == hasTrainings)&&(identical(other.agendaFeedUrl, agendaFeedUrl) || other.agendaFeedUrl == agendaFeedUrl)&&(identical(other.needsSchedule, needsSchedule) || other.needsSchedule == needsSchedule)&&(identical(other.canFetchSchedule, canFetchSchedule) || other.canFetchSchedule == canFetchSchedule)&&(identical(other.scheduleRequest, scheduleRequest) || other.scheduleRequest == scheduleRequest)&&const DeepCollectionEquality().equals(other.scheduleFeed, scheduleFeed)&&(identical(other.wrapped, wrapped) || other.wrapped == wrapped));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,canRsvp,me,const DeepCollectionEquality().hash(upcoming),const DeepCollectionEquality().hash(past),const DeepCollectionEquality().hash(upcomingDuties),const DeepCollectionEquality().hash(pastDuties),const DeepCollectionEquality().hash(myTasks),const DeepCollectionEquality().hash(birthdays),const DeepCollectionEquality().hash(dutyTypes),hasMatches,hasTrainings,agendaFeedUrl,needsSchedule,canFetchSchedule,scheduleRequest,const DeepCollectionEquality().hash(scheduleFeed));
+int get hashCode => Object.hash(runtimeType,canRsvp,me,const DeepCollectionEquality().hash(upcoming),const DeepCollectionEquality().hash(past),const DeepCollectionEquality().hash(upcomingDuties),const DeepCollectionEquality().hash(pastDuties),const DeepCollectionEquality().hash(myTasks),const DeepCollectionEquality().hash(birthdays),const DeepCollectionEquality().hash(dutyTypes),hasMatches,hasTrainings,agendaFeedUrl,needsSchedule,canFetchSchedule,scheduleRequest,const DeepCollectionEquality().hash(scheduleFeed),wrapped);
 
 @override
 String toString() {
-  return 'AgendaData(canRsvp: $canRsvp, me: $me, upcoming: $upcoming, past: $past, upcomingDuties: $upcomingDuties, pastDuties: $pastDuties, myTasks: $myTasks, birthdays: $birthdays, dutyTypes: $dutyTypes, hasMatches: $hasMatches, hasTrainings: $hasTrainings, agendaFeedUrl: $agendaFeedUrl, needsSchedule: $needsSchedule, canFetchSchedule: $canFetchSchedule, scheduleRequest: $scheduleRequest, scheduleFeed: $scheduleFeed)';
+  return 'AgendaData(canRsvp: $canRsvp, me: $me, upcoming: $upcoming, past: $past, upcomingDuties: $upcomingDuties, pastDuties: $pastDuties, myTasks: $myTasks, birthdays: $birthdays, dutyTypes: $dutyTypes, hasMatches: $hasMatches, hasTrainings: $hasTrainings, agendaFeedUrl: $agendaFeedUrl, needsSchedule: $needsSchedule, canFetchSchedule: $canFetchSchedule, scheduleRequest: $scheduleRequest, scheduleFeed: $scheduleFeed, wrapped: $wrapped)';
 }
 
 
@@ -2205,11 +2206,11 @@ abstract mixin class $AgendaDataCopyWith<$Res>  {
   factory $AgendaDataCopyWith(AgendaData value, $Res Function(AgendaData) _then) = _$AgendaDataCopyWithImpl;
 @useResult
 $Res call({
- bool canRsvp, AgendaMe? me, List<AgendaEvent> upcoming, List<AgendaEvent> past, List<AgendaDuty> upcomingDuties, List<AgendaDuty> pastDuties, List<AgendaDuty> myTasks, List<AgendaBirthday> birthdays, List<DutyTypeMeta> dutyTypes, bool hasMatches, bool hasTrainings, String? agendaFeedUrl, bool needsSchedule, bool canFetchSchedule, String? scheduleRequest, Map<String, dynamic>? scheduleFeed
+ bool canRsvp, AgendaMe? me, List<AgendaEvent> upcoming, List<AgendaEvent> past, List<AgendaDuty> upcomingDuties, List<AgendaDuty> pastDuties, List<AgendaDuty> myTasks, List<AgendaBirthday> birthdays, List<DutyTypeMeta> dutyTypes, bool hasMatches, bool hasTrainings, String? agendaFeedUrl, bool needsSchedule, bool canFetchSchedule, String? scheduleRequest, Map<String, dynamic>? scheduleFeed, AgendaWrapped? wrapped
 });
 
 
-$AgendaMeCopyWith<$Res>? get me;
+$AgendaMeCopyWith<$Res>? get me;$AgendaWrappedCopyWith<$Res>? get wrapped;
 
 }
 /// @nodoc
@@ -2222,7 +2223,7 @@ class _$AgendaDataCopyWithImpl<$Res>
 
 /// Create a copy of AgendaData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? canRsvp = null,Object? me = freezed,Object? upcoming = null,Object? past = null,Object? upcomingDuties = null,Object? pastDuties = null,Object? myTasks = null,Object? birthdays = null,Object? dutyTypes = null,Object? hasMatches = null,Object? hasTrainings = null,Object? agendaFeedUrl = freezed,Object? needsSchedule = null,Object? canFetchSchedule = null,Object? scheduleRequest = freezed,Object? scheduleFeed = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? canRsvp = null,Object? me = freezed,Object? upcoming = null,Object? past = null,Object? upcomingDuties = null,Object? pastDuties = null,Object? myTasks = null,Object? birthdays = null,Object? dutyTypes = null,Object? hasMatches = null,Object? hasTrainings = null,Object? agendaFeedUrl = freezed,Object? needsSchedule = null,Object? canFetchSchedule = null,Object? scheduleRequest = freezed,Object? scheduleFeed = freezed,Object? wrapped = freezed,}) {
   return _then(_self.copyWith(
 canRsvp: null == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nullable_to_non_nullable
 as bool,me: freezed == me ? _self.me : me // ignore: cast_nullable_to_non_nullable
@@ -2240,7 +2241,8 @@ as String?,needsSchedule: null == needsSchedule ? _self.needsSchedule : needsSch
 as bool,canFetchSchedule: null == canFetchSchedule ? _self.canFetchSchedule : canFetchSchedule // ignore: cast_nullable_to_non_nullable
 as bool,scheduleRequest: freezed == scheduleRequest ? _self.scheduleRequest : scheduleRequest // ignore: cast_nullable_to_non_nullable
 as String?,scheduleFeed: freezed == scheduleFeed ? _self.scheduleFeed : scheduleFeed // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,
+as Map<String, dynamic>?,wrapped: freezed == wrapped ? _self.wrapped : wrapped // ignore: cast_nullable_to_non_nullable
+as AgendaWrapped?,
   ));
 }
 /// Create a copy of AgendaData
@@ -2254,6 +2256,18 @@ $AgendaMeCopyWith<$Res>? get me {
 
   return $AgendaMeCopyWith<$Res>(_self.me!, (value) {
     return _then(_self.copyWith(me: value));
+  });
+}/// Create a copy of AgendaData
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AgendaWrappedCopyWith<$Res>? get wrapped {
+    if (_self.wrapped == null) {
+    return null;
+  }
+
+  return $AgendaWrappedCopyWith<$Res>(_self.wrapped!, (value) {
+    return _then(_self.copyWith(wrapped: value));
   });
 }
 }
@@ -2337,10 +2351,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool canRsvp,  AgendaMe? me,  List<AgendaEvent> upcoming,  List<AgendaEvent> past,  List<AgendaDuty> upcomingDuties,  List<AgendaDuty> pastDuties,  List<AgendaDuty> myTasks,  List<AgendaBirthday> birthdays,  List<DutyTypeMeta> dutyTypes,  bool hasMatches,  bool hasTrainings,  String? agendaFeedUrl,  bool needsSchedule,  bool canFetchSchedule,  String? scheduleRequest,  Map<String, dynamic>? scheduleFeed)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool canRsvp,  AgendaMe? me,  List<AgendaEvent> upcoming,  List<AgendaEvent> past,  List<AgendaDuty> upcomingDuties,  List<AgendaDuty> pastDuties,  List<AgendaDuty> myTasks,  List<AgendaBirthday> birthdays,  List<DutyTypeMeta> dutyTypes,  bool hasMatches,  bool hasTrainings,  String? agendaFeedUrl,  bool needsSchedule,  bool canFetchSchedule,  String? scheduleRequest,  Map<String, dynamic>? scheduleFeed,  AgendaWrapped? wrapped)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AgendaData() when $default != null:
-return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingDuties,_that.pastDuties,_that.myTasks,_that.birthdays,_that.dutyTypes,_that.hasMatches,_that.hasTrainings,_that.agendaFeedUrl,_that.needsSchedule,_that.canFetchSchedule,_that.scheduleRequest,_that.scheduleFeed);case _:
+return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingDuties,_that.pastDuties,_that.myTasks,_that.birthdays,_that.dutyTypes,_that.hasMatches,_that.hasTrainings,_that.agendaFeedUrl,_that.needsSchedule,_that.canFetchSchedule,_that.scheduleRequest,_that.scheduleFeed,_that.wrapped);case _:
   return orElse();
 
 }
@@ -2358,10 +2372,10 @@ return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingD
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool canRsvp,  AgendaMe? me,  List<AgendaEvent> upcoming,  List<AgendaEvent> past,  List<AgendaDuty> upcomingDuties,  List<AgendaDuty> pastDuties,  List<AgendaDuty> myTasks,  List<AgendaBirthday> birthdays,  List<DutyTypeMeta> dutyTypes,  bool hasMatches,  bool hasTrainings,  String? agendaFeedUrl,  bool needsSchedule,  bool canFetchSchedule,  String? scheduleRequest,  Map<String, dynamic>? scheduleFeed)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool canRsvp,  AgendaMe? me,  List<AgendaEvent> upcoming,  List<AgendaEvent> past,  List<AgendaDuty> upcomingDuties,  List<AgendaDuty> pastDuties,  List<AgendaDuty> myTasks,  List<AgendaBirthday> birthdays,  List<DutyTypeMeta> dutyTypes,  bool hasMatches,  bool hasTrainings,  String? agendaFeedUrl,  bool needsSchedule,  bool canFetchSchedule,  String? scheduleRequest,  Map<String, dynamic>? scheduleFeed,  AgendaWrapped? wrapped)  $default,) {final _that = this;
 switch (_that) {
 case _AgendaData():
-return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingDuties,_that.pastDuties,_that.myTasks,_that.birthdays,_that.dutyTypes,_that.hasMatches,_that.hasTrainings,_that.agendaFeedUrl,_that.needsSchedule,_that.canFetchSchedule,_that.scheduleRequest,_that.scheduleFeed);case _:
+return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingDuties,_that.pastDuties,_that.myTasks,_that.birthdays,_that.dutyTypes,_that.hasMatches,_that.hasTrainings,_that.agendaFeedUrl,_that.needsSchedule,_that.canFetchSchedule,_that.scheduleRequest,_that.scheduleFeed,_that.wrapped);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2378,10 +2392,10 @@ return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingD
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool canRsvp,  AgendaMe? me,  List<AgendaEvent> upcoming,  List<AgendaEvent> past,  List<AgendaDuty> upcomingDuties,  List<AgendaDuty> pastDuties,  List<AgendaDuty> myTasks,  List<AgendaBirthday> birthdays,  List<DutyTypeMeta> dutyTypes,  bool hasMatches,  bool hasTrainings,  String? agendaFeedUrl,  bool needsSchedule,  bool canFetchSchedule,  String? scheduleRequest,  Map<String, dynamic>? scheduleFeed)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool canRsvp,  AgendaMe? me,  List<AgendaEvent> upcoming,  List<AgendaEvent> past,  List<AgendaDuty> upcomingDuties,  List<AgendaDuty> pastDuties,  List<AgendaDuty> myTasks,  List<AgendaBirthday> birthdays,  List<DutyTypeMeta> dutyTypes,  bool hasMatches,  bool hasTrainings,  String? agendaFeedUrl,  bool needsSchedule,  bool canFetchSchedule,  String? scheduleRequest,  Map<String, dynamic>? scheduleFeed,  AgendaWrapped? wrapped)?  $default,) {final _that = this;
 switch (_that) {
 case _AgendaData() when $default != null:
-return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingDuties,_that.pastDuties,_that.myTasks,_that.birthdays,_that.dutyTypes,_that.hasMatches,_that.hasTrainings,_that.agendaFeedUrl,_that.needsSchedule,_that.canFetchSchedule,_that.scheduleRequest,_that.scheduleFeed);case _:
+return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingDuties,_that.pastDuties,_that.myTasks,_that.birthdays,_that.dutyTypes,_that.hasMatches,_that.hasTrainings,_that.agendaFeedUrl,_that.needsSchedule,_that.canFetchSchedule,_that.scheduleRequest,_that.scheduleFeed,_that.wrapped);case _:
   return null;
 
 }
@@ -2393,7 +2407,7 @@ return $default(_that.canRsvp,_that.me,_that.upcoming,_that.past,_that.upcomingD
 @JsonSerializable()
 
 class _AgendaData implements AgendaData {
-  const _AgendaData({this.canRsvp = false, this.me, final  List<AgendaEvent> upcoming = const <AgendaEvent>[], final  List<AgendaEvent> past = const <AgendaEvent>[], final  List<AgendaDuty> upcomingDuties = const <AgendaDuty>[], final  List<AgendaDuty> pastDuties = const <AgendaDuty>[], final  List<AgendaDuty> myTasks = const <AgendaDuty>[], final  List<AgendaBirthday> birthdays = const <AgendaBirthday>[], final  List<DutyTypeMeta> dutyTypes = const <DutyTypeMeta>[], this.hasMatches = false, this.hasTrainings = false, this.agendaFeedUrl, this.needsSchedule = false, this.canFetchSchedule = false, this.scheduleRequest, final  Map<String, dynamic>? scheduleFeed}): _upcoming = upcoming,_past = past,_upcomingDuties = upcomingDuties,_pastDuties = pastDuties,_myTasks = myTasks,_birthdays = birthdays,_dutyTypes = dutyTypes,_scheduleFeed = scheduleFeed;
+  const _AgendaData({this.canRsvp = false, this.me, final  List<AgendaEvent> upcoming = const <AgendaEvent>[], final  List<AgendaEvent> past = const <AgendaEvent>[], final  List<AgendaDuty> upcomingDuties = const <AgendaDuty>[], final  List<AgendaDuty> pastDuties = const <AgendaDuty>[], final  List<AgendaDuty> myTasks = const <AgendaDuty>[], final  List<AgendaBirthday> birthdays = const <AgendaBirthday>[], final  List<DutyTypeMeta> dutyTypes = const <DutyTypeMeta>[], this.hasMatches = false, this.hasTrainings = false, this.agendaFeedUrl, this.needsSchedule = false, this.canFetchSchedule = false, this.scheduleRequest, final  Map<String, dynamic>? scheduleFeed, this.wrapped}): _upcoming = upcoming,_past = past,_upcomingDuties = upcomingDuties,_pastDuties = pastDuties,_myTasks = myTasks,_birthdays = birthdays,_dutyTypes = dutyTypes,_scheduleFeed = scheduleFeed;
   factory _AgendaData.fromJson(Map<String, dynamic> json) => _$AgendaDataFromJson(json);
 
 @override@JsonKey() final  bool canRsvp;
@@ -2463,6 +2477,8 @@ class _AgendaData implements AgendaData {
   return EqualUnmodifiableMapView(value);
 }
 
+/// De kaart naar "Jouw seizoen" (Wrapped), tot de speler hem opende.
+@override final  AgendaWrapped? wrapped;
 
 /// Create a copy of AgendaData
 /// with the given fields replaced by the non-null parameter values.
@@ -2477,16 +2493,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaData&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.me, me) || other.me == me)&&const DeepCollectionEquality().equals(other._upcoming, _upcoming)&&const DeepCollectionEquality().equals(other._past, _past)&&const DeepCollectionEquality().equals(other._upcomingDuties, _upcomingDuties)&&const DeepCollectionEquality().equals(other._pastDuties, _pastDuties)&&const DeepCollectionEquality().equals(other._myTasks, _myTasks)&&const DeepCollectionEquality().equals(other._birthdays, _birthdays)&&const DeepCollectionEquality().equals(other._dutyTypes, _dutyTypes)&&(identical(other.hasMatches, hasMatches) || other.hasMatches == hasMatches)&&(identical(other.hasTrainings, hasTrainings) || other.hasTrainings == hasTrainings)&&(identical(other.agendaFeedUrl, agendaFeedUrl) || other.agendaFeedUrl == agendaFeedUrl)&&(identical(other.needsSchedule, needsSchedule) || other.needsSchedule == needsSchedule)&&(identical(other.canFetchSchedule, canFetchSchedule) || other.canFetchSchedule == canFetchSchedule)&&(identical(other.scheduleRequest, scheduleRequest) || other.scheduleRequest == scheduleRequest)&&const DeepCollectionEquality().equals(other._scheduleFeed, _scheduleFeed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaData&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.me, me) || other.me == me)&&const DeepCollectionEquality().equals(other._upcoming, _upcoming)&&const DeepCollectionEquality().equals(other._past, _past)&&const DeepCollectionEquality().equals(other._upcomingDuties, _upcomingDuties)&&const DeepCollectionEquality().equals(other._pastDuties, _pastDuties)&&const DeepCollectionEquality().equals(other._myTasks, _myTasks)&&const DeepCollectionEquality().equals(other._birthdays, _birthdays)&&const DeepCollectionEquality().equals(other._dutyTypes, _dutyTypes)&&(identical(other.hasMatches, hasMatches) || other.hasMatches == hasMatches)&&(identical(other.hasTrainings, hasTrainings) || other.hasTrainings == hasTrainings)&&(identical(other.agendaFeedUrl, agendaFeedUrl) || other.agendaFeedUrl == agendaFeedUrl)&&(identical(other.needsSchedule, needsSchedule) || other.needsSchedule == needsSchedule)&&(identical(other.canFetchSchedule, canFetchSchedule) || other.canFetchSchedule == canFetchSchedule)&&(identical(other.scheduleRequest, scheduleRequest) || other.scheduleRequest == scheduleRequest)&&const DeepCollectionEquality().equals(other._scheduleFeed, _scheduleFeed)&&(identical(other.wrapped, wrapped) || other.wrapped == wrapped));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,canRsvp,me,const DeepCollectionEquality().hash(_upcoming),const DeepCollectionEquality().hash(_past),const DeepCollectionEquality().hash(_upcomingDuties),const DeepCollectionEquality().hash(_pastDuties),const DeepCollectionEquality().hash(_myTasks),const DeepCollectionEquality().hash(_birthdays),const DeepCollectionEquality().hash(_dutyTypes),hasMatches,hasTrainings,agendaFeedUrl,needsSchedule,canFetchSchedule,scheduleRequest,const DeepCollectionEquality().hash(_scheduleFeed));
+int get hashCode => Object.hash(runtimeType,canRsvp,me,const DeepCollectionEquality().hash(_upcoming),const DeepCollectionEquality().hash(_past),const DeepCollectionEquality().hash(_upcomingDuties),const DeepCollectionEquality().hash(_pastDuties),const DeepCollectionEquality().hash(_myTasks),const DeepCollectionEquality().hash(_birthdays),const DeepCollectionEquality().hash(_dutyTypes),hasMatches,hasTrainings,agendaFeedUrl,needsSchedule,canFetchSchedule,scheduleRequest,const DeepCollectionEquality().hash(_scheduleFeed),wrapped);
 
 @override
 String toString() {
-  return 'AgendaData(canRsvp: $canRsvp, me: $me, upcoming: $upcoming, past: $past, upcomingDuties: $upcomingDuties, pastDuties: $pastDuties, myTasks: $myTasks, birthdays: $birthdays, dutyTypes: $dutyTypes, hasMatches: $hasMatches, hasTrainings: $hasTrainings, agendaFeedUrl: $agendaFeedUrl, needsSchedule: $needsSchedule, canFetchSchedule: $canFetchSchedule, scheduleRequest: $scheduleRequest, scheduleFeed: $scheduleFeed)';
+  return 'AgendaData(canRsvp: $canRsvp, me: $me, upcoming: $upcoming, past: $past, upcomingDuties: $upcomingDuties, pastDuties: $pastDuties, myTasks: $myTasks, birthdays: $birthdays, dutyTypes: $dutyTypes, hasMatches: $hasMatches, hasTrainings: $hasTrainings, agendaFeedUrl: $agendaFeedUrl, needsSchedule: $needsSchedule, canFetchSchedule: $canFetchSchedule, scheduleRequest: $scheduleRequest, scheduleFeed: $scheduleFeed, wrapped: $wrapped)';
 }
 
 
@@ -2497,11 +2513,11 @@ abstract mixin class _$AgendaDataCopyWith<$Res> implements $AgendaDataCopyWith<$
   factory _$AgendaDataCopyWith(_AgendaData value, $Res Function(_AgendaData) _then) = __$AgendaDataCopyWithImpl;
 @override @useResult
 $Res call({
- bool canRsvp, AgendaMe? me, List<AgendaEvent> upcoming, List<AgendaEvent> past, List<AgendaDuty> upcomingDuties, List<AgendaDuty> pastDuties, List<AgendaDuty> myTasks, List<AgendaBirthday> birthdays, List<DutyTypeMeta> dutyTypes, bool hasMatches, bool hasTrainings, String? agendaFeedUrl, bool needsSchedule, bool canFetchSchedule, String? scheduleRequest, Map<String, dynamic>? scheduleFeed
+ bool canRsvp, AgendaMe? me, List<AgendaEvent> upcoming, List<AgendaEvent> past, List<AgendaDuty> upcomingDuties, List<AgendaDuty> pastDuties, List<AgendaDuty> myTasks, List<AgendaBirthday> birthdays, List<DutyTypeMeta> dutyTypes, bool hasMatches, bool hasTrainings, String? agendaFeedUrl, bool needsSchedule, bool canFetchSchedule, String? scheduleRequest, Map<String, dynamic>? scheduleFeed, AgendaWrapped? wrapped
 });
 
 
-@override $AgendaMeCopyWith<$Res>? get me;
+@override $AgendaMeCopyWith<$Res>? get me;@override $AgendaWrappedCopyWith<$Res>? get wrapped;
 
 }
 /// @nodoc
@@ -2514,7 +2530,7 @@ class __$AgendaDataCopyWithImpl<$Res>
 
 /// Create a copy of AgendaData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? canRsvp = null,Object? me = freezed,Object? upcoming = null,Object? past = null,Object? upcomingDuties = null,Object? pastDuties = null,Object? myTasks = null,Object? birthdays = null,Object? dutyTypes = null,Object? hasMatches = null,Object? hasTrainings = null,Object? agendaFeedUrl = freezed,Object? needsSchedule = null,Object? canFetchSchedule = null,Object? scheduleRequest = freezed,Object? scheduleFeed = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? canRsvp = null,Object? me = freezed,Object? upcoming = null,Object? past = null,Object? upcomingDuties = null,Object? pastDuties = null,Object? myTasks = null,Object? birthdays = null,Object? dutyTypes = null,Object? hasMatches = null,Object? hasTrainings = null,Object? agendaFeedUrl = freezed,Object? needsSchedule = null,Object? canFetchSchedule = null,Object? scheduleRequest = freezed,Object? scheduleFeed = freezed,Object? wrapped = freezed,}) {
   return _then(_AgendaData(
 canRsvp: null == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nullable_to_non_nullable
 as bool,me: freezed == me ? _self.me : me // ignore: cast_nullable_to_non_nullable
@@ -2532,7 +2548,8 @@ as String?,needsSchedule: null == needsSchedule ? _self.needsSchedule : needsSch
 as bool,canFetchSchedule: null == canFetchSchedule ? _self.canFetchSchedule : canFetchSchedule // ignore: cast_nullable_to_non_nullable
 as bool,scheduleRequest: freezed == scheduleRequest ? _self.scheduleRequest : scheduleRequest // ignore: cast_nullable_to_non_nullable
 as String?,scheduleFeed: freezed == scheduleFeed ? _self._scheduleFeed : scheduleFeed // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,
+as Map<String, dynamic>?,wrapped: freezed == wrapped ? _self.wrapped : wrapped // ignore: cast_nullable_to_non_nullable
+as AgendaWrapped?,
   ));
 }
 
@@ -2548,7 +2565,291 @@ $AgendaMeCopyWith<$Res>? get me {
   return $AgendaMeCopyWith<$Res>(_self.me!, (value) {
     return _then(_self.copyWith(me: value));
   });
+}/// Create a copy of AgendaData
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AgendaWrappedCopyWith<$Res>? get wrapped {
+    if (_self.wrapped == null) {
+    return null;
+  }
+
+  return $AgendaWrappedCopyWith<$Res>(_self.wrapped!, (value) {
+    return _then(_self.copyWith(wrapped: value));
+  });
 }
+}
+
+
+/// @nodoc
+mixin _$AgendaWrapped {
+
+ String get edition; String? get season; String get title; String get url;
+/// Create a copy of AgendaWrapped
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AgendaWrappedCopyWith<AgendaWrapped> get copyWith => _$AgendaWrappedCopyWithImpl<AgendaWrapped>(this as AgendaWrapped, _$identity);
+
+  /// Serializes this AgendaWrapped to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AgendaWrapped&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.season, season) || other.season == season)&&(identical(other.title, title) || other.title == title)&&(identical(other.url, url) || other.url == url));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,edition,season,title,url);
+
+@override
+String toString() {
+  return 'AgendaWrapped(edition: $edition, season: $season, title: $title, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AgendaWrappedCopyWith<$Res>  {
+  factory $AgendaWrappedCopyWith(AgendaWrapped value, $Res Function(AgendaWrapped) _then) = _$AgendaWrappedCopyWithImpl;
+@useResult
+$Res call({
+ String edition, String? season, String title, String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$AgendaWrappedCopyWithImpl<$Res>
+    implements $AgendaWrappedCopyWith<$Res> {
+  _$AgendaWrappedCopyWithImpl(this._self, this._then);
+
+  final AgendaWrapped _self;
+  final $Res Function(AgendaWrapped) _then;
+
+/// Create a copy of AgendaWrapped
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? edition = null,Object? season = freezed,Object? title = null,Object? url = null,}) {
+  return _then(_self.copyWith(
+edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,season: freezed == season ? _self.season : season // ignore: cast_nullable_to_non_nullable
+as String?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AgendaWrapped].
+extension AgendaWrappedPatterns on AgendaWrapped {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _AgendaWrapped value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _AgendaWrapped() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _AgendaWrapped value)  $default,){
+final _that = this;
+switch (_that) {
+case _AgendaWrapped():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _AgendaWrapped value)?  $default,){
+final _that = this;
+switch (_that) {
+case _AgendaWrapped() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String edition,  String? season,  String title,  String url)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _AgendaWrapped() when $default != null:
+return $default(_that.edition,_that.season,_that.title,_that.url);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String edition,  String? season,  String title,  String url)  $default,) {final _that = this;
+switch (_that) {
+case _AgendaWrapped():
+return $default(_that.edition,_that.season,_that.title,_that.url);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String edition,  String? season,  String title,  String url)?  $default,) {final _that = this;
+switch (_that) {
+case _AgendaWrapped() when $default != null:
+return $default(_that.edition,_that.season,_that.title,_that.url);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _AgendaWrapped extends AgendaWrapped {
+  const _AgendaWrapped({this.edition = 'season', this.season, this.title = '', this.url = '/wrapped'}): super._();
+  factory _AgendaWrapped.fromJson(Map<String, dynamic> json) => _$AgendaWrappedFromJson(json);
+
+@override@JsonKey() final  String edition;
+@override final  String? season;
+@override@JsonKey() final  String title;
+@override@JsonKey() final  String url;
+
+/// Create a copy of AgendaWrapped
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AgendaWrappedCopyWith<_AgendaWrapped> get copyWith => __$AgendaWrappedCopyWithImpl<_AgendaWrapped>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AgendaWrappedToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AgendaWrapped&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.season, season) || other.season == season)&&(identical(other.title, title) || other.title == title)&&(identical(other.url, url) || other.url == url));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,edition,season,title,url);
+
+@override
+String toString() {
+  return 'AgendaWrapped(edition: $edition, season: $season, title: $title, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AgendaWrappedCopyWith<$Res> implements $AgendaWrappedCopyWith<$Res> {
+  factory _$AgendaWrappedCopyWith(_AgendaWrapped value, $Res Function(_AgendaWrapped) _then) = __$AgendaWrappedCopyWithImpl;
+@override @useResult
+$Res call({
+ String edition, String? season, String title, String url
+});
+
+
+
+
+}
+/// @nodoc
+class __$AgendaWrappedCopyWithImpl<$Res>
+    implements _$AgendaWrappedCopyWith<$Res> {
+  __$AgendaWrappedCopyWithImpl(this._self, this._then);
+
+  final _AgendaWrapped _self;
+  final $Res Function(_AgendaWrapped) _then;
+
+/// Create a copy of AgendaWrapped
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? edition = null,Object? season = freezed,Object? title = null,Object? url = null,}) {
+  return _then(_AgendaWrapped(
+edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,season: freezed == season ? _self.season : season // ignore: cast_nullable_to_non_nullable
+as String?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
 }
 
 

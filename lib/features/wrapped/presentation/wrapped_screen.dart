@@ -206,11 +206,37 @@ class _WrappedWebView extends StatefulWidget {
 
 class _WrappedWebViewState extends State<_WrappedWebView> {
   late final WebViewController _controller;
-  bool _loading = true;
+
+  /// Het laadscherm ligt over de webview tot de terugblik zelf in beeld is.
+  /// De inloglink landt eerst op de webpagina "We loggen je nu in…", die zich
+  /// na een kwart seconde vanzelf verzilvert: die tussenstap hoort niet in
+  /// de app. Blijft hij hangen, dan komt hij na [_revealAfter] tevoorschijn,
+  /// met zijn "Doorgaan"-knop.
+  bool _covered = true;
+  Timer? _fallback;
+  static const Duration _revealAfter = Duration(seconds: 8);
+
+  void _seen(String? url) {
+    final path = url == null ? null : Uri.tryParse(url)?.path;
+    if (path == null || !path.startsWith('/wrapped')) return;
+    _reveal();
+  }
+
+  void _reveal() {
+    _fallback?.cancel();
+    if (mounted && _covered) setState(() => _covered = false);
+  }
+
+  @override
+  void dispose() {
+    _fallback?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    _fallback = Timer(_revealAfter, _reveal);
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel(
@@ -223,10 +249,13 @@ class _WrappedWebViewState extends State<_WrappedWebView> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (_) {
+          onPageFinished: (url) {
             unawaited(_passInsetTop());
-            if (mounted) setState(() => _loading = false);
+            _seen(url);
           },
+          // Na het inloggen wisselt Inertia de pagina zonder nieuwe load:
+          // alleen de URL verandert.
+          onUrlChange: (change) => _seen(change.url),
           onNavigationRequest: (request) {
             final target = Uri.tryParse(request.url);
             if (target == null || target.host == widget.url.host) {
@@ -266,7 +295,14 @@ class _WrappedWebViewState extends State<_WrappedWebView> {
   Widget build(BuildContext context) => Stack(
     children: [
       Positioned.fill(child: WebViewWidget(controller: _controller)),
-      if (_loading) const Center(child: AppSpinner(size: 28)),
+      if (_covered)
+        Positioned.fill(
+          child: ColoredBox(
+            key: const ValueKey('wrapped-cover'),
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: const Center(child: AppSpinner(size: 28)),
+          ),
+        ),
     ],
   );
 }

@@ -314,6 +314,9 @@ _AgendaData _$AgendaDataFromJson(Map<String, dynamic> json) => _AgendaData(
   canFetchSchedule: json['can_fetch_schedule'] as bool? ?? false,
   scheduleRequest: json['schedule_request'] as String?,
   scheduleFeed: json['schedule_feed'] as Map<String, dynamic>?,
+  wrapped: json['wrapped'] == null
+      ? null
+      : AgendaWrapped.fromJson(json['wrapped'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AgendaDataToJson(
@@ -335,7 +338,24 @@ Map<String, dynamic> _$AgendaDataToJson(
   'can_fetch_schedule': instance.canFetchSchedule,
   'schedule_request': instance.scheduleRequest,
   'schedule_feed': instance.scheduleFeed,
+  'wrapped': instance.wrapped?.toJson(),
 };
+
+_AgendaWrapped _$AgendaWrappedFromJson(Map<String, dynamic> json) =>
+    _AgendaWrapped(
+      edition: json['edition'] as String? ?? 'season',
+      season: json['season'] as String?,
+      title: json['title'] as String? ?? '',
+      url: json['url'] as String? ?? '/wrapped',
+    );
+
+Map<String, dynamic> _$AgendaWrappedToJson(_AgendaWrapped instance) =>
+    <String, dynamic>{
+      'edition': instance.edition,
+      'season': instance.season,
+      'title': instance.title,
+      'url': instance.url,
+    };
 
 _AgendaMeta _$AgendaMetaFromJson(Map<String, dynamic> json) => _AgendaMeta(
   limit: (json['limit'] as num?)?.toInt() ?? 30,

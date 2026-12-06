@@ -182,4 +182,63 @@ void main() {
       expect(find.byType(WrappedScreen), findsNothing);
     });
   });
+
+  testWidgets('kaart bovenaan de agenda opent Jouw seizoen en dooft', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1800, 4200)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final backend = TestBackend(token: '12|abc');
+    await backend.init();
+    backend.http
+      ..on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(teams: [ApiFixtures.membership()]),
+      )
+      ..on(
+        'GET /teams/3/agenda',
+        200,
+        ApiFixtures.agendaResponse(
+          wrapped: {
+            'edition': 'season',
+            'season': '26/27',
+            'title': 'Jouw seizoen',
+            'url': '/wrapped',
+          },
+        ),
+      )
+      ..on('POST /teams/3/wrapped/session', 200, {
+        'data': {
+          'url': 'https://vogels-3.assistje.nl/magic/abc?next=%2Fwrapped',
+          'expires_in': 600,
+        },
+      });
+    final container = ProviderContainer(
+      overrides: [
+        ...backend.overrides,
+        wrappedWebViewBuilderProvider.overrideWithValue(_fakeWebView),
+      ],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const AssistjeApp(),
+      ),
+    );
+    await pumpUntilFound(tester, find.byKey(const Key('agenda-wrapped-card')));
+    expect(find.text('Jouw seizoen staat klaar'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agenda-wrapped-card')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fake-webview')), findsOneWidget);
+
+    container.read(routerProvider).go(AppRoutes.agenda);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('agenda-wrapped-card')), findsNothing);
+  });
 }
