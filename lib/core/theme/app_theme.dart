@@ -118,6 +118,24 @@ abstract final class AppTheme {
         displayColor: t.ink,
         fontFamily: fontFamily,
       ),
+      // Eén vorm voor elk invoerveld: een wit vakje met afgeronde hoek en
+      // dunne lijn, zoals de datum- en tijdvelden. Zonder dit valt een veld
+      // zonder eigen rand terug op het Android-streepje.
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: t.surface,
+        hintStyle: TextStyle(color: t.muted),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        border: _field(t.line),
+        enabledBorder: _field(t.line),
+        disabledBorder: _field(t.lineSoft),
+        focusedBorder: _field(t.primary, width: 1.5),
+        errorBorder: _field(_errorRed),
+        focusedErrorBorder: _field(_errorRed, width: 1.5),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: t.surface,
         foregroundColor: t.ink,
@@ -150,6 +168,15 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// Foutrand van een veld (red-600, zoals `StatusColors.red600`).
+  static const _errorRed = Color(0xFFDC2626);
+
+  static OutlineInputBorder _field(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+        borderSide: BorderSide(color: color, width: width),
+      );
 
   static bool get _isCupertino =>
       defaultTargetPlatform == TargetPlatform.iOS ||

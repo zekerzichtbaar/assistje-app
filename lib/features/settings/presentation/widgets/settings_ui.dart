@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -255,6 +256,8 @@ class SettingsOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    if (design.isNext) return _buildNext(context, t, design.dark);
     return Semantics(
       button: true,
       selected: selected,
@@ -279,6 +282,87 @@ class SettingsOptionTile extends StatelessWidget {
                   size: 18,
                   color: selected ? t.primary : t.muted,
                 ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: t.ink,
+                        ),
+                      ),
+                      if (description != null)
+                        Text(
+                          description!,
+                          style: TextStyle(fontSize: 12, color: t.muted),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Nieuwe stijl: het rondje van [StickerCheckTile] (lichtgroen met
+  /// inkrand en donkergroene stip), de gekozen kaart met inkrand; geen
+  /// getint vlak.
+  Widget _buildNext(BuildContext context, AssistjeTokens t, bool dark) {
+    final on = dark ? const Color(0xFF7EE3A8) : AssistjeDesign.ink;
+    final dot = AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected
+            ? (dark ? const Color(0xFF143D2A) : AssistjeDesign.chosenPresent)
+            : (dark ? Colors.transparent : t.surface),
+        border: Border.all(
+          color: selected ? on : t.line,
+          width: selected ? 2 : 1.5,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: selected
+          ? Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: dark ? on : const Color(0xFF0D5C34),
+              ),
+            )
+          : null,
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: t.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+          side: BorderSide(
+            color: selected ? on : t.line,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                dot,
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

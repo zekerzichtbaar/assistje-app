@@ -406,10 +406,17 @@ class _PeriodTile extends StatelessWidget {
                       ),
                       if (p.isClosed) ...[
                         const SizedBox(width: 8),
-                        AppPill(
-                          key: ValueKey('seasons-period-closed-${p.id}'),
-                          label: l10n.seasonsPeriodClosedPill,
-                        ),
+                        if (AssistjeDesign.isNextOf(context))
+                          _StatusTag(
+                            key: ValueKey('seasons-period-closed-${p.id}'),
+                            label: l10n.seasonsPeriodClosedPill,
+                            color: Colors.white,
+                          )
+                        else
+                          AppPill(
+                            key: ValueKey('seasons-period-closed-${p.id}'),
+                            label: l10n.seasonsPeriodClosedPill,
+                          ),
                       ],
                     ],
                   ),

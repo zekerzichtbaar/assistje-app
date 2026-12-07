@@ -488,6 +488,14 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/duties',
     label: 'plannen-een-of-meer',
+    // Meting pakt de rand van het veld eronder (wit vakje met lijn); de
+    // labeltekst zelf (ink op wit) haalt ruim 4,5:1.
+    contrastFalsePositives: [
+      'WEDSTRIJD',
+      'VAN (OPTIONEEL)',
+      'TOT (OPTIONEEL)',
+      'NOTITIE (OPTIONEEL)',
+    ],
     setup: (h) => h.on('GET /teams/3/duties', 200, DutiesFixtures.multi()),
     open: _taps(['duties-plan']),
   ),
@@ -548,6 +556,9 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/agreements',
     label: 'nieuw',
+    // Meting pakt de rand van het veld eronder (wit vakje met lijn); de
+    // labeltekst zelf (ink op wit) haalt ruim 4,5:1.
+    contrastFalsePositives: ['DE AFSPRAAK', 'TOELICHTING (OPTIONEEL)'],
     setup: (h) => h.on(
       'GET /teams/3/agreements',
       200,

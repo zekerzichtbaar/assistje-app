@@ -60,6 +60,9 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/fines',
     label: 'boete-geven',
+    // Meting pakt de rand van het veld eronder (wit vakje met lijn); de
+    // labeltekst zelf (ink op wit) haalt ruim 4,5:1.
+    contrastFalsePositives: ['Bedrag (€)', 'Omschrijving (optioneel)'],
     setup: _fines,
     open: _taps(['fines-give']),
   ),
@@ -173,8 +176,15 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/players',
     label: 'bewerken',
-    // Meting pakt de rand van het datumveld; de tekst (inkSoft op wit) haalt > 9:1.
-    contrastFalsePositives: ['Geboortedatum'],
+    // Meting pakt de rand van het veld eronder; de tekst (inkSoft op wit)
+    // haalt > 9:1.
+    contrastFalsePositives: [
+      'Geboortedatum',
+      'Naam',
+      'E-mail',
+      'Rugnummer',
+      'Positie',
+    ],
     setup: (h) => h.on('GET /teams/3/players', 200, PmFixtures.overview()),
     open: _taps(['pm-player-12', 'pm-manage-edit']),
   ),
