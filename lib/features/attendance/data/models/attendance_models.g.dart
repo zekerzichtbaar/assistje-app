@@ -55,6 +55,7 @@ _AttendanceRow _$AttendanceRowFromJson(Map<String, dynamic> json) =>
           AttendanceStatus.pending,
       vacationNote: json['vacation_note'] as String?,
       standingAbsent: json['standing_absent'] as bool? ?? false,
+      isInjured: json['is_injured'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$AttendanceRowToJson(_AttendanceRow instance) =>
@@ -70,6 +71,7 @@ Map<String, dynamic> _$AttendanceRowToJson(_AttendanceRow instance) =>
       'status': _$AttendanceStatusEnumMap[instance.status]!,
       'vacation_note': instance.vacationNote,
       'standing_absent': instance.standingAbsent,
+      'is_injured': instance.isInjured,
     };
 
 const _$AttendanceRowKindEnumMap = {

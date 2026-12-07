@@ -67,6 +67,9 @@ abstract class AttendanceRow with _$AttendanceRow {
     AttendanceStatus status,
     String? vacationNote,
     @Default(false) bool standingAbsent,
+
+    /// Geblesseerd: het pleistertje achter de naam (nieuwe stijl).
+    @Default(false) bool isInjured,
   }) = _AttendanceRow;
 
   const AttendanceRow._();

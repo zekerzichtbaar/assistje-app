@@ -298,7 +298,8 @@ as bool,
 mixin _$AttendanceRow {
 
 @JsonKey(unknownEnumValue: AttendanceRowKind.unknown) AttendanceRowKind get kind; int? get playerId; int? get userId; int? get shirtNumber; String get name;/// Positiecode uit het sportprofiel (bij staf een label).
- String get position; String? get avatarUrl; bool get isGuest;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus get status; String? get vacationNote; bool get standingAbsent;
+ String get position; String? get avatarUrl; bool get isGuest;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus get status; String? get vacationNote; bool get standingAbsent;/// Geblesseerd: het pleistertje achter de naam (nieuwe stijl).
+ bool get isInjured;
 /// Create a copy of AttendanceRow
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -311,16 +312,16 @@ $AttendanceRowCopyWith<AttendanceRow> get copyWith => _$AttendanceRowCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AttendanceRow&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.status, status) || other.status == status)&&(identical(other.vacationNote, vacationNote) || other.vacationNote == vacationNote)&&(identical(other.standingAbsent, standingAbsent) || other.standingAbsent == standingAbsent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AttendanceRow&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.status, status) || other.status == status)&&(identical(other.vacationNote, vacationNote) || other.vacationNote == vacationNote)&&(identical(other.standingAbsent, standingAbsent) || other.standingAbsent == standingAbsent)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,kind,playerId,userId,shirtNumber,name,position,avatarUrl,isGuest,status,vacationNote,standingAbsent);
+int get hashCode => Object.hash(runtimeType,kind,playerId,userId,shirtNumber,name,position,avatarUrl,isGuest,status,vacationNote,standingAbsent,isInjured);
 
 @override
 String toString() {
-  return 'AttendanceRow(kind: $kind, playerId: $playerId, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, avatarUrl: $avatarUrl, isGuest: $isGuest, status: $status, vacationNote: $vacationNote, standingAbsent: $standingAbsent)';
+  return 'AttendanceRow(kind: $kind, playerId: $playerId, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, avatarUrl: $avatarUrl, isGuest: $isGuest, status: $status, vacationNote: $vacationNote, standingAbsent: $standingAbsent, isInjured: $isInjured)';
 }
 
 
@@ -331,7 +332,7 @@ abstract mixin class $AttendanceRowCopyWith<$Res>  {
   factory $AttendanceRowCopyWith(AttendanceRow value, $Res Function(AttendanceRow) _then) = _$AttendanceRowCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) AttendanceRowKind kind, int? playerId, int? userId, int? shirtNumber, String name, String position, String? avatarUrl, bool isGuest,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus status, String? vacationNote, bool standingAbsent
+@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) AttendanceRowKind kind, int? playerId, int? userId, int? shirtNumber, String name, String position, String? avatarUrl, bool isGuest,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus status, String? vacationNote, bool standingAbsent, bool isInjured
 });
 
 
@@ -348,7 +349,7 @@ class _$AttendanceRowCopyWithImpl<$Res>
 
 /// Create a copy of AttendanceRow
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? playerId = freezed,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = null,Object? avatarUrl = freezed,Object? isGuest = null,Object? status = null,Object? vacationNote = freezed,Object? standingAbsent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? playerId = freezed,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = null,Object? avatarUrl = freezed,Object? isGuest = null,Object? status = null,Object? vacationNote = freezed,Object? standingAbsent = null,Object? isInjured = null,}) {
   return _then(_self.copyWith(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as AttendanceRowKind,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -361,6 +362,7 @@ as String?,isGuest: null == isGuest ? _self.isGuest : isGuest // ignore: cast_nu
 as bool,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as AttendanceStatus,vacationNote: freezed == vacationNote ? _self.vacationNote : vacationNote // ignore: cast_nullable_to_non_nullable
 as String?,standingAbsent: null == standingAbsent ? _self.standingAbsent : standingAbsent // ignore: cast_nullable_to_non_nullable
+as bool,isInjured: null == isInjured ? _self.isInjured : isInjured // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -446,10 +448,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: AttendanceRowKind.unknown)  AttendanceRowKind kind,  int? playerId,  int? userId,  int? shirtNumber,  String name,  String position,  String? avatarUrl,  bool isGuest, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus status,  String? vacationNote,  bool standingAbsent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: AttendanceRowKind.unknown)  AttendanceRowKind kind,  int? playerId,  int? userId,  int? shirtNumber,  String name,  String position,  String? avatarUrl,  bool isGuest, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus status,  String? vacationNote,  bool standingAbsent,  bool isInjured)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AttendanceRow() when $default != null:
-return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.avatarUrl,_that.isGuest,_that.status,_that.vacationNote,_that.standingAbsent);case _:
+return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.avatarUrl,_that.isGuest,_that.status,_that.vacationNote,_that.standingAbsent,_that.isInjured);case _:
   return orElse();
 
 }
@@ -467,10 +469,10 @@ return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.n
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: AttendanceRowKind.unknown)  AttendanceRowKind kind,  int? playerId,  int? userId,  int? shirtNumber,  String name,  String position,  String? avatarUrl,  bool isGuest, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus status,  String? vacationNote,  bool standingAbsent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: AttendanceRowKind.unknown)  AttendanceRowKind kind,  int? playerId,  int? userId,  int? shirtNumber,  String name,  String position,  String? avatarUrl,  bool isGuest, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus status,  String? vacationNote,  bool standingAbsent,  bool isInjured)  $default,) {final _that = this;
 switch (_that) {
 case _AttendanceRow():
-return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.avatarUrl,_that.isGuest,_that.status,_that.vacationNote,_that.standingAbsent);case _:
+return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.avatarUrl,_that.isGuest,_that.status,_that.vacationNote,_that.standingAbsent,_that.isInjured);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -487,10 +489,10 @@ return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.n
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: AttendanceRowKind.unknown)  AttendanceRowKind kind,  int? playerId,  int? userId,  int? shirtNumber,  String name,  String position,  String? avatarUrl,  bool isGuest, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus status,  String? vacationNote,  bool standingAbsent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: AttendanceRowKind.unknown)  AttendanceRowKind kind,  int? playerId,  int? userId,  int? shirtNumber,  String name,  String position,  String? avatarUrl,  bool isGuest, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus status,  String? vacationNote,  bool standingAbsent,  bool isInjured)?  $default,) {final _that = this;
 switch (_that) {
 case _AttendanceRow() when $default != null:
-return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.avatarUrl,_that.isGuest,_that.status,_that.vacationNote,_that.standingAbsent);case _:
+return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.avatarUrl,_that.isGuest,_that.status,_that.vacationNote,_that.standingAbsent,_that.isInjured);case _:
   return null;
 
 }
@@ -502,7 +504,7 @@ return $default(_that.kind,_that.playerId,_that.userId,_that.shirtNumber,_that.n
 @JsonSerializable()
 
 class _AttendanceRow extends AttendanceRow {
-  const _AttendanceRow({@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) this.kind = AttendanceRowKind.player, this.playerId, this.userId, this.shirtNumber, this.name = '', this.position = '', this.avatarUrl, this.isGuest = false, @JsonKey(unknownEnumValue: AttendanceStatus.pending) this.status = AttendanceStatus.pending, this.vacationNote, this.standingAbsent = false}): super._();
+  const _AttendanceRow({@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) this.kind = AttendanceRowKind.player, this.playerId, this.userId, this.shirtNumber, this.name = '', this.position = '', this.avatarUrl, this.isGuest = false, @JsonKey(unknownEnumValue: AttendanceStatus.pending) this.status = AttendanceStatus.pending, this.vacationNote, this.standingAbsent = false, this.isInjured = false}): super._();
   factory _AttendanceRow.fromJson(Map<String, dynamic> json) => _$AttendanceRowFromJson(json);
 
 @override@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) final  AttendanceRowKind kind;
@@ -517,6 +519,8 @@ class _AttendanceRow extends AttendanceRow {
 @override@JsonKey(unknownEnumValue: AttendanceStatus.pending) final  AttendanceStatus status;
 @override final  String? vacationNote;
 @override@JsonKey() final  bool standingAbsent;
+/// Geblesseerd: het pleistertje achter de naam (nieuwe stijl).
+@override@JsonKey() final  bool isInjured;
 
 /// Create a copy of AttendanceRow
 /// with the given fields replaced by the non-null parameter values.
@@ -531,16 +535,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AttendanceRow&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.status, status) || other.status == status)&&(identical(other.vacationNote, vacationNote) || other.vacationNote == vacationNote)&&(identical(other.standingAbsent, standingAbsent) || other.standingAbsent == standingAbsent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AttendanceRow&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.status, status) || other.status == status)&&(identical(other.vacationNote, vacationNote) || other.vacationNote == vacationNote)&&(identical(other.standingAbsent, standingAbsent) || other.standingAbsent == standingAbsent)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,kind,playerId,userId,shirtNumber,name,position,avatarUrl,isGuest,status,vacationNote,standingAbsent);
+int get hashCode => Object.hash(runtimeType,kind,playerId,userId,shirtNumber,name,position,avatarUrl,isGuest,status,vacationNote,standingAbsent,isInjured);
 
 @override
 String toString() {
-  return 'AttendanceRow(kind: $kind, playerId: $playerId, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, avatarUrl: $avatarUrl, isGuest: $isGuest, status: $status, vacationNote: $vacationNote, standingAbsent: $standingAbsent)';
+  return 'AttendanceRow(kind: $kind, playerId: $playerId, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, avatarUrl: $avatarUrl, isGuest: $isGuest, status: $status, vacationNote: $vacationNote, standingAbsent: $standingAbsent, isInjured: $isInjured)';
 }
 
 
@@ -551,7 +555,7 @@ abstract mixin class _$AttendanceRowCopyWith<$Res> implements $AttendanceRowCopy
   factory _$AttendanceRowCopyWith(_AttendanceRow value, $Res Function(_AttendanceRow) _then) = __$AttendanceRowCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) AttendanceRowKind kind, int? playerId, int? userId, int? shirtNumber, String name, String position, String? avatarUrl, bool isGuest,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus status, String? vacationNote, bool standingAbsent
+@JsonKey(unknownEnumValue: AttendanceRowKind.unknown) AttendanceRowKind kind, int? playerId, int? userId, int? shirtNumber, String name, String position, String? avatarUrl, bool isGuest,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus status, String? vacationNote, bool standingAbsent, bool isInjured
 });
 
 
@@ -568,7 +572,7 @@ class __$AttendanceRowCopyWithImpl<$Res>
 
 /// Create a copy of AttendanceRow
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? playerId = freezed,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = null,Object? avatarUrl = freezed,Object? isGuest = null,Object? status = null,Object? vacationNote = freezed,Object? standingAbsent = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? playerId = freezed,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = null,Object? avatarUrl = freezed,Object? isGuest = null,Object? status = null,Object? vacationNote = freezed,Object? standingAbsent = null,Object? isInjured = null,}) {
   return _then(_AttendanceRow(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as AttendanceRowKind,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -581,6 +585,7 @@ as String?,isGuest: null == isGuest ? _self.isGuest : isGuest // ignore: cast_nu
 as bool,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as AttendanceStatus,vacationNote: freezed == vacationNote ? _self.vacationNote : vacationNote // ignore: cast_nullable_to_non_nullable
 as String?,standingAbsent: null == standingAbsent ? _self.standingAbsent : standingAbsent // ignore: cast_nullable_to_non_nullable
+as bool,isInjured: null == isInjured ? _self.isInjured : isInjured // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
