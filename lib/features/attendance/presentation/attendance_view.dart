@@ -244,6 +244,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     final l10n = _l10n;
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final next = AssistjeDesign.isNextOf(context);
     final editable = attendance.event.canEdit && !attendance.event.isCancelled;
 
     Widget tile(AttendanceRow row) => AttendanceRowTile(
@@ -313,27 +314,40 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           EventSectionCard(
             key: ValueKey('attendance-group-${status.name}'),
             title: eventStatusLabel(l10n, status),
-            trailing: CountPill(
-              label: '${group.length}',
-              background: eventStatusStyle(context, status).softBackground,
-              foreground: eventStatusStyle(context, status).softForeground,
-            ),
+            count: next ? group.length : null,
+            trailing: next
+                ? null
+                : CountPill(
+                    label: '${group.length}',
+                    background: eventStatusStyle(
+                      context,
+                      status,
+                    ).softBackground,
+                    foreground: eventStatusStyle(
+                      context,
+                      status,
+                    ).softForeground,
+                  ),
             child: rows(group),
           ),
       if (staff.isNotEmpty)
         EventSectionCard(
           key: const ValueKey('attendance-group-staff'),
           title: l10n.attendanceStaff,
-          trailing: CountPill(
-            label:
-                '${staff.where((r) => r.status == AttendanceStatus.present).length}/${staff.length}',
-            background: dark
-                ? const Color(0x336366F1)
-                : const Color(0xFFE0E7FF),
-            foreground: dark
-                ? const Color(0xFFA5B4FC)
-                : const Color(0xFF4338CA),
-          ),
+          trailing: next
+              ? MutedCount(
+                  '${staff.where((r) => r.status == AttendanceStatus.present).length}/${staff.length}',
+                )
+              : CountPill(
+                  label:
+                      '${staff.where((r) => r.status == AttendanceStatus.present).length}/${staff.length}',
+                  background: dark
+                      ? const Color(0x336366F1)
+                      : const Color(0xFFE0E7FF),
+                  foreground: dark
+                      ? const Color(0xFFA5B4FC)
+                      : const Color(0xFF4338CA),
+                ),
           child: rows(staff),
         ),
       if (editable || guests.isNotEmpty)
@@ -343,15 +357,18 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CountPill(
-                label: '${attendance.guestsPresent}/${guests.length}',
-                background: dark
-                    ? const Color(0x33F59E0B)
-                    : StatusColors.amber100,
-                foreground: dark
-                    ? StatusColors.amber300
-                    : StatusColors.amber800,
-              ),
+              if (next)
+                MutedCount('${attendance.guestsPresent}/${guests.length}')
+              else
+                CountPill(
+                  label: '${attendance.guestsPresent}/${guests.length}',
+                  background: dark
+                      ? const Color(0x33F59E0B)
+                      : StatusColors.amber100,
+                  foreground: dark
+                      ? StatusColors.amber300
+                      : StatusColors.amber800,
+                ),
               if (editable) ...[
                 const SizedBox(width: 8),
                 _AddGuestButton(

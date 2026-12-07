@@ -1,6 +1,7 @@
 /// Gedeelde Assistje-widgets: één import voor alle schermen.
 library;
 
+export 'app_action_sheet.dart';
 export 'app_avatar.dart';
 export 'app_buttons.dart';
 export 'app_card.dart';
@@ -10,6 +11,7 @@ export 'app_option_picker.dart';
 export 'app_pickers.dart';
 export 'app_pill.dart';
 export 'app_refresh.dart';
+export 'app_select_field.dart';
 export 'app_sheet.dart';
 export 'app_spinner.dart';
 export 'app_switch.dart';

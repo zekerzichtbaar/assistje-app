@@ -598,22 +598,17 @@ class _RowFields extends StatelessWidget {
       children: [
         if (match) ...[
           DutiesFieldLabel(l10n.dutiesFormMatch),
-          DropdownButtonFormField<int>(
+          AppSelectField<int>(
             key: ValueKey('$keyPrefix-match'),
-            initialValue: matches.any((m) => m.id == row.eventId)
-                ? row.eventId
-                : null,
-            isExpanded: true,
-            hint: Text(l10n.dutiesFormMatchHint),
-            decoration: InputDecoration(errorText: error),
-            items: [
+            value: matches.any((m) => m.id == row.eventId) ? row.eventId : null,
+            hint: l10n.dutiesFormMatchHint,
+            sheetTitle: l10n.dutiesFormMatch,
+            errorText: error,
+            options: [
               for (final m in matches)
-                DropdownMenuItem(
+                AppSelectOption(
                   value: m.id,
-                  child: Text(
-                    '${dutiesDateLabel(m.date)} · ${m.label}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: '${dutiesDateLabel(m.date)} · ${m.label}',
                 ),
             ],
             onChanged: enabled
@@ -760,19 +755,15 @@ class _PersonDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return DropdownButtonFormField<String>(
-      initialValue: people.any((p) => p.key == value) ? value : null,
-      isExpanded: true,
-      hint: Text(l10n.dutiesFormWhoHint),
-      decoration: InputDecoration(errorText: errorText),
-      items: [
+    return AppSelectField<String>(
+      value: people.any((p) => p.key == value) ? value : null,
+      hint: l10n.dutiesFormWhoHint,
+      errorText: errorText,
+      options: [
         for (final p in people)
-          DropdownMenuItem(
+          AppSelectOption(
             value: p.key,
-            child: Text(
-              '${dutiesPersonLabel(l10n, p)} · ${p.count}×',
-              overflow: TextOverflow.ellipsis,
-            ),
+            label: '${dutiesPersonLabel(l10n, p)} · ${p.count}×',
           ),
       ],
       onChanged: enabled ? onChanged : null,
@@ -859,20 +850,13 @@ class _GroupDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return DropdownButtonFormField<int>(
-      initialValue: groups.any((g) => g.id == value) ? value : null,
-      isExpanded: true,
-      hint: Text(l10n.dutiesFormGroupHint),
-      decoration: InputDecoration(errorText: errorText),
-      items: [
+    return AppSelectField<int>(
+      value: groups.any((g) => g.id == value) ? value : null,
+      hint: l10n.dutiesFormGroupHint,
+      errorText: errorText,
+      options: [
         for (final g in groups)
-          DropdownMenuItem(
-            value: g.id,
-            child: Text(
-              '${g.name} (${g.count}×)',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          AppSelectOption(value: g.id, label: '${g.name} (${g.count}×)'),
       ],
       onChanged: enabled ? onChanged : null,
     );

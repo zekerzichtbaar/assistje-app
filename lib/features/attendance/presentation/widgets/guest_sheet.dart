@@ -247,24 +247,20 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     label(l10n.attendanceGuestPosition),
-                    DropdownButtonFormField<String?>(
+                    AppSelectField<String?>(
                       key: const ValueKey('guest-position'),
-                      initialValue: _position,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        errorText: _fieldErrors['position'],
-                      ),
-                      items: [
-                        DropdownMenuItem<String?>(
-                          child: Text(l10n.attendanceGuestPositionNone),
+                      value: _position,
+                      sheetTitle: l10n.attendanceGuestPosition,
+                      errorText: _fieldErrors['position'],
+                      options: [
+                        AppSelectOption(
+                          value: null,
+                          label: l10n.attendanceGuestPositionNone,
                         ),
                         for (final entry in widget.positions.entries)
-                          DropdownMenuItem<String?>(
+                          AppSelectOption(
                             value: entry.key,
-                            child: Text(
-                              '${entry.key} · ${entry.value}',
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            label: '${entry.key} · ${entry.value}',
                           ),
                       ],
                       onChanged: _busy

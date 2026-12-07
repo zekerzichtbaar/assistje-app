@@ -310,9 +310,11 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
       ],
     );
 
-    // Nieuwe stijl: het teltje als sticker met de smalle cijferletter.
-    Widget count(int n) => AssistjeDesign.isNextOf(context)
-        ? StickerTag(label: '$n', fill: Colors.white)
+    // Nieuwe stijl: de telling gedempt achter het kopje ("KEEPERS  2"),
+    // zoals op het wedstrijdscherm; klassiek het grijze pilletje.
+    final next = AssistjeDesign.isNextOf(context);
+    Widget? count(int n) => next
+        ? null
         : CountPill(label: '$n', background: t.raised, foreground: t.muted);
 
     final children = <Widget>[
@@ -367,6 +369,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
               (section.key == 'guests'
                   ? l10n.pmSectionGuests
                   : l10n.pmSectionOther),
+          count: next ? section.players.length : null,
           trailing: count(section.players.length),
           child: rows([for (final p in section.players) playerTile(p)]),
         ),
@@ -374,6 +377,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         EventSectionCard(
           key: const ValueKey('pm-section-spectators'),
           title: l10n.pmSectionSpectators,
+          count: next ? data.spectators.length : null,
           trailing: count(data.spectators.length),
           child: rows([
             for (final spectator in data.spectators)

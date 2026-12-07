@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -89,4 +90,22 @@ class CountPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nieuwe stijl: een telling als "2/5" gedempt rechts in de kop, in de
+/// smalle cijferletter; waar een los getal achter het kopje niet past.
+class MutedCount extends StatelessWidget {
+  const MutedCount(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    style: DesignType.cond(
+      fontSize: 13,
+      color: AssistjeTokens.of(context).muted,
+      height: 1.2,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+  );
 }

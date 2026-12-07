@@ -81,7 +81,7 @@ List<Widget> buildEventPlayerGroups(
         key: const ValueKey('event-group-staff'),
         title: l10n.eventDetailStaff,
         trailing: next
-            ? _MutedCount('$present/${staff.length}')
+            ? MutedCount('$present/${staff.length}')
             : pill(
                 'event-group-count-staff',
                 '$present/${staff.length}',
@@ -451,21 +451,4 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Een telling als "3/5" gedempt rechts naast het label (nieuwe stijl).
-class _MutedCount extends StatelessWidget {
-  const _MutedCount(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: DesignType.cond(
-      fontSize: 13,
-      color: AssistjeTokens.of(context).muted,
-      height: 1.2,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-  );
 }

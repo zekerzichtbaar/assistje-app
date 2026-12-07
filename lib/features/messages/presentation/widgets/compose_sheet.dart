@@ -131,40 +131,20 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
     });
   }
 
-  List<DropdownMenuItem<String>> _linkItems(AssistjeTokens t) {
+  List<AppSelectOption<String>> _linkOptions() {
     final l10n = AppLocalizations.of(context);
-    Widget label(String text, {bool header = false}) => Text(
-      text,
-      overflow: TextOverflow.ellipsis,
-      style: header
-          ? TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-              color: t.muted,
-            )
-          : null,
-    );
     final seen = <String>{_noLink, _ownLink};
     return [
-      DropdownMenuItem(value: _noLink, child: label(l10n.messagesLinkNone)),
-      for (final (index, group) in widget.linkTargets.indexed) ...[
-        DropdownMenuItem(
-          value: '::group-$index',
-          enabled: false,
-          child: label(group.label.toUpperCase(), header: true),
-        ),
+      AppSelectOption(value: _noLink, label: l10n.messagesLinkNone),
+      for (final group in widget.linkTargets)
         for (final option in group.options)
           if (seen.add(option.value))
-            DropdownMenuItem(
+            AppSelectOption(
               value: option.value,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: label(option.label),
-              ),
+              label: option.label,
+              section: group.label,
             ),
-      ],
-      DropdownMenuItem(value: _ownLink, child: label(l10n.messagesLinkOwn)),
+      AppSelectOption(value: _ownLink, label: l10n.messagesLinkOwn),
     ];
   }
 
@@ -225,19 +205,15 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
         ),
         const SizedBox(height: 12),
         MessagesFieldLabel(l10n.messagesFieldLink),
-        DropdownButtonFormField<String>(
+        AppSelectField<String>(
           key: const ValueKey('messages-compose-link'),
-          initialValue: _choice,
-          isExpanded: true,
-          items: _linkItems(t),
-          onChanged: _busy
+          value: _choice,
+          sheetTitle: l10n.messagesFieldLink,
+          options: _linkOptions(),
+          onChanged: _busy ? null : (value) => setState(() => _choice = value),
+          errorText: _choice == _ownLink
               ? null
-              : (value) => setState(() => _choice = value ?? _noLink),
-          decoration: InputDecoration(
-            errorText: _choice == _ownLink
-                ? null
-                : messagesFieldError(error, 'url'),
-          ),
+              : messagesFieldError(error, 'url'),
         ),
         if (_choice == _ownLink) ...[
           const SizedBox(height: 8),

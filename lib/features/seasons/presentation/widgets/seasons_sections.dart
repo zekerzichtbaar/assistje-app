@@ -422,28 +422,30 @@ class _PeriodTile extends StatelessWidget {
               ),
             ),
             if (onAction != null)
-              PopupMenuButton<PeriodAction>(
+              IconButton(
                 key: ValueKey('seasons-period-menu-${p.id}'),
                 tooltip: l10n.seasonsPeriodActions(p.name),
                 icon: PhosphorIcon(
-                  PhosphorIconsBold.dotsThreeVertical,
+                  PhosphorIconsBold.dotsThree,
                   size: 20,
                   color: t.muted,
                 ),
-                onSelected: (a) => onAction!(p, a),
-                itemBuilder: (context) => [
-                  for (final a in actions)
-                    PopupMenuItem(
-                      key: ValueKey('seasons-period-${a.name}-${p.id}'),
-                      value: a,
-                      child: Text(
-                        label(a),
-                        style: a == PeriodAction.delete
-                            ? const TextStyle(color: StatusColors.red600)
-                            : null,
-                      ),
-                    ),
-                ],
+                onPressed: () async {
+                  final a = await showAppActionSheet<PeriodAction>(
+                    context: context,
+                    title: p.name,
+                    actions: [
+                      for (final a in actions)
+                        AppAction(
+                          key: ValueKey('seasons-period-${a.name}-${p.id}'),
+                          value: a,
+                          label: label(a),
+                          destructive: a == PeriodAction.delete,
+                        ),
+                    ],
+                  );
+                  if (a != null) onAction!(p, a);
+                },
               )
             else
               const SizedBox(width: 12),

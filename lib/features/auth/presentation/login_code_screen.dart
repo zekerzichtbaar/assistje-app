@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'auth_error_text.dart';
 import 'widgets/door_scaffold.dart';
@@ -113,14 +114,18 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
 
   Future<void> _resend() async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _resending = true;
       _error = null;
     });
     try {
       await ref.read(authControllerProvider.notifier).requestCode(widget.email);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.loginCodeResent)));
+      if (!mounted) return;
+      showAppToast(
+        context,
+        title: l10n.loginCodeResent,
+        closeLabel: l10n.close,
+      );
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _error = requestErrorText(l10n, error));
