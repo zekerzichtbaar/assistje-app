@@ -11,6 +11,7 @@ import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -309,8 +310,10 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
       ],
     );
 
-    Widget count(int n) =>
-        CountPill(label: '$n', background: t.raised, foreground: t.muted);
+    // Nieuwe stijl: het teltje als sticker met de smalle cijferletter.
+    Widget count(int n) => AssistjeDesign.isNextOf(context)
+        ? StickerTag(label: '$n', fill: Colors.white)
+        : CountPill(label: '$n', background: t.raised, foreground: t.muted);
 
     final children = <Widget>[
       if (readOnly)

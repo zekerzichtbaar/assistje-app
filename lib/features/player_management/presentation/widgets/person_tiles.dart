@@ -48,29 +48,61 @@ class PmBadge extends StatelessWidget {
 }
 
 /// Het meldingen-icoon rechts (`PushStatusIcon`); niets zonder account.
+///
+/// Nieuwe stijl: iedereen moet naar de native app. Wie daar al zit krijgt
+/// niets, wie er nog niet zit een "Nog geen app"-label, ook als hij via de
+/// webapp meldingen heeft. Stuurt de server [hasNativeApp] nog niet mee
+/// (`null`), dan alleen de uitzonderingen van [status] als icoontje.
 class PushStatusIcon extends StatelessWidget {
-  const PushStatusIcon({super.key, required this.status});
+  const PushStatusIcon({super.key, required this.status, this.hasNativeApp});
 
   final PushStatus status;
+  final bool? hasNativeApp;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final (IconData? icon, Color color, String label) = switch (status) {
-      PushStatus.push => (
-        PhosphorIconsFill.bell,
-        StatusColors.emerald500,
-        l10n.pmPushOn,
-      ),
-      PushStatus.installed => (
-        PhosphorIconsFill.deviceMobile,
-        StatusColors.amber500,
-        l10n.pmPushInstalled,
-      ),
-      PushStatus.none => (PhosphorIconsBold.circle, t.muted, l10n.pmPushNone),
-      PushStatus.na || PushStatus.unknown => (null, t.muted, ''),
-    };
+    final next = AssistjeDesign.isNextOf(context);
+    final noAccount = status == PushStatus.na || status == PushStatus.unknown;
+    if (next && hasNativeApp != null) {
+      if (hasNativeApp! || noAccount) return const SizedBox.shrink();
+      return StickerTag(label: l10n.pmPushNone, fill: AssistjeDesign.sun);
+    }
+    // Nieuwe stijl: meldingen aan is het gewone geval en krijgt geen icoon;
+    // alleen de uitzonderingen, in gedempte inktlijn in plaats van groen.
+    final (IconData? icon, Color color, String label) = next
+        ? switch (status) {
+            PushStatus.installed => (
+              PhosphorIconsBold.deviceMobile,
+              t.inkSoft,
+              l10n.pmPushInstalled,
+            ),
+            PushStatus.none => (
+              PhosphorIconsBold.bellSlash,
+              t.inkSoft,
+              l10n.pmPushNone,
+            ),
+            _ => (null, t.muted, ''),
+          }
+        : switch (status) {
+            PushStatus.push => (
+              PhosphorIconsFill.bell,
+              StatusColors.emerald500,
+              l10n.pmPushOn,
+            ),
+            PushStatus.installed => (
+              PhosphorIconsFill.deviceMobile,
+              StatusColors.amber500,
+              l10n.pmPushInstalled,
+            ),
+            PushStatus.none => (
+              PhosphorIconsBold.circle,
+              t.muted,
+              l10n.pmPushNone,
+            ),
+            PushStatus.na || PushStatus.unknown => (null, t.muted, ''),
+          };
     if (icon == null) return const SizedBox.shrink();
     return Semantics(
       label: label,
@@ -220,7 +252,10 @@ class ManagedPlayerTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              PushStatusIcon(status: player.pushStatus),
+              PushStatusIcon(
+                status: player.pushStatus,
+                hasNativeApp: player.hasNativeApp,
+              ),
               const SizedBox(width: 6),
               PhosphorIcon(
                 PhosphorIconsBold.caretRight,
@@ -283,7 +318,10 @@ class ManagedTrainerTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          PushStatusIcon(status: trainer.pushStatus),
+          PushStatusIcon(
+            status: trainer.pushStatus,
+            hasNativeApp: trainer.hasNativeApp,
+          ),
           if (onRemove != null)
             IconButton(
               key: ValueKey('pm-trainer-remove-${trainer.id}'),
