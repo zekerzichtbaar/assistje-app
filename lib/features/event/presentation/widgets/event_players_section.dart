@@ -238,7 +238,12 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
             ),
           ),
         ),
-      if (p.isKeeper)
+      if (p.isKeeper && next)
+        StatusSticker.keeper(
+          key: ValueKey('event-player-keeper-${p.rowKey ?? p.id}'),
+          label: l10n.eventDetailKeeperBadge,
+        )
+      else if (p.isKeeper)
         _Badge(
           label: l10n.eventDetailKeeperBadge,
           tone: AttendanceTone.present,
