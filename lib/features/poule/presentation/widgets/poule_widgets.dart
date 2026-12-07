@@ -188,7 +188,10 @@ class _StandingRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AssistjeDesign.ink, width: 2),
                 boxShadow: const [
-                  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
+                  BoxShadow(
+                    color: AssistjeDesign.ink,
+                    offset: Offset(0, AssistjeDesign.stickerDrop),
+                  ),
                 ],
               )
             : BoxDecoration(
@@ -504,7 +507,10 @@ class _Tile extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AssistjeDesign.ink, width: 1.5),
       boxShadow: const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 1.5)),
+        BoxShadow(
+          color: AssistjeDesign.ink,
+          offset: Offset(0, AssistjeDesign.stickerDrop),
+        ),
       ],
     ),
     child: Text(
@@ -528,13 +534,14 @@ bool isDefaultPouleStatus(String status) =>
       _ => false,
     };
 
-/// Een teamnaam die alleen op spaties afbreekt ("Hooglanderveen 2" nooit als
-/// "Hooglanderve-en 2"): past het langste woord niet in de breedte, dan
-/// krimpt de letter tot [_minFontSize]; pas daarna kapt hij af met "…".
+/// Een teamnaam op één regel. Past hij niet, dan krimpt de letter een
+/// beetje en daarna wordt de clubnaam ingekort, met het teamnummer erachter
+/// ("Hooglanderv… 2"): dat nummer onderscheidt de teams. De schermlezer krijgt
+/// altijd de hele naam. Bij heel grote tekst mag hij over twee regels.
 class _TeamName extends StatelessWidget {
   const _TeamName(this.name, {required this.style, required this.textAlign});
 
-  static const _minFontSize = 11.0;
+  static const _minFontSize = 12.0;
 
   final String name;
   final TextStyle style;
@@ -544,39 +551,65 @@ class _TeamName extends StatelessWidget {
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
+    final base = style.fontSize ?? 14;
+    if (scaler.scale(base) > base * 1.3) {
+      return Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: textAlign,
+        style: style,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final base = style.fontSize ?? 14;
         var size = base;
+        var shown = name;
         if (constraints.hasBoundedWidth) {
-          double widest(double fontSize) {
-            var max = 0.0;
-            for (final word in name.split(RegExp(r'\s+'))) {
-              final painter = TextPainter(
-                text: TextSpan(
-                  text: word,
-                  style: style.copyWith(fontSize: fontSize),
-                ),
-                textDirection: direction,
-                textScaler: scaler,
-                maxLines: 1,
-              )..layout();
-              if (painter.width > max) max = painter.width;
-              painter.dispose();
-            }
-            return max;
+          final max = constraints.maxWidth;
+          double width(String text, double fontSize) {
+            final painter = TextPainter(
+              text: TextSpan(
+                text: text,
+                style: style.copyWith(fontSize: fontSize),
+              ),
+              textDirection: direction,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout();
+            final w = painter.width;
+            painter.dispose();
+            return w;
           }
 
-          while (size > _minFontSize && widest(size) > constraints.maxWidth) {
+          while (size > _minFontSize && width(name, size) > max) {
             size -= 0.5;
           }
+          if (width(name, size) > max) {
+            // "Hooglanderveen 2" → club "Hooglanderveen", staart " 2".
+            final match = RegExp(r'^(.*?)(\s+\S{1,3})$').firstMatch(name);
+            final club = match?[1] ?? name;
+            final tail = match?[2] ?? '';
+            var cut = club.length;
+            while (cut > 1 &&
+                width('${club.substring(0, cut).trimRight()}…$tail', size) >
+                    max) {
+              cut--;
+            }
+            shown = '${club.substring(0, cut).trimRight()}…$tail';
+          }
         }
-        return Text(
-          name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: textAlign,
-          style: style.copyWith(fontSize: size),
+        return Semantics(
+          label: name,
+          excludeSemantics: true,
+          child: Text(
+            shown,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            textAlign: textAlign,
+            style: style.copyWith(fontSize: size),
+          ),
         );
       },
     );

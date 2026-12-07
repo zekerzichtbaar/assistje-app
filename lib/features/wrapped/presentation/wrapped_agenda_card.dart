@@ -68,7 +68,12 @@ class WrappedAgendaCard extends ConsumerWidget {
               color: t.primary,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border, width: 2),
-              boxShadow: [BoxShadow(color: border, offset: const Offset(0, 2))],
+              boxShadow: [
+                BoxShadow(
+                  color: border,
+                  offset: const Offset(0, AssistjeDesign.stickerDrop),
+                ),
+              ],
             ),
             child: Row(
               children: [

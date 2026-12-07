@@ -568,7 +568,10 @@ class _ScoreTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       border: Border.all(color: AssistjeDesign.ink, width: 2),
       boxShadow: const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
+        BoxShadow(
+          color: AssistjeDesign.ink,
+          offset: Offset(0, AssistjeDesign.stickerDrop),
+        ),
       ],
     ),
     alignment: Alignment.center,

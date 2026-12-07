@@ -405,7 +405,11 @@ class _AppButtonBaseState extends State<AppButtonBase> {
 
     final Widget box = AnimatedContainer(
       duration: const Duration(milliseconds: 90),
-      transform: Matrix4.translationValues(0, pressed ? 2 : 0, 0),
+      transform: Matrix4.translationValues(
+        0,
+        pressed ? AssistjeDesign.stickerDrop : 0,
+        0,
+      ),
       constraints: BoxConstraints(minHeight: height),
       width: widget.expand ? double.infinity : null,
       padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),

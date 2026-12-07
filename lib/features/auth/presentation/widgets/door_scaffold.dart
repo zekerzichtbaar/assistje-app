@@ -129,7 +129,7 @@ class DoorButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: DoorColors.ink, width: 2),
               boxShadow: const [
-                BoxShadow(color: DoorColors.ink, offset: Offset(0, 4)),
+                BoxShadow(color: DoorColors.ink, offset: Offset(0, 3)),
               ],
             ),
             child: busy

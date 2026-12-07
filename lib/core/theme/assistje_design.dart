@@ -61,12 +61,16 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const double stickerRadius = 20;
   static const double stickerBorder = 2;
 
+  /// Hoe ver de harde inkschaduw onder een sticker uitsteekt (onder de rand).
+  static const double stickerDrop = 1;
+
   /// De rand van een stickerknop in deze modus.
   Color stickerBorderColor(Color darkLine) => dark ? darkLine : ink;
 
   /// De harde schaduw `0 2px 0 #0c120d`; in het donker geen schaduw.
-  List<BoxShadow> get hardShadow =>
-      dark ? const [] : const [BoxShadow(color: ink, offset: Offset(0, 2))];
+  List<BoxShadow> get hardShadow => dark
+      ? const []
+      : const [BoxShadow(color: ink, offset: Offset(0, stickerDrop))];
 
   Color get field => dark ? grassDark : grass;
   Color get fieldStripe => dark ? grassDarkStripe : grassStripe;

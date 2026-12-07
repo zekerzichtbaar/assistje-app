@@ -97,7 +97,24 @@ void main() {
       );
 
       await _tap(tester, find.text('Programma'));
-      expect(find.text('Hooglanderveen 2'), findsOneWidget);
+      // Te lang voor één regel: ingekort, maar het teamnummer blijft en de
+      // schermlezer hoort de hele naam.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Hooglanderveen 2',
+        ),
+        findsWidgets,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              (w.data ?? '') != 'Hooglanderveen 2' &&
+              (w.data ?? '').startsWith('Hoog') &&
+              (w.data ?? '').endsWith('… 2'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Te spelen'), findsNothing);
       expect(find.text('Afgelast'), findsOneWidget);
     },
