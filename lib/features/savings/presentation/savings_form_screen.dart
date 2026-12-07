@@ -430,22 +430,20 @@ class _SavingsFormState extends State<_SavingsForm> {
                 const SizedBox(height: 16),
                 Text(l10n.savingsFormActivity, style: label),
                 const SizedBox(height: 4),
-                DropdownButtonFormField<int?>(
+                AppSelectField<int?>(
                   key: const ValueKey('savings-form-activity'),
-                  initialValue: _eventId,
-                  isExpanded: true,
+                  value: _eventId,
+                  sheetTitle: l10n.savingsFormActivity,
                   onChanged: _busy ? null : _pickActivity,
-                  items: [
-                    DropdownMenuItem<int?>(
-                      child: Text(l10n.savingsFormNoActivity),
+                  options: [
+                    AppSelectOption(
+                      value: null,
+                      label: l10n.savingsFormNoActivity,
                     ),
                     for (final a in _activities)
-                      DropdownMenuItem<int?>(
+                      AppSelectOption(
                         value: a.id,
-                        child: Text(
-                          _activityLabel(l10n, a),
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        label: _activityLabel(l10n, a),
                       ),
                   ],
                 ),

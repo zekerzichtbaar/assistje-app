@@ -199,6 +199,31 @@ void main() {
     expect(_selected(tester, 'staff-51', 'present'), isFalse);
   });
 
+  testWidgets('geblesseerd: een pleistertje achter de naam', (tester) async {
+    await _open(
+      tester,
+      setup: (http) => http.on(
+        _index,
+        200,
+        AttendanceFixtures.attendance(
+          rows: [
+            AttendanceFixtures.row(playerId: 37, name: 'Bram', isInjured: true),
+            AttendanceFixtures.row(playerId: 42, name: 'Kees'),
+          ],
+        ),
+      ),
+    );
+
+    expect(
+      find.byKey(const ValueKey('attendance-injured-player-37')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('attendance-injured-player-42')),
+      findsNothing,
+    );
+  });
+
   testWidgets('activiteit: geen kijken-knop', (tester) async {
     await _open(
       tester,

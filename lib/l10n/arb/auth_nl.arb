@@ -36,5 +36,7 @@
   },
   "loginCodeResend": "Stuur een nieuwe code",
   "loginCodeResent": "Nieuwe code verstuurd. Kijk in je mail.",
-  "loginCodeOtherEmail": "Ander e-mailadres"
+  "loginCodeOtherEmail": "Ander e-mailadres",
+  "loginTeamLink": "Ik heb een teamlink",
+  "loginTeamLinkMissing": "Geen teamlink gevonden. Kopieer de link uit de groepsapp en tik dan nog een keer."
 }

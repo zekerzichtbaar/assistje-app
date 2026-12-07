@@ -12,6 +12,7 @@ abstract final class AttendanceFixtures {
     String status = 'pending',
     String? vacationNote,
     bool standingAbsent = false,
+    bool isInjured = false,
   }) => {
     'avatar_url': null,
     'kind': kind,
@@ -24,6 +25,7 @@ abstract final class AttendanceFixtures {
     'status': status,
     'vacation_note': vacationNote,
     'standing_absent': standingAbsent,
+    'is_injured': isInjured,
   };
 
   static Map<String, dynamic> attendance({

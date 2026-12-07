@@ -29,6 +29,7 @@ class RosterPlayerTile extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final p = player;
+    final next = AssistjeDesign.isNextOf(context);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -73,7 +74,19 @@ class RosterPlayerTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (p.isInjured) ...[
+                        if (p.isInjured && next) ...[
+                          const SizedBox(width: 6),
+                          StatusSticker.injured(
+                            key: ValueKey('roster-injured-${p.id}'),
+                            label: l10n.rosterInjuredBadge,
+                          ),
+                        ] else if (p.isOnVacation && next) ...[
+                          const SizedBox(width: 6),
+                          StatusSticker.vacation(
+                            key: ValueKey('roster-vacation-${p.id}'),
+                            label: l10n.rosterVacationBadge,
+                          ),
+                        ] else if (p.isInjured) ...[
                           const SizedBox(width: 6),
                           RosterBadge(
                             key: ValueKey('roster-injured-${p.id}'),

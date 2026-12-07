@@ -197,15 +197,29 @@ class AttendanceAnswerTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                row.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: t.ink,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      row.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: t.ink,
+                      ),
+                    ),
+                  ),
+                  if (row.isInjured) ...[
+                    const SizedBox(width: 6),
+                    StatusSticker.injured(
+                      key: ValueKey('attendance-injured-${row.key}'),
+                      label: l10n.eventDetailInjuredBadge,
+                      size: 18,
+                    ),
+                  ],
+                ],
               ),
               if (badges.isNotEmpty)
                 Padding(

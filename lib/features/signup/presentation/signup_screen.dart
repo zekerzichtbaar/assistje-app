@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/widgets/sticker_choice_pill.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/widgets/door_scaffold.dart';
 import '../../join/presentation/widgets/join_door.dart';
@@ -53,6 +55,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   String? _logoError;
   List<SignupTraining> _trainings = const [SignupTraining(weekday: 2)];
   bool _duplicateOk = false;
+
+  // "Hoe ken je Assistje?": alleen gevraagd als de winkellink het niet al
+  // zei (iOS altijd, Android zonder campagne). Overslaan mag.
+  SignupSource? _source;
 
   /// Het elftal dat er al staat (`GET /signup/existing`).
   SignupTeam? _taken;
@@ -215,6 +221,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   : null,
               logo: _manualClub ? _logo : null,
               duplicateOk: _duplicateOk,
+              attribution: _attribution(),
             ),
           );
       if (!mounted) return;
@@ -509,7 +516,25 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     );
   }
 
+  /// De winkellink wint (die is gemeten); anders wat de aanmelder zelf koos.
+  Map<String, String> _attribution() {
+    final referrer = ref.read(installReferrerProvider).value;
+    if (referrer != null && referrer.hasSource) return referrer.attribution;
+    return _source?.attribution ?? const {};
+  }
+
+  String _sourceLabel(AppLocalizations l10n, SignupSource source) =>
+      switch (source) {
+        SignupSource.instagram => l10n.signupSourceInstagram,
+        SignupSource.tiktok => l10n.signupSourceTiktok,
+        SignupSource.daan => l10n.signupSourceDaan,
+        SignupSource.otherTeam => l10n.signupSourceOtherTeam,
+        SignupSource.other => l10n.signupSourceOther,
+      };
+
   Widget _youStep(AppLocalizations l10n, List<SignupStep> steps) {
+    final askSource =
+        !(ref.watch(installReferrerProvider).value?.hasSource ?? false);
     final emailText = _email.text.trim();
     final ready =
         _name.text.trim().length > 1 && signupEmailPattern.hasMatch(emailText);
@@ -554,6 +579,33 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               if (ready) _go(steps, 1);
             },
           ),
+          if (askSource) ...[
+            const SizedBox(height: 20),
+            Text(
+              l10n.signupSourceTitle,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: DoorColors.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final source in SignupSource.values)
+                  StickerChoicePill(
+                    key: ValueKey('signup-source-${source.name}'),
+                    label: _sourceLabel(l10n, source),
+                    selected: _source == source,
+                    onTap: () => setState(
+                      () => _source = _source == source ? null : source,
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 20),
           DoorButton(
             key: const Key('signup-next'),

@@ -187,5 +187,11 @@
       }
     }
   },
-  "signupRequestedFootnote": "Op dit adres laten we weten wanneer jouw sport erbij komt. Er is nu nog geen omgeving voor je gemaakt."
+  "signupRequestedFootnote": "Op dit adres laten we weten wanneer jouw sport erbij komt. Er is nu nog geen omgeving voor je gemaakt.",
+  "signupSourceTitle": "Hoe ken je Assistje? (mag je overslaan)",
+  "signupSourceInstagram": "Instagram",
+  "signupSourceTiktok": "TikTok",
+  "signupSourceDaan": "Via Daan Boom",
+  "signupSourceOtherTeam": "Via een ander team",
+  "signupSourceOther": "Anders"
 }

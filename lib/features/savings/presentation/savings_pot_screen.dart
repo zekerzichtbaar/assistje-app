@@ -196,14 +196,11 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
     final Widget body;
     if (state != null && detail != null) {
       body = Reveal(
-        child: RefreshIndicator(
+        child: AppRefresh(
+          key: const ValueKey('savings-pot'),
           onRefresh: _refresh,
-          child: ListView(
-            key: const ValueKey('savings-pot'),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: _content(state),
-          ),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+          slivers: [SliverList.list(children: _content(state))],
         ),
       );
     } else if (async.hasError) {

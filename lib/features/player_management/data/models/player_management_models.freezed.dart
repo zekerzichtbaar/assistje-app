@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ManagedPlayer {
 
- int get id; int? get userId; int? get shirtNumber; String get name; String? get position; bool get isGuest; bool get isInjured; bool get isOnVacation; String? get fromTeam; String? get email; String? get avatarUrl; bool get isTrainer; bool get isCaptain;@JsonKey(unknownEnumValue: InviteStatus.unknown) InviteStatus get inviteStatus;@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus get pushStatus; int? get strength;/// `YYYY-MM-DD`, of `null`.
+ int get id; int? get userId; int? get shirtNumber; String get name; String? get position; bool get isGuest; bool get isInjured; bool get isOnVacation; String? get fromTeam; String? get email; String? get avatarUrl; bool get isTrainer; bool get isCaptain;@JsonKey(unknownEnumValue: InviteStatus.unknown) InviteStatus get inviteStatus;@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus get pushStatus;/// Zit op de native app (een toestel-token). Los van [pushStatus], die
+/// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
+ bool? get hasNativeApp; int? get strength;/// `YYYY-MM-DD`, of `null`.
  String? get birthdate; List<String> get abilities;
 /// Create a copy of ManagedPlayer
 /// with the given fields replaced by the non-null parameter values.
@@ -29,16 +31,16 @@ $ManagedPlayerCopyWith<ManagedPlayer> get copyWith => _$ManagedPlayerCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ManagedPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured)&&(identical(other.isOnVacation, isOnVacation) || other.isOnVacation == isOnVacation)&&(identical(other.fromTeam, fromTeam) || other.fromTeam == fromTeam)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.isCaptain, isCaptain) || other.isCaptain == isCaptain)&&(identical(other.inviteStatus, inviteStatus) || other.inviteStatus == inviteStatus)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus)&&(identical(other.strength, strength) || other.strength == strength)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&const DeepCollectionEquality().equals(other.abilities, abilities));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ManagedPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured)&&(identical(other.isOnVacation, isOnVacation) || other.isOnVacation == isOnVacation)&&(identical(other.fromTeam, fromTeam) || other.fromTeam == fromTeam)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.isCaptain, isCaptain) || other.isCaptain == isCaptain)&&(identical(other.inviteStatus, inviteStatus) || other.inviteStatus == inviteStatus)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus)&&(identical(other.hasNativeApp, hasNativeApp) || other.hasNativeApp == hasNativeApp)&&(identical(other.strength, strength) || other.strength == strength)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&const DeepCollectionEquality().equals(other.abilities, abilities));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,shirtNumber,name,position,isGuest,isInjured,isOnVacation,fromTeam,email,avatarUrl,isTrainer,isCaptain,inviteStatus,pushStatus,strength,birthdate,const DeepCollectionEquality().hash(abilities));
+int get hashCode => Object.hashAll([runtimeType,id,userId,shirtNumber,name,position,isGuest,isInjured,isOnVacation,fromTeam,email,avatarUrl,isTrainer,isCaptain,inviteStatus,pushStatus,hasNativeApp,strength,birthdate,const DeepCollectionEquality().hash(abilities)]);
 
 @override
 String toString() {
-  return 'ManagedPlayer(id: $id, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, isGuest: $isGuest, isInjured: $isInjured, isOnVacation: $isOnVacation, fromTeam: $fromTeam, email: $email, avatarUrl: $avatarUrl, isTrainer: $isTrainer, isCaptain: $isCaptain, inviteStatus: $inviteStatus, pushStatus: $pushStatus, strength: $strength, birthdate: $birthdate, abilities: $abilities)';
+  return 'ManagedPlayer(id: $id, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, isGuest: $isGuest, isInjured: $isInjured, isOnVacation: $isOnVacation, fromTeam: $fromTeam, email: $email, avatarUrl: $avatarUrl, isTrainer: $isTrainer, isCaptain: $isCaptain, inviteStatus: $inviteStatus, pushStatus: $pushStatus, hasNativeApp: $hasNativeApp, strength: $strength, birthdate: $birthdate, abilities: $abilities)';
 }
 
 
@@ -49,7 +51,7 @@ abstract mixin class $ManagedPlayerCopyWith<$Res>  {
   factory $ManagedPlayerCopyWith(ManagedPlayer value, $Res Function(ManagedPlayer) _then) = _$ManagedPlayerCopyWithImpl;
 @useResult
 $Res call({
- int id, int? userId, int? shirtNumber, String name, String? position, bool isGuest, bool isInjured, bool isOnVacation, String? fromTeam, String? email, String? avatarUrl, bool isTrainer, bool isCaptain,@JsonKey(unknownEnumValue: InviteStatus.unknown) InviteStatus inviteStatus,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus, int? strength, String? birthdate, List<String> abilities
+ int id, int? userId, int? shirtNumber, String name, String? position, bool isGuest, bool isInjured, bool isOnVacation, String? fromTeam, String? email, String? avatarUrl, bool isTrainer, bool isCaptain,@JsonKey(unknownEnumValue: InviteStatus.unknown) InviteStatus inviteStatus,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus, bool? hasNativeApp, int? strength, String? birthdate, List<String> abilities
 });
 
 
@@ -66,7 +68,7 @@ class _$ManagedPlayerCopyWithImpl<$Res>
 
 /// Create a copy of ManagedPlayer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = freezed,Object? isGuest = null,Object? isInjured = null,Object? isOnVacation = null,Object? fromTeam = freezed,Object? email = freezed,Object? avatarUrl = freezed,Object? isTrainer = null,Object? isCaptain = null,Object? inviteStatus = null,Object? pushStatus = null,Object? strength = freezed,Object? birthdate = freezed,Object? abilities = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = freezed,Object? isGuest = null,Object? isInjured = null,Object? isOnVacation = null,Object? fromTeam = freezed,Object? email = freezed,Object? avatarUrl = freezed,Object? isTrainer = null,Object? isCaptain = null,Object? inviteStatus = null,Object? pushStatus = null,Object? hasNativeApp = freezed,Object? strength = freezed,Object? birthdate = freezed,Object? abilities = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,userId: freezed == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -83,7 +85,8 @@ as String?,isTrainer: null == isTrainer ? _self.isTrainer : isTrainer // ignore:
 as bool,isCaptain: null == isCaptain ? _self.isCaptain : isCaptain // ignore: cast_nullable_to_non_nullable
 as bool,inviteStatus: null == inviteStatus ? _self.inviteStatus : inviteStatus // ignore: cast_nullable_to_non_nullable
 as InviteStatus,pushStatus: null == pushStatus ? _self.pushStatus : pushStatus // ignore: cast_nullable_to_non_nullable
-as PushStatus,strength: freezed == strength ? _self.strength : strength // ignore: cast_nullable_to_non_nullable
+as PushStatus,hasNativeApp: freezed == hasNativeApp ? _self.hasNativeApp : hasNativeApp // ignore: cast_nullable_to_non_nullable
+as bool?,strength: freezed == strength ? _self.strength : strength // ignore: cast_nullable_to_non_nullable
 as int?,birthdate: freezed == birthdate ? _self.birthdate : birthdate // ignore: cast_nullable_to_non_nullable
 as String?,abilities: null == abilities ? _self.abilities : abilities // ignore: cast_nullable_to_non_nullable
 as List<String>,
@@ -171,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int? userId,  int? shirtNumber,  String name,  String? position,  bool isGuest,  bool isInjured,  bool isOnVacation,  String? fromTeam,  String? email,  String? avatarUrl,  bool isTrainer,  bool isCaptain, @JsonKey(unknownEnumValue: InviteStatus.unknown)  InviteStatus inviteStatus, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  int? strength,  String? birthdate,  List<String> abilities)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int? userId,  int? shirtNumber,  String name,  String? position,  bool isGuest,  bool isInjured,  bool isOnVacation,  String? fromTeam,  String? email,  String? avatarUrl,  bool isTrainer,  bool isCaptain, @JsonKey(unknownEnumValue: InviteStatus.unknown)  InviteStatus inviteStatus, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  bool? hasNativeApp,  int? strength,  String? birthdate,  List<String> abilities)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ManagedPlayer() when $default != null:
-return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.isGuest,_that.isInjured,_that.isOnVacation,_that.fromTeam,_that.email,_that.avatarUrl,_that.isTrainer,_that.isCaptain,_that.inviteStatus,_that.pushStatus,_that.strength,_that.birthdate,_that.abilities);case _:
+return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.isGuest,_that.isInjured,_that.isOnVacation,_that.fromTeam,_that.email,_that.avatarUrl,_that.isTrainer,_that.isCaptain,_that.inviteStatus,_that.pushStatus,_that.hasNativeApp,_that.strength,_that.birthdate,_that.abilities);case _:
   return orElse();
 
 }
@@ -192,10 +195,10 @@ return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.positio
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int? userId,  int? shirtNumber,  String name,  String? position,  bool isGuest,  bool isInjured,  bool isOnVacation,  String? fromTeam,  String? email,  String? avatarUrl,  bool isTrainer,  bool isCaptain, @JsonKey(unknownEnumValue: InviteStatus.unknown)  InviteStatus inviteStatus, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  int? strength,  String? birthdate,  List<String> abilities)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int? userId,  int? shirtNumber,  String name,  String? position,  bool isGuest,  bool isInjured,  bool isOnVacation,  String? fromTeam,  String? email,  String? avatarUrl,  bool isTrainer,  bool isCaptain, @JsonKey(unknownEnumValue: InviteStatus.unknown)  InviteStatus inviteStatus, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  bool? hasNativeApp,  int? strength,  String? birthdate,  List<String> abilities)  $default,) {final _that = this;
 switch (_that) {
 case _ManagedPlayer():
-return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.isGuest,_that.isInjured,_that.isOnVacation,_that.fromTeam,_that.email,_that.avatarUrl,_that.isTrainer,_that.isCaptain,_that.inviteStatus,_that.pushStatus,_that.strength,_that.birthdate,_that.abilities);case _:
+return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.isGuest,_that.isInjured,_that.isOnVacation,_that.fromTeam,_that.email,_that.avatarUrl,_that.isTrainer,_that.isCaptain,_that.inviteStatus,_that.pushStatus,_that.hasNativeApp,_that.strength,_that.birthdate,_that.abilities);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +215,10 @@ return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.positio
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int? userId,  int? shirtNumber,  String name,  String? position,  bool isGuest,  bool isInjured,  bool isOnVacation,  String? fromTeam,  String? email,  String? avatarUrl,  bool isTrainer,  bool isCaptain, @JsonKey(unknownEnumValue: InviteStatus.unknown)  InviteStatus inviteStatus, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  int? strength,  String? birthdate,  List<String> abilities)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int? userId,  int? shirtNumber,  String name,  String? position,  bool isGuest,  bool isInjured,  bool isOnVacation,  String? fromTeam,  String? email,  String? avatarUrl,  bool isTrainer,  bool isCaptain, @JsonKey(unknownEnumValue: InviteStatus.unknown)  InviteStatus inviteStatus, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  bool? hasNativeApp,  int? strength,  String? birthdate,  List<String> abilities)?  $default,) {final _that = this;
 switch (_that) {
 case _ManagedPlayer() when $default != null:
-return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.isGuest,_that.isInjured,_that.isOnVacation,_that.fromTeam,_that.email,_that.avatarUrl,_that.isTrainer,_that.isCaptain,_that.inviteStatus,_that.pushStatus,_that.strength,_that.birthdate,_that.abilities);case _:
+return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.position,_that.isGuest,_that.isInjured,_that.isOnVacation,_that.fromTeam,_that.email,_that.avatarUrl,_that.isTrainer,_that.isCaptain,_that.inviteStatus,_that.pushStatus,_that.hasNativeApp,_that.strength,_that.birthdate,_that.abilities);case _:
   return null;
 
 }
@@ -227,7 +230,7 @@ return $default(_that.id,_that.userId,_that.shirtNumber,_that.name,_that.positio
 @JsonSerializable()
 
 class _ManagedPlayer extends ManagedPlayer {
-  const _ManagedPlayer({required this.id, this.userId, this.shirtNumber, this.name = '', this.position, this.isGuest = false, this.isInjured = false, this.isOnVacation = false, this.fromTeam, this.email, this.avatarUrl, this.isTrainer = false, this.isCaptain = false, @JsonKey(unknownEnumValue: InviteStatus.unknown) this.inviteStatus = InviteStatus.none, @JsonKey(unknownEnumValue: PushStatus.unknown) this.pushStatus = PushStatus.na, this.strength, this.birthdate, final  List<String> abilities = const <String>[]}): _abilities = abilities,super._();
+  const _ManagedPlayer({required this.id, this.userId, this.shirtNumber, this.name = '', this.position, this.isGuest = false, this.isInjured = false, this.isOnVacation = false, this.fromTeam, this.email, this.avatarUrl, this.isTrainer = false, this.isCaptain = false, @JsonKey(unknownEnumValue: InviteStatus.unknown) this.inviteStatus = InviteStatus.none, @JsonKey(unknownEnumValue: PushStatus.unknown) this.pushStatus = PushStatus.na, this.hasNativeApp, this.strength, this.birthdate, final  List<String> abilities = const <String>[]}): _abilities = abilities,super._();
   factory _ManagedPlayer.fromJson(Map<String, dynamic> json) => _$ManagedPlayerFromJson(json);
 
 @override final  int id;
@@ -245,6 +248,9 @@ class _ManagedPlayer extends ManagedPlayer {
 @override@JsonKey() final  bool isCaptain;
 @override@JsonKey(unknownEnumValue: InviteStatus.unknown) final  InviteStatus inviteStatus;
 @override@JsonKey(unknownEnumValue: PushStatus.unknown) final  PushStatus pushStatus;
+/// Zit op de native app (een toestel-token). Los van [pushStatus], die
+/// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
+@override final  bool? hasNativeApp;
 @override final  int? strength;
 /// `YYYY-MM-DD`, of `null`.
 @override final  String? birthdate;
@@ -269,16 +275,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ManagedPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured)&&(identical(other.isOnVacation, isOnVacation) || other.isOnVacation == isOnVacation)&&(identical(other.fromTeam, fromTeam) || other.fromTeam == fromTeam)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.isCaptain, isCaptain) || other.isCaptain == isCaptain)&&(identical(other.inviteStatus, inviteStatus) || other.inviteStatus == inviteStatus)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus)&&(identical(other.strength, strength) || other.strength == strength)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&const DeepCollectionEquality().equals(other._abilities, _abilities));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ManagedPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured)&&(identical(other.isOnVacation, isOnVacation) || other.isOnVacation == isOnVacation)&&(identical(other.fromTeam, fromTeam) || other.fromTeam == fromTeam)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.isCaptain, isCaptain) || other.isCaptain == isCaptain)&&(identical(other.inviteStatus, inviteStatus) || other.inviteStatus == inviteStatus)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus)&&(identical(other.hasNativeApp, hasNativeApp) || other.hasNativeApp == hasNativeApp)&&(identical(other.strength, strength) || other.strength == strength)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&const DeepCollectionEquality().equals(other._abilities, _abilities));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,shirtNumber,name,position,isGuest,isInjured,isOnVacation,fromTeam,email,avatarUrl,isTrainer,isCaptain,inviteStatus,pushStatus,strength,birthdate,const DeepCollectionEquality().hash(_abilities));
+int get hashCode => Object.hashAll([runtimeType,id,userId,shirtNumber,name,position,isGuest,isInjured,isOnVacation,fromTeam,email,avatarUrl,isTrainer,isCaptain,inviteStatus,pushStatus,hasNativeApp,strength,birthdate,const DeepCollectionEquality().hash(_abilities)]);
 
 @override
 String toString() {
-  return 'ManagedPlayer(id: $id, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, isGuest: $isGuest, isInjured: $isInjured, isOnVacation: $isOnVacation, fromTeam: $fromTeam, email: $email, avatarUrl: $avatarUrl, isTrainer: $isTrainer, isCaptain: $isCaptain, inviteStatus: $inviteStatus, pushStatus: $pushStatus, strength: $strength, birthdate: $birthdate, abilities: $abilities)';
+  return 'ManagedPlayer(id: $id, userId: $userId, shirtNumber: $shirtNumber, name: $name, position: $position, isGuest: $isGuest, isInjured: $isInjured, isOnVacation: $isOnVacation, fromTeam: $fromTeam, email: $email, avatarUrl: $avatarUrl, isTrainer: $isTrainer, isCaptain: $isCaptain, inviteStatus: $inviteStatus, pushStatus: $pushStatus, hasNativeApp: $hasNativeApp, strength: $strength, birthdate: $birthdate, abilities: $abilities)';
 }
 
 
@@ -289,7 +295,7 @@ abstract mixin class _$ManagedPlayerCopyWith<$Res> implements $ManagedPlayerCopy
   factory _$ManagedPlayerCopyWith(_ManagedPlayer value, $Res Function(_ManagedPlayer) _then) = __$ManagedPlayerCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int? userId, int? shirtNumber, String name, String? position, bool isGuest, bool isInjured, bool isOnVacation, String? fromTeam, String? email, String? avatarUrl, bool isTrainer, bool isCaptain,@JsonKey(unknownEnumValue: InviteStatus.unknown) InviteStatus inviteStatus,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus, int? strength, String? birthdate, List<String> abilities
+ int id, int? userId, int? shirtNumber, String name, String? position, bool isGuest, bool isInjured, bool isOnVacation, String? fromTeam, String? email, String? avatarUrl, bool isTrainer, bool isCaptain,@JsonKey(unknownEnumValue: InviteStatus.unknown) InviteStatus inviteStatus,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus, bool? hasNativeApp, int? strength, String? birthdate, List<String> abilities
 });
 
 
@@ -306,7 +312,7 @@ class __$ManagedPlayerCopyWithImpl<$Res>
 
 /// Create a copy of ManagedPlayer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = freezed,Object? isGuest = null,Object? isInjured = null,Object? isOnVacation = null,Object? fromTeam = freezed,Object? email = freezed,Object? avatarUrl = freezed,Object? isTrainer = null,Object? isCaptain = null,Object? inviteStatus = null,Object? pushStatus = null,Object? strength = freezed,Object? birthdate = freezed,Object? abilities = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = freezed,Object? shirtNumber = freezed,Object? name = null,Object? position = freezed,Object? isGuest = null,Object? isInjured = null,Object? isOnVacation = null,Object? fromTeam = freezed,Object? email = freezed,Object? avatarUrl = freezed,Object? isTrainer = null,Object? isCaptain = null,Object? inviteStatus = null,Object? pushStatus = null,Object? hasNativeApp = freezed,Object? strength = freezed,Object? birthdate = freezed,Object? abilities = null,}) {
   return _then(_ManagedPlayer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,userId: freezed == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -323,7 +329,8 @@ as String?,isTrainer: null == isTrainer ? _self.isTrainer : isTrainer // ignore:
 as bool,isCaptain: null == isCaptain ? _self.isCaptain : isCaptain // ignore: cast_nullable_to_non_nullable
 as bool,inviteStatus: null == inviteStatus ? _self.inviteStatus : inviteStatus // ignore: cast_nullable_to_non_nullable
 as InviteStatus,pushStatus: null == pushStatus ? _self.pushStatus : pushStatus // ignore: cast_nullable_to_non_nullable
-as PushStatus,strength: freezed == strength ? _self.strength : strength // ignore: cast_nullable_to_non_nullable
+as PushStatus,hasNativeApp: freezed == hasNativeApp ? _self.hasNativeApp : hasNativeApp // ignore: cast_nullable_to_non_nullable
+as bool?,strength: freezed == strength ? _self.strength : strength // ignore: cast_nullable_to_non_nullable
 as int?,birthdate: freezed == birthdate ? _self.birthdate : birthdate // ignore: cast_nullable_to_non_nullable
 as String?,abilities: null == abilities ? _self._abilities : abilities // ignore: cast_nullable_to_non_nullable
 as List<String>,
@@ -337,7 +344,9 @@ as List<String>,
 /// @nodoc
 mixin _$ManagedTrainer {
 
- int get id; String get name; String? get email; String? get avatarUrl; bool get isSelf;@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus get pushStatus;
+ int get id; String get name; String? get email; String? get avatarUrl; bool get isSelf;@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus get pushStatus;/// Zit op de native app (een toestel-token). Los van [pushStatus], die
+/// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
+ bool? get hasNativeApp;
 /// Create a copy of ManagedTrainer
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -350,16 +359,16 @@ $ManagedTrainerCopyWith<ManagedTrainer> get copyWith => _$ManagedTrainerCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ManagedTrainer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isSelf, isSelf) || other.isSelf == isSelf)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ManagedTrainer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isSelf, isSelf) || other.isSelf == isSelf)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus)&&(identical(other.hasNativeApp, hasNativeApp) || other.hasNativeApp == hasNativeApp));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,email,avatarUrl,isSelf,pushStatus);
+int get hashCode => Object.hash(runtimeType,id,name,email,avatarUrl,isSelf,pushStatus,hasNativeApp);
 
 @override
 String toString() {
-  return 'ManagedTrainer(id: $id, name: $name, email: $email, avatarUrl: $avatarUrl, isSelf: $isSelf, pushStatus: $pushStatus)';
+  return 'ManagedTrainer(id: $id, name: $name, email: $email, avatarUrl: $avatarUrl, isSelf: $isSelf, pushStatus: $pushStatus, hasNativeApp: $hasNativeApp)';
 }
 
 
@@ -370,7 +379,7 @@ abstract mixin class $ManagedTrainerCopyWith<$Res>  {
   factory $ManagedTrainerCopyWith(ManagedTrainer value, $Res Function(ManagedTrainer) _then) = _$ManagedTrainerCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String? email, String? avatarUrl, bool isSelf,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus
+ int id, String name, String? email, String? avatarUrl, bool isSelf,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus, bool? hasNativeApp
 });
 
 
@@ -387,7 +396,7 @@ class _$ManagedTrainerCopyWithImpl<$Res>
 
 /// Create a copy of ManagedTrainer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? email = freezed,Object? avatarUrl = freezed,Object? isSelf = null,Object? pushStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? email = freezed,Object? avatarUrl = freezed,Object? isSelf = null,Object? pushStatus = null,Object? hasNativeApp = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -395,7 +404,8 @@ as String,email: freezed == email ? _self.email : email // ignore: cast_nullable
 as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,isSelf: null == isSelf ? _self.isSelf : isSelf // ignore: cast_nullable_to_non_nullable
 as bool,pushStatus: null == pushStatus ? _self.pushStatus : pushStatus // ignore: cast_nullable_to_non_nullable
-as PushStatus,
+as PushStatus,hasNativeApp: freezed == hasNativeApp ? _self.hasNativeApp : hasNativeApp // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -480,10 +490,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? email,  String? avatarUrl,  bool isSelf, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? email,  String? avatarUrl,  bool isSelf, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  bool? hasNativeApp)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ManagedTrainer() when $default != null:
-return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_that.pushStatus);case _:
+return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_that.pushStatus,_that.hasNativeApp);case _:
   return orElse();
 
 }
@@ -501,10 +511,10 @@ return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? email,  String? avatarUrl,  bool isSelf, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? email,  String? avatarUrl,  bool isSelf, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  bool? hasNativeApp)  $default,) {final _that = this;
 switch (_that) {
 case _ManagedTrainer():
-return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_that.pushStatus);case _:
+return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_that.pushStatus,_that.hasNativeApp);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -521,10 +531,10 @@ return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? email,  String? avatarUrl,  bool isSelf, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? email,  String? avatarUrl,  bool isSelf, @JsonKey(unknownEnumValue: PushStatus.unknown)  PushStatus pushStatus,  bool? hasNativeApp)?  $default,) {final _that = this;
 switch (_that) {
 case _ManagedTrainer() when $default != null:
-return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_that.pushStatus);case _:
+return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_that.pushStatus,_that.hasNativeApp);case _:
   return null;
 
 }
@@ -536,7 +546,7 @@ return $default(_that.id,_that.name,_that.email,_that.avatarUrl,_that.isSelf,_th
 @JsonSerializable()
 
 class _ManagedTrainer implements ManagedTrainer {
-  const _ManagedTrainer({required this.id, this.name = '', this.email, this.avatarUrl, this.isSelf = false, @JsonKey(unknownEnumValue: PushStatus.unknown) this.pushStatus = PushStatus.none});
+  const _ManagedTrainer({required this.id, this.name = '', this.email, this.avatarUrl, this.isSelf = false, @JsonKey(unknownEnumValue: PushStatus.unknown) this.pushStatus = PushStatus.none, this.hasNativeApp});
   factory _ManagedTrainer.fromJson(Map<String, dynamic> json) => _$ManagedTrainerFromJson(json);
 
 @override final  int id;
@@ -545,6 +555,9 @@ class _ManagedTrainer implements ManagedTrainer {
 @override final  String? avatarUrl;
 @override@JsonKey() final  bool isSelf;
 @override@JsonKey(unknownEnumValue: PushStatus.unknown) final  PushStatus pushStatus;
+/// Zit op de native app (een toestel-token). Los van [pushStatus], die
+/// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
+@override final  bool? hasNativeApp;
 
 /// Create a copy of ManagedTrainer
 /// with the given fields replaced by the non-null parameter values.
@@ -559,16 +572,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ManagedTrainer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isSelf, isSelf) || other.isSelf == isSelf)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ManagedTrainer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.email, email) || other.email == email)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isSelf, isSelf) || other.isSelf == isSelf)&&(identical(other.pushStatus, pushStatus) || other.pushStatus == pushStatus)&&(identical(other.hasNativeApp, hasNativeApp) || other.hasNativeApp == hasNativeApp));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,email,avatarUrl,isSelf,pushStatus);
+int get hashCode => Object.hash(runtimeType,id,name,email,avatarUrl,isSelf,pushStatus,hasNativeApp);
 
 @override
 String toString() {
-  return 'ManagedTrainer(id: $id, name: $name, email: $email, avatarUrl: $avatarUrl, isSelf: $isSelf, pushStatus: $pushStatus)';
+  return 'ManagedTrainer(id: $id, name: $name, email: $email, avatarUrl: $avatarUrl, isSelf: $isSelf, pushStatus: $pushStatus, hasNativeApp: $hasNativeApp)';
 }
 
 
@@ -579,7 +592,7 @@ abstract mixin class _$ManagedTrainerCopyWith<$Res> implements $ManagedTrainerCo
   factory _$ManagedTrainerCopyWith(_ManagedTrainer value, $Res Function(_ManagedTrainer) _then) = __$ManagedTrainerCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String? email, String? avatarUrl, bool isSelf,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus
+ int id, String name, String? email, String? avatarUrl, bool isSelf,@JsonKey(unknownEnumValue: PushStatus.unknown) PushStatus pushStatus, bool? hasNativeApp
 });
 
 
@@ -596,7 +609,7 @@ class __$ManagedTrainerCopyWithImpl<$Res>
 
 /// Create a copy of ManagedTrainer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? email = freezed,Object? avatarUrl = freezed,Object? isSelf = null,Object? pushStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? email = freezed,Object? avatarUrl = freezed,Object? isSelf = null,Object? pushStatus = null,Object? hasNativeApp = freezed,}) {
   return _then(_ManagedTrainer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -604,7 +617,8 @@ as String,email: freezed == email ? _self.email : email // ignore: cast_nullable
 as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,isSelf: null == isSelf ? _self.isSelf : isSelf // ignore: cast_nullable_to_non_nullable
 as bool,pushStatus: null == pushStatus ? _self.pushStatus : pushStatus // ignore: cast_nullable_to_non_nullable
-as PushStatus,
+as PushStatus,hasNativeApp: freezed == hasNativeApp ? _self.hasNativeApp : hasNativeApp // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 

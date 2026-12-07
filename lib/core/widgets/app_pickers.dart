@@ -86,6 +86,33 @@ Future<TimeOfDay?> showAppTimePicker({
   return picked == null ? null : TimeOfDay.fromDateTime(picked);
 }
 
+/// Kiest één optie uit een wieltje, zoals de systeemkiezers op iOS; geeft
+/// de index terug bij Gereed, `null` bij annuleren. Alleen voor iOS: op
+/// andere platformen kiest [AppSelectField] een lijst in een sheet.
+Future<int?> showAppWheelPicker({
+  required BuildContext context,
+  required List<String> labels,
+  required int initialIndex,
+}) => _showCupertinoPicker<int>(
+  context: context,
+  initial: initialIndex,
+  builder: (onChanged) => CupertinoPicker(
+    key: const ValueKey('picker-wheel'),
+    itemExtent: 36,
+    scrollController: FixedExtentScrollController(initialItem: initialIndex),
+    onSelectedItemChanged: onChanged,
+    children: [
+      for (final label in labels)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+    ],
+  ),
+);
+
 /// Een kiezer onderin het scherm met Annuleren/Gereed erboven, zoals de
 /// systeemkiezers op iOS. Geeft de laatst gekozen waarde terug bij Gereed.
 Future<T?> _showCupertinoPicker<T>({

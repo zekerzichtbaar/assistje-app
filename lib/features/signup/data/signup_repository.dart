@@ -19,6 +19,7 @@ class SignupDraft {
     this.scheduleFeedUrl,
     this.logo,
     this.duplicateOk = false,
+    this.attribution = const {},
   });
 
   final String sport;
@@ -38,6 +39,11 @@ class SignupDraft {
 
   /// "Toch een nieuwe maken" na de duplicate-melding.
   final bool duplicateOk;
+
+  /// De herkomst voor de activatie-funnel (`attribution`): de utm-tags uit de
+  /// Play Install Referrer, of de zelf opgegeven bron. Leeg = niet meesturen,
+  /// zodat vogels3 het team als *Onbekend* telt en niet als *Direct*.
+  final Map<String, String> attribution;
 
   static String? _blank(String? value) {
     final trimmed = value?.trim();
@@ -63,6 +69,7 @@ class SignupDraft {
     ],
     'schedule_feed_url': _blank(scheduleFeedUrl),
     'duplicate_ok': duplicateOk,
+    if (attribution.isNotEmpty) 'attribution': attribution,
   };
 
   /// JSON zonder logo, anders multipart met veld `logo` (Laravel-notatie
@@ -76,6 +83,8 @@ class SignupDraft {
       if (value == null) return;
       if (value is bool) {
         fields[key] = value ? '1' : '0';
+      } else if (value is Map) {
+        value.forEach((field, v) => fields['$key[$field]'] = '$v');
       } else if (value is List) {
         for (var i = 0; i < value.length; i++) {
           (value[i] as Map<String, dynamic>).forEach((field, v) {
@@ -170,6 +179,7 @@ class SignupRepository {
     required String clubName,
     required String name,
     required String email,
+    Map<String, String> attribution = const {},
   }) async {
     final body = await _api.post(
       '/signup/other-sport',
@@ -178,6 +188,7 @@ class SignupRepository {
         'club_name': clubName.trim(),
         'name': name.trim(),
         'email': email.trim(),
+        if (attribution.isNotEmpty) 'attribution': attribution,
       },
     );
     return SignupRequested.fromJson(_data(body));

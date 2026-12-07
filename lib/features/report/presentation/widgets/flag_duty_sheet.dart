@@ -234,28 +234,22 @@ class _ShiftCard extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final first = index == 0;
 
-    final person = DropdownButtonFormField<String>(
+    final person = AppSelectField<String>(
       key: ValueKey('report-flag-person-$index'),
-      initialValue: pool.any((c) => c.key == draft.key) ? draft.key : null,
-      isExpanded: true,
-      hint: Text(l10n.reportFlagChoose),
-      decoration: InputDecoration(
-        labelText: first ? l10n.reportFlagPerson : l10n.reportFlagBy,
-        errorText: error,
-        errorMaxLines: 3,
-      ),
-      items: [
+      value: pool.any((c) => c.key == draft.key) ? draft.key : null,
+      hint: l10n.reportFlagChoose,
+      labelText: first ? l10n.reportFlagPerson : l10n.reportFlagBy,
+      errorText: error,
+      errorMaxLines: 3,
+      options: [
         for (final c in pool)
-          DropdownMenuItem(
+          AppSelectOption(
             value: c.key,
-            child: Text(
-              c.guest
-                  ? l10n.reportFlagGuest(c.name)
-                  : c.staff
-                  ? l10n.reportFlagStaff(c.name)
-                  : c.name,
-              overflow: TextOverflow.ellipsis,
-            ),
+            label: c.guest
+                ? l10n.reportFlagGuest(c.name)
+                : c.staff
+                ? l10n.reportFlagStaff(c.name)
+                : c.name,
           ),
       ],
       onChanged: onPerson,

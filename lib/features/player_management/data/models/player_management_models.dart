@@ -79,6 +79,10 @@ abstract class ManagedPlayer with _$ManagedPlayer {
     @JsonKey(unknownEnumValue: PushStatus.unknown)
     @Default(PushStatus.na)
     PushStatus pushStatus,
+
+    /// Zit op de native app (een toestel-token). Los van [pushStatus], die
+    /// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
+    bool? hasNativeApp,
     int? strength,
 
     /// `YYYY-MM-DD`, of `null`.
@@ -109,6 +113,10 @@ abstract class ManagedTrainer with _$ManagedTrainer {
     @JsonKey(unknownEnumValue: PushStatus.unknown)
     @Default(PushStatus.none)
     PushStatus pushStatus,
+
+    /// Zit op de native app (een toestel-token). Los van [pushStatus], die
+    /// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
+    bool? hasNativeApp,
   }) = _ManagedTrainer;
 
   factory ManagedTrainer.fromJson(Map<String, dynamic> json) =>

@@ -35,6 +35,7 @@ _ManagedPlayer _$ManagedPlayerFromJson(Map<String, dynamic> json) =>
             unknownValue: PushStatus.unknown,
           ) ??
           PushStatus.na,
+      hasNativeApp: json['has_native_app'] as bool?,
       strength: (json['strength'] as num?)?.toInt(),
       birthdate: json['birthdate'] as String?,
       abilities:
@@ -61,6 +62,7 @@ Map<String, dynamic> _$ManagedPlayerToJson(_ManagedPlayer instance) =>
       'is_captain': instance.isCaptain,
       'invite_status': _$InviteStatusEnumMap[instance.inviteStatus]!,
       'push_status': _$PushStatusEnumMap[instance.pushStatus]!,
+      'has_native_app': instance.hasNativeApp,
       'strength': instance.strength,
       'birthdate': instance.birthdate,
       'abilities': instance.abilities,
@@ -95,6 +97,7 @@ _ManagedTrainer _$ManagedTrainerFromJson(Map<String, dynamic> json) =>
             unknownValue: PushStatus.unknown,
           ) ??
           PushStatus.none,
+      hasNativeApp: json['has_native_app'] as bool?,
     );
 
 Map<String, dynamic> _$ManagedTrainerToJson(_ManagedTrainer instance) =>
@@ -105,6 +108,7 @@ Map<String, dynamic> _$ManagedTrainerToJson(_ManagedTrainer instance) =>
       'avatar_url': instance.avatarUrl,
       'is_self': instance.isSelf,
       'push_status': _$PushStatusEnumMap[instance.pushStatus]!,
+      'has_native_app': instance.hasNativeApp,
     };
 
 _ManagedSpectator _$ManagedSpectatorFromJson(Map<String, dynamic> json) =>

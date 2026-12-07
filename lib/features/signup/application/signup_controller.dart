@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_repository.dart';
 import '../../../core/session/session_providers.dart';
 import '../data/models/signup_models.dart';
@@ -82,12 +83,22 @@ class SignupFlow {
     required String clubName,
     required String name,
     required String email,
-  }) => _repository.requestOtherSport(
+  }) async => _repository.requestOtherSport(
     sport: sport,
     clubName: clubName,
     name: name,
     email: email,
+    attribution: (await _referrer()).attribution,
   );
+
+  /// De herkomst uit de winkellink (alleen Android); nooit een fout.
+  Future<InstallReferrer> _referrer() async {
+    try {
+      return await _ref.read(installReferrerProvider.future);
+    } on Object {
+      return InstallReferrer.empty;
+    }
+  }
 
   /// Na "check je mail": een inlogcode aanvragen voor het adres, met de
   /// slug van de (nieuwe) omgeving (`POST /auth/request` met `team`).

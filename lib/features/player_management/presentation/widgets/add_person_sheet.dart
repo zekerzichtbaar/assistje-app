@@ -376,21 +376,17 @@ class PositionDropdown extends StatelessWidget {
       ...positions,
       if (value != null && !positions.containsKey(value)) value!: value!,
     };
-    return DropdownButtonFormField<String?>(
-      initialValue: value,
-      isExpanded: true,
-      decoration: InputDecoration(errorText: errorText),
-      items: [
-        DropdownMenuItem<String?>(child: Text(l10n.pmPositionNone)),
+    return AppSelectField<String?>(
+      value: value,
+      errorText: errorText,
+      options: [
+        AppSelectOption(value: null, label: l10n.pmPositionNone),
         for (final entry in options.entries)
-          DropdownMenuItem<String?>(
+          AppSelectOption(
             value: entry.key,
-            child: Text(
-              entry.key == entry.value
-                  ? entry.key
-                  : '${entry.key} · ${entry.value}',
-              overflow: TextOverflow.ellipsis,
-            ),
+            label: entry.key == entry.value
+                ? entry.key
+                : '${entry.key} · ${entry.value}',
           ),
       ],
       onChanged: onChanged,

@@ -81,7 +81,7 @@ List<Widget> buildEventPlayerGroups(
         key: const ValueKey('event-group-staff'),
         title: l10n.eventDetailStaff,
         trailing: next
-            ? _MutedCount('$present/${staff.length}')
+            ? MutedCount('$present/${staff.length}')
             : pill(
                 'event-group-count-staff',
                 '$present/${staff.length}',
@@ -238,12 +238,21 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
             ),
           ),
         ),
-      if (p.isKeeper)
+      if (p.isKeeper && next)
+        StatusSticker.keeper(
+          key: ValueKey('event-player-keeper-${p.rowKey ?? p.id}'),
+          label: l10n.eventDetailKeeperBadge,
+        )
+      else if (p.isKeeper)
         _Badge(
           label: l10n.eventDetailKeeperBadge,
           tone: AttendanceTone.present,
         ),
-      if (injured)
+      if (injured && next)
+        StatusSticker.injured(label: l10n.eventDetailInjuredBadge)
+      else if (p.isOnVacation && personal && next)
+        StatusSticker.vacation(label: l10n.eventDetailVacationBadge)
+      else if (injured)
         _Badge(label: l10n.eventDetailInjuredBadge, tone: AttendanceTone.injury)
       else if (p.isOnVacation && personal)
         _Badge(
@@ -447,21 +456,4 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Een telling als "3/5" gedempt rechts naast het label (nieuwe stijl).
-class _MutedCount extends StatelessWidget {
-  const _MutedCount(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: DesignType.cond(
-      fontSize: 13,
-      color: AssistjeTokens.of(context).muted,
-      height: 1.2,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-  );
 }

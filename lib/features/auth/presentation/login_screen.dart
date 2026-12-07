@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/theme_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../join/presentation/widgets/join_door.dart';
 import 'auth_error_text.dart';
@@ -23,6 +26,46 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   bool _busy = false;
   String? _error;
+
+  /// Op Android geeft de Play-link de teamlink mee (`join=<token>`): wie de
+  /// app net via /meedoen installeerde, gaat hier één keer vanzelf verder.
+  static const _referrerJoinUsedKey = 'install_referrer_join_used';
+
+  @override
+  void initState() {
+    super.initState();
+    _continueFromReferrer();
+  }
+
+  Future<void> _continueFromReferrer() async {
+    final referrer = await ref.read(installReferrerProvider.future);
+    final token = referrer.joinToken;
+    if (token == null || !mounted) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs.getBool(_referrerJoinUsedKey) ?? false) return;
+    await prefs.setBool(_referrerJoinUsedKey, true);
+    if (mounted) context.go(AppRoutes.joinLink(token));
+  }
+
+  /// "Ik heb een teamlink": op iOS komt de app na het installeren niet vanzelf
+  /// bij de teamlink uit, dus zette /meedoen hem op het klembord. iOS vraagt
+  /// hierbij zelf of plakken mag; daarom pas na een tik, nooit vanzelf.
+  Future<void> _pasteTeamLink() async {
+    final l10n = AppLocalizations.of(context);
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } on PlatformException {
+      text = null;
+    }
+    if (!mounted) return;
+    final token = teamLinkToken(text);
+    if (token == null) {
+      setState(() => _error = l10n.loginTeamLinkMissing);
+      return;
+    }
+    context.go(AppRoutes.joinLink(token));
+  }
 
   @override
   void dispose() {
@@ -100,6 +143,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               key: const Key('login-signup'),
               label: l10n.signupEntryLogin,
               onPressed: _busy ? null : () => context.go(AppRoutes.signup),
+            ),
+            DoorLinkButton(
+              key: const Key('login-teamlink'),
+              label: l10n.loginTeamLink,
+              onPressed: _busy ? null : _pasteTeamLink,
             ),
           ],
         ),
