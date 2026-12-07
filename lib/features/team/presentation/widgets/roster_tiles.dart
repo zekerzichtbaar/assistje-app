@@ -64,6 +64,10 @@ class RosterPlayerTile extends StatelessWidget {
                     ? l10n.rosterInjuredBadge
                     : null,
                 plasterKey: ValueKey('roster-injured-${p.id}'),
+                vacationLabel: next && p.isOnVacation
+                    ? l10n.rosterVacationBadge
+                    : null,
+                sunKey: ValueKey('roster-vacation-${p.id}'),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -90,7 +94,7 @@ class RosterPlayerTile extends StatelessWidget {
                             label: l10n.rosterInjuredBadge,
                             tone: AttendanceTone.injury,
                           ),
-                        ] else if (p.isOnVacation && !p.isInjured) ...[
+                        ] else if (p.isOnVacation && !p.isInjured && !next) ...[
                           const SizedBox(width: 6),
                           RosterBadge(
                             key: ValueKey('roster-vacation-${p.id}'),

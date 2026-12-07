@@ -133,7 +133,7 @@ class ManagedPlayerTile extends StatelessWidget {
           foreground: dark ? StatusColors.red400 : StatusColors.red700,
           sticker: AssistjeDesign.chosenAbsent,
         )
-      else if (player.isOnVacation && !player.isInjured)
+      else if (player.isOnVacation && !player.isInjured && !next)
         PmBadge(
           label: l10n.pmBadgeVacation,
           background: dark ? const Color(0x330EA5E9) : StatusColors.sky100,
@@ -199,6 +199,9 @@ class ManagedPlayerTile extends StatelessWidget {
                   statusColor: inviteStatusColor(t, player.inviteStatus),
                   injuredLabel: next && player.isInjured
                       ? l10n.pmBadgeInjured
+                      : null,
+                  vacationLabel: next && player.isOnVacation
+                      ? l10n.pmBadgeVacation
                       : null,
                 ),
               ),

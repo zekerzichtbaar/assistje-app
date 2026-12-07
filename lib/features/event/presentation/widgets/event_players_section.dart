@@ -245,7 +245,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
         ),
       if (injured && !next)
         _Badge(label: l10n.eventDetailInjuredBadge, tone: AttendanceTone.injury)
-      else if (p.isOnVacation && personal && !injured)
+      else if (p.isOnVacation && personal && !injured && !next)
         _Badge(
           label: l10n.eventDetailVacationBadge,
           tone: AttendanceTone.vacation,
