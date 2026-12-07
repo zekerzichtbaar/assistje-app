@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Ronde avatar (`Avatar.tsx`): initialen op `raised`, met de foto eroverheen
@@ -16,6 +19,8 @@ class AppAvatar extends StatelessWidget {
     this.ring,
     this.ringWidth = 2,
     this.statusColor,
+    this.injuredLabel,
+    this.plasterKey,
   });
 
   final String name;
@@ -26,6 +31,13 @@ class AppAvatar extends StatelessWidget {
   final Color? ring;
   final double ringWidth;
   final Color? statusColor;
+
+  /// Geblesseerd: een pleistertje schuin over de rechterbovenhoek, en deze
+  /// tekst achter de naam voor VoiceOver (bijv. "geblesseerd").
+  final String? injuredLabel;
+
+  /// Sleutel op het pleistertje (tests).
+  final Key? plasterKey;
 
   /// Max. twee initialen uit de eerste twee woorden, in hoofdletters; `?` als
   /// er niets bruikbaars is.
@@ -100,11 +112,15 @@ class AppAvatar extends StatelessWidget {
     );
 
     final dot = statusColor;
-    if (dot == null) return Semantics(label: name, child: circle);
+    final injured = injuredLabel;
+    final label = injured == null ? name : '$name, $injured';
+    if (dot == null && injured == null) {
+      return Semantics(label: label, child: circle);
+    }
 
     final dotSize = (size * 0.28).clamp(8.0, 16.0);
     return Semantics(
-      label: name,
+      label: label,
       child: SizedBox(
         width: size,
         height: size,
@@ -112,23 +128,103 @@ class AppAvatar extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             circle,
-            Positioned(
-              right: -1,
-              bottom: -1,
-              child: Container(
-                key: const ValueKey('app-avatar-status'),
-                width: dotSize,
-                height: dotSize,
-                decoration: BoxDecoration(
-                  color: dot,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: t.surface, width: 2),
+            if (dot != null)
+              Positioned(
+                right: -1,
+                bottom: -1,
+                child: Container(
+                  key: const ValueKey('app-avatar-status'),
+                  width: dotSize,
+                  height: dotSize,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: t.surface, width: 2),
+                  ),
                 ),
               ),
-            ),
+            if (injured != null)
+              Positioned(
+                right: -size * 0.16,
+                top: -size * 0.1,
+                child: ExcludeSemantics(
+                  child: AvatarPlaster(key: plasterKey, size: size * 0.8),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Een pleistertje, schuin geplakt: beige strip met inkrand, een lichter
+/// gaasje in het midden en ademgaatjes op de uiteinden. [size] is de lengte.
+class AvatarPlaster extends StatelessWidget {
+  const AvatarPlaster({super.key, this.size = 24});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size * 0.75,
+    child: CustomPaint(painter: _PlasterPainter()),
+  );
+}
+
+class _PlasterPainter extends CustomPainter {
+  static const _strip = Color(0xFFF3C79E);
+  static const _pad = Color(0xFFFBE6CF);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final len = size.width;
+    final h = len * 0.36;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..rotate(-math.pi / 4.5);
+    final strip = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: len, height: h),
+      Radius.circular(h / 2),
+    );
+    final stroke = Paint()
+      ..color = AssistjeDesign.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (len * 0.06).clamp(1.2, 2.0);
+    // Harde schaduw, net als de stickers.
+    canvas
+      ..drawRRect(
+        strip.shift(Offset(0, len * 0.05)),
+        Paint()..color = AssistjeDesign.ink,
+      )
+      ..drawRRect(strip, Paint()..color = _strip);
+    final pad = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: len * 0.34, height: h * 0.62),
+      Radius.circular(h * 0.12),
+    );
+    canvas
+      ..drawRRect(pad, Paint()..color = _pad)
+      ..drawRRect(
+        pad,
+        Paint()
+          ..color = AssistjeDesign.ink.withValues(alpha: 0.25)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8,
+      );
+    final hole = Paint()..color = AssistjeDesign.ink.withValues(alpha: 0.3);
+    final r = (len * 0.025).clamp(0.6, 1.2);
+    for (final side in [-1.0, 1.0]) {
+      for (final (dx, dy) in [(0.32, -0.12), (0.32, 0.12), (0.4, 0.0)]) {
+        canvas.drawCircle(Offset(side * len * dx, h * dy * 2.2), r, hole);
+      }
+    }
+    canvas
+      ..drawRRect(strip, stroke)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_PlasterPainter oldDelegate) => false;
 }

@@ -243,9 +243,9 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
           label: l10n.eventDetailKeeperBadge,
           tone: AttendanceTone.present,
         ),
-      if (injured)
+      if (injured && !next)
         _Badge(label: l10n.eventDetailInjuredBadge, tone: AttendanceTone.injury)
-      else if (p.isOnVacation && personal)
+      else if (p.isOnVacation && personal && !injured)
         _Badge(
           label: l10n.eventDetailVacationBadge,
           tone: AttendanceTone.vacation,
@@ -295,7 +295,11 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
             ),
           ),
           const SizedBox(width: 10),
-          AppAvatar(name: p.name, imageUrl: p.avatarUrl),
+          AppAvatar(
+            name: p.name,
+            imageUrl: p.avatarUrl,
+            injuredLabel: next && injured ? l10n.eventDetailInjuredBadge : null,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
