@@ -418,7 +418,7 @@ class _HourPickerState extends State<HourPicker> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final h in widget.presets)
-          AppPill(
+          StickerChoicePill(
             key: ValueKey('${widget.keyPrefix}-$h'),
             label: l10n.settingsHours(h),
             selected: widget.value == h,

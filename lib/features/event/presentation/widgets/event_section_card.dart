@@ -31,8 +31,11 @@ class EventSectionCard extends StatelessWidget {
     this.titleColor,
     this.icon,
     this.glyph,
+    this.count,
   });
 
+  /// Een telling gedempt achter het label ("AANWEZIG  15"), zoals elders.
+  final int? count;
   final String title;
   final Widget child;
   final Widget? trailing;
@@ -49,6 +52,7 @@ class EventSectionCard extends StatelessWidget {
     titleColor: titleColor,
     icon: icon,
     glyph: glyph,
+    count: count,
     child: child,
   );
 }

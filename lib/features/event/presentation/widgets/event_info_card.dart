@@ -9,6 +9,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 import '../../../agenda/presentation/widgets/event_card.dart' show LiveBadge;
 import '../../data/models/event_detail_models.dart';
+import 'event_sticker.dart';
 
 /// Woord op de typebadge (bij een beker-/oefenwedstrijd dát woord).
 String eventDetailTypeLabel(AppLocalizations l10n, EventDetail event) {
@@ -275,6 +276,15 @@ class _TypeBadge extends StatelessWidget {
       EventType.activity => GlyphName.party,
       _ => GlyphName.trophy,
     };
+    // Nieuwe stijl: een wit stickerlabel met het getekende icoon, zoals het
+    // WINTERSTOP-pilletje (geen roze vlak in de clubkleur).
+    if (AssistjeDesign.isNextOf(context)) {
+      return EventStickerTag(
+        key: const ValueKey('event-type-badge'),
+        label: eventDetailTypeLabel(l10n, event),
+        leading: Glyph(glyph, size: 16),
+      );
+    }
     final fg = match ? t.primary : t.inkSoft;
     final bg = match
         ? Color.alphaBlend(t.primary.withValues(alpha: 0.12), t.surface)
@@ -318,6 +328,9 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (AssistjeDesign.isNextOf(context)) {
+      return EventStickerTag(label: label);
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -14,28 +15,36 @@ class PmBadge extends StatelessWidget {
     required this.label,
     required this.background,
     required this.foreground,
+    required this.sticker,
+    this.stickerForeground,
   });
 
   final String label;
   final Color background;
   final Color foreground;
 
+  /// Nieuwe stijl: de tint van het stickerlabel (huisstijl/RSVP-tinten).
+  final Color sticker;
+  final Color? stickerForeground;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: foreground,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => AssistjeDesign.isNextOf(context)
+      ? StickerTag(label: label, fill: sticker, foreground: stickerForeground)
+      : Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: foreground,
+            ),
+          ),
+        );
 }
 
 /// Het meldingen-icoon rechts (`PushStatusIcon`); niets zonder account.
@@ -120,12 +129,14 @@ class ManagedPlayerTile extends StatelessWidget {
           label: l10n.pmBadgeInjured,
           background: dark ? const Color(0x33EF4444) : StatusColors.red100,
           foreground: dark ? StatusColors.red400 : StatusColors.red700,
+          sticker: AssistjeDesign.chosenAbsent,
         )
       else if (player.isOnVacation)
         PmBadge(
           label: l10n.pmBadgeVacation,
           background: dark ? const Color(0x330EA5E9) : StatusColors.sky100,
           foreground: dark ? const Color(0xFF7DD3FC) : const Color(0xFF075985),
+          sticker: AssistjeDesign.chosenWatching,
         ),
       if (player.isCaptain)
         PmBadge(
@@ -133,6 +144,9 @@ class ManagedPlayerTile extends StatelessWidget {
           label: l10n.pmBadgeCaptain,
           background: t.primary.withValues(alpha: 0.15),
           foreground: t.ink,
+          // De aanvoerder in de clubkleur, met de contrastletter.
+          sticker: t.primary,
+          stickerForeground: t.primaryContrast,
         ),
       if (player.isTrainer)
         PmBadge(
@@ -140,12 +154,14 @@ class ManagedPlayerTile extends StatelessWidget {
           label: l10n.pmBadgeAdmin,
           background: t.raised,
           foreground: t.inkSoft,
+          sticker: Colors.white,
         ),
       if (player.isGuest)
         PmBadge(
           label: l10n.pmBadgeGuest,
           background: dark ? const Color(0x33F59E0B) : StatusColors.amber100,
           foreground: dark ? StatusColors.amber200 : StatusColors.amber900,
+          sticker: AssistjeDesign.sun,
         ),
     ];
     return Semantics(
@@ -162,12 +178,14 @@ class ManagedPlayerTile extends StatelessWidget {
                 child: Text(
                   player.shirtNumber?.toString() ?? '',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: t.muted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  style: AssistjeDesign.isNextOf(context)
+                      ? stickerShirtNumberStyle(context)
+                      : TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: t.muted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -245,6 +263,7 @@ class ManagedTrainerTile extends StatelessWidget {
                       foreground: dark
                           ? const Color(0xFF6EE7B7)
                           : const Color(0xFF065F46),
+                      sticker: AssistjeDesign.chosenPresent,
                     ),
                 ]),
                 if ((trainer.email ?? '').isNotEmpty)

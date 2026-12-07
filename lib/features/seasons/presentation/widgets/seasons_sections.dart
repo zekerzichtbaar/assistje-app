@@ -76,19 +76,31 @@ class CurrentSeasonCard extends StatelessWidget {
                         ),
                       ),
                       if (s.expired)
-                        AppPill(
-                          key: const ValueKey('seasons-expired-pill'),
-                          label: l10n.seasonsExpiredPill,
-                          selected: true,
-                          selectedColor: StatusColors.amber100,
-                          selectedForeground: StatusColors.amber800,
-                        )
+                        AssistjeDesign.isNextOf(context)
+                            ? _StatusTag(
+                                key: const ValueKey('seasons-expired-pill'),
+                                label: l10n.seasonsExpiredPill,
+                                color: AssistjeDesign.peach,
+                              )
+                            : AppPill(
+                                key: const ValueKey('seasons-expired-pill'),
+                                label: l10n.seasonsExpiredPill,
+                                selected: true,
+                                selectedColor: StatusColors.amber100,
+                                selectedForeground: StatusColors.amber800,
+                              )
                       else if (s.isActive)
-                        AppPill(
-                          key: const ValueKey('seasons-active-pill'),
-                          label: l10n.seasonsActive,
-                          selected: true,
-                        ),
+                        AssistjeDesign.isNextOf(context)
+                            ? _StatusTag(
+                                key: const ValueKey('seasons-active-pill'),
+                                label: l10n.seasonsActive,
+                                color: AssistjeDesign.chosenPresent,
+                              )
+                            : AppPill(
+                                key: const ValueKey('seasons-active-pill'),
+                                label: l10n.seasonsActive,
+                                selected: true,
+                              ),
                     ],
                   ),
                   Padding(
@@ -237,7 +249,7 @@ class PeriodSplitCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final n in const [2, 3, 4, 5])
-                  AppPill(
+                  StickerChoicePill(
                     key: ValueKey('seasons-count-$n'),
                     label: l10n.seasonsSplitCount(n),
                     selected: count == n,
@@ -523,6 +535,42 @@ class SeasonAdminCard extends StatelessWidget {
               ],
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Nieuwe stijl: een statuslabel als sticker (huisstijltint met inkrand en
+/// inkletters), geen knop. In het donker de oppervlakte met een haarlijn.
+class _StatusTag extends StatelessWidget {
+  const _StatusTag({super.key, required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: dark ? t.raised : color,
+        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+        border: Border.all(
+          color: dark ? t.lineSoft : AssistjeDesign.ink,
+          width: 1.5,
+          strokeAlign: BorderSide.strokeAlignOutside,
+        ),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: DesignType.cond(
+          fontSize: 12,
+          height: 1.1,
+          letterSpacing: 0.6,
+          color: t.ink,
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -13,6 +14,7 @@ import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/application/agenda_controller.dart';
@@ -173,7 +175,65 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     final error = playerId == null
         ? await controller.unvoteMotm()
         : await controller.voteMotm(playerId);
-    if (error != null) _toastError(l10n.eventDetailMotmFailed, error);
+    if (error != null) {
+      _toastError(l10n.eventDetailMotmFailed, error);
+      return;
+    }
+    if (playerId == null || !mounted) return;
+    final motm = ref
+        .read(eventDetailControllerProvider(_key(teamId)))
+        .value
+        ?.motm;
+    final name = motm?.eligible
+        .where((c) => c.id == playerId)
+        .firstOrNull
+        ?.name;
+    if (name == null || name.isEmpty) return;
+    final closes = motm?.closesAt;
+    showPresenterNote(
+      context,
+      l10n.presenterMotmVotedTitle(name),
+      body: closes == null
+          ? l10n.presenterMotmVotedBodyOpen
+          : l10n.presenterMotmVotedBody(
+              DateFormat('EEE d MMM HH:mm', 'nl').format(closes.toLocal()),
+            ),
+    );
+  }
+
+  /// Won jij de stemming, dan komt Daan het één keer groot vertellen (per
+  /// wedstrijd onthouden op dit toestel).
+  bool _motmWinChecked = false;
+
+  void _maybeCelebrateMotm(EventDetail event) {
+    if (_motmWinChecked) return;
+    final motm = event.motm;
+    if (motm == null || motm.isOpen || motm.opensAfter) return;
+    _motmWinChecked = true;
+    final win = motmWinFor(motm);
+    if (win == null) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final key = 'motm-win-shown-${event.id}';
+    if (prefs.getBool(key) ?? false) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await prefs.setBool(key, true);
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      unawaited(
+        showPresenterMoment(
+          context,
+          title: l10n.presenterMotmWinTitle,
+          lines: [
+            win.shared
+                ? l10n.presenterMotmWinShared
+                : l10n.presenterMotmWinVotes(win.votes),
+            l10n.presenterMotmWinDaan,
+          ],
+          buttonLabel: l10n.presenterMotmWinButton,
+        ),
+      );
+    });
   }
 
   Future<void> _saveCarpool(int teamId, CarpoolChoice choice) async {
@@ -206,6 +266,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
     final List<Widget> content;
     if (event != null) {
+      if (event.isMatch && membership.hasFeature('motm')) {
+        _maybeCelebrateMotm(event);
+      }
       content = [
         SliverReveal(
           sliver: SliverMainAxisGroup(slivers: _content(membership, event)),

@@ -327,18 +327,22 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
               !player.isTrainer &&
               abilities.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text(
-                l10n.pmAbilitiesHeader.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  color: t.muted,
+            // Nieuwe stijl: de smalle sectiekop van de agenda.
+            if (AssistjeDesign.isNextOf(context))
+              SectionLabel(l10n.pmAbilitiesHeader)
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 6),
+                child: Text(
+                  l10n.pmAbilitiesHeader.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                    color: t.muted,
+                  ),
                 ),
               ),
-            ),
             for (final ability in abilities) ...[
               PmToggleRow(
                 key: ValueKey('pm-toggle-ability-$ability'),
@@ -366,21 +370,47 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
         return const [];
       case InviteStatus.pending:
         final dark = Theme.of(context).brightness == Brightness.dark;
+        final next = AssistjeDesign.isNextOf(context);
         return [
           const SizedBox(height: 16),
           Container(
             key: const ValueKey('pm-invite-pending'),
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0x26F59E0B) : StatusColors.amber50,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-            ),
+            // Nieuwe stijl: een gele sticker (huisstijlgeel, inkrand) in
+            // plaats van het amber vlak.
+            decoration: next
+                ? BoxDecoration(
+                    color: dark
+                        ? AssistjeDesign.sun.withValues(alpha: 0.18)
+                        : AssistjeDesign.sun,
+                    borderRadius: BorderRadius.circular(
+                      AssistjeDesign.stickerRadius,
+                    ),
+                    border: dark
+                        ? null
+                        : Border.all(
+                            color: AssistjeDesign.ink,
+                            width: AssistjeDesign.stickerBorder,
+                          ),
+                  )
+                : BoxDecoration(
+                    color: dark
+                        ? const Color(0x26F59E0B)
+                        : StatusColors.amber50,
+                    borderRadius: BorderRadius.circular(
+                      AssistjeTokens.radiusXl,
+                    ),
+                  ),
             child: Row(
               children: [
                 PhosphorIcon(
                   PhosphorIconsDuotone.envelopeSimple,
                   size: 20,
-                  color: dark ? StatusColors.amber400 : StatusColors.amber700,
+                  color: next
+                      ? (dark ? t.ink : AssistjeDesign.ink)
+                      : dark
+                      ? StatusColors.amber400
+                      : StatusColors.amber700,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -391,8 +421,10 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                         l10n.pmInvitePendingTitle,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: dark
+                          fontWeight: next ? FontWeight.w700 : FontWeight.w500,
+                          color: next
+                              ? (dark ? t.ink : AssistjeDesign.ink)
+                              : dark
                               ? StatusColors.amber200
                               : StatusColors.amber900,
                         ),
@@ -400,7 +432,12 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                       if ((player.email ?? '').isNotEmpty)
                         Text(
                           l10n.pmInvitePendingTo(player.email!),
-                          style: TextStyle(fontSize: 12, color: t.muted),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: next && !dark
+                                ? AssistjeDesign.ink.withValues(alpha: 0.7)
+                                : t.muted,
+                          ),
                         ),
                     ],
                   ),

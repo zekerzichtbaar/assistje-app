@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -9,6 +10,7 @@ import '../../../agenda/data/models/agenda_models.dart';
 import '../../data/models/event_detail_models.dart';
 import 'event_responses_card.dart';
 import 'event_section_card.dart';
+import 'event_sticker.dart';
 
 /// De lijst per groep, zoals op de eventpagina: spelers per antwoord, dan
 /// staf, gasten en toeschouwers (elk in een eigen kaart). Lege groepen
@@ -25,7 +27,19 @@ List<Widget> buildEventPlayerGroups(
 }) {
   final l10n = AppLocalizations.of(context);
   final dark = Theme.of(context).brightness == Brightness.dark;
+  final next = AssistjeDesign.isNextOf(context);
   final groups = <Widget>[];
+
+  // Nieuwe stijl: de telling gedempt achter het label (zoals "DIENSTEN  4"),
+  // geen gekleurd pilletje.
+  Widget? pill(String key, String label, Color bg, Color fg) => next
+      ? null
+      : CountPill(
+          key: ValueKey(key),
+          label: label,
+          background: bg,
+          foreground: fg,
+        );
 
   for (final status in EventResponsesCard.order) {
     final group = [
@@ -42,10 +56,12 @@ List<Widget> buildEventPlayerGroups(
       EventSectionCard(
         key: ValueKey('event-group-${status.name}'),
         title: eventStatusLabel(l10n, status),
-        trailing: CountPill(
-          label: '${group.length}',
-          background: style.softBackground,
-          foreground: style.softForeground,
+        count: next ? group.length : null,
+        trailing: pill(
+          'event-group-count-${status.name}',
+          '${group.length}',
+          style.softBackground,
+          style.softForeground,
         ),
         child: _Rows(players: group),
       ),
@@ -64,11 +80,14 @@ List<Widget> buildEventPlayerGroups(
       EventSectionCard(
         key: const ValueKey('event-group-staff'),
         title: l10n.eventDetailStaff,
-        trailing: CountPill(
-          label: '$present/${staff.length}',
-          background: dark ? const Color(0x336366F1) : const Color(0xFFE0E7FF),
-          foreground: dark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
-        ),
+        trailing: next
+            ? _MutedCount('$present/${staff.length}')
+            : pill(
+                'event-group-count-staff',
+                '$present/${staff.length}',
+                dark ? const Color(0x336366F1) : const Color(0xFFE0E7FF),
+                dark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
+              ),
         child: _Rows(players: staff, showStatus: true),
       ),
     );
@@ -87,10 +106,12 @@ List<Widget> buildEventPlayerGroups(
       EventSectionCard(
         key: const ValueKey('event-group-guests'),
         title: l10n.eventDetailGuests,
-        trailing: CountPill(
-          label: '${guests.length}',
-          background: dark ? const Color(0x33F59E0B) : StatusColors.amber100,
-          foreground: dark ? StatusColors.amber300 : StatusColors.amber800,
+        count: next ? guests.length : null,
+        trailing: pill(
+          'event-group-count-guests',
+          '${guests.length}',
+          dark ? const Color(0x33F59E0B) : StatusColors.amber100,
+          dark ? StatusColors.amber300 : StatusColors.amber800,
         ),
         child: _Rows(players: guests, showStatus: true),
       ),
@@ -106,10 +127,12 @@ List<Widget> buildEventPlayerGroups(
       EventSectionCard(
         key: const ValueKey('event-group-spectators'),
         title: l10n.eventDetailSpectators,
-        trailing: CountPill(
-          label: '${spectators.length}',
-          background: dark ? const Color(0x338B5CF6) : const Color(0xFFEDE9FE),
-          foreground: dark ? const Color(0xFFA78BFA) : const Color(0xFF6D28D9),
+        count: next ? spectators.length : null,
+        trailing: pill(
+          'event-group-count-spectators',
+          '${spectators.length}',
+          dark ? const Color(0x338B5CF6) : const Color(0xFFEDE9FE),
+          dark ? const Color(0xFFA78BFA) : const Color(0xFF6D28D9),
         ),
         child: _Rows(players: spectators),
       ),
@@ -187,6 +210,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
     final injured = personal && p.isInjured;
     final style = eventStatusStyle(context, p.status);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final next = AssistjeDesign.isNextOf(context);
 
     final badges = <Widget>[
       if (p.isCaptain)
@@ -197,9 +221,12 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
             width: 16,
             height: 16,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: StatusColors.amber400,
+            decoration: BoxDecoration(
+              color: next ? AssistjeDesign.sun : StatusColors.amber400,
               shape: BoxShape.circle,
+              border: next
+                  ? Border.all(color: eventStickerInk(context), width: 1.2)
+                  : null,
             ),
             child: const Text(
               'C',
@@ -250,12 +277,21 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
             child: Text(
               p.shirtNumber?.toString() ?? '',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: t.muted,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: next
+                  ? DesignType.cond(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: t.ink,
+                      height: 1.1,
+                    ).copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )
+                  : TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: t.muted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
             ),
           ),
           const SizedBox(width: 10),
@@ -297,11 +333,19 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
           ),
           if (showStatus) ...[
             const SizedBox(width: 8),
-            CountPill(
-              label: eventStatusLabel(l10n, p.status),
-              background: style.softBackground,
-              foreground: style.softForeground,
-            ),
+            if (next)
+              EventStickerTag(
+                label: eventStatusLabel(l10n, p.status),
+                small: true,
+                background: eventStickerTint(context, p.status),
+                foreground: eventStickerTintInk(context, p.status),
+              )
+            else
+              CountPill(
+                label: eventStatusLabel(l10n, p.status),
+                background: style.softBackground,
+                foreground: style.softForeground,
+              ),
           ],
           const SizedBox(width: 8),
           AnimatedRotation(
@@ -373,6 +417,19 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Nieuwe stijl: een klein wit stickerlabel (keeper, gast, geblesseerd).
+    if (AssistjeDesign.isNextOf(context)) {
+      final dark = AssistjeDesign.of(context).dark;
+      return EventStickerTag(
+        key: key,
+        label: label,
+        small: true,
+        // Geblesseerd: rode letters (nooit een vol rood vlak).
+        foreground: tone == AttendanceTone.injury
+            ? (dark ? AssistjeDesign.dangerTextDark : AssistjeDesign.dangerText)
+            : null,
+      );
+    }
     final style = AttendanceStatusStyle.of(context, tone);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -390,4 +447,21 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Een telling als "3/5" gedempt rechts naast het label (nieuwe stijl).
+class _MutedCount extends StatelessWidget {
+  const _MutedCount(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    style: DesignType.cond(
+      fontSize: 13,
+      color: AssistjeTokens.of(context).muted,
+      height: 1.2,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+  );
 }

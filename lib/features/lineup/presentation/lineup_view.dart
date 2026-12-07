@@ -629,40 +629,68 @@ class _FormationChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: active,
-    child: GestureDetector(
-      key: ValueKey('lineup-formation-${option.key}'),
-      behavior: HitTestBehavior.opaque,
-      onTap: active ? null : onTap,
-      // De baan-marge hoort bij het tikvlak: samen 44 pt hoog.
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? chrome.activeFill : Colors.transparent,
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-            boxShadow: active && chrome.trackBorder == null
-                ? AssistjeTokens.shadowSm
-                : null,
-          ),
-          child: Text(
-            option.label.isEmpty ? option.key : option.label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: active ? chrome.activeText : chrome.idleText,
+  Widget build(BuildContext context) {
+    // Nieuwe stijl: de actieve formatie zoals de actieve pil op het
+    // dashboard (AppTabPills): clubkleur met contrastletter, inkrand en
+    // harde schaduw; in het donker alleen de clubkleur.
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final next = design.isNext;
+    final fill = next ? t.primary : chrome.activeFill;
+    final text = next ? t.primaryContrast : chrome.activeText;
+    final idle = next ? t.inkSoft : chrome.idleText;
+    final List<BoxShadow>? shadow = next
+        ? design.hardShadow
+        : (chrome.trackBorder == null ? AssistjeTokens.shadowSm : null);
+    final border = next && !design.dark
+        ? Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          )
+        : null;
+    return Semantics(
+      button: true,
+      selected: active,
+      child: GestureDetector(
+        key: ValueKey('lineup-formation-${option.key}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: active ? null : onTap,
+        // De baan-marge hoort bij het tikvlak: samen 44 pt hoog.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? fill : Colors.transparent,
+              borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+              border: active ? border : null,
+              boxShadow: active ? shadow : null,
+            ),
+            child: Text(
+              option.label.isEmpty ? option.key : option.label,
+              style: next
+                  ? DesignType.cond(
+                      fontSize: 14,
+                      color: active ? text : idle,
+                      height: 1.2,
+                      letterSpacing: 0.4,
+                    ).copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )
+                  : TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: active ? text : idle,
+                    ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Inhoud van de deel-bevestiging.

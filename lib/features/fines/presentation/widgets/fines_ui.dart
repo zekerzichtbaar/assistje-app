@@ -1,10 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../application/money.dart';
 import '../../data/models/fines_models.dart';
+import 'fine_form_sheet.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is
 /// (bv. "Periode is afgesloten."), anders een algemene melding.
@@ -110,6 +116,39 @@ class FineStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final design = AssistjeDesign.of(context);
+    if (design.isNext && !design.dark) {
+      // Nieuwe stijl: de sticker van de agenda, de gekozen RSVP-tint met een
+      // inkrand; open in rode letters (nooit vol rood).
+      final bg = switch (status) {
+        FineStatus.open => AssistjeDesign.chosenAbsent,
+        FineStatus.paid => AssistjeDesign.chosenPresent,
+        FineStatus.waived || FineStatus.unknown => Colors.white,
+      };
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: 1.5,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
+        ),
+        child: Text(
+          fineStatusLabel(l10n, status).toUpperCase(),
+          style: DesignType.cond(
+            fontSize: 11,
+            height: 1.1,
+            letterSpacing: 0.6,
+            color: status == FineStatus.open
+                ? AssistjeDesign.dangerText
+                : AssistjeDesign.ink,
+          ),
+        ),
+      );
+    }
     final (bg, fg) = switch (status) {
       FineStatus.open => (StatusColors.red100, StatusColors.red700),
       FineStatus.paid => (StatusColors.emerald100, StatusColors.emerald700),
@@ -162,5 +201,89 @@ class FinesFormError extends StatelessWidget {
       message,
       style: const TextStyle(fontSize: 14, color: StatusColors.red600),
     ),
+  );
+}
+
+/// Daan na het uitdelen van boetes: bij één persoon bedrag en naam, anders
+/// het aantal.
+void showFineGivenNote(
+  BuildContext context,
+  FinesOverview overview,
+  FineDraft? draft,
+  int count,
+) {
+  final l10n = AppLocalizations.of(context);
+  Haptics.success();
+  showPresenterNote(
+    context,
+    l10n.presenterFineTitle,
+    body: fineGivenLine(l10n, overview, draft, count),
+  );
+}
+
+/// De tweede regel van [showFineGivenNote].
+String fineGivenLine(
+  AppLocalizations l10n,
+  FinesOverview overview,
+  FineDraft? draft,
+  int count,
+) {
+  final targets = draft?.targets;
+  if (draft != null && count == 1 && targets != null && !targets.everyone) {
+    final playerId = targets.playerIds.firstOrNull;
+    final userId = targets.userIds.firstOrNull;
+    final row = overview.rows
+        .where(
+          (r) => playerId != null
+              ? r.playerId == playerId
+              : userId != null && r.userId == userId,
+        )
+        .firstOrNull;
+    if (row != null && row.name.isNotEmpty) {
+      return l10n.presenterFineOne(formatCents(draft.amountCents), row.name);
+    }
+  }
+  return l10n.presenterFineMany(count);
+}
+
+/// Hoeveel er sinds je vorige bezoek op jouw naam bij kwam (in centen), of
+/// `null`. [seen] is wat je toen zag (aantal, totaal); zonder eerder bezoek
+/// zegt Daan niets: dan is alles "nieuw" en dat is geen nieuws.
+int? fineReceivedSince(({int count, int totalCents})? seen, FineRow mine) {
+  if (seen == null) return null;
+  if (mine.count <= seen.count) return null;
+  final added = mine.totalCents - seen.totalCents;
+  return added > 0 ? added : null;
+}
+
+/// Daan als er sinds je vorige bezoek een boete op jouw naam bij kwam. Alleen
+/// in de lopende periode; onthouden per team en periode op dit toestel.
+void maybeShowFineReceived(
+  BuildContext context,
+  SharedPreferences prefs,
+  int teamId,
+  FinesOverview overview,
+) {
+  if (overview.period.isClosed) return;
+  final mine = overview.rows.where((r) => r.isMe).firstOrNull;
+  if (mine == null) return;
+  final key = 'fines-seen-$teamId-${overview.period.id}';
+  final stored = prefs.getStringList(key);
+  final seen = stored != null && stored.length == 2
+      ? (
+          count: int.tryParse(stored[0]) ?? 0,
+          totalCents: int.tryParse(stored[1]) ?? 0,
+        )
+      : null;
+  final added = fineReceivedSince(seen, mine);
+  if (seen?.count != mine.count || seen?.totalCents != mine.totalCents) {
+    prefs.setStringList(key, ['${mine.count}', '${mine.totalCents}']);
+  }
+  if (added == null) return;
+  final l10n = AppLocalizations.of(context);
+  showPresenterNote(
+    context,
+    l10n.presenterFineReceivedTitle(formatCents(added)),
+    body: l10n.presenterFineReceivedBody('v${math.Random().nextInt(3)}'),
   );
 }

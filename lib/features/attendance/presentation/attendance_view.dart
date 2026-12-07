@@ -14,7 +14,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/agenda_add_event_button.dart';
-import '../../agenda/presentation/widgets/rsvp_fx.dart';
 import '../../event/application/event_detail_controller.dart';
 import '../../event/presentation/widgets/event_responses_card.dart';
 import '../../event/presentation/widgets/event_section_card.dart';
@@ -41,7 +40,6 @@ class AttendanceView extends ConsumerStatefulWidget {
 
 class _AttendanceViewState extends ConsumerState<AttendanceView> {
   /// Nieuwe stijl: welke antwoordknop net gekozen is (plof, streepjes).
-  final RsvpFxState _fx = RsvpFxState();
 
   EventKey _key(int teamId) => (teamId: teamId, eventId: widget.eventId);
 
@@ -88,7 +86,6 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
   ) async {
     unawaited(Haptics.light());
     if (row.status == status) return;
-    setState(() => _fx.play(AttendanceAnswerTile.fxKey(row, status)));
     final l10n = _l10n;
     final error = await _controller(teamId).setStatus(row, status);
     if (error != null && mounted) {
@@ -453,23 +450,38 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
 
     final children = <Widget>[
       if (!editable)
-        Container(
+        // Nieuwe stijl: een witte kaart met slotje en rode letters (nooit
+        // een rood vlak: dat botst met rode clubs).
+        AppCard(
           key: const ValueKey('attendance-locked'),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: dark
-                ? StatusColors.red500.withValues(alpha: 0.1)
-                : StatusColors.red50,
-            borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
-          ),
-          child: Text(
-            attendance.event.isCancelled
-                ? l10n.attendanceCancelledNotice
-                : l10n.attendanceLockedNotice,
-            style: TextStyle(
-              fontSize: 14,
-              color: dark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
-            ),
+          child: Row(
+            children: [
+              Icon(
+                attendance.event.isCancelled
+                    ? PhosphorIconsBold.prohibit
+                    : PhosphorIconsBold.lock,
+                size: 18,
+                color: dark
+                    ? AssistjeDesign.dangerTextDark
+                    : AssistjeDesign.dangerText,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  attendance.event.isCancelled
+                      ? l10n.attendanceCancelledNotice
+                      : l10n.attendanceLockedNotice,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: dark
+                        ? AssistjeDesign.dangerTextDark
+                        : AssistjeDesign.dangerText,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       EventResponsesCard(
@@ -489,31 +501,29 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           ),
         )
       else
-        AppCard(
+        // Iedereen een eigen kaart, zoals de agenda.
+        Column(
           key: const ValueKey('attendance-list'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Column(
-            children: [
-              for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: t.lineSoft),
-                AttendanceAnswerTile(
-                  row: rows[i],
-                  positionLabel: rows[i].isStaff
-                      ? rows[i].position
-                      : sport.positionLabel(rows[i].position) ?? '',
-                  options: options,
-                  fx: _fx,
-                  onAnswer: editable && rows[i].isEditable
-                      ? (status) => _answer(teamId, rows[i], status)
-                      : null,
-                  onRemove:
-                      editable && rows[i].isGuest && rows[i].playerId != null
-                      ? () => _removeGuest(teamId, rows[i])
-                      : null,
-                ),
-              ],
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              AttendanceAnswerTile(
+                row: rows[i],
+                positionLabel: rows[i].isStaff
+                    ? rows[i].position
+                    : sport.positionLabel(rows[i].position) ?? '',
+                options: options,
+                onAnswer: editable && rows[i].isEditable
+                    ? (status) => _answer(teamId, rows[i], status)
+                    : null,
+                onRemove:
+                    editable && rows[i].isGuest && rows[i].playerId != null
+                    ? () => _removeGuest(teamId, rows[i])
+                    : null,
+              ),
             ],
-          ),
+          ],
         ),
     ];
 

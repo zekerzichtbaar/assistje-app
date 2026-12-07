@@ -170,7 +170,7 @@ class _FineEditFormState extends State<FineEditForm> {
               FineStatus.paid,
               FineStatus.waived,
             ])
-              AppPill(
+              StickerChoicePill(
                 key: ValueKey('fine-status-${status.name}'),
                 label: fineStatusLabel(l10n, status),
                 selected: _status == status,

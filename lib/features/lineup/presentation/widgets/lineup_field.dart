@@ -72,10 +72,13 @@ class LineupField extends StatelessWidget {
         excludeFromSemantics: true,
         child: Stack(
           children: [
+            // Het gras verandert niet als je sleept of selecteert: eigen laag.
             Positioned.fill(
-              child: CustomPaint(
-                key: ValueKey('lineup-field-${painter.variant}'),
-                painter: painter,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  key: ValueKey('lineup-field-${painter.variant}'),
+                  painter: painter,
+                ),
               ),
             ),
             for (final slot in slots)
@@ -220,6 +223,7 @@ class _EmptySlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AssistjeDesign.isNextOf(context)) return _nextSlot();
     final Color fill;
     final Color border;
     if (over) {
@@ -249,6 +253,50 @@ class _EmptySlot extends StatelessWidget {
             color: Colors.white,
             fontSize: 12,
             fontWeight: FontWeight.w600,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.clip,
+        ),
+      ),
+    );
+  }
+}
+
+extension on _EmptySlot {
+  /// Nieuwe stijl: een licht stickerrondje met inkrand en inktletters
+  /// (wit doorschijnend; geel als je een speler hebt opgepakt; vol wit
+  /// met een dikkere rand als je er een boven sleept).
+  Widget _nextSlot() {
+    final Color fill;
+    final double width;
+    if (over) {
+      fill = Colors.white;
+      width = 2.5;
+    } else if (picking) {
+      fill = AssistjeDesign.sun;
+      width = 1.5;
+    } else {
+      fill = Colors.white.withValues(alpha: 0.55);
+      width = 1.5;
+    }
+    return Align(
+      alignment: const Alignment(0, -0.75),
+      child: Container(
+        width: _avatarSize,
+        height: _avatarSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: fill,
+          shape: BoxShape.circle,
+          border: Border.all(color: AssistjeDesign.ink, width: width),
+        ),
+        child: Text(
+          label,
+          style: DesignType.cond(
+            fontSize: 13,
+            color: AssistjeDesign.ink,
+            height: 1,
+            letterSpacing: 0.4,
           ),
           maxLines: 1,
           overflow: TextOverflow.clip,
@@ -363,16 +411,27 @@ class _FieldToken extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(maxWidth: _tokenWidth),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          // Nieuwe stijl: een wit stickerlabel met inkrand, zoals het
+          // statuspilletje rechtsboven op het gras.
           decoration: BoxDecoration(
-            color: next ? AssistjeDesign.ink : const Color(0x73000000),
+            color: next ? Colors.white : const Color(0x73000000),
             borderRadius: BorderRadius.circular(next ? 6 : 4),
+            border: next
+                // Buiten het vak getekend: de rand maakt het label niet
+                // hoger (anders past het niet meer in het vaste token).
+                ? Border.all(
+                    color: AssistjeDesign.ink,
+                    width: 1.5,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  )
+                : null,
           ),
           child: Text(
             player.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Colors.white,
+              color: next ? AssistjeDesign.ink : Colors.white,
               fontSize: 11,
               fontWeight: next ? FontWeight.w700 : FontWeight.w500,
               height: 1.2,

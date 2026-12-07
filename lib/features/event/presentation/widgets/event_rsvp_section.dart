@@ -171,6 +171,10 @@ class _RsvpChoice extends StatelessWidget {
               border: selected
                   ? Border.all(color: t.ink, width: 2)
                   : Border.all(color: t.line, width: 1.5),
+              // Gekozen: de harde inkschaduw van de actieve pil.
+              boxShadow: selected
+                  ? AssistjeDesign.of(context).hardShadow
+                  : const [],
             ),
             child: Text(
               label,

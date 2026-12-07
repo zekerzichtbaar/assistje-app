@@ -458,7 +458,11 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           background: overtime ? StatusColors.red600 : StatusColors.red50,
           foreground: overtime ? Colors.white : StatusColors.red700,
           // Na een half uur te lang blijft hij vol rood: dan moet het nu.
-          tone: overtime ? null : LiveTone.danger,
+          // Nieuwe stijl: danger is nooit vol rood; de melding erboven
+          // draagt de urgentie.
+          tone: overtime && !AssistjeDesign.isNextOf(context)
+              ? null
+              : LiveTone.danger,
           onPressed: busy ? null : _stop,
         ),
         // Een correctie, geen handeling die bij elke wedstrijd hoort: een
@@ -833,11 +837,10 @@ class _OverrunSheetState extends State<_OverrunSheet> {
         ]),
         if (widget.trimCount > 0) ...[
           const SizedBox(height: 12),
-          CheckboxListTile.adaptive(
+          StickerCheckTile(
             key: const ValueKey('live-overrun-trim'),
             value: _trim,
-            onChanged: (v) => setState(() => _trim = v ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
+            onChanged: (v) => setState(() => _trim = v),
             contentPadding: EdgeInsets.zero,
             title: Text(
               l10n.liveOverrunTrim(widget.trimCount, widget.boundary),

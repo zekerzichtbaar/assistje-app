@@ -8,6 +8,7 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../stats/presentation/widgets/stats_ui.dart';
 import '../../../team/application/sport_info.dart';
 import '../../../team/presentation/widgets/roster_ui.dart';
 import '../../data/models/player_detail_models.dart';
@@ -102,6 +103,7 @@ class _ResultsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     Widget cell(String key, String value, String label, Color color) =>
         Expanded(
           child: Column(
@@ -109,17 +111,31 @@ class _ResultsCard extends StatelessWidget {
               Text(
                 value,
                 key: ValueKey(key),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: color,
-                ),
+                // Nieuwe stijl: het cijfer in Archivo Black, het label in de
+                // smalle hoofdletter.
+                style:
+                    (next
+                            ? DesignType.wide(fontSize: 22, color: color)
+                            : TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: color,
+                              ))
+                        .copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
               ),
               Text(
-                label,
+                next ? label.toUpperCase() : label,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: t.muted),
+                style: next
+                    ? DesignType.cond(
+                        fontSize: 11,
+                        color: t.muted,
+                        height: 1.3,
+                        letterSpacing: 11 * 0.06,
+                      )
+                    : TextStyle(fontSize: 12, color: t.muted),
               ),
             ],
           ),
@@ -414,7 +430,10 @@ class _Ring extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final next = design.isNext;
     final rounded = pct.clamp(0, 100).round();
+    final edge = design.dark ? t.line : AssistjeDesign.ink;
     return Column(
       children: [
         SizedBox(
@@ -423,29 +442,72 @@ class _Ring extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CircularProgressIndicator(
-                value: rounded / 100,
-                strokeWidth: 7,
-                strokeCap: StrokeCap.round,
-                color: t.primary,
-                backgroundColor: t.track,
-              ),
+              // Nieuwe stijl: een stickerring (inkrand binnen en buiten) in
+              // gras, geel of perzik, net als de opkomstbalken bij Stats.
+              if (next)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: design.dark ? t.track : Colors.white,
+                    border: Border.all(color: edge, width: 1.5),
+                  ),
+                ),
+              if (next)
+                Padding(
+                  padding: const EdgeInsets.all(1.5),
+                  child: CircularProgressIndicator(
+                    value: rounded / 100,
+                    strokeWidth: 9,
+                    strokeCap: StrokeCap.butt,
+                    color: attendanceStickerColor(rounded),
+                    backgroundColor: Colors.transparent,
+                  ),
+                )
+              else
+                CircularProgressIndicator(
+                  value: rounded / 100,
+                  strokeWidth: 7,
+                  strokeCap: StrokeCap.round,
+                  color: t.primary,
+                  backgroundColor: t.track,
+                ),
+              if (next)
+                Padding(
+                  padding: const EdgeInsets.all(10.5),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: edge, width: 1.5),
+                    ),
+                  ),
+                ),
               Center(
                 child: Text(
                   '$rounded%',
                   key: ValueKey('stat-$statKey'),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: t.ink,
-                  ),
+                  style: next
+                      ? DesignType.wide(fontSize: 15, color: t.ink)
+                      : TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink,
+                        ),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 6),
-        Text(label, style: TextStyle(fontSize: 12, color: t.muted)),
+        Text(
+          next ? label.toUpperCase() : label,
+          style: next
+              ? DesignType.cond(
+                  fontSize: 11,
+                  color: t.muted,
+                  letterSpacing: 11 * 0.06,
+                )
+              : TextStyle(fontSize: 12, color: t.muted),
+        ),
       ],
     );
   }

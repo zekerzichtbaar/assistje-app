@@ -198,12 +198,19 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final weekday in absences.choices)
-                    AppPill(
+                    // Nieuwe stijl: nooit vol rood, de lichte afwezig-tint
+                    // met rode letters (zoals de RSVP-rondjes).
+                    StickerChoicePill(
                       key: ValueKey('player-absence-day-$weekday'),
                       label: weekdayName(weekday),
                       selected: absences.isAbsentOn(weekday),
-                      selectedColor: StatusColors.red600,
-                      selectedForeground: Colors.white,
+                      onTap: null,
+                      selectedColor: AssistjeDesign.isNextOf(context)
+                          ? AssistjeDesign.chosenAbsent
+                          : StatusColors.red600,
+                      selectedForeground: AssistjeDesign.isNextOf(context)
+                          ? AssistjeDesign.dangerText
+                          : Colors.white,
                     ),
                 ],
               ),

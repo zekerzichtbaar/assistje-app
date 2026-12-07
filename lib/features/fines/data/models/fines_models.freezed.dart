@@ -292,7 +292,8 @@ mixin _$FineRow {
 
 /// `p<player_id>` of `u<user_id>`.
  String get key; int? get playerId; int? get userId; String get name; int? get shirtNumber; String? get avatarUrl; bool get isStaff;/// Telt mee voor nieuwe boetes.
- bool get counting; int get totalCents; int get openCents; int get count;
+ bool get counting; int get totalCents; int get openCents; int get count;/// Jouw eigen rij (`is_me`).
+ bool get isMe;
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -305,16 +306,16 @@ $FineRowCopyWith<FineRow> get copyWith => _$FineRowCopyWithImpl<FineRow>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count)&&(identical(other.isMe, isMe) || other.isMe == isMe));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,totalCents,openCents,count);
+int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,totalCents,openCents,count,isMe);
 
 @override
 String toString() {
-  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, totalCents: $totalCents, openCents: $openCents, count: $count)';
+  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, totalCents: $totalCents, openCents: $openCents, count: $count, isMe: $isMe)';
 }
 
 
@@ -325,7 +326,7 @@ abstract mixin class $FineRowCopyWith<$Res>  {
   factory $FineRowCopyWith(FineRow value, $Res Function(FineRow) _then) = _$FineRowCopyWithImpl;
 @useResult
 $Res call({
- String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, int totalCents, int openCents, int count
+ String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, int totalCents, int openCents, int count, bool isMe
 });
 
 
@@ -342,7 +343,7 @@ class _$FineRowCopyWithImpl<$Res>
 
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? totalCents = null,Object? openCents = null,Object? count = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? totalCents = null,Object? openCents = null,Object? count = null,Object? isMe = null,}) {
   return _then(_self.copyWith(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -355,7 +356,8 @@ as bool,counting: null == counting ? _self.counting : counting // ignore: cast_n
 as bool,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
 as int,openCents: null == openCents ? _self.openCents : openCents // ignore: cast_nullable_to_non_nullable
 as int,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
-as int,
+as int,isMe: null == isMe ? _self.isMe : isMe // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -440,10 +442,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count,  bool isMe)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FineRow() when $default != null:
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count,_that.isMe);case _:
   return orElse();
 
 }
@@ -461,10 +463,10 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumb
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count,  bool isMe)  $default,) {final _that = this;
 switch (_that) {
 case _FineRow():
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count,_that.isMe);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -481,10 +483,10 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumb
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count,  bool isMe)?  $default,) {final _that = this;
 switch (_that) {
 case _FineRow() when $default != null:
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count,_that.isMe);case _:
   return null;
 
 }
@@ -496,7 +498,7 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumb
 @JsonSerializable()
 
 class _FineRow extends FineRow {
-  const _FineRow({required this.key, this.playerId, this.userId, this.name = '', this.shirtNumber, this.avatarUrl, this.isStaff = false, this.counting = true, this.totalCents = 0, this.openCents = 0, this.count = 0}): super._();
+  const _FineRow({required this.key, this.playerId, this.userId, this.name = '', this.shirtNumber, this.avatarUrl, this.isStaff = false, this.counting = true, this.totalCents = 0, this.openCents = 0, this.count = 0, this.isMe = false}): super._();
   factory _FineRow.fromJson(Map<String, dynamic> json) => _$FineRowFromJson(json);
 
 /// `p<player_id>` of `u<user_id>`.
@@ -512,6 +514,8 @@ class _FineRow extends FineRow {
 @override@JsonKey() final  int totalCents;
 @override@JsonKey() final  int openCents;
 @override@JsonKey() final  int count;
+/// Jouw eigen rij (`is_me`).
+@override@JsonKey() final  bool isMe;
 
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
@@ -526,16 +530,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count)&&(identical(other.isMe, isMe) || other.isMe == isMe));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,totalCents,openCents,count);
+int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,totalCents,openCents,count,isMe);
 
 @override
 String toString() {
-  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, totalCents: $totalCents, openCents: $openCents, count: $count)';
+  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, totalCents: $totalCents, openCents: $openCents, count: $count, isMe: $isMe)';
 }
 
 
@@ -546,7 +550,7 @@ abstract mixin class _$FineRowCopyWith<$Res> implements $FineRowCopyWith<$Res> {
   factory _$FineRowCopyWith(_FineRow value, $Res Function(_FineRow) _then) = __$FineRowCopyWithImpl;
 @override @useResult
 $Res call({
- String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, int totalCents, int openCents, int count
+ String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, int totalCents, int openCents, int count, bool isMe
 });
 
 
@@ -563,7 +567,7 @@ class __$FineRowCopyWithImpl<$Res>
 
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? totalCents = null,Object? openCents = null,Object? count = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? totalCents = null,Object? openCents = null,Object? count = null,Object? isMe = null,}) {
   return _then(_FineRow(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -576,7 +580,8 @@ as bool,counting: null == counting ? _self.counting : counting // ignore: cast_n
 as bool,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
 as int,openCents: null == openCents ? _self.openCents : openCents // ignore: cast_nullable_to_non_nullable
 as int,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
-as int,
+as int,isMe: null == isMe ? _self.isMe : isMe // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

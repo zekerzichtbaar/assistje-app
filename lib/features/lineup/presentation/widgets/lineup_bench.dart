@@ -47,43 +47,56 @@ class LineupBench extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Row(
         children: [
-          Text(
-            (canEdit
-                    ? l10n.lineupBench(bench.length)
-                    : l10n.lineupSubstitutes(bench.length))
-                .toUpperCase(),
-            // Nieuwe stijl: de smalle sectiekop van de agenda.
-            style: AssistjeDesign.isNextOf(context)
-                ? DesignType.cond(
-                    fontSize: 13,
-                    color: t.ink,
-                    height: 1.2,
-                    letterSpacing: 13 * 0.1,
-                  )
-                : TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.6,
-                    color: t.muted,
-                  ),
-          ),
-          const Spacer(),
-          if (hint != null)
-            Flexible(
-              child: Text(
-                hint!,
-                key: const ValueKey('lineup-hint'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: pickedId != null
-                      ? FontWeight.w600
-                      : FontWeight.w400,
-                  color: pickedId != null ? lineupAmberText : t.muted,
+          // De bank is van Daan (hij zat er zelf jaren): zijn gezichtje
+          // voor de kop. Sier, de kop zegt het al.
+          const ExcludeSemantics(child: PresenterFace(size: 30)),
+          const SizedBox(width: 8),
+          // Kop met de uitleg eronder: naast elkaar past het niet op een
+          // klein scherm.
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  (canEdit
+                          ? l10n.lineupBench(bench.length)
+                          : l10n.lineupSubstitutes(bench.length))
+                      .toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  // Nieuwe stijl: de smalle sectiekop van de agenda.
+                  style: AssistjeDesign.isNextOf(context)
+                      ? DesignType.cond(
+                          fontSize: 13,
+                          color: t.ink,
+                          height: 1.2,
+                          letterSpacing: 13 * 0.1,
+                        )
+                      : TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.6,
+                          color: t.muted,
+                        ),
                 ),
-              ),
+                if (hint != null)
+                  Text(
+                    hint!,
+                    key: const ValueKey('lineup-hint'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: pickedId != null
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: pickedId != null ? lineupAmberText : t.muted,
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -177,6 +190,7 @@ class _BenchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
     final number = player.shirtNumber;
     return SizedBox(
       key: ValueKey('lineup-bench-player-${player.id}'),
@@ -207,24 +221,55 @@ class _BenchCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            player.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: t.ink,
-              height: 1.2,
+          if (next)
+            // Nieuwe stijl: hetzelfde witte label met inkrand als op het
+            // veld. De rand valt buiten het vak, de verticale marge is 1:
+            // samen past het in de vaste hoogte van de banklijst.
+            Container(
+              constraints: const BoxConstraints(maxWidth: 66),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: AssistjeDesign.ink,
+                  width: 1.5,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                ),
+              ),
+              child: Text(
+                player.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AssistjeDesign.ink,
+                  height: 1.2,
+                ),
+              ),
+            )
+          else
+            Text(
+              player.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: t.ink,
+                height: 1.2,
+              ),
             ),
-          ),
-          if (subtitle.isNotEmpty)
+          if (subtitle.isNotEmpty) ...[
+            if (next) const SizedBox(height: 1),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11, color: t.muted, height: 1.2),
             ),
+          ],
         ],
       ),
     );

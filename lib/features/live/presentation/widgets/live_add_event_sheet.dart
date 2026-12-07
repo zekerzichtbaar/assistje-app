@@ -280,10 +280,12 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             onPicked: (id) => _assist = id,
           ),
           if (_tracksPenalties)
-            CheckboxListTile.adaptive(
+            StickerCheckTile(
               key: const ValueKey('live-penalty'),
               value: _penalty,
-              onChanged: (v) => setState(() => _penalty = v ?? false),
+              onChanged: (v) => setState(() => _penalty = v),
+              // Klassiek het vinkje rechts, zoals altijd.
+              controlAffinity: ListTileControlAffinity.platform,
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.livePenaltyToggle,
@@ -345,7 +347,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             runSpacing: 8,
             children: [
               for (final kind in kinds)
-                AppPill(
+                StickerChoicePill(
                   key: ValueKey('live-kind-${kind.type}'),
                   label: kind.label.isEmpty ? kind.type : kind.label,
                   selected: _otherKind == kind.type,
@@ -365,7 +367,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                 runSpacing: 8,
                 children: [
                   for (final card in _rules.cardTypes)
-                    AppPill(
+                    StickerChoicePill(
                       key: ValueKey('live-card-type-${card.type}'),
                       label: card.label.isEmpty ? card.type : card.label,
                       selected: _cardType == card.type,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -574,7 +575,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                 runSpacing: 8,
                 children: [
                   for (final s in scopes)
-                    AppPill(
+                    StickerChoicePill(
                       key: ValueKey('savings-form-scope-${s.apiValue}'),
                       label: _scopeLabel(l10n, s),
                       selected: s == scope,
@@ -593,7 +594,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                   runSpacing: 8,
                   children: [
                     for (final p in people.players)
-                      AppPill(
+                      StickerChoicePill(
                         key: ValueKey('savings-form-member-${p.key}'),
                         label: p.shirtNumber == null
                             ? p.name
@@ -620,7 +621,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                     runSpacing: 8,
                     children: [
                       for (final s in people.staff)
-                        AppPill(
+                        StickerChoicePill(
                           key: ValueKey('savings-form-member-${s.key}'),
                           label: s.name,
                           selected: _members.contains(s.key),
@@ -811,6 +812,21 @@ class _InfoBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (AssistjeDesign.isNextOf(context) && !dark) {
+      // Nieuwe stijl: het "aanwezig"-groen van de agenda met een inkrand.
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AssistjeDesign.chosenPresent,
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+          border: Border.all(color: AssistjeDesign.ink, width: 1.5),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 14, color: AssistjeDesign.ink),
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(

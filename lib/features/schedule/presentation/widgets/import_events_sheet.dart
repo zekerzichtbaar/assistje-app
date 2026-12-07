@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -438,31 +439,49 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
         ),
         ScheduleFieldError(_fileError),
         const SizedBox(height: 12),
-        InkWell(
-          key: const ValueKey('schedule-import-dry-run'),
-          onTap: _importing
-              ? null
-              : () {
-                  Haptics.selection();
-                  setState(() => _dryRun = !_dryRun);
-                },
-          child: Row(
-            children: [
-              Checkbox.adaptive(
-                value: _dryRun,
-                onChanged: _importing
-                    ? null
-                    : (v) => setState(() => _dryRun = v ?? false),
-              ),
-              Expanded(
-                child: Text(
-                  l10n.scheduleFileDryRun,
-                  style: TextStyle(fontSize: 14, color: t.inkSoft),
+        if (AssistjeDesign.isNextOf(context))
+          StickerCheckTile(
+            key: const ValueKey('schedule-import-dry-run'),
+            value: _dryRun,
+            contentPadding: EdgeInsets.zero,
+            titleText: l10n.scheduleFileDryRun,
+            onChanged: _importing
+                ? null
+                : (v) {
+                    Haptics.selection();
+                    setState(() => _dryRun = v);
+                  },
+            title: Text(
+              l10n.scheduleFileDryRun,
+              style: TextStyle(fontSize: 14, color: t.inkSoft),
+            ),
+          )
+        else
+          InkWell(
+            key: const ValueKey('schedule-import-dry-run'),
+            onTap: _importing
+                ? null
+                : () {
+                    Haptics.selection();
+                    setState(() => _dryRun = !_dryRun);
+                  },
+            child: Row(
+              children: [
+                Checkbox.adaptive(
+                  value: _dryRun,
+                  onChanged: _importing
+                      ? null
+                      : (v) => setState(() => _dryRun = v ?? false),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Text(
+                    l10n.scheduleFileDryRun,
+                    style: TextStyle(fontSize: 14, color: t.inkSoft),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         if (_dryRunMessage != null)
           Container(
             key: const ValueKey('schedule-import-dry-run-result'),

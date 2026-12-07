@@ -1,7 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io' show Platform;
+import 'dart:math' as math;
 
-import '../session/session_providers.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import 'package:flutter/material.dart';
+
 import 'glyph.dart';
 import 'presenter.dart';
 
@@ -56,17 +59,6 @@ class TitleIcon extends StatelessWidget {
   final double size;
   final bool muted;
 
-  static bool _isDemo(BuildContext context) {
-    final ProviderContainer container;
-    try {
-      container = ProviderScope.containerOf(context, listen: false);
-      // Los gerenderd, zonder app eromheen (geen ProviderScope): het bankje.
-    } catch (_) {
-      return false;
-    }
-    return container.read(currentMembershipProvider)?.team.isDemo ?? false;
-  }
-
   /// CSS `grayscale(1)`: luminantie-gewogen grijs.
   static const _grayscale = ColorFilter.matrix([
     0.2126, 0.7152, 0.0722, 0, 0, //
@@ -77,16 +69,28 @@ class TitleIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // De Bankzitter is het plekje van de presentator: op een demoteam zit
-    // daar Daan, elders het bankje (zoals `App\Support\Presenter`).
-    if (titleKey == 'bankzitter' && !muted && _isDemo(context)) {
+    // De Bankzitter is het plekje van Daan: hij zat er zelf jaren. Zijn
+    // gezicht in het gele rondje, grijs zolang niemand de titel heeft.
+    if (titleKey == 'bankzitter') {
+      Widget face = PresenterFace(size: size);
+      if (muted) {
+        face = Opacity(
+          opacity: 0.35,
+          child: ColorFiltered(colorFilter: _grayscale, child: face),
+        );
+      }
       return ExcludeSemantics(
         key: const ValueKey('title-presenter'),
-        child: Image.asset(
-          Presenter.daan.asset,
-          width: (size * 0.85).roundToDouble(),
-          height: (size * 1.05).roundToDouble(),
-          fit: BoxFit.contain,
+        child: face,
+      );
+    }
+    // De Sven van Beek-bokaal: het gezichtje wiebelt, net uit balans.
+    if (titleKey == 'sven_van_beek' && !muted) {
+      return _Wobble(
+        child: Glyph(
+          key: const ValueKey('title-glyph-sven_van_beek'),
+          GlyphName.oops,
+          size: size,
         ),
       );
     }
@@ -112,4 +116,55 @@ class TitleIcon extends StatelessWidget {
     }
     return ExcludeSemantics(child: text);
   }
+}
+
+/// In widgettests staat hij stil: een eindeloze animatie laat
+/// `pumpAndSettle` nooit klaar zijn.
+final bool _inTest =
+    !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+/// Wiebelt af en toe, als iemand die net de bal in eigen doel tikte: een
+/// paar keer heen en weer, dan even stil. Stil bij "beperk beweging".
+class _Wobble extends StatefulWidget {
+  const _Wobble({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Wobble> createState() => _WobbleState();
+}
+
+class _WobbleState extends State<_Wobble> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_inTest || MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      // Het eerste kwart: drie uitdempende wiebels; daarna rust.
+      final t = (_controller.value / 0.25).clamp(0.0, 1.0);
+      final angle = t >= 1 ? 0.0 : math.sin(t * math.pi * 6) * (1 - t) * 0.22;
+      return Transform.rotate(angle: angle, child: child);
+    },
+  );
 }

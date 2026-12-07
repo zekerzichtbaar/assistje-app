@@ -65,6 +65,9 @@ abstract class FineRow with _$FineRow {
     @Default(0) int totalCents,
     @Default(0) int openCents,
     @Default(0) int count,
+
+    /// Jouw eigen rij (`is_me`).
+    @Default(false) bool isMe,
   }) = _FineRow;
 
   const FineRow._();

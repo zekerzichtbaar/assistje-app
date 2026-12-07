@@ -205,7 +205,10 @@ void main() {
         'description': 'Tas vergeten',
       });
       expect(find.byKey(const ValueKey('fine-form-submit')), findsNothing);
-      expect(find.text('2 boetes uitgedeeld'), findsOneWidget);
+      // Daan meldt het, in plaats van een kale toast.
+      expect(find.text('Genoteerd.'), findsOneWidget);
+      expect(find.text('2 boetes erin. De pot groeit.'), findsOneWidget);
+      hidePresenterNote();
       // Na schrijven opnieuw opgehaald.
       expect(http.requestsTo(_overview), hasLength(2));
     });

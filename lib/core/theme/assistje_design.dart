@@ -45,6 +45,20 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const Color grassDark = Color(0xFF45D18B);
   static const Color grassDarkStripe = Color(0xFF3EC683);
 
+  /// Geel van assistje.nl (de denkwolkjes): de winnaar van het rad.
+  static const Color sun = Color(0xFFFFFF87);
+
+  /// Perzik en lila van assistje.nl (de denkwolkjes): het rad.
+  static const Color peach = Color(0xFFFFC787);
+  static const Color lilac = Color(0xFFDACFF4);
+
+  /// IJsblauw van assistje.nl (`--tile-cyan`): het veld in de winterstop,
+  /// zodat "geen voetbal" niet op een wedstrijd lijkt.
+  static const Color ice = Color(0xFF95FEFF);
+  static const Color iceStripe = Color(0xFF88F4F6);
+  static const Color iceDark = Color(0xFF4FC9CF);
+  static const Color iceDarkStripe = Color(0xFF48BEC4);
+
   /// De gekozen tinten van de drie RSVP-rondjes (licht).
   static const Color chosenPresent = Color(0xFFD3F8E2);
   static const Color chosenAbsent = Color(0xFFFFE1DE);
@@ -74,6 +88,8 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
 
   Color get field => dark ? grassDark : grass;
   Color get fieldStripe => dark ? grassDarkStripe : grassStripe;
+  Color get iceField => dark ? iceDark : ice;
+  Color get iceFieldStripe => dark ? iceDarkStripe : iceStripe;
 
   static AssistjeDesign of(BuildContext context) =>
       Theme.of(context).extension<AssistjeDesign>() ??

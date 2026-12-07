@@ -157,7 +157,13 @@ class B4RsvpDots extends StatefulWidget {
     required this.selected,
     required this.interactive,
     required this.onPick,
+    this.ownAnswer = true,
   });
+
+  /// Je eigen antwoord (agenda) of dat van een ander (aanwezigheid, waar de
+  /// trainer het zet). Bepaalt alleen wat VoiceOver bij het gekozen rondje
+  /// zegt: "Jouw keuze: …" of gewoon "…, gekozen".
+  final bool ownAnswer;
 
   final List<AttendanceStatus> options;
   final AttendanceStatus? selected;
@@ -263,7 +269,9 @@ class _B4RsvpDotsState extends State<B4RsvpDots> {
           button: true,
           selected: chosen,
           enabled: can,
-          label: chosen ? l10n.agendaB4YourChoice(label) : label,
+          label: chosen && widget.ownAnswer
+              ? l10n.agendaB4YourChoice(label)
+              : label,
           excludeSemantics: true,
           child: GestureDetector(
             key: ValueKey('b4-rsvp-${option.name}'),

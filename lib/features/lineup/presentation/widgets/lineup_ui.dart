@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/lineup_models.dart';
@@ -82,23 +83,29 @@ class ShirtBadge extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      shape: BoxShape.circle,
-      border: Border.all(color: const Color(0xFF047857)),
-    ),
-    child: Text(
-      '$number',
-      style: const TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        color: Color(0xFF111827),
-        height: 1,
+  Widget build(BuildContext context) {
+    // Nieuwe stijl: een stickertje met inkrand, zoals de labels op het veld.
+    final next = AssistjeDesign.isNextOf(context);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: next
+            ? Border.all(color: AssistjeDesign.ink, width: 1.5)
+            : Border.all(color: const Color(0xFF047857)),
       ),
-    ),
-  );
+      child: Text(
+        '$number',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: next ? FontWeight.w800 : FontWeight.w700,
+          color: next ? AssistjeDesign.ink : const Color(0xFF111827),
+          height: 1,
+        ),
+      ),
+    );
+  }
 }

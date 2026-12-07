@@ -252,10 +252,24 @@ class LiveTimeline extends StatelessWidget {
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: StatusColors.red100,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                    // Nieuwe stijl: de "afwezig"-sticker (lichtrood met
+                    // inkrand, rode letters).
+                    decoration:
+                        AssistjeDesign.isNextOf(context) &&
+                            !AssistjeDesign.of(context).dark
+                        ? BoxDecoration(
+                            color: AssistjeDesign.chosenAbsent,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: AssistjeDesign.ink,
+                              width: 1.5,
+                              strokeAlign: BorderSide.strokeAlignOutside,
+                            ),
+                          )
+                        : BoxDecoration(
+                            color: StatusColors.red100,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                     child: Text(
                       l10n.liveOwnGoalBadge.toUpperCase(),
                       style: const TextStyle(
@@ -351,6 +365,18 @@ Widget liveFeedNode(
     case LiveFeedKind.goal:
       final goal = item.goal!;
       if (goal.isOwnGoal) {
+        if (AssistjeDesign.isNextOf(context) &&
+            !AssistjeDesign.of(context).dark) {
+          // Nieuwe stijl: het rondje als "afwezig"-sticker.
+          return circle(
+            const AppIcon(
+              PhosphorIconsDuotone.target,
+              color: AssistjeDesign.dangerText,
+            ),
+            border: AssistjeDesign.ink,
+            fill: AssistjeDesign.chosenAbsent,
+          );
+        }
         return circle(
           const AppIcon(
             PhosphorIconsDuotone.target,

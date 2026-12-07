@@ -157,6 +157,18 @@ abstract class MotmState with _$MotmState {
       _$MotmStateFromJson(json);
 }
 
+/// Of jij ([MotmState.selfId]) de gesloten stemming won: je stemmen en of
+/// je de eerste plek deelt. `null` als je niet (alleen of gedeeld) won.
+({int votes, bool shared})? motmWinFor(MotmState motm) {
+  final self = motm.selfId;
+  if (self == null || motm.isOpen || motm.tally.isEmpty) return null;
+  final top = motm.tally.map((r) => r.votes).reduce((a, b) => a > b ? a : b);
+  if (top <= 0) return null;
+  final winners = motm.tally.where((r) => r.votes == top).toList();
+  if (!winners.any((r) => r.playerId == self)) return null;
+  return (votes: top, shared: winners.length > 1);
+}
+
 /// Antwoord op `POST …/motm`.
 @freezed
 abstract class MotmVoteResult with _$MotmVoteResult {

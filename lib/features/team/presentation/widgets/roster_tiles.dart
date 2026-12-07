@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -42,12 +43,14 @@ class RosterPlayerTile extends StatelessWidget {
                 child: Text(
                   p.shirtNumber?.toString() ?? '',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: t.muted,
-                  ),
+                  style: AssistjeDesign.isNextOf(context)
+                      ? stickerShirtNumberStyle(context)
+                      : TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: t.muted,
+                        ),
                 ),
               ),
               const SizedBox(width: 10),

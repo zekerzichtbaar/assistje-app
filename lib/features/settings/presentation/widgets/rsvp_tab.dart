@@ -249,7 +249,7 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
             runSpacing: 8,
             children: [
               for (var d = 1; d <= 7; d++)
-                AppPill(
+                StickerChoicePill(
                   key: ValueKey('settings-rsvp-day-$d'),
                   label: settingsWeekday(l10n, d),
                   selected: _weeklyDay == d,

@@ -390,7 +390,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
             runSpacing: 8,
             children: [
               for (final c in choices)
-                AppPill(
+                StickerChoicePill(
                   key: ValueKey('settings-duty-pool-${c.name}'),
                   label: choiceLabel(c),
                   selected: choice == c,
@@ -410,7 +410,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
                   runSpacing: 8,
                   children: [
                     for (final person in list)
-                      AppPill(
+                      StickerChoicePill(
                         key: ValueKey('settings-duty-member-${person.key}'),
                         label: person.name,
                         selected: _members.contains(person.key),

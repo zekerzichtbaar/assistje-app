@@ -6,8 +6,9 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
-import '../../../agenda/presentation/widgets/rsvp_fx.dart';
+import '../../../agenda/presentation/widgets/agenda_b4.dart';
 import '../../../event/presentation/widgets/event_section_card.dart';
+import '../../../lineup/presentation/widgets/lineup_ui.dart';
 import '../../data/models/attendance_models.dart';
 
 /// Eén persoon in de aanwezigheidslijst (`Trainer/Events/Attendance.tsx`):
@@ -124,17 +125,16 @@ class AttendanceRowTile extends StatelessWidget {
   }
 }
 
-/// Nieuwe stijl: één persoon met de antwoordknoppen eronder, zoals
-/// `Trainer/Events/Attendance.tsx`: rugnummer, avatar, naam met badges en
-/// positie, een prullenbak bij een gast, en daaronder de pillen "Aanwezig",
-/// "Afwezig" en "Kijken". De trainer zet het antwoord met één tik.
+/// Nieuwe stijl: één persoon als eigen kaart, zoals een kaart in de agenda:
+/// de foto met het rugnummer erop, naam met badges en positie, en rechts de
+/// rondjes uit de agenda (vinkje, kruis, oog). Op een smal scherm staan de
+/// rondjes onder de naam. De trainer zet het antwoord met één tik.
 class AttendanceAnswerTile extends StatelessWidget {
   const AttendanceAnswerTile({
     super.key,
     required this.row,
     required this.positionLabel,
     required this.options,
-    required this.fx,
     this.onAnswer,
     this.onRemove,
   });
@@ -142,20 +142,15 @@ class AttendanceAnswerTile extends StatelessWidget {
   final AttendanceRow row;
   final String positionLabel;
 
-  /// De knoppen onder de naam (zonder "open"; bij een activiteit geen
-  /// "kijken").
+  /// De rondjes (zonder "open"; bij een activiteit geen "kijken").
   final List<AttendanceStatus> options;
-
-  /// Welke knop net gekozen is (plof en streepjes).
-  final RsvpFxState fx;
 
   /// `null` = niet te wijzigen (afgelast, op slot, of geen id).
   final ValueChanged<AttendanceStatus>? onAnswer;
   final VoidCallback? onRemove;
 
-  /// De fx-sleutel van knop [status] in rij [row] (`player-37-present`).
-  static String fxKey(AttendanceRow row, AttendanceStatus status) =>
-      '${row.key}-${status.name}';
+  /// Smaller dan dit: de rondjes onder de naam in plaats van ernaast.
+  static const double _stackBelow = 330;
 
   @override
   Widget build(BuildContext context) {
@@ -163,201 +158,110 @@ class AttendanceAnswerTile extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final badges = _attendanceBadges(context, row);
     final onAnswer = this.onAnswer;
+    final number = row.shirtNumber;
 
-    return Padding(
-      key: ValueKey('attendance-row-${row.key}'),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final dots = KeyedSubtree(
+      key: ValueKey('attendance-answers-${row.key}'),
+      child: B4RsvpDots(
+        options: options,
+        selected: row.status,
+        interactive: (_) => onAnswer != null,
+        onPick: (status) => onAnswer?.call(status),
+        // De trainer zet hier andermans antwoord.
+        ownAnswer: false,
+      ),
+    );
+
+    final who = Row(
+      children: [
+        // Het rugnummer op de foto, zoals op de bank van de opstelling.
+        SizedBox(
+          width: 46,
+          height: 42,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
             children: [
-              SizedBox(
-                width: 20,
-                child: Text(
-                  row.shirtNumber?.toString() ?? '',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: t.muted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
               AppAvatar(name: row.name, imageUrl: row.avatarUrl),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      row.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
-                      ),
-                    ),
-                    if (badges.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: badges,
-                        ),
-                      ),
-                    if (positionLabel.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          positionLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: t.muted),
-                        ),
-                      ),
-                  ],
+              if (number != null)
+                Positioned(
+                  left: -2,
+                  top: -4,
+                  child: ShirtBadge(number: number, size: 18),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                row.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
                 ),
               ),
-              if (onRemove != null)
-                IconButton(
-                  key: ValueKey('attendance-remove-${row.key}'),
-                  tooltip: l10n.attendanceRemoveGuest,
-                  onPressed: onRemove,
-                  icon: PhosphorIcon(
-                    PhosphorIconsRegular.trash,
-                    size: 18,
-                    color: t.muted,
+              if (badges.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Wrap(spacing: 6, runSpacing: 4, children: badges),
+                ),
+              if (positionLabel.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    positionLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: t.muted),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (var i = 0; i < options.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: AttendanceAnswerPill(
-                    key: ValueKey(
-                      'attendance-answer-${fxKey(row, options[i])}',
-                    ),
-                    status: options[i],
-                    label: eventStatusLabel(l10n, options[i]),
-                    selected: row.status == options[i],
-                    playing:
-                        row.status == options[i] &&
-                        fx.playing(fxKey(row, options[i])),
-                    playKey: fx.n,
-                    onTap: onAnswer == null ? null : () => onAnswer(options[i]),
-                  ),
-                ),
+        ),
+        if (onRemove != null)
+          IconButton(
+            key: ValueKey('attendance-remove-${row.key}'),
+            tooltip: l10n.attendanceRemoveGuest,
+            onPressed: onRemove,
+            icon: PhosphorIcon(
+              PhosphorIconsRegular.trash,
+              size: 18,
+              color: t.muted,
+            ),
+          ),
+      ],
+    );
+
+    return AppCard(
+      key: ValueKey('attendance-row-${row.key}'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < _stackBelow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                who,
+                const SizedBox(height: 10),
+                Align(alignment: Alignment.centerRight, child: dots),
               ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: who),
+              const SizedBox(width: 8),
+              dots,
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Eén antwoordknop (`btnClass` in `Attendance.tsx`): een pil die stil is
-/// (dunne lijn, wit) tot hij gekozen is; dan de lichte tint van het antwoord
-/// met een inkrand, net als de rondjes in de agenda. Geen vol rood voor
-/// afwezig. Bij een tik ploft hij; "Aanwezig" spat er streepjes bij.
-class AttendanceAnswerPill extends StatelessWidget {
-  const AttendanceAnswerPill({
-    super.key,
-    required this.status,
-    required this.label,
-    required this.selected,
-    required this.playing,
-    required this.playKey,
-    this.onTap,
-  });
-
-  final AttendanceStatus status;
-  final String label;
-  final bool selected;
-
-  /// Net gekozen: plof (en bij aanwezig de streepjes).
-  final bool playing;
-  final int playKey;
-  final VoidCallback? onTap;
-
-  /// Achtergrond en tekst van het gekozen antwoord; licht de vaste tinten,
-  /// donker `<kleur>-500/25` met `<kleur>-200`.
-  static (Color, Color) chosenColors(AttendanceStatus status, bool dark) =>
-      switch (status) {
-        AttendanceStatus.present =>
-          dark
-              ? (const Color(0x4010B981), const Color(0xFFA7F3D0))
-              : (AssistjeDesign.chosenPresent, const Color(0xFF0D5C34)),
-        AttendanceStatus.absent =>
-          dark
-              ? (const Color(0x40EF4444), const Color(0xFFFECACA))
-              : (AssistjeDesign.chosenAbsent, const Color(0xFF8F1010)),
-        _ =>
-          dark
-              ? (const Color(0x4006B6D4), const Color(0xFFA5F3FC))
-              : (AssistjeDesign.chosenWatching, const Color(0xFF0A4F57)),
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final (chosenBg, chosenFg) = chosenColors(status, dark);
-
-    final pill = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: 40,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: ShapeDecoration(
-        color: selected ? chosenBg : t.surface,
-        shape: StadiumBorder(
-          side: selected
-              ? BorderSide(color: t.ink, width: 2)
-              : BorderSide(color: t.line, width: 1.5),
-        ),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: selected ? chosenFg : t.inkSoft,
-        ),
-      ),
-    );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: onTap != null,
-      excludeSemantics: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        // Tikvlak 44 pt hoog; de pil zelf is 40.
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: RsvpBurstHost(
-            playing: playing && status == AttendanceStatus.present,
-            playKey: playKey,
-            outset: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: RsvpPop(playing: playing, playKey: playKey, child: pill),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -369,6 +273,44 @@ List<Widget> _attendanceBadges(BuildContext context, AttendanceRow row) {
   final t = AssistjeTokens.of(context);
   final dark = Theme.of(context).brightness == Brightness.dark;
   final vacation = row.vacationNote;
+  if (AssistjeDesign.isNextOf(context)) {
+    // Nieuwe stijl: stickertjes in de huisstijlkleuren met inkt (gast geel,
+    // staf lila, vakantie ijsblauw, vaste dag wit).
+    return <Widget>[
+      if (row.isGuest)
+        _Badge(
+          label: l10n.attendanceGuestBadge,
+          background: AssistjeDesign.sun,
+          foreground: AssistjeDesign.ink,
+          sticker: true,
+        ),
+      if (row.isStaff)
+        _Badge(
+          label: l10n.attendanceStaffBadge,
+          background: AssistjeDesign.lilac,
+          foreground: AssistjeDesign.ink,
+          sticker: true,
+        ),
+      if (vacation != null && vacation.isNotEmpty)
+        _Badge(
+          key: ValueKey('attendance-vacation-${row.key}'),
+          label: vacation,
+          icon: PhosphorIconsBold.island,
+          background: AssistjeDesign.ice,
+          foreground: AssistjeDesign.ink,
+          sticker: true,
+        ),
+      if (row.standingAbsent)
+        _Badge(
+          key: ValueKey('attendance-standing-${row.key}'),
+          label: l10n.attendanceStandingBadge,
+          icon: PhosphorIconsBold.calendarX,
+          background: Colors.white,
+          foreground: AssistjeDesign.ink,
+          sticker: true,
+        ),
+    ];
+  }
   return <Widget>[
     if (row.isGuest)
       _Badge(
@@ -408,12 +350,16 @@ class _Badge extends StatelessWidget {
     required this.background,
     required this.foreground,
     this.icon,
+    this.sticker = false,
   });
 
   final String label;
   final Color background;
   final Color foreground;
   final IconData? icon;
+
+  /// Nieuwe stijl: dunne inkrand, vettere letter.
+  final bool sticker;
 
   @override
   Widget build(BuildContext context) {
@@ -422,6 +368,7 @@ class _Badge extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(AssistjeTokens.radiusSm + 2),
+        border: sticker ? Border.all(color: AssistjeDesign.ink) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -437,7 +384,7 @@ class _Badge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w500,
+                fontWeight: sticker ? FontWeight.w700 : FontWeight.w500,
                 color: foreground,
               ),
             ),

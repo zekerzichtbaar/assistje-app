@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -47,10 +48,27 @@ class RosterBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tone = this.tone;
+    // Nieuwe stijl: een stickerlabel in de tint van de status (dezelfde als
+    // de gekozen RSVP-rondjes), gast in het huisstijlgeel.
+    if (AssistjeDesign.isNextOf(context)) {
+      return StickerTag(
+        label: label,
+        large: large,
+        fill: switch (tone) {
+          null => AssistjeDesign.sun,
+          AttendanceTone.present => AssistjeDesign.chosenPresent,
+          AttendanceTone.absent ||
+          AttendanceTone.injury => AssistjeDesign.chosenAbsent,
+          AttendanceTone.watch ||
+          AttendanceTone.vacation => AssistjeDesign.chosenWatching,
+          AttendanceTone.pending => Colors.white,
+        },
+      );
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     final Color background;
     final Color foreground;
-    final tone = this.tone;
     if (tone == null) {
       background = dark
           ? StatusColors.amber500.withValues(alpha: 0.2)

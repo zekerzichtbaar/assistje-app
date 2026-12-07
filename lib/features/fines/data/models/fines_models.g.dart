@@ -41,6 +41,7 @@ _FineRow _$FineRowFromJson(Map<String, dynamic> json) => _FineRow(
   totalCents: (json['total_cents'] as num?)?.toInt() ?? 0,
   openCents: (json['open_cents'] as num?)?.toInt() ?? 0,
   count: (json['count'] as num?)?.toInt() ?? 0,
+  isMe: json['is_me'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$FineRowToJson(_FineRow instance) => <String, dynamic>{
@@ -55,6 +56,7 @@ Map<String, dynamic> _$FineRowToJson(_FineRow instance) => <String, dynamic>{
   'total_cents': instance.totalCents,
   'open_cents': instance.openCents,
   'count': instance.count,
+  'is_me': instance.isMe,
 };
 
 _FineType _$FineTypeFromJson(Map<String, dynamic> json) => _FineType(

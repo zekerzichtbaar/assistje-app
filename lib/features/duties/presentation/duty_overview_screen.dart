@@ -287,6 +287,7 @@ class _DutyRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final sticker = AssistjeDesign.isNextOf(context) && !dark;
     // Bij een groep staat de groepsnaam voorop; bij personen zijn de namen
     // het hele verhaal.
     final who =
@@ -307,20 +308,37 @@ class _DutyRow extends StatelessWidget {
                 width: 36,
                 height: 36,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: row.mine
-                      ? (dark
-                            ? StatusColors.emerald500.withValues(alpha: 0.15)
-                            : StatusColors.emerald50)
-                      : t.sunken,
-                ),
+                // Nieuwe stijl: jouw beurt als de "aanwezig"-sticker,
+                // andere als een stil rondje met haarlijn.
+                decoration: sticker
+                    ? BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: row.mine
+                            ? AssistjeDesign.chosenPresent
+                            : t.surface,
+                        border: Border.all(
+                          color: row.mine ? AssistjeDesign.ink : t.line,
+                          width: row.mine ? 2 : 1.5,
+                        ),
+                      )
+                    : BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: row.mine
+                            ? (dark
+                                  ? StatusColors.emerald500.withValues(
+                                      alpha: 0.15,
+                                    )
+                                  : StatusColors.emerald50)
+                            : t.sunken,
+                      ),
                 child: DutyIcon(
                   icon: row.icon,
                   dutyType: row.dutyType,
                   size: 18,
                   color: row.mine
-                      ? (dark
+                      ? (sticker
+                            ? AssistjeDesign.ink
+                            : dark
                             ? StatusColors.emerald400
                             : StatusColors.emerald600)
                       : t.muted,
@@ -405,6 +423,29 @@ class _MineBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (AssistjeDesign.isNextOf(context) && !dark) {
+      // Nieuwe stijl: de "aanwezig"-sticker van de agenda.
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: AssistjeDesign.chosenPresent,
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: 1.5,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
+        ),
+        child: Text(
+          AppLocalizations.of(context).dutyOverviewMine,
+          style: DesignType.cond(
+            fontSize: 12,
+            height: 1.1,
+            color: AssistjeDesign.ink,
+          ),
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(

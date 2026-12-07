@@ -80,6 +80,10 @@ class AppAvatar extends StatelessWidget {
             Image.network(
               url,
               fit: BoxFit.cover,
+              // Decoderen op de getoonde maat, niet de volle foto: scheelt
+              // geheugen en haperingen in lange lijsten (bank, opkomst).
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                  .ceil(),
               excludeFromSemantics: true,
               frameBuilder: (context, child, frame, sync) {
                 if (sync) return child;

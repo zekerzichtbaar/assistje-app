@@ -8,6 +8,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -487,6 +488,7 @@ class _StatsCard extends StatelessWidget {
     final headline = headlineStatColumns(report.statColumns);
     final small = TextStyle(fontSize: 12, color: t.muted);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final next = AssistjeDesign.isNextOf(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -496,18 +498,45 @@ class _StatsCard extends StatelessWidget {
             key: const ValueKey('report-no-lineup'),
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0x26F59E0B) : StatusColors.amber50,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-              border: Border.all(
-                color: dark ? const Color(0x4DF59E0B) : StatusColors.amber200,
-              ),
-            ),
+            // Nieuwe stijl: een gele sticker (huisstijlgeel met inkrand).
+            decoration: next
+                ? BoxDecoration(
+                    color: dark
+                        ? AssistjeDesign.sun.withValues(alpha: 0.18)
+                        : AssistjeDesign.sun,
+                    borderRadius: BorderRadius.circular(
+                      AssistjeTokens.radiusLg,
+                    ),
+                    border: dark
+                        ? null
+                        : Border.all(
+                            color: AssistjeDesign.ink,
+                            width: AssistjeDesign.stickerBorder,
+                          ),
+                  )
+                : BoxDecoration(
+                    color: dark
+                        ? const Color(0x26F59E0B)
+                        : StatusColors.amber50,
+                    borderRadius: BorderRadius.circular(
+                      AssistjeTokens.radiusLg,
+                    ),
+                    border: Border.all(
+                      color: dark
+                          ? const Color(0x4DF59E0B)
+                          : StatusColors.amber200,
+                    ),
+                  ),
             child: Text(
               l10n.reportStatsNoLineup,
               style: TextStyle(
                 fontSize: 14,
-                color: dark ? StatusColors.amber300 : StatusColors.amber800,
+                fontWeight: next ? FontWeight.w600 : null,
+                color: next
+                    ? (dark ? t.ink : AssistjeDesign.ink)
+                    : dark
+                    ? StatusColors.amber300
+                    : StatusColors.amber800,
               ),
             ),
           ),

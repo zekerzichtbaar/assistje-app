@@ -776,6 +776,9 @@ class _TitleRow extends StatelessWidget {
       sub = [?title.value, ?caption].join(' ');
     } else if (title.minimum > 1 && caption != null && caption.isNotEmpty) {
       sub = l10n.hallOfFameNoHolderFrom(title.minimum, caption);
+    } else if (title.key == 'sven_van_beek') {
+      // Hier is "niemand" juist goed nieuws.
+      sub = l10n.hallOfFameOwnGoalNobody;
     } else {
       sub = l10n.hallOfFameNoHolder;
     }
@@ -1140,13 +1143,36 @@ class HofBadgesCard extends StatelessWidget {
                                             horizontal: 8,
                                             vertical: 2,
                                           ),
-                                          decoration: BoxDecoration(
-                                            color: StatusColors.amber100
-                                                .withValues(alpha: 0.7),
-                                            borderRadius: BorderRadius.circular(
-                                              AssistjeTokens.radiusFull,
-                                            ),
-                                          ),
+                                          // Nieuwe stijl: een gele sticker
+                                          // met inkrand (de huisstijl).
+                                          decoration:
+                                              next &&
+                                                  !AssistjeDesign.of(
+                                                    context,
+                                                  ).dark
+                                              ? BoxDecoration(
+                                                  color: AssistjeDesign.sun,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        AssistjeTokens
+                                                            .radiusFull,
+                                                      ),
+                                                  border: Border.all(
+                                                    color: AssistjeDesign.ink,
+                                                    width: 1.5,
+                                                    strokeAlign: BorderSide
+                                                        .strokeAlignOutside,
+                                                  ),
+                                                )
+                                              : BoxDecoration(
+                                                  color: StatusColors.amber100
+                                                      .withValues(alpha: 0.7),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        AssistjeTokens
+                                                            .radiusFull,
+                                                      ),
+                                                ),
                                           child: next
                                               ? Row(
                                                   key: ValueKey(

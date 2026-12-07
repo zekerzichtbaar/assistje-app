@@ -86,5 +86,99 @@
       }
     }
   },
-  "presenterCheerTrainingBuilding": "Het begint ergens op te lijken."
+  "presenterCheerTrainingBuilding": "Het begint ergens op te lijken.",
+  "presenterWheelTitle": "Pech, {name}.",
+  "@presenterWheelTitle": {
+    "description": "Daan na een draai aan het rad: de naam van wie het rad aanwees",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterWheelBody": "{variant, select, v0{Aan jou de eer vandaag.} v1{Het rad heeft gesproken.} v2{Ik had het ook niet gewild.} other{Niks aan te doen, zo gaat dat.}}",
+  "@presenterWheelBody": {
+    "description": "Daan na een draai aan het rad; een van vier zinnen, willekeurig",
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterFineTitle": "Genoteerd.",
+  "@presenterFineTitle": {
+    "description": "Daan nadat de penningmeester een boete uitdeelde"
+  },
+  "presenterFineOne": "{amount} voor {name}. Het is voor de pot.",
+  "@presenterFineOne": {
+    "description": "Daan na één uitgedeelde boete: bedrag en naam",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterFineMany": "{count, plural, =1{1 boete erin. De pot groeit.} other{{count} boetes erin. De pot groeit.}}",
+  "@presenterFineMany": {
+    "description": "Daan na meerdere uitgedeelde boetes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "presenterMotmVotedTitle": "Gestemd op {name}.",
+  "@presenterMotmVotedTitle": {
+    "description": "Daan na je stem voor speler van de wedstrijd",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterMotmVotedBody": "De uitslag zie je {date}.",
+  "@presenterMotmVotedBody": {
+    "description": "Wanneer de stemming sluit, bv. 'zo 14 dec 12:00'",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterMotmVotedBodyOpen": "Goeie keus.",
+  "presenterMotmWinTitle": "Jij bent speler van de wedstrijd.",
+  "@presenterMotmWinTitle": {
+    "description": "Groot moment met Daan als jij de stemming won"
+  },
+  "presenterMotmWinVotes": "{count, plural, =1{1 stem van je teamgenoten.} other{{count} stemmen van je teamgenoten.}}",
+  "@presenterMotmWinVotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "presenterMotmWinShared": "Gedeeld, maar telt net zo hard.",
+  "presenterMotmWinDaan": "Ik heb hem nooit gehad.",
+  "presenterMotmWinButton": "Dank je, Daan",
+  "presenterFineReceivedTitle": "Auw, {amount} erbij.",
+  "@presenterFineReceivedTitle": {
+    "description": "Daan als je de boetepot opent en er sinds je vorige bezoek een boete op jouw naam bij kwam",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterFineReceivedBody": "{variant, select, v0{Het is voor de pot.} v1{Volgende keer beter.} other{Ik heb ze ook betaald, hoor.}}",
+  "@presenterFineReceivedBody": {
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  }
 }

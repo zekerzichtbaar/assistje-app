@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -137,12 +138,20 @@ class ReportLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.6,
-      color: AssistjeTokens.of(context).muted,
-    ),
+    // Nieuwe stijl: de smalle zwarte sectiekop van de agenda.
+    style: AssistjeDesign.isNextOf(context)
+        ? DesignType.cond(
+            fontSize: 13,
+            color: AssistjeTokens.of(context).ink,
+            height: 1.2,
+            letterSpacing: 13 * 0.1,
+          )
+        : TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: AssistjeTokens.of(context).muted,
+          ),
   );
 }
 

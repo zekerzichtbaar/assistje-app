@@ -81,14 +81,15 @@ class PersonFinesView extends ConsumerWidget {
   }
 
   Future<void> _give(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
     var count = 0;
+    FineDraft? given;
     final done = await showFineFormSheet(
       context,
       people: overview.countingRows,
       types: overview.activeFineTypes,
       preselectedKey: row.key,
       onSubmit: (draft) async {
+        given = draft;
         final result = await _controller(ref).recordFines(
           targets: draft.targets,
           typeId: draft.typeId,
@@ -100,7 +101,7 @@ class PersonFinesView extends ConsumerWidget {
       },
     );
     if ((done ?? false) && context.mounted) {
-      showFinesSuccess(context, l10n.finesRecorded(count));
+      showFineGivenNote(context, overview, given, count);
     }
   }
 

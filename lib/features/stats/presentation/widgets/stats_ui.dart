@@ -199,3 +199,11 @@ Color attendanceColor(num pct) {
   if (pct >= 60) return StatusColors.amber500;
   return StatusColors.red500;
 }
+
+/// Nieuwe stijl: de vulling van een opkomstbalk in de stickerkleuren van
+/// assistje.nl in plaats van verkeerslicht (vol rood botst met rode clubs).
+Color attendanceStickerColor(num pct) {
+  if (pct >= 80) return AssistjeDesign.grass;
+  if (pct >= 60) return AssistjeDesign.sun;
+  return AssistjeDesign.peach;
+}

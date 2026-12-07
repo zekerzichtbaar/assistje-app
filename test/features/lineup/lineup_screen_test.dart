@@ -165,7 +165,7 @@ void main() {
     tester,
   ) async {
     await _open(tester);
-    expect(find.text('BANK (2)'), findsOneWidget);
+    expect(find.text('BIJ DAAN OP DE BANK (2)'), findsOneWidget);
     expect(
       find.descendant(
         of: _key('lineup-bench-player-60'),

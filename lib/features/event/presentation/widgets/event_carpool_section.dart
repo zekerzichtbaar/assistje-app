@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/event_detail_models.dart';
 import 'event_section_card.dart';
+import 'event_sticker.dart';
 
 /// Wat iemand in de carpool-sheet kiest.
 typedef CarpoolChoice = ({CarpoolMode mode, int seats});
@@ -62,17 +64,26 @@ class EventCarpoolSection extends StatelessWidget {
     final fromClub = offers.where((o) => o.mode == CarpoolMode.fromClub);
     final direct = offers.where((o) => o.mode == CarpoolMode.direct);
     final mine = _mine;
+    final next = AssistjeDesign.isNextOf(context);
 
+    // Nieuwe stijl: de tussenkopjes in de smalle letter van de sectiekoppen.
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.6,
-          color: t.muted,
-        ),
+        style: next
+            ? DesignType.cond(
+                fontSize: 12,
+                color: t.inkSoft,
+                height: 1.2,
+                letterSpacing: 12 * 0.08,
+              )
+            : TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: t.muted,
+              ),
       ),
     );
 
@@ -96,14 +107,17 @@ class EventCarpoolSection extends StatelessWidget {
             ),
           ),
           if (trailing != null)
-            Text(
-              trailing,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
+            if (next)
+              EventStickerTag(label: trailing, small: true)
+            else
+              Text(
+                trailing,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: t.inkSoft,
+                ),
               ),
-            ),
         ],
       ),
     );
@@ -138,26 +152,53 @@ class EventCarpoolSection extends StatelessWidget {
               for (final o in direct) row(o),
               const SizedBox(height: 8),
             ],
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                PrimaryButton(
-                  key: const ValueKey('carpool-open'),
-                  label: mine == null
-                      ? l10n.eventDetailCarpoolOffer
-                      : l10n.eventDetailCarpoolEdit,
-                  onPressed: () => _open(context),
-                ),
-                if (mine != null)
-                  GhostButton(
-                    key: const ValueKey('carpool-remove'),
-                    label: l10n.eventDetailCarpoolRemove,
-                    onPressed: () => _confirmRemove(context),
+            // Nieuwe stijl: meedoen is geen hoofdactie van de pagina, dus een
+            // witte stickerknop over de hele breedte (geen vol clubkleur-blok
+            // onderaan een lijst); weghalen als rode letters ernaast.
+            if (next)
+              Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      key: const ValueKey('carpool-open'),
+                      label: mine == null
+                          ? l10n.eventDetailCarpoolOffer
+                          : l10n.eventDetailCarpoolEdit,
+                      expand: true,
+                      onPressed: () => _open(context),
+                    ),
                   ),
-              ],
-            ),
+                  if (mine != null) ...[
+                    const SizedBox(width: 8),
+                    DangerButton(
+                      key: const ValueKey('carpool-remove'),
+                      label: l10n.eventDetailCarpoolRemove,
+                      onPressed: () => _confirmRemove(context),
+                    ),
+                  ],
+                ],
+              )
+            else
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  PrimaryButton(
+                    key: const ValueKey('carpool-open'),
+                    label: mine == null
+                        ? l10n.eventDetailCarpoolOffer
+                        : l10n.eventDetailCarpoolEdit,
+                    onPressed: () => _open(context),
+                  ),
+                  if (mine != null)
+                    GhostButton(
+                      key: const ValueKey('carpool-remove'),
+                      label: l10n.eventDetailCarpoolRemove,
+                      onPressed: () => _confirmRemove(context),
+                    ),
+                ],
+              ),
           ],
         ),
       ),
@@ -206,6 +247,7 @@ class _CarpoolFormState extends State<_CarpoolForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final next = AssistjeDesign.isNextOf(context);
 
     Widget option({
       required CarpoolMode value,
@@ -222,20 +264,33 @@ class _CarpoolFormState extends State<_CarpoolForm> {
         },
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: selected ? t.primary : t.line,
-              width: selected ? 2 : 1,
-            ),
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          ),
+          // Nieuwe stijl: gekozen = sticker met inkrand en harde schaduw.
+          decoration: next
+              ? BoxDecoration(
+                  color: t.surface,
+                  border: Border.all(
+                    color: selected ? eventStickerInk(context) : t.line,
+                    width: selected ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+                  boxShadow: selected
+                      ? AssistjeDesign.of(context).hardShadow
+                      : const [],
+                )
+              : BoxDecoration(
+                  border: Border.all(
+                    color: selected ? t.primary : t.line,
+                    width: selected ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+                ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 selected ? Icons.radio_button_checked : Icons.radio_button_off,
                 size: 20,
-                color: selected ? t.primary : t.muted,
+                color: selected ? (next ? t.ink : t.primary) : t.muted,
               ),
               const SizedBox(width: 12),
               Expanded(

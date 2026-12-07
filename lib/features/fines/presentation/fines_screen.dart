@@ -9,8 +9,10 @@ import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../event/presentation/widgets/event_match_field.dart';
 import '../application/fines_controller.dart';
 import '../application/money.dart';
 import '../data/models/fines_models.dart';
@@ -63,13 +65,14 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
 
   Future<void> _giveFine(int teamId, FinesOverview overview) async {
     unawaited(Haptics.light());
-    final l10n = AppLocalizations.of(context);
     var count = 0;
+    FineDraft? given;
     final done = await showFineFormSheet(
       context,
       people: overview.countingRows,
       types: overview.activeFineTypes,
       onSubmit: (draft) async {
+        given = draft;
         final result = await _controller(teamId).recordFines(
           targets: draft.targets,
           typeId: draft.typeId,
@@ -81,7 +84,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       },
     );
     if ((done ?? false) && mounted) {
-      showFinesSuccess(context, l10n.finesRecorded(count));
+      showFineGivenNote(context, overview, given, count);
     }
   }
 
@@ -198,6 +201,23 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
     }
   }
 
+  /// Eén keer per bezoek kijken of er een boete op jouw naam bij kwam.
+  bool _receivedChecked = false;
+
+  void _checkFineReceived(int teamId, FinesState state) {
+    if (_receivedChecked || state.selectedPeriodId != null) return;
+    _receivedChecked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      maybeShowFineReceived(
+        context,
+        ref.read(sharedPreferencesProvider),
+        teamId,
+        state.overview,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final membership = ref.watch(currentMembershipProvider);
@@ -210,6 +230,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
 
     final List<Widget> content;
     if (state != null) {
+      _checkFineReceived(teamId, state);
       content = [
         SliverReveal(
           sliver: SliverMainAxisGroup(slivers: _content(teamId, state)),
@@ -295,7 +316,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
                   for (final period in overview.periods)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: AppPill(
+                      child: StickerChoicePill(
                         key: ValueKey('fines-period-${period.id}'),
                         label: period.isClosed
                             ? l10n.finesPeriodClosed(period.name)
@@ -486,6 +507,8 @@ class _SummaryCard extends StatelessWidget {
           ],
         );
 
+    if (AssistjeDesign.isNextOf(context)) return _next(context, l10n, t);
+
     return AppCard(
       key: const ValueKey('fines-summary'),
       child: Column(
@@ -577,6 +600,150 @@ class _SummaryCard extends StatelessWidget {
                 ),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+extension on _SummaryCard {
+  /// Nieuwe stijl: een stickerkaart met de pot in een geel vlak (zoals de
+  /// winnaarskaart van het rad), de bedragen in Archivo Black, en eronder de
+  /// periode.
+  Widget _next(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
+    const ink = AssistjeDesign.ink;
+    Widget figure(String label, String value, Key key, {Color? color}) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label.toUpperCase(),
+              style: DesignType.cond(
+                fontSize: 12,
+                color: ink,
+                height: 1.1,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              key: key,
+              style: DesignType.wide(
+                fontSize: 26,
+                color: color ?? ink,
+                height: 1.05,
+              ),
+            ),
+          ],
+        );
+
+    return MatchStickerCard(
+      key: const ValueKey('fines-summary'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            decoration: const BoxDecoration(
+              color: AssistjeDesign.sun,
+              border: Border(bottom: BorderSide(color: ink, width: 2)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: figure(
+                    l10n.finesPotBalance,
+                    formatCents(overview.pot.balanceCents),
+                    const ValueKey('fines-balance'),
+                  ),
+                ),
+                Expanded(
+                  child: figure(
+                    l10n.finesPotOpen,
+                    formatCents(overview.pot.openCents),
+                    const ValueKey('fines-open'),
+                    color: overview.pot.openCents > 0
+                        ? AssistjeDesign.dangerText
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l10n.finesPeriodTotal} · ${overview.period.name}',
+                  style: TextStyle(fontSize: 13, color: t.muted),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.finesPeriodTotalValue(
+                    formatCents(overview.totals.allCents),
+                    formatCents(overview.totals.openCents),
+                  ),
+                  key: const ValueKey('fines-period-totals'),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                  ),
+                ),
+                if (_periodLine(l10n) case final line?) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    line,
+                    key: const ValueKey('fines-period-dates'),
+                    style: TextStyle(fontSize: 13, color: t.muted),
+                  ),
+                ],
+                if (period.isClosed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Container(
+                      key: const ValueKey('fines-period-closed'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: ink,
+                          width: 1.5,
+                          strokeAlign: BorderSide.strokeAlignOutside,
+                        ),
+                      ),
+                      child: Text(
+                        l10n.finesPeriodClosedBadge.toUpperCase(),
+                        style: DesignType.cond(
+                          fontSize: 12,
+                          color: ink,
+                          height: 1.1,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (onClosePeriod != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: SecondaryButton(
+                      key: const ValueKey('fines-close-period'),
+                      label: l10n.finesClosePeriod,
+                      icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
+                      size: AppButtonSize.sm,
+                      onPressed: onClosePeriod,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

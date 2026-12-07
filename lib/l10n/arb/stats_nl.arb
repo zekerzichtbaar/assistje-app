@@ -257,5 +257,9 @@
   "hallOfFameHideRanking": "Verberg ranglijst",
   "@hallOfFameHideRanking": {
     "description": "Nieuwe stijl: de uitgeklapte plekken vanaf 4 weer inklappen"
+  },
+  "hallOfFameOwnGoalNobody": "Nog niemand. Houden zo.",
+  "@hallOfFameOwnGoalNobody": {
+    "description": "Sven van Beek-bokaal (meeste eigen doelpunten) zonder winnaar: een knipoog"
   }
 }

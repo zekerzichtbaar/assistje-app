@@ -11,6 +11,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../profile/presentation/widgets/settings_group.dart';
 import '../../data/models/settings_models.dart';
+import 'color_picker.dart';
 import 'settings_ui.dart';
 
 /// Wat de Team-tab kan doen; elke actie geeft de fout terug of `null`.
@@ -64,6 +65,10 @@ String _swatchName(AppLocalizations l10n, String hex) => switch (hex) {
 };
 
 final RegExp _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+/// `#RRGGBB` van een kleur (hoofdletters, zonder alfa).
+String _hexOf(Color color) =>
+    '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 /// Teamnaam, logo, clubkleur en vaste opstelling (`TeamTab.tsx`), plus de
 /// agenda-abonnementen (iCal).
@@ -231,6 +236,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
         ? _colorValue
         : _team.primaryColor;
     final formations = widget.settings.formations;
+    final next = AssistjeDesign.isNextOf(context);
 
     final form = SettingsSection(
       key: const ValueKey('settings-team-card'),
@@ -278,21 +284,32 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ),
             const SizedBox(height: 20),
             SettingsFieldLabel(l10n.settingsColor),
-            // Geen extra spacing: het tikvlak (44 pt) rond elk bolletje geeft
-            // de ruimte al.
-            Wrap(
-              children: [
-                for (final hex in settingsColorSwatches)
-                  _Swatch(
-                    key: ValueKey('settings-swatch-$hex'),
-                    hex: hex,
-                    selected: _colorValue.toUpperCase() == hex,
-                    onTap: readOnly
-                        ? null
-                        : () => setState(() => _color.text = hex),
-                  ),
-              ],
-            ),
+            // Nieuwe stijl: een echte kleurkiezer, beginnend bij de clubkleur
+            // van het team. Klassiek: de vaste bolletjes.
+            if (next)
+              TeamColorPicker(
+                key: const ValueKey('settings-color-picker'),
+                color: TeamColor.toColor(previewHex),
+                onChanged: readOnly
+                    ? null
+                    : (color) => setState(() => _color.text = _hexOf(color)),
+              )
+            else
+              // Geen extra spacing: het tikvlak (44 pt) rond elk bolletje geeft
+              // de ruimte al.
+              Wrap(
+                children: [
+                  for (final hex in settingsColorSwatches)
+                    _Swatch(
+                      key: ValueKey('settings-swatch-$hex'),
+                      hex: hex,
+                      selected: _colorValue.toUpperCase() == hex,
+                      onTap: readOnly
+                          ? null
+                          : () => setState(() => _color.text = hex),
+                    ),
+                ],
+              ),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -318,27 +335,32 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Container(
-                    key: const ValueKey('settings-color-preview'),
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: TeamColor.toColor(previewHex),
-                      borderRadius: BorderRadius.circular(
-                        AssistjeTokens.radiusLg,
-                      ),
-                    ),
-                    child: Text(
-                      l10n.settingsColorPreview,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: TeamColor.toColor(
-                          TeamColor.luminanceContrast(previewHex),
+                  child: next
+                      ? _StickerPreview(
+                          hex: previewHex,
+                          label: l10n.settingsColorPreview,
+                        )
+                      : Container(
+                          key: const ValueKey('settings-color-preview'),
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: TeamColor.toColor(previewHex),
+                            borderRadius: BorderRadius.circular(
+                              AssistjeTokens.radiusLg,
+                            ),
+                          ),
+                          child: Text(
+                            l10n.settingsColorPreview,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: TeamColor.toColor(
+                                TeamColor.luminanceContrast(previewHex),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -353,7 +375,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                 runSpacing: 8,
                 children: [
                   for (final f in formations)
-                    AppPill(
+                    StickerChoicePill(
                       key: ValueKey('settings-formation-$f'),
                       label: '1-$f',
                       selected: _formation == f,
@@ -564,6 +586,43 @@ class _LogoRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Nieuwe stijl: het voorbeeld als stickerknop in de gekozen kleur (inkrand,
+/// harde schaduw, contrastletter), zoals een primaire knop er straks uitziet.
+class _StickerPreview extends StatelessWidget {
+  const _StickerPreview({required this.hex, required this.label});
+
+  final String hex;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final design = AssistjeDesign.of(context);
+    final t = AssistjeTokens.of(context);
+    return Container(
+      key: const ValueKey('settings-color-preview'),
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: TeamColor.toColor(hex),
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        border: Border.all(
+          color: design.stickerBorderColor(t.line),
+          width: AssistjeDesign.stickerBorder,
+        ),
+        boxShadow: design.hardShadow,
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: TeamColor.toColor(TeamColor.luminanceContrast(hex)),
+        ),
+      ),
     );
   }
 }

@@ -239,5 +239,13 @@
   "eventSavingsCancelledChecklist": "Afgelast.",
   "eventSavingsIChecked": "Jij bent afgevinkt.",
   "eventSavingsNotChecked": "Jij bent nog niet afgevinkt.",
-  "eventSavingsCreated": "Pot aangemaakt"
+  "eventSavingsCreated": "Pot aangemaakt",
+  "eventDetailMotmDaanOne": "En de speler van de wedstrijd is…",
+  "@eventDetailMotmDaanOne": {
+    "description": "Daans tekstballon boven de winnaar van de stemming"
+  },
+  "eventDetailMotmDaanShared": "Gedeeld! Ze zijn het allemaal.",
+  "@eventDetailMotmDaanShared": {
+    "description": "Daans tekstballon als meerdere spelers de stemming delen"
+  }
 }

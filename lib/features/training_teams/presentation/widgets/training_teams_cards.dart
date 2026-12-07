@@ -145,12 +145,7 @@ class TrainingBoardCard extends StatelessWidget {
                     label.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                      color: t.muted,
-                    ),
+                    style: _smallHeading(context),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -600,12 +595,7 @@ class TrainingScoringCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.trainingTeamsNotCounted.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: t.muted,
-                  ),
+                  style: _smallHeading(context),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -741,4 +731,23 @@ class _ScoringTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kleine kop in een kaart. Nieuwe stijl: de smalle zwarte letter van de
+/// agenda-sectiekoppen, klassiek: grijze hoofdletters.
+TextStyle _smallHeading(BuildContext context) {
+  final t = AssistjeTokens.of(context);
+  return AssistjeDesign.isNextOf(context)
+      ? DesignType.cond(
+          fontSize: 12,
+          color: t.ink,
+          height: 1.2,
+          letterSpacing: 12 * 0.08,
+        )
+      : TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
+          color: t.muted,
+        );
 }

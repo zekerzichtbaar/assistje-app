@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/event_detail_models.dart';
 import 'event_section_card.dart';
+import 'event_sticker.dart';
 
 const Color _amber400 = StatusColors.amber400;
 const Color _amber500 = StatusColors.amber500;
@@ -48,7 +50,9 @@ class EventMotmSection extends StatelessWidget {
       title: l10n.eventDetailMotmTitle,
       icon: PhosphorIconsDuotone.trophy,
       glyph: GlyphName.trophy,
-      titleColor: _amber600,
+      // Nieuwe stijl: een zwarte kop zoals elke sectie; het icoon zegt al
+      // "prijs".
+      titleColor: AssistjeDesign.isNextOf(context) ? null : _amber600,
       trailing: motm.isOpen && closes != null
           ? Text(
               l10n.eventDetailMotmCloses(
@@ -139,20 +143,62 @@ class EventMotmSection extends StatelessWidget {
     final total = motm.tally.fold<int>(0, (sum, r) => sum + r.votes);
     final top = motm.tally.first.votes;
     final winners = motm.tally.where((r) => r.votes == top).toList();
-    final first = byId[winners.first.playerId];
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final next = AssistjeDesign.isNextOf(context);
+    final ink = eventStickerInk(context);
 
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Daan presenteert de uitslag.
+          Row(
+            key: const ValueKey('motm-daan'),
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const PresenterAvatar(presenter: Presenter.daan, size: 56),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  // Nieuwe stijl: een geel ballonnetje met inkrand, Daans
+                  // eigen geel.
+                  decoration: BoxDecoration(
+                    color: next ? AssistjeDesign.sun : t.sunken,
+                    border: next ? Border.all(color: ink, width: 1.5) : null,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                      bottomRight: Radius.circular(16),
+                      bottomLeft: Radius.circular(4),
+                    ),
+                  ),
+                  child: Text(
+                    winners.length > 1
+                        ? l10n.eventDetailMotmDaanShared
+                        : l10n.eventDetailMotmDaanOne,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: next ? AssistjeDesign.ink : t.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Center(
-            child: AppAvatar(
-              name: first?.name ?? '—',
-              imageUrl: first?.avatarUrl,
-              size: 56,
-              ring: _amber400,
+            child: _WinnerFaces(
+              winners: [
+                for (final w in winners.take(3))
+                  byId[w.playerId] ?? MotmCandidate(id: w.playerId, name: '—'),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -160,17 +206,35 @@ class EventMotmSection extends StatelessWidget {
             winners.map((w) => byId[w.playerId]?.name ?? '—').join(', '),
             key: const ValueKey('motm-winner'),
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: t.ink,
+            style: next
+                ? DesignType.cond(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: t.ink,
+                    height: 1.15,
+                  )
+                : TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+          ),
+          const SizedBox(height: 4),
+          if (next)
+            Center(
+              child: EventStickerTag(
+                label: l10n.eventDetailMotmVotes(top),
+                small: true,
+                background: AssistjeDesign.sun,
+                foreground: AssistjeDesign.ink,
+              ),
+            )
+          else
+            Text(
+              l10n.eventDetailMotmVotes(top),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: t.muted),
             ),
-          ),
-          Text(
-            l10n.eventDetailMotmVotes(top),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: t.muted),
-          ),
           const SizedBox(height: 16),
           for (final r in motm.tally)
             Padding(
@@ -187,36 +251,98 @@ class EventMotmSection extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        AssistjeTokens.radiusFull,
-                      ),
-                      child: LinearProgressIndicator(
-                        value: total > 0 ? r.votes / total : 0,
-                        minHeight: 8,
-                        color: _amber500,
-                        backgroundColor: dark
-                            ? _amber500.withValues(alpha: 0.2)
-                            : StatusColors.amber100,
-                      ),
-                    ),
+                    child: next
+                        ? EventStickerBar(
+                            total: total,
+                            parts: [(r.votes, AssistjeDesign.sun)],
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              AssistjeTokens.radiusFull,
+                            ),
+                            child: LinearProgressIndicator(
+                              value: total > 0 ? r.votes / total : 0,
+                              minHeight: 8,
+                              color: _amber500,
+                              backgroundColor: dark
+                                  ? _amber500.withValues(alpha: 0.2)
+                                  : StatusColors.amber100,
+                            ),
+                          ),
                   ),
                   SizedBox(
                     width: 32,
                     child: Text(
                       '${r.votes}',
                       textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: dark
-                            ? StatusColors.amber300
-                            : StatusColors.amber800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                      style: next
+                          ? DesignType.cond(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: t.ink,
+                              height: 1.1,
+                            ).copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            )
+                          : TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: dark
+                                  ? StatusColors.amber300
+                                  : StatusColors.amber800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                     ),
                   ),
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// De winnaar(s) als fotootjes; bij een gedeelde winst schuiven ze over
+/// elkaar heen.
+class _WinnerFaces extends StatelessWidget {
+  const _WinnerFaces({required this.winners});
+
+  final List<MotmCandidate> winners;
+
+  static const double _size = 56;
+  static const double _step = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    return SizedBox(
+      width: _size + _step * (winners.length - 1),
+      height: _size,
+      child: Stack(
+        children: [
+          for (var i = 0; i < winners.length; i++)
+            Positioned(
+              left: _step * i,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: t.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: t.surface, width: 2),
+                ),
+                child: AppAvatar(
+                  name: winners[i].name,
+                  imageUrl: winners[i].avatarUrl,
+                  size: _size - 4,
+                  // Nieuwe stijl: een inkring zoals de spelers op het veld.
+                  ring: AssistjeDesign.isNextOf(context)
+                      ? eventStickerInk(context)
+                      : _amber400,
+                ),
               ),
             ),
         ],
@@ -240,6 +366,8 @@ class _Candidate extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final next = AssistjeDesign.isNextOf(context);
+    final ink = eventStickerInk(context);
     return Semantics(
       button: true,
       selected: mine,
@@ -252,15 +380,31 @@ class _Candidate extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: mine
-                ? (dark
-                      ? _amber500.withValues(alpha: 0.15)
-                      : StatusColors.amber50)
-                : null,
-            border: Border.all(color: mine ? _amber400 : t.line),
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          ),
+          // Nieuwe stijl: je stem is een gele sticker met inkrand en harde
+          // schaduw; de rest een rustig vlak met haarlijn.
+          decoration: next
+              ? BoxDecoration(
+                  color: mine ? AssistjeDesign.sun : t.surface,
+                  border: Border.all(
+                    color: mine ? ink : t.line,
+                    width: mine ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(
+                    AssistjeDesign.stickerRadius - 4,
+                  ),
+                  boxShadow: mine
+                      ? AssistjeDesign.of(context).hardShadow
+                      : const [],
+                )
+              : BoxDecoration(
+                  color: mine
+                      ? (dark
+                            ? _amber500.withValues(alpha: 0.15)
+                            : StatusColors.amber50)
+                      : null,
+                  border: Border.all(color: mine ? _amber400 : t.line),
+                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+                ),
           child: Column(
             children: [
               Stack(
@@ -269,7 +413,7 @@ class _Candidate extends StatelessWidget {
                   AppAvatar(
                     name: candidate.name,
                     imageUrl: candidate.avatarUrl,
-                    ring: mine ? _amber400 : null,
+                    ring: mine ? (next ? ink : _amber400) : null,
                   ),
                   if (mine)
                     Positioned(
@@ -277,16 +421,21 @@ class _Candidate extends StatelessWidget {
                       top: -4,
                       child: Container(
                         key: const ValueKey('motm-my-vote'),
-                        width: 16,
-                        height: 16,
-                        decoration: const BoxDecoration(
-                          color: _amber400,
+                        width: next ? 18 : 16,
+                        height: next ? 18 : 16,
+                        decoration: BoxDecoration(
+                          color: next ? AssistjeDesign.grass : _amber400,
                           shape: BoxShape.circle,
+                          border: next
+                              ? Border.all(color: ink, width: 1.5)
+                              : null,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.check,
                           size: 11,
-                          color: Color(0xFFFFFFFF),
+                          color: next
+                              ? AssistjeDesign.ink
+                              : const Color(0xFFFFFFFF),
                         ),
                       ),
                     ),
@@ -300,8 +449,8 @@ class _Candidate extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: t.inkSoft,
+                  fontWeight: mine && next ? FontWeight.w700 : FontWeight.w500,
+                  color: mine && next ? AssistjeDesign.ink : t.inkSoft,
                 ),
               ),
             ],

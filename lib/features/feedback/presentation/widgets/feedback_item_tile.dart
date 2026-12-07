@@ -146,6 +146,23 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    // Nieuwe stijl: een stickerlabel; opgepakt in het huisstijlgeel,
+    // opgelost in de "aanwezig"-tint.
+    if (AssistjeDesign.isNextOf(context)) {
+      return StickerTag(
+        label: switch (status) {
+          FeedbackStatus.received => l10n.feedbackStatusNew,
+          FeedbackStatus.inProgress => l10n.feedbackStatusInProgress,
+          FeedbackStatus.resolved => l10n.feedbackStatusResolved,
+          FeedbackStatus.declined => l10n.feedbackStatusDeclined,
+        },
+        fill: switch (status) {
+          FeedbackStatus.inProgress => AssistjeDesign.sun,
+          FeedbackStatus.resolved => AssistjeDesign.chosenPresent,
+          FeedbackStatus.received || FeedbackStatus.declined => Colors.white,
+        },
+      );
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (label, background, foreground) = switch (status) {
       FeedbackStatus.received => (l10n.feedbackStatusNew, t.sunken, t.inkSoft),

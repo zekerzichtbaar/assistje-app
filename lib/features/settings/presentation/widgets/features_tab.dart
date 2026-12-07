@@ -274,7 +274,7 @@ class _CleanSheetChoice extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final to in CleanSheetFinesTo.values)
-                AppPill(
+                StickerChoicePill(
                   key: ValueKey('settings-clean-sheet-${to.apiValue}'),
                   label: label(to),
                   selected: value == to,
@@ -340,7 +340,7 @@ class _GuestsSection extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     for (final mode in GuestAttendance.values)
-                      AppPill(
+                      StickerChoicePill(
                         key: ValueKey('settings-guests-${mode.name}'),
                         label: label(mode),
                         selected: guests.attendance == mode,

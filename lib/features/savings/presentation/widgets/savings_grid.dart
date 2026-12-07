@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -35,6 +36,14 @@ class SavingsCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    // Nieuwe stijl: het vinkje van de agenda (lichtgroen met inkrand en
+    // donkergroene vink), open een wit vakje met haarlijn.
+    final sticker = design.isNext && !design.dark;
+    final fill = sticker
+        ? (paid ? AssistjeDesign.chosenPresent : t.surface)
+        : (paid ? StatusColors.emerald500 : t.sunken);
+    final mark = sticker ? _presentInk : Colors.white;
     return Semantics(
       button: onTap != null,
       checked: paid,
@@ -52,22 +61,28 @@ class SavingsCell extends StatelessWidget {
               width: size,
               height: size,
               decoration: BoxDecoration(
-                color: paid ? StatusColors.emerald500 : t.sunken,
+                color: fill,
                 borderRadius: BorderRadius.circular(size * 0.3),
+                border: sticker
+                    ? Border.all(
+                        color: paid ? AssistjeDesign.ink : t.line,
+                        width: paid ? 2 : 1.5,
+                      )
+                    : null,
               ),
               child: pending
                   ? Padding(
                       padding: EdgeInsets.all(size * 0.25),
                       child: AppSpinner(
                         size: size * 0.5,
-                        color: paid ? Colors.white : t.muted,
+                        color: paid ? mark : t.muted,
                       ),
                     )
                   : paid
                   ? Icon(
                       PhosphorIconsBold.check,
                       size: size * 0.55,
-                      color: Colors.white,
+                      color: mark,
                     )
                   : null,
             ),
@@ -481,8 +496,14 @@ class SavingsOneOffList extends StatelessWidget {
                                 : AppButtonBase(
                                     key: ValueKey('savings-refund-${p.key}'),
                                     label: l10n.savingsMarkRefunded,
-                                    background: StatusColors.amber200,
-                                    foreground: StatusColors.amber800,
+                                    // Nieuwe stijl: de perzik van de
+                                    // huisstijl met inkrand (de sticker).
+                                    background: AssistjeDesign.isNextOf(context)
+                                        ? AssistjeDesign.peach
+                                        : StatusColors.amber200,
+                                    foreground: AssistjeDesign.isNextOf(context)
+                                        ? AssistjeDesign.ink
+                                        : StatusColors.amber800,
                                     loading: pending.contains(
                                       'refund|${p.key}',
                                     ),
@@ -538,3 +559,6 @@ class SavingsOneOffList extends StatelessWidget {
     );
   }
 }
+
+/// De donkergroene vink van "aanwezig" in de agenda.
+const Color _presentInk = Color(0xFF0D5C34);

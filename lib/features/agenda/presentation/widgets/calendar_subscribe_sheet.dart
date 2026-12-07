@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -289,11 +290,21 @@ class _FeedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Nieuwe stijl: aangevinkt is een sticker in de "aanwezig"-tint met
+    // inkrand en een vinkje zoals het gekozen RSVP-rondje in de agenda.
+    final next = AssistjeDesign.isNextOf(context);
     final background = checked
-        ? (dark
-              ? StatusColors.emerald500.withValues(alpha: 0.15)
-              : StatusColors.emerald50)
+        ? next && !dark
+              ? AssistjeDesign.chosenPresent
+              : (dark
+                    ? StatusColors.emerald500.withValues(alpha: 0.15)
+                    : StatusColors.emerald50)
         : t.raised;
+    final checkFill = next ? AssistjeDesign.grass : StatusColors.emerald600;
+    final checkEdge = next && !dark
+        ? AssistjeDesign.ink
+        : StatusColors.emerald600;
+    final checkColor = next ? AssistjeDesign.ink : Colors.white;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
@@ -301,7 +312,15 @@ class _FeedRow extends StatelessWidget {
         button: true,
         child: Material(
           color: background,
-          borderRadius: BorderRadius.circular(16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: next && checked && !dark
+                ? const BorderSide(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
+                  )
+                : BorderSide.none,
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onToggle,
@@ -346,18 +365,18 @@ class _FeedRow extends StatelessWidget {
                     height: 24,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: checked ? StatusColors.emerald600 : t.surface,
+                      color: checked ? checkFill : t.surface,
                       border: Border.all(
                         width: 2,
-                        color: checked ? StatusColors.emerald600 : t.line,
+                        color: checked ? checkEdge : t.line,
                       ),
                     ),
                     alignment: Alignment.center,
                     child: checked
-                        ? const PhosphorIcon(
+                        ? PhosphorIcon(
                             PhosphorIconsBold.check,
                             size: 14,
-                            color: Colors.white,
+                            color: checkColor,
                           )
                         : null,
                   ),
@@ -386,6 +405,11 @@ class _SubscribeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final enabled = onPressed != null;
+    // Nieuwe stijl: de gewone hoofdknop (clubkleur, inkrand), geen eigen
+    // groen.
+    if (AssistjeDesign.isNextOf(context)) {
+      return PrimaryButton(label: label, expand: true, onPressed: onPressed);
+    }
     return Semantics(
       button: true,
       enabled: enabled,

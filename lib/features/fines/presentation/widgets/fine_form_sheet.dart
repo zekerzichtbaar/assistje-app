@@ -198,7 +198,7 @@ class _FineFormState extends State<FineForm> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            AppPill(
+            StickerChoicePill(
               key: const ValueKey('fine-form-everyone'),
               label: l10n.finesFormEveryone,
               selected: _everyone,
@@ -211,7 +211,7 @@ class _FineFormState extends State<FineForm> {
               },
             ),
             for (final row in widget.people)
-              AppPill(
+              StickerChoicePill(
                 key: ValueKey('fine-form-person-${row.key}'),
                 label: row.name,
                 selected: _selected.contains(row.key),
@@ -236,7 +236,7 @@ class _FineFormState extends State<FineForm> {
           runSpacing: 8,
           children: [
             for (final type in widget.types)
-              AppPill(
+              StickerChoicePill(
                 key: ValueKey('fine-form-type-${type.id}'),
                 label: '${type.label} · ${formatCents(type.defaultCents)}',
                 selected: _type?.id == type.id,

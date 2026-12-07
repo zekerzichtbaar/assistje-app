@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -184,12 +185,20 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
         const SizedBox(height: 20),
         Text(
           l10n.attendanceNewGuest.toUpperCase(),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-            color: t.muted,
-          ),
+          // Nieuwe stijl: de smalle sectiekop van de agenda.
+          style: AssistjeDesign.isNextOf(context)
+              ? DesignType.cond(
+                  fontSize: 13,
+                  color: t.ink,
+                  height: 1.2,
+                  letterSpacing: 13 * 0.1,
+                )
+              : TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.8,
+                  color: t.muted,
+                ),
         ),
         const SizedBox(height: 8),
         label(l10n.attendanceGuestName),

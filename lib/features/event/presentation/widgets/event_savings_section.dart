@@ -124,14 +124,18 @@ class EventSavingsSection extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dark
-                      ? StatusColors.emerald500.withValues(alpha: 0.1)
-                      : StatusColors.emerald50,
-                ),
+                // Nieuwe stijl: de tekening zelf, zonder groen rondje (zoals
+                // de diensten en de agenda).
+                decoration: AssistjeDesign.isNextOf(context) && !noMoney
+                    ? null
+                    : BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: dark
+                            ? StatusColors.emerald500.withValues(alpha: 0.1)
+                            : StatusColors.emerald50,
+                      ),
                 child: !noMoney && AssistjeDesign.isNextOf(context)
-                    ? const Glyph(GlyphName.piggy)
+                    ? const Glyph(GlyphName.piggy, size: 32)
                     : Icon(
                         noMoney
                             ? PhosphorIconsDuotone.checkSquare

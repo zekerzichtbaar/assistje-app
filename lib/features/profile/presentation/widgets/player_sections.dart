@@ -450,11 +450,11 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
               children: [
                 for (final MapEntry(key: code, value: label)
                     in widget.positions.entries)
-                  ChoiceChip(
+                  StickerChoicePill(
                     key: ValueKey('profile-player-position-$code'),
-                    label: Text('$label ($code)'),
+                    label: '$label ($code)',
                     selected: _position == code,
-                    onSelected: (_) {
+                    onTap: () {
                       unawaited(Haptics.selection());
                       setState(() => _position = code);
                     },

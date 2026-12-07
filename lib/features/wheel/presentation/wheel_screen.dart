@@ -106,6 +106,11 @@ class _WheelScreenState extends ConsumerState<WheelScreen> {
     });
     _confetti.currentState?.fire();
     unawaited(Haptics.success());
+    final line = presenterLineForWheel(
+      AppLocalizations.of(context),
+      winner.name,
+    );
+    showPresenterNote(context, line.title, body: line.body);
 
     final result = await controller.recordSpin(
       winner: winner,
@@ -362,7 +367,8 @@ class _WheelScreenState extends ConsumerState<WheelScreen> {
   }
 }
 
-/// De gouden winnaarskaart met koppelen en "Foutje?".
+/// De winnaarskaart met koppelen en "Foutje?": klassiek goud, in de
+/// nieuwe stijl een gele sticker.
 class _WinnerCard extends StatelessWidget {
   const _WinnerCard({
     required this.winner,
@@ -384,6 +390,10 @@ class _WinnerCard extends StatelessWidget {
     final spinId = state.lastSpinId;
     final match = state.overview.upcomingMatch;
     final assigned = state.lastSpin?.eventId != null;
+
+    if (AssistjeDesign.isNextOf(context)) {
+      return _stickerCard(context, l10n, spinId, match, assigned);
+    }
 
     return Container(
       key: const ValueKey('wheel-winner'),
@@ -536,6 +546,142 @@ class _WinnerCard extends StatelessWidget {
   }
 }
 
+extension on _WinnerCard {
+  /// Nieuwe stijl: een gele sticker met inkrand en harde schaduw, het witte
+  /// pilletje erboven (zoals "Winterstop") en de naam in Archivo Black.
+  Widget _stickerCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    int? spinId,
+    WheelMatch? match,
+    bool assigned,
+  ) {
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    const ink = AssistjeDesign.ink;
+
+    Widget pill(String text, {IconData? icon, double size = 12}) => Container(
+      padding: EdgeInsets.fromLTRB(icon == null ? 10 : 8, 5, 12, 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ink, width: 1.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: ink),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            text.toUpperCase(),
+            style: DesignType.cond(
+              fontSize: size,
+              color: ink,
+              height: 1,
+              letterSpacing: 0.7,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      key: const ValueKey('wheel-winner'),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        color: AssistjeDesign.sun,
+        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        border: Border.all(
+          color: design.dark ? t.lineSoft : ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+        boxShadow: design.hardShadow,
+      ),
+      child: Column(
+        children: [
+          pill(l10n.wheelWinnerLabel),
+          const SizedBox(height: 14),
+          Text(
+            winner.name,
+            key: const ValueKey('wheel-winner-name'),
+            textAlign: TextAlign.center,
+            style: DesignType.wide(fontSize: 30, color: ink, height: 1.1),
+          ),
+          if (winner.isGuest || winner.isStaff)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: pill(
+                winner.isStaff ? l10n.wheelStaffBadge : l10n.wheelGuestBadge,
+                size: 11,
+              ),
+            ),
+          if (spinId != null && match != null && !assigned)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: AppButtonBase(
+                key: const ValueKey('wheel-winner-assign'),
+                label: l10n.wheelAssignTo(match.label, match.date),
+                background: t.primary,
+                foreground: t.primaryContrast,
+                size: AppButtonSize.sm,
+                onPressed: busy ? null : () => onAssign(spinId),
+              ),
+            ),
+          if (spinId != null && match != null && assigned)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(PhosphorIconsBold.check, size: 16, color: ink),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      l10n.wheelAssignedOn(match.date),
+                      key: const ValueKey('wheel-winner-assigned'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (spinId != null && match == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                l10n.wheelNoMatch,
+                key: const ValueKey('wheel-winner-no-match'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.35,
+                  color: ink.withValues(alpha: 0.75),
+                ),
+              ),
+            ),
+          if (spinId != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SecondaryButton(
+                key: const ValueKey('wheel-winner-undo'),
+                label: l10n.wheelUndo,
+                icon: const Icon(PhosphorIconsBold.arrowCounterClockwise),
+                size: AppButtonSize.sm,
+                onPressed: busy ? null : () => onUndo(spinId),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// "Wie doet er mee?": de vulknoppen en een vinkje per deelnemer.
 class _ParticipantsCard extends StatelessWidget {
   const _ParticipantsCard({
@@ -606,24 +752,28 @@ class _ParticipantsCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              AppPill(
+              _fillButton(
+                context,
                 key: const ValueKey('wheel-fill-team'),
                 label: l10n.wheelFillTeam,
                 onTap: enabled ? () => onFill(state.teamKeys) : null,
               ),
               if (present.isNotEmpty)
-                AppPill(
+                _fillButton(
+                  context,
                   key: const ValueKey('wheel-fill-present'),
                   label: l10n.wheelFillPresent(present.length),
                   onTap: enabled ? () => onFill(present) : null,
                 ),
               if (bench.isNotEmpty)
-                AppPill(
+                _fillButton(
+                  context,
                   key: const ValueKey('wheel-fill-bench'),
                   label: l10n.wheelFillBench(bench.length),
                   onTap: enabled ? () => onFill(bench) : null,
                 ),
-              AppPill(
+              _fillButton(
+                context,
                 key: const ValueKey('wheel-fill-clear'),
                 label: l10n.wheelFillClear,
                 onTap: enabled ? onClear : null,
@@ -662,9 +812,44 @@ class _ParticipantsCard extends StatelessWidget {
     );
   }
 
+  /// Een vulknop: nieuwe stijl een witte stickerknop (het is een actie, geen
+  /// keuze), klassiek de grijze pil.
+  Widget _fillButton(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    if (!AssistjeDesign.isNextOf(context)) {
+      return AppPill(key: key, label: label, onTap: onTap);
+    }
+    return SecondaryButton(
+      key: key,
+      label: label,
+      size: AppButtonSize.sm,
+      onPressed: onTap,
+    );
+  }
+
   Widget _tile(BuildContext context, WheelPlayer player) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    if (design.isNext) {
+      return StickerCheckTile(
+        key: ValueKey('wheel-player-${player.key}'),
+        value: state.selected.contains(player.key),
+        onChanged: enabled ? (_) => onToggle(player.key) : null,
+        titleText: player.name,
+        badge: player.isGuest ? l10n.wheelGuestBadge : null,
+        title: Text(
+          player.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 15, color: t.ink),
+        ),
+      );
+    }
     return CheckboxListTile.adaptive(
       key: ValueKey('wheel-player-${player.key}'),
       value: state.selected.contains(player.key),
@@ -808,8 +993,12 @@ class _RecentSpinsCard extends StatelessWidget {
               icon: PhosphorIconsBold.check,
               label: l10n.wheelFlaggerOn(match.date),
               selected: true,
-              selectedColor: StatusColors.emerald100,
-              selectedForeground: StatusColors.emerald700,
+              selectedColor: AssistjeDesign.isNextOf(context)
+                  ? AssistjeDesign.chosenPresent
+                  : StatusColors.emerald100,
+              selectedForeground: AssistjeDesign.isNextOf(context)
+                  ? const Color(0xFF0D5C34)
+                  : StatusColors.emerald700,
               onTap: spin.canDelete && !isBusy
                   ? () => onUnassign(spin.id)
                   : null,

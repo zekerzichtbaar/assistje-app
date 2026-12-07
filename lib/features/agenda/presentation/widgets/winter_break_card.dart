@@ -15,7 +15,7 @@ import '../../../event/presentation/widgets/event_match_field.dart';
 import '../../application/agenda_items.dart';
 
 /// De winterstop in de agenda: in de nieuwe stijl een stickerkaart met een
-/// besneeuwd veld en het aantal vrije dagen, anders een rustige kaart.
+/// ijsblauw, besneeuwd veld en het aantal vrije dagen, anders een rustige kaart.
 class WinterBreakCard extends StatelessWidget {
   const WinterBreakCard({super.key, required this.item});
 
@@ -100,9 +100,9 @@ class _SnowField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final design = AssistjeDesign.of(context);
     return Container(
-      height: 150,
+      height: 120,
       decoration: BoxDecoration(
-        color: design.field,
+        color: design.iceField,
         border: design.dark
             ? null
             : const Border(
@@ -113,7 +113,7 @@ class _SnowField extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: FieldMowPainter(stripe: design.fieldStripe),
+              painter: FieldMowPainter(stripe: design.iceFieldStripe),
             ),
           ),
           const Positioned(
@@ -122,7 +122,7 @@ class _SnowField extends StatelessWidget {
             bottom: 0,
             child: Center(
               child: CustomPaint(
-                size: Size(17, 60),
+                size: Size(15, 48),
                 painter: FieldBoxPainter(left: true),
               ),
             ),
@@ -133,7 +133,7 @@ class _SnowField extends StatelessWidget {
             bottom: 0,
             child: Center(
               child: CustomPaint(
-                size: Size(17, 60),
+                size: Size(15, 48),
                 painter: FieldBoxPainter(left: false),
               ),
             ),
@@ -171,7 +171,7 @@ class _SnowField extends StatelessWidget {
             ),
           ),
           Align(
-            alignment: const Alignment(0, 0.35),
+            alignment: const Alignment(0, 0.4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -180,7 +180,7 @@ class _SnowField extends StatelessWidget {
                   key: const ValueKey('winter-break-days'),
                   style:
                       DesignType.cond(
-                        fontSize: 48,
+                        fontSize: 44,
                         fontWeight: FontWeight.w800,
                         color: AssistjeDesign.ink,
                         height: 1,
@@ -257,11 +257,11 @@ class _SnowPainter extends CustomPainter {
   static final List<(double, double, double, double, double)> _flakes = () {
     final random = math.Random(7);
     return [
-      for (var i = 0; i < 16; i++)
+      for (var i = 0; i < 24; i++)
         (
           random.nextDouble(),
           random.nextDouble(),
-          1.6 + random.nextDouble() * 1.8,
+          1.2 + random.nextDouble() * 1.4,
           1 + random.nextInt(2).toDouble(),
           random.nextDouble() * math.pi * 2,
         ),
@@ -270,16 +270,19 @@ class _SnowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.white.withValues(alpha: 0.95);
+    // Zacht wit met een klein ijsblauw schaduwtje eronder: zo blijven ze
+    // zichtbaar op het lichte blauw zonder op belletjes te lijken.
+    final paint = Paint()..color = Colors.white;
+    final shade = Paint()
+      ..color = AssistjeDesign.iceDarkStripe.withValues(alpha: 0.55);
     final t = progress.value;
     for (final (x, start, radius, speed, phase) in _flakes) {
       final y = (start + t * speed) % 1.0;
       final sway = math.sin(t * math.pi * 2 * speed + phase) * 6;
-      canvas.drawCircle(
-        Offset(x * size.width + sway, y * (size.height + 10) - 5),
-        radius,
-        paint,
-      );
+      final center = Offset(x * size.width + sway, y * (size.height + 10) - 5);
+      canvas
+        ..drawCircle(center.translate(0, radius * 0.45), radius, shade)
+        ..drawCircle(center, radius, paint);
     }
   }
 

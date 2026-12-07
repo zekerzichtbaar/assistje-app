@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -244,14 +245,33 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
             Container(
               key: const ValueKey('live-shootout-winner'),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: shootout.winner == 'us'
-                    ? (dark
-                          ? StatusColors.emerald500.withValues(alpha: 0.15)
-                          : StatusColors.emerald50)
-                    : t.raised,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-              ),
+              // Nieuwe stijl: een sticker; gewonnen in het "aanwezig"-groen,
+              // verloren wit, beide met inkrand.
+              decoration: AssistjeDesign.isNextOf(context) && !dark
+                  ? BoxDecoration(
+                      color: shootout.winner == 'us'
+                          ? AssistjeDesign.chosenPresent
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(
+                        AssistjeTokens.radiusXl,
+                      ),
+                      border: Border.all(
+                        color: AssistjeDesign.ink,
+                        width: AssistjeDesign.stickerBorder,
+                      ),
+                    )
+                  : BoxDecoration(
+                      color: shootout.winner == 'us'
+                          ? (dark
+                                ? StatusColors.emerald500.withValues(
+                                    alpha: 0.15,
+                                  )
+                                : StatusColors.emerald50)
+                          : t.raised,
+                      borderRadius: BorderRadius.circular(
+                        AssistjeTokens.radiusXl,
+                      ),
+                    ),
               child: Text(
                 shootout.winner == 'us'
                     ? l10n.liveShootoutWinUs(ourName)

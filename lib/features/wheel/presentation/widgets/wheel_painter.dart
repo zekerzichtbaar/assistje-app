@@ -20,8 +20,17 @@ class WheelNextColors {
 
   final Color primary;
 
-  /// De segmenten om de beurt; buren zijn nooit gelijk.
-  List<Color> get segments => [AssistjeDesign.grass, Colors.white, primary];
+  /// De segmenten om de beurt, in de vrolijke kleuren van assistje.nl
+  /// (gras, geel, ijsblauw, perzik, lila); buren zijn nooit gelijk. De
+  /// clubkleur zit in de naaf, niet in de vlakken: een rode of zwarte club
+  /// maakt het rad anders zwaar.
+  List<Color> get segments => const [
+    AssistjeDesign.grass,
+    AssistjeDesign.sun,
+    AssistjeDesign.ice,
+    AssistjeDesign.peach,
+    AssistjeDesign.lilac,
+  ];
 
   /// Inkt op licht, wit op donker.
   static Color textOn(Color fill) =>
@@ -296,7 +305,7 @@ class WheelPainter extends CustomPainter {
         ..drawCircle(
           pos,
           1.1,
-          Paint()..color = lit ? AssistjeDesign.grass : Colors.white,
+          Paint()..color = lit ? AssistjeDesign.sun : Colors.white,
         )
         ..drawCircle(pos, 1.1, line..strokeWidth = 0.45);
     }
@@ -376,14 +385,14 @@ class WheelPainter extends CustomPainter {
     // Naaf.
     canvas
       ..drawCircle(center.translate(0, 0.8), 9, Paint()..color = ink)
-      ..drawCircle(center, 9, Paint()..color = Colors.white)
+      ..drawCircle(center, 9, Paint()..color = colors.primary)
       ..drawCircle(center, 9, line..strokeWidth = 1.2);
     _paintText(
       canvas,
       '${names.length}',
       center,
       fontSize: 7,
-      color: ink,
+      color: WheelNextColors.textOn(colors.primary),
       weight: FontWeight.w900,
       family: 'ArchivoBlack',
     );

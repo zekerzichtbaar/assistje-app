@@ -242,15 +242,9 @@ class OnboardingMatchRow extends StatelessWidget {
                 if (moment.isNotEmpty)
                   Text(moment, style: TextStyle(fontSize: 15, color: t.muted)),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    key: const ValueKey('onboarding-next-match-progress'),
-                    value: match.progress,
-                    minHeight: 4,
-                    backgroundColor: t.raised,
-                    color: t.primary,
-                  ),
+                StickerProgressBar(
+                  key: const ValueKey('onboarding-next-match-progress'),
+                  value: match.progress,
                 ),
                 const SizedBox(height: 6),
                 Text(

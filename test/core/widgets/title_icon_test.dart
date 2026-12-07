@@ -36,10 +36,23 @@ void main() {
     expect(find.text('🦄'), findsOneWidget);
   });
 
-  testWidgets('los, zonder team: de Bankzitter is het bankje', (tester) async {
+  testWidgets('de Bankzitter is Daan, grijs zolang niemand hem heeft', (
+    tester,
+  ) async {
     await _pump(tester, const TitleIcon(titleKey: 'bankzitter', emoji: '🪑'));
+    expect(find.byKey(const ValueKey('title-presenter')), findsOneWidget);
+    expect(find.byType(PresenterFace), findsOneWidget);
+    expect(find.byType(ColorFiltered), findsNothing);
 
-    expect(tester.widget<Glyph>(find.byType(Glyph)).name, GlyphName.bench);
-    expect(find.byKey(const ValueKey('title-presenter')), findsNothing);
+    await _pump(
+      tester,
+      const TitleIcon(titleKey: 'bankzitter', emoji: '🪑', muted: true),
+    );
+    expect(find.byType(ColorFiltered), findsOneWidget);
+  });
+
+  testWidgets('Sven van Beek-bokaal: het oeps-gezichtje', (tester) async {
+    await _pump(tester, const TitleIcon(titleKey: 'sven_van_beek'));
+    expect(tester.widget<Glyph>(find.byType(Glyph)).name, GlyphName.oops);
   });
 }

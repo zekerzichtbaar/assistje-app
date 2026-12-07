@@ -8,6 +8,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -667,12 +668,14 @@ class _AssignmentRow extends StatelessWidget {
             key: ValueKey('duties-assignment-${a.id}-done'),
             tooltip: a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
             color: a.isDone ? StatusColors.emerald600 : t.muted,
-            icon: Icon(
-              a.isDone
-                  ? PhosphorIconsFill.checkCircle
-                  : PhosphorIconsBold.checkCircle,
-              size: 18,
-            ),
+            icon: AssistjeDesign.isNextOf(context)
+                ? _DoneDot(done: a.isDone)
+                : Icon(
+                    a.isDone
+                        ? PhosphorIconsFill.checkCircle
+                        : PhosphorIconsBold.checkCircle,
+                    size: 18,
+                  ),
             onPressed: onToggleDone,
           ),
           IconButton(
@@ -685,11 +688,53 @@ class _AssignmentRow extends StatelessWidget {
           IconButton(
             key: ValueKey('duties-assignment-${a.id}-delete'),
             tooltip: l10n.dutiesDelete,
-            color: StatusColors.red500,
+            // Danger nooit vol rood: de rode letterkleur van de stijl.
+            color: AssistjeDesign.isNextOf(context)
+                ? AssistjeDesign.dangerText
+                : StatusColors.red500,
             icon: const Icon(PhosphorIconsBold.trash, size: 18),
             onPressed: onDelete,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Nieuwe stijl: het vinkje van de agenda. Gedaan is de "aanwezig"-sticker
+/// (lichtgroen, inkrand, donkergroene vink), open een stil wit rondje.
+class _DoneDot extends StatelessWidget {
+  const _DoneDot({required this.done});
+
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done
+            ? (dark ? const Color(0xFF143D2A) : AssistjeDesign.chosenPresent)
+            : (dark ? Colors.transparent : t.surface),
+        border: Border.all(
+          color: done
+              ? (dark ? const Color(0xFF7EE3A8) : AssistjeDesign.ink)
+              : t.line,
+          width: done ? 2 : 1.5,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        PhosphorIconsBold.check,
+        size: 15,
+        color: done
+            ? (dark ? const Color(0xFF7EE3A8) : const Color(0xFF0D5C34))
+            : t.muted.withValues(alpha: 0.7),
       ),
     );
   }

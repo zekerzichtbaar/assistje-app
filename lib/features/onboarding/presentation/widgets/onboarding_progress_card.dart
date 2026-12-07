@@ -140,15 +140,9 @@ class OnboardingProgressCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        key: const ValueKey('onboarding-progress-bar'),
-                        value: onboarding.completed / onboarding.steps.length,
-                        minHeight: 4,
-                        backgroundColor: t.raised,
-                        color: t.primary,
-                      ),
+                    StickerProgressBar(
+                      key: const ValueKey('onboarding-progress-bar'),
+                      value: onboarding.completed / onboarding.steps.length,
                     ),
                   ],
                 ),

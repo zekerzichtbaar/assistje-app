@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -7,6 +8,10 @@ import '../../l10n/generated/app_localizations.dart';
 import '../shell/shell_insets.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'app_buttons.dart';
+import 'app_sheet.dart';
+import 'confetti_burst.dart';
+import 'haptics.dart';
 
 /// De presentator: wie er in de feestmomenten tegen je praat
 /// (`Components/Presenter.tsx`). Op het web kiest de server
@@ -64,6 +69,28 @@ class PresenterAvatar extends StatelessWidget {
   }
 }
 
+/// Alleen Daans gezicht, netjes in een geel rondje met inkrand (voor in een
+/// kop of rij, waar het hele poppetje te veel is).
+class PresenterFace extends StatelessWidget {
+  const PresenterFace({super.key, this.size = 28});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: AssistjeDesign.sun,
+      shape: BoxShape.circle,
+      border: Border.all(color: AssistjeDesign.ink, width: 1.5),
+    ),
+    // Het hele hoofd past in het rondje, met wat lucht rondom.
+    padding: EdgeInsets.all(size * 0.1),
+    child: Image.asset(Presenter.daan.asset, fit: BoxFit.contain),
+  );
+}
+
 /// Wat de presentator zegt als je net "Ik ben er" tikte
 /// (`cheerForRsvp`). [count] is wie er nu komen, jij meegeteld; [type] is
 /// `match`, `training` of `activity`.
@@ -93,6 +120,117 @@ class PresenterAvatar extends StatelessWidget {
         ? l10n.presenterCheerTrainingEnough('n$half')
         : l10n.presenterCheerTrainingBuilding,
   );
+}
+
+/// Wat Daan zegt als het rad [name] aanwees. De tweede regel wisselt, anders
+/// is het na drie keer draaien een riedeltje.
+({String title, String body}) presenterLineForWheel(
+  AppLocalizations l10n,
+  String name, {
+  math.Random? random,
+}) => (
+  title: l10n.presenterWheelTitle(name),
+  body: l10n.presenterWheelBody('v${(random ?? math.Random()).nextInt(4)}'),
+);
+
+/// Het grote moment: Daan groot in een sheet, met confetti en één knop.
+/// Alleen voor wat echt iets is (speler van de wedstrijd, prijzen); voor een
+/// reactie op een tik is er [showPresenterNote].
+Future<void> showPresenterMoment(
+  BuildContext context, {
+  required String title,
+  List<String> lines = const [],
+  required String buttonLabel,
+  Presenter presenter = Presenter.daan,
+}) {
+  hidePresenterNote();
+  unawaited(Haptics.success());
+  return showAppSheet<void>(
+    context: context,
+    builder: (_) => PresenterMoment(
+      presenter: presenter,
+      title: title,
+      lines: lines,
+      buttonLabel: buttonLabel,
+    ),
+  );
+}
+
+/// De inhoud van [showPresenterMoment]; de confetti gaat af zodra hij staat.
+class PresenterMoment extends StatefulWidget {
+  const PresenterMoment({
+    super.key,
+    required this.presenter,
+    required this.title,
+    required this.lines,
+    required this.buttonLabel,
+  });
+
+  final Presenter presenter;
+  final String title;
+  final List<String> lines;
+  final String buttonLabel;
+
+  @override
+  State<PresenterMoment> createState() => _PresenterMomentState();
+}
+
+class _PresenterMomentState extends State<PresenterMoment> {
+  final _confetti = GlobalKey<ConfettiBurstState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _confetti.currentState?.fire(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    return ConfettiBurst(
+      key: _confetti,
+      numberOfParticles: 40,
+      child: Padding(
+        key: const Key('presenter-moment'),
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PresenterAvatar(presenter: widget.presenter, size: 120),
+            const SizedBox(height: 16),
+            Text(
+              widget.title,
+              textAlign: TextAlign.center,
+              style: DesignType.cond(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: t.ink,
+                height: 1.05,
+              ),
+            ),
+            for (final line in widget.lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  line,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15, color: t.inkSoft),
+                ),
+              ),
+            const SizedBox(height: 24),
+            PrimaryButton(
+              key: const Key('presenter-moment-ok'),
+              label: widget.buttonLabel,
+              expand: true,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 OverlayEntry? _activeNote;

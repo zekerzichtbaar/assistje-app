@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
+import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
@@ -153,4 +155,52 @@ class SavingsStaffBadge extends StatelessWidget {
       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
     ),
   );
+}
+
+/// De voortgangsbalk van een pot. Nieuwe stijl: een stickerbalk (inkrand,
+/// gras als vulling, wit als baan), zoals de stickers in de agenda;
+/// klassiek de vlakke emerald-balk.
+class SavingsProgressBar extends StatelessWidget {
+  const SavingsProgressBar({super.key, required this.value});
+
+  /// 0..1.
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final v = value.clamp(0.0, 1.0);
+    if (!design.isNext) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: LinearProgressIndicator(
+          value: v,
+          minHeight: 8,
+          backgroundColor: t.raised,
+          color: StatusColors.emerald500,
+        ),
+      );
+    }
+    return Container(
+      height: 12,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: design.dark ? t.raised : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: design.dark ? t.lineSoft : AssistjeDesign.ink,
+          width: 1.5,
+        ),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: v,
+          heightFactor: 1,
+          child: ColoredBox(color: design.field),
+        ),
+      ),
+    );
+  }
 }

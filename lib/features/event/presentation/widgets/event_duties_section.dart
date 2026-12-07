@@ -9,10 +9,12 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../agenda/data/models/agenda_models.dart' show AttendanceStatus;
 import '../../../agenda/presentation/widgets/duty_icons.dart';
 import '../../application/event_detail_controller.dart';
 import '../../data/models/event_detail_models.dart';
 import 'event_section_card.dart';
+import 'event_sticker.dart';
 
 /// Amber voor "afgemeld" (Tailwind amber-600/400). Lokaal tot de core-
 /// opruimslice `StatusColors` uitbreidt.
@@ -103,8 +105,14 @@ class _DutyIcon extends StatelessWidget {
         width: 36,
         height: 36,
         alignment: Alignment.center,
+        // Jouw dienst: het gekozen-groen met een inkrand, als een gekozen
+        // RSVP-rondje.
         decoration: mine
-            ? BoxDecoration(shape: BoxShape.circle, color: mineTint)
+            ? BoxDecoration(
+                shape: BoxShape.circle,
+                color: dark ? mineTint : AssistjeDesign.chosenPresent,
+                border: Border.all(color: eventStickerInk(context), width: 1.5),
+              )
             : null,
         child: Glyph(glyph, size: mine ? 22 : 28),
       );
@@ -134,6 +142,14 @@ class _MineBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (AssistjeDesign.isNextOf(context)) {
+      return EventStickerTag(
+        label: AppLocalizations.of(context).dutiesEventMine,
+        small: true,
+        background: eventStickerTint(context, AttendanceStatus.present),
+        foreground: eventStickerTintInk(context, AttendanceStatus.present),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(

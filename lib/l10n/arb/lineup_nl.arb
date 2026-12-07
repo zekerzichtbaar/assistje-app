@@ -19,7 +19,7 @@
   "lineupSaving": "opslaan…",
   "lineupSaved": "opgeslagen",
   "lineupFormations": "Formatie",
-  "lineupBench": "Bank ({count})",
+  "lineupBench": "Bij Daan op de bank ({count})",
   "@lineupBench": {
     "placeholders": {
       "count": {

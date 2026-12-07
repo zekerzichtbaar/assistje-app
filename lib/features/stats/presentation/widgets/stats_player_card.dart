@@ -98,11 +98,13 @@ class StatsPlayerCard extends StatelessWidget {
                 Text(
                   _metricText(l10n, row, sort),
                   key: ValueKey('stats-metric-${row.playerId}'),
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: t.ink,
-                  ),
+                  style: AssistjeDesign.isNextOf(context)
+                      ? DesignType.wide(fontSize: 18, color: t.ink)
+                      : TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: t.ink,
+                        ),
                 ),
               ],
             ],
@@ -435,6 +437,9 @@ class _AttendanceBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final clamped = pct.clamp(0, 100) / 100;
+    if (AssistjeDesign.isNextOf(context)) {
+      return _stickerBar(context, l10n, t, clamped.toDouble());
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -478,6 +483,76 @@ class _AttendanceBar extends StatelessWidget {
   }
 }
 
+extension on _AttendanceBar {
+  /// Nieuwe stijl: tekening, smalle hoofdletter en het percentage in
+  /// Archivo, met een stickerbalk (witte baan met inkrand) gevuld in gras,
+  /// geel of perzik.
+  Widget _stickerBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    AssistjeTokens t,
+    double fraction,
+  ) {
+    final design = AssistjeDesign.of(context);
+    final edge = design.dark ? t.line : AssistjeDesign.ink;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Glyph(glyph, size: 16),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DesignType.cond(
+                  fontSize: 12,
+                  color: t.inkSoft,
+                  height: 1.2,
+                  letterSpacing: 12 * 0.08,
+                ),
+              ),
+            ),
+            Text(
+              l10n.statsValuePercent(pct.round()),
+              style: DesignType.cond(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: t.ink,
+                height: 1.2,
+              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Container(
+          height: 10,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: design.dark ? t.track : Colors.white,
+            borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+            border: Border.all(color: edge, width: 1.5),
+          ),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: fraction,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: attendanceStickerColor(pct),
+                border: fraction > 0 && fraction < 1
+                    ? Border(right: BorderSide(color: edge, width: 1.5))
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _KpiTile extends StatelessWidget {
   const _KpiTile({super.key, required this.value, required this.label});
 
@@ -487,6 +562,35 @@ class _KpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (AssistjeDesign.isNextOf(context)) {
+      // Nieuwe stijl: het cijfer in Archivo Black, het label in de smalle
+      // hoofdletter (zoals de dagkop van de agenda).
+      return Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            style: DesignType.wide(
+              fontSize: 20,
+              color: t.ink,
+              height: 1.15,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DesignType.cond(
+              fontSize: 11,
+              color: t.muted,
+              height: 1.2,
+              letterSpacing: 11 * 0.06,
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       children: [
         Text(

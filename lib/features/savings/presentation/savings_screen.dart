@@ -338,15 +338,7 @@ class _PotTile extends StatelessWidget {
                 ),
                 if (pct != null) ...[
                   const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: pct / 100,
-                      minHeight: 8,
-                      backgroundColor: t.raised,
-                      color: StatusColors.emerald500,
-                    ),
-                  ),
+                  SavingsProgressBar(value: pct / 100),
                 ],
               ],
             ),

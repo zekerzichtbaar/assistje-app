@@ -326,5 +326,13 @@
   "settingsSwatchLightBlue": "Lichtblauw",
   "settingsSwatchPurple": "Paars",
   "settingsSwatchBlack": "Zwart",
-  "settingsSwatchGrey": "Grijs"
+  "settingsSwatchGrey": "Grijs",
+  "settingsColorPickerShade": "Kleur, lichter of donkerder",
+  "@settingsColorPickerShade": {
+    "description": "VoiceOver-label van het kleurvlak in de clubkleurkiezer"
+  },
+  "settingsColorPickerHue": "Kleurtoon",
+  "@settingsColorPickerHue": {
+    "description": "VoiceOver-label van de kleurtoonbalk in de clubkleurkiezer"
+  }
 }

@@ -252,7 +252,7 @@ class _DutyPlanFormState extends State<DutyPlanForm>
                 ('rotate', l10n.dutiesFormModeRotate),
                 ('single', l10n.dutiesFormModeSingle),
               ])
-                AppPill(
+                StickerChoicePill(
                   key: ValueKey('duty-plan-form-mode-$mode'),
                   label: label,
                   selected: _mode == mode,
@@ -816,16 +816,17 @@ class _PersonChecklist extends StatelessWidget {
       child: Column(
         children: [
           for (final person in people)
-            CheckboxListTile.adaptive(
+            StickerCheckTile(
               key: ValueKey('duty-plan-form-person-${person.key}'),
               dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               value: selected.contains(person.key),
+              titleText:
+                  '${dutiesPersonLabel(l10n, person)} · ${person.count}×',
               onChanged: enabled
                   ? (checked) {
                       Haptics.selection();
-                      onToggle(person.key, checked ?? false);
+                      onToggle(person.key, checked);
                     }
                   : null,
               title: Text(

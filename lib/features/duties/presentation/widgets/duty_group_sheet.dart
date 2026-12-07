@@ -167,18 +167,18 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
             child: Column(
               children: [
                 for (final person in widget.people)
-                  CheckboxListTile.adaptive(
+                  StickerCheckTile(
                     key: ValueKey('duty-group-form-member-${person.key}'),
                     dense: true,
-                    controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                     value: _members.contains(person.key),
+                    titleText: dutiesPersonLabel(l10n, person),
                     onChanged: _busy
                         ? null
                         : (checked) {
                             Haptics.selection();
                             setState(() {
-                              if (checked ?? false) {
+                              if (checked) {
                                 _members.add(person.key);
                               } else {
                                 _members.remove(person.key);

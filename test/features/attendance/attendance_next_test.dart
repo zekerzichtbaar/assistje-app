@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/features/attendance/presentation/widgets/attendance_row_tile.dart';
+import 'package:assistje/features/agenda/presentation/widgets/rsvp_fx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,11 +44,36 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   return (container, backend.http);
 }
 
-Finder _answer(String row, String status) =>
-    find.byKey(ValueKey('attendance-answer-$row-$status'));
+/// Het rondje [status] (de agenda-rondjes, `b4-rsvp-…`) in de kaart van [row].
+Finder _answer(String row, String status) => find.descendant(
+  of: find.byKey(ValueKey('attendance-row-$row')),
+  matching: find.byKey(ValueKey('b4-rsvp-$status')),
+);
 
-AttendanceAnswerPill _pill(WidgetTester tester, String row, String status) =>
-    tester.widget<AttendanceAnswerPill>(_answer(row, status));
+/// Staat het rondje aan (de `selected`-vlag van zijn Semantics)?
+bool _selected(WidgetTester tester, String row, String status) => tester
+    .widget<Semantics>(
+      find
+          .ancestor(of: _answer(row, status), matching: find.byType(Semantics))
+          .first,
+    )
+    .properties
+    .selected!;
+
+/// Is het rondje te tikken?
+bool _tappable(WidgetTester tester, String row, String status) =>
+    tester.widget<GestureDetector>(_answer(row, status)).onTap != null;
+
+/// Ploft het rondje net (de plof-animatie staat eromheen)?
+bool _popping(String row, String status) => find
+    .descendant(
+      of: _answer(row, status),
+      matching: find.byWidgetPredicate(
+        (w) => w is TweenAnimationBuilder && '${w.key}'.contains('rsvp-pop'),
+      ),
+    )
+    .evaluate()
+    .isNotEmpty;
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -85,14 +110,14 @@ void main() {
     );
 
     // Iedereen heeft drie knoppen; het gekozen antwoord staat aan.
-    expect(_pill(tester, 'player-37', 'present').selected, isTrue);
-    expect(_pill(tester, 'player-37', 'absent').selected, isFalse);
+    expect(_selected(tester, 'player-37', 'present'), isTrue);
+    expect(_selected(tester, 'player-37', 'absent'), isFalse);
     expect(_answer('player-37', 'nonplay'), findsOneWidget);
     expect(_answer('player-37', 'pending'), findsNothing);
-    expect(_pill(tester, 'player-42', 'absent').selected, isTrue);
+    expect(_selected(tester, 'player-42', 'absent'), isTrue);
     // Openstaand: niets gekozen.
     for (final s in ['present', 'absent', 'nonplay']) {
-      expect(_pill(tester, 'player-43', s).selected, isFalse);
+      expect(_selected(tester, 'player-43', s), isFalse);
     }
     expect(_answer('staff-51', 'present'), findsOneWidget);
     expect(
@@ -128,8 +153,8 @@ void main() {
     expect(http.requestsTo('PATCH $_base/attendance/43').single.body, {
       'status': 'present',
     });
-    expect(_pill(tester, 'player-43', 'present').selected, isTrue);
-    expect(_pill(tester, 'player-43', 'present').playing, isTrue);
+    expect(_selected(tester, 'player-43', 'present'), isTrue);
+    expect(_popping('player-43', 'present'), isTrue);
     expect(
       find.descendant(
         of: _answer('player-43', 'present'),
@@ -143,10 +168,15 @@ void main() {
     expect(http.requestsTo('PATCH $_base/attendance/37').single.body, {
       'status': 'absent',
     });
-    expect(_pill(tester, 'player-37', 'absent').selected, isTrue);
-    expect(_pill(tester, 'player-37', 'absent').playing, isTrue);
-    expect(_pill(tester, 'player-43', 'present').playing, isFalse);
-    expect(find.byKey(const ValueKey('rsvp-burst-2')), findsNothing);
+    expect(_selected(tester, 'player-37', 'absent'), isTrue);
+    expect(_popping('player-37', 'absent'), isTrue);
+    expect(
+      find.descendant(
+        of: _answer('player-37', 'absent'),
+        matching: find.byType(RsvpBurst),
+      ),
+      findsNothing,
+    );
 
     // Nog eens op het gekozen antwoord: geen verzoek.
     await _tap(tester, _answer('player-37', 'absent'));
@@ -166,7 +196,7 @@ void main() {
     await _tap(tester, _answer('staff-51', 'present'));
     expect(find.text('Opslaan lukte niet'), findsOneWidget);
     expect(find.text('De aanvang is geweest.'), findsOneWidget);
-    expect(_pill(tester, 'staff-51', 'present').selected, isFalse);
+    expect(_selected(tester, 'staff-51', 'present'), isFalse);
   });
 
   testWidgets('activiteit: geen kijken-knop', (tester) async {
@@ -196,7 +226,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('attendance-locked')), findsOneWidget);
     expect(find.byKey(const ValueKey('attendance-add-guest')), findsNothing);
-    expect(_pill(tester, 'player-37', 'absent').onTap, isNull);
+    expect(_tappable(tester, 'player-37', 'absent'), isFalse);
     expect(
       find.byKey(const ValueKey('attendance-remove-player-88')),
       findsNothing,
