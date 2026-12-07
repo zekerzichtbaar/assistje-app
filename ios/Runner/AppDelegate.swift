@@ -71,13 +71,24 @@ enum AppIconChannel {
       action()
       return
     }
-    var token: NSObjectProtocol?
-    token = NotificationCenter.default.addObserver(
+    // Het token in een doosje: de closure moet het pas na het registreren
+    // kennen, en een var die na het vangen verandert mag niet in een
+    // Sendable closure.
+    let box = ObserverToken()
+    box.token = NotificationCenter.default.addObserver(
       forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
     ) { _ in
-      if let token { NotificationCenter.default.removeObserver(token) }
+      if let token = box.token {
+        NotificationCenter.default.removeObserver(token)
+        box.token = nil
+      }
       action()
     }
+  }
+
+  /// Houdt het observer-token vast; alleen op de main queue gelezen en gezet.
+  private final class ObserverToken: @unchecked Sendable {
+    var token: NSObjectProtocol?
   }
 
   /// Xcode zet elke `ClubIcon-*.appiconset` als alternatief icoon in Info.plist.
