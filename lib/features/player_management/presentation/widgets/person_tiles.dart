@@ -125,15 +125,19 @@ class ManagedPlayerTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final next = AssistjeDesign.isNextOf(context);
     final badges = <Widget>[
-      // Nieuwe stijl: het pleistertje op de avatar zegt het al.
-      if (player.isInjured && !next)
+      // Nieuwe stijl: een stickertje dat opvalt in plaats van het label.
+      if (player.isInjured && next)
+        StatusSticker.injured(label: l10n.pmBadgeInjured)
+      else if (player.isOnVacation && next)
+        StatusSticker.vacation(label: l10n.pmBadgeVacation)
+      else if (player.isInjured)
         PmBadge(
           label: l10n.pmBadgeInjured,
           background: dark ? const Color(0x33EF4444) : StatusColors.red100,
           foreground: dark ? StatusColors.red400 : StatusColors.red700,
           sticker: AssistjeDesign.chosenAbsent,
         )
-      else if (player.isOnVacation && !player.isInjured && !next)
+      else if (player.isOnVacation)
         PmBadge(
           label: l10n.pmBadgeVacation,
           background: dark ? const Color(0x330EA5E9) : StatusColors.sky100,
@@ -197,12 +201,6 @@ class ManagedPlayerTile extends StatelessWidget {
                   name: player.name,
                   imageUrl: player.avatarUrl,
                   statusColor: inviteStatusColor(t, player.inviteStatus),
-                  injuredLabel: next && player.isInjured
-                      ? l10n.pmBadgeInjured
-                      : null,
-                  vacationLabel: next && player.isOnVacation
-                      ? l10n.pmBadgeVacation
-                      : null,
                 ),
               ),
               const SizedBox(width: 12),

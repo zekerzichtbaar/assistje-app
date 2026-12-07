@@ -55,20 +55,7 @@ class RosterPlayerTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              AppAvatar(
-                name: p.name,
-                imageUrl: p.avatarUrl,
-                // Nieuwe stijl: een pleistertje op de foto in plaats van
-                // het label.
-                injuredLabel: next && p.isInjured
-                    ? l10n.rosterInjuredBadge
-                    : null,
-                plasterKey: ValueKey('roster-injured-${p.id}'),
-                vacationLabel: next && p.isOnVacation
-                    ? l10n.rosterVacationBadge
-                    : null,
-                sunKey: ValueKey('roster-vacation-${p.id}'),
-              ),
+              AppAvatar(name: p.name, imageUrl: p.avatarUrl),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -87,14 +74,26 @@ class RosterPlayerTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (p.isInjured && !next) ...[
+                        if (p.isInjured && next) ...[
+                          const SizedBox(width: 6),
+                          StatusSticker.injured(
+                            key: ValueKey('roster-injured-${p.id}'),
+                            label: l10n.rosterInjuredBadge,
+                          ),
+                        ] else if (p.isOnVacation && next) ...[
+                          const SizedBox(width: 6),
+                          StatusSticker.vacation(
+                            key: ValueKey('roster-vacation-${p.id}'),
+                            label: l10n.rosterVacationBadge,
+                          ),
+                        ] else if (p.isInjured) ...[
                           const SizedBox(width: 6),
                           RosterBadge(
                             key: ValueKey('roster-injured-${p.id}'),
                             label: l10n.rosterInjuredBadge,
                             tone: AttendanceTone.injury,
                           ),
-                        ] else if (p.isOnVacation && !p.isInjured && !next) ...[
+                        ] else if (p.isOnVacation) ...[
                           const SizedBox(width: 6),
                           RosterBadge(
                             key: ValueKey('roster-vacation-${p.id}'),

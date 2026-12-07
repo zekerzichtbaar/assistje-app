@@ -26,6 +26,7 @@ export 'screen_header.dart';
 export 'section_card.dart';
 export 'skeleton.dart';
 export 'status_colors.dart';
+export 'status_stickers.dart';
 export 'sticker_check_tile.dart';
 export 'sticker_choice_pill.dart';
 export 'sticker_progress_bar.dart';
