@@ -17,7 +17,12 @@ class MainActivity : FlutterActivity() {
         // pas vanaf 13 (SDK 33) kan de app om meldingen vragen.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nl.assistje.app/device")
             .setMethodCallHandler { call, result ->
-                if (call.method == "sdkInt") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
+                when (call.method) {
+                    "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+                    // Herkomst en teamlink uit de winkellink (lib/core/attribution).
+                    "installReferrer" -> InstallReferrer.read(applicationContext, result)
+                    else -> result.notImplemented()
+                }
             }
     }
 

@@ -81,7 +81,7 @@ String _location(ProviderContainer container) =>
 
 /// Vanaf de clubstap: zoeken, club 412 kiezen, elftal 3 (nog niet bezet),
 /// naam en adres.
-Future<void> _clubTeamYou(WidgetTester tester) async {
+Future<void> _clubTeamYou(WidgetTester tester, {String? source}) async {
   await _type(tester, const Key('signup-club-search'), 'vogel');
   await tester.pump(const Duration(milliseconds: 300));
   await pumpUntilFound(tester, find.byKey(const ValueKey('signup-club-412')));
@@ -96,11 +96,38 @@ Future<void> _clubTeamYou(WidgetTester tester) async {
   expect(find.text('Wie ben jij?'), findsOneWidget);
   await _type(tester, const Key('signup-name'), 'Patrick van Setten');
   await _type(tester, const Key('signup-email'), 'patrick@example.com');
+  expect(find.text('Hoe ken je Assistje? (mag je overslaan)'), findsOneWidget);
+  if (source != null) {
+    await _tap(tester, find.byKey(ValueKey('signup-source-$source')));
+  }
   await _tap(tester, find.byKey(const Key('signup-next')));
   expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
 }
 
 void main() {
+  testWidgets('de gekozen bron gaat als attribution mee', (tester) async {
+    final (_, http) = await _start(
+      tester,
+      ready: find.byKey(const Key('login-email')),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options())
+        ..on(_clubs, 200, SignupFixtures.clubs(more: 2))
+        ..on(_existing, 200, SignupFixtures.existing(found: false))
+        ..on(_submit, 202, SignupFixtures.sent()),
+    );
+    await _tap(tester, find.byKey(const Key('login-signup')));
+    await pumpUntilFound(tester, find.text('Welke sport?'));
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-football')));
+    await _clubTeamYou(tester, source: 'daan');
+    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
+    await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+
+    expect((http.requestsTo(_submit).single.body as Map)['attribution'], {
+      'utm_source': 'daan-boom',
+      'utm_medium': 'zelf-opgegeven',
+    });
+  });
+
   testWidgets(
     'uitgelogd vanaf het loginscherm: sport, club, elftal, jij, trainingen '
     '→ check je mail → inloggen met een code',

@@ -91,6 +91,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // De referrer uit de Play-link: herkomst en teamlink na installatie (InstallReferrer.kt).
+    implementation("com.android.installreferrer:installreferrer:2.2")
     // Per club een activity-alias met het wapen (AppIconChannel.kt).
     findProject(":club_icons")?.let { implementation(it) }
 }
