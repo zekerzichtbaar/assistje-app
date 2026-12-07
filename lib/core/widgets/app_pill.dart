@@ -194,12 +194,17 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
     final radius = BorderRadius.circular(AssistjeTokens.radiusFull);
     final measured = _pill != null;
 
-    // Nieuwe stijl: het gekozen segment in de clubkleur met de contrastletter,
-    // net als de actieve plusknop. Geen schaduw: een tabbalk is navigatie,
-    // geen sticker.
+    // Nieuwe stijl: het gekozen segment als de actieve plusknop, in de
+    // clubkleur met de contrastletter, inkrand en harde schaduw.
     final activeFill = next ? t.primary : t.control;
     final activeFg = next ? t.primaryContrast : t.primary;
-    final activeShadow = next ? const <BoxShadow>[] : AssistjeTokens.shadowSm;
+    final activeShadow = next ? design.hardShadow : AssistjeTokens.shadowSm;
+    final activeBorder = next && !design.dark
+        ? Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          )
+        : null;
 
     Widget item(int index) {
       final tab = widget.tabs[index];
@@ -248,6 +253,7 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                       ? BoxDecoration(
                           color: activeFill,
                           borderRadius: radius,
+                          border: activeBorder,
                           boxShadow: activeShadow,
                         )
                       : null,
@@ -324,6 +330,7 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                 decoration: BoxDecoration(
                   color: activeFill,
                   borderRadius: radius,
+                  border: activeBorder,
                   boxShadow: activeShadow,
                 ),
               ),
