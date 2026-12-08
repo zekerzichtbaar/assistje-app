@@ -247,5 +247,61 @@
   "eventDetailMotmDaanShared": "Gedeeld! Ze zijn het allemaal.",
   "@eventDetailMotmDaanShared": {
     "description": "Daans tekstballon als meerdere spelers de stemming delen"
+  },
+  "eventNudge": "Daan port ze ({count} open)",
+  "@eventNudge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventNudgeSent": "{count, plural, =1{Gedaan: 1 iemand kreeg een duwtje van me.} other{Gedaan: {count} mensen kregen een duwtje van me.}}",
+  "@eventNudgeSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventNudgeNobody": "Iedereen die ik kan porren heeft al gereageerd.",
+  "eventNudgeDone": "Gepord. Over 12 uur mag het weer.",
+  "eventNudgeFailed": "Porren lukte niet",
+  "recapTitle": "Daans nabeschouwing",
+  "recapWin": "Gewonnen",
+  "recapDraw": "Gelijkgespeeld",
+  "recapLoss": "Verloren",
+  "recapDaanBigWin": "Wat een middag! Hier mag het hele team trots op zijn.",
+  "recapDaanWin": "Drie punten binnen. Zo zie ik het graag.",
+  "recapDaanGoallessDraw": "Nul-nul. Niet mooi, wel een punt. Volgende week scoren we.",
+  "recapDaanDraw": "Een punt is een punt. Volgende week die andere twee.",
+  "recapDaanLoss": "Kop op. Van verliezen leer je het meest, en daarna win je weer.",
+  "recapDaanBigLoss": "Zo'n dag heeft iedereen. Even uitrusten en dan weer knallen.",
+  "recapShare": "Deel in de groepsapp",
+  "recapShareFailed": "Delen lukte niet",
+  "recapAnd": "en",
+  "recapMotmSolo": "Speler van de wedstrijd: {name}. Verdiend! 🏆",
+  "@recapMotmSolo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMotmShared": "Speler van de wedstrijd is gedeeld: {names}. Allemaal verdiend! 🏆",
+  "@recapMotmShared": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "recapScored": "Gescoord door {names} ⚽",
+  "@recapScored": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
   }
 }

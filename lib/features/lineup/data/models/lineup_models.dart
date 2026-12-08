@@ -65,6 +65,21 @@ abstract class FormationOption with _$FormationOption {
       _$FormationOptionFromJson(json);
 }
 
+/// Hoe lang iemand dit seizoen naast Daan zat (`bench_minutes[]`), voor
+/// Daans bank-tip. Alleen bij het openen en voor wie de opstelling maakt.
+@freezed
+abstract class BenchMinutes with _$BenchMinutes {
+  const factory BenchMinutes({
+    required int playerId,
+    @Default(0) int benchMinutes,
+    @Default(0) int minutesPlayed,
+    @Default(0) int matchesPresent,
+  }) = _BenchMinutes;
+
+  factory BenchMinutes.fromJson(Map<String, dynamic> json) =>
+      _$BenchMinutesFromJson(json);
+}
+
 /// De wedstrijd waar de opstelling bij hoort (`event`).
 @freezed
 abstract class LineupEvent with _$LineupEvent {
@@ -102,6 +117,10 @@ abstract class Lineup with _$Lineup {
     /// ISO-tijdstip van delen; `null` = nog niet gedeeld.
     String? publishedAt,
     @Default(false) bool changedSincePublish,
+
+    /// Bankminuten van dit seizoen (zie [BenchMinutes]); `null` buiten het
+    /// openen, voor wie alleen meekijkt, of bij een sport zonder speeltijd.
+    List<BenchMinutes>? benchMinutes,
   }) = _Lineup;
 
   const Lineup._();
@@ -130,6 +149,25 @@ abstract class Lineup with _$Lineup {
       for (final player in pool)
         if (!onField.contains(player.id)) player,
     ];
+  }
+
+  /// Daans tip: wie er nu op de bank zit en dit seizoen het langst naast
+  /// hem zat, met die minuten. Pas vanaf [minMinutes] (een halve wedstrijd
+  /// wachten is nog geen verhaal); gasten niet.
+  ({LineupPlayer player, int minutes})? benchTip({int minMinutes = 45}) {
+    final minutes = {
+      for (final row in benchMinutes ?? const <BenchMinutes>[])
+        row.playerId: row.benchMinutes,
+    };
+    ({LineupPlayer player, int minutes})? best;
+    for (final player in bench) {
+      if (player.isGuest) continue;
+      final m = minutes[player.id] ?? 0;
+      if (m >= minMinutes && (best == null || m > best.minutes)) {
+        best = (player: player, minutes: m);
+      }
+    }
+    return best;
   }
 
   /// Aantal bezette posities.

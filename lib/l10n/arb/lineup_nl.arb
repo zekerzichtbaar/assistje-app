@@ -92,5 +92,25 @@
   "lineupSharedToast": "Opstelling gedeeld",
   "lineupShareError": "Delen mislukt",
   "lineupSaveError": "Opslaan mislukt",
-  "lineupFormationError": "Formatie wisselen mislukt"
+  "lineupFormationError": "Formatie wisselen mislukt",
+  "lineupBenchTip": "{name} zat dit seizoen al {minutes} minuten naast me. Eens laten beginnen?",
+  "@lineupBenchTip": {
+    "description": "Daans tip boven de bank: wie het langst wachtte.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "lineupBenchTipAction": "Tik om {name} op te stellen",
+  "@lineupBenchTipAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

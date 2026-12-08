@@ -59,6 +59,17 @@ class StatusSticker extends StatelessWidget {
          size: size,
        );
 
+  /// Nog geen app: een telefoontje met een streep erdoor, in een geel
+  /// rondje, in plaats van het "Nog geen app"-label.
+  const StatusSticker.noApp({Key? key, required String label, double size = 20})
+    : this._(
+        key: key,
+        label: label,
+        fill: AssistjeDesign.sun,
+        kind: StatusStickerKind.noApp,
+        size: size,
+      );
+
   final String label;
   final Color fill;
   final StatusStickerKind kind;
@@ -91,6 +102,7 @@ class StatusSticker extends StatelessWidget {
             StatusStickerKind.injured => _PlasterPainter(line),
             StatusStickerKind.vacation => _SunPainter(line),
             StatusStickerKind.keeper => _GlovePainter(line),
+            StatusStickerKind.noApp => _NoAppPainter(line),
           },
         ),
       ),
@@ -98,8 +110,58 @@ class StatusSticker extends StatelessWidget {
   }
 }
 
-/// Welk stickertje: pleister, zonnetje of handschoen.
-enum StatusStickerKind { injured, vacation, keeper }
+/// Welk stickertje: pleister, zonnetje, handschoen of geen-app.
+enum StatusStickerKind { injured, vacation, keeper, noApp }
+
+/// Een wit telefoontje met speakerstreepje, en een streep er schuin door.
+class _NoAppPainter extends CustomPainter {
+  const _NoAppPainter(this.line);
+
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final stroke = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (w * 0.09).clamp(1.0, 1.4)
+      ..strokeCap = StrokeCap.round;
+    final phone = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(w / 2, h / 2),
+        width: w * 0.5,
+        height: h * 0.86,
+      ),
+      Radius.circular(w * 0.1),
+    );
+    canvas
+      ..drawRRect(phone, Paint()..color = Colors.white)
+      ..drawRRect(phone, stroke)
+      ..drawLine(
+        Offset(w * 0.43, phone.top + h * 0.13),
+        Offset(w * 0.57, phone.top + h * 0.13),
+        stroke,
+      );
+    // De streep: eerst een gele 'gum' zodat hij los van het toestel staat.
+    final from = Offset(w * 0.1, h * 0.12);
+    final to = Offset(w * 0.9, h * 0.88);
+    canvas
+      ..drawLine(
+        from,
+        to,
+        Paint()
+          ..color = AssistjeDesign.sun
+          ..strokeWidth = stroke.strokeWidth * 3
+          ..strokeCap = StrokeCap.round,
+      )
+      ..drawLine(from, to, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_NoAppPainter oldDelegate) => oldDelegate.line != line;
+}
 
 class _PlasterPainter extends CustomPainter {
   const _PlasterPainter(this.line);

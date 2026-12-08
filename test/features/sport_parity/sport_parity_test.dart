@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/features/lineup/presentation/widgets/field_painters.dart';
+import 'package:assistje/features/lineup/presentation/widgets/lineup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,13 +144,10 @@ void main() {
           for (final slot in formation) {
             expect(_key('lineup-slot-${slot['code']}'), findsOneWidget);
           }
-          expect(
-            find.descendant(
-              of: _key('lineup-bench-player-60'),
-              matching: find.text(positions[code] as String),
-            ),
-            findsOneWidget,
-          );
+          // De bank toont geen positie meer; de naam komt nog wel uit het
+          // profiel (voor de positiekeuze en de spelerslijst).
+          expect(_key('lineup-bench-player-60'), findsOneWidget);
+          expect(positionName(sport, code), positions[code]);
         },
       );
 

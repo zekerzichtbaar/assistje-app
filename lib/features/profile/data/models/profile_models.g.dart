@@ -92,6 +92,31 @@ Map<String, dynamic> _$StandingAbsencesToJson(_StandingAbsences instance) =>
       'choices': instance.choices,
     };
 
+_CareerStats _$CareerStatsFromJson(Map<String, dynamic> json) => _CareerStats(
+  matchesPlayed: (json['matches_played'] as num?)?.toInt() ?? 0,
+  goals: (json['goals'] as num?)?.toInt() ?? 0,
+  assists: (json['assists'] as num?)?.toInt() ?? 0,
+  motm: (json['motm'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$CareerStatsToJson(_CareerStats instance) =>
+    <String, dynamic>{
+      'matches_played': instance.matchesPlayed,
+      'goals': instance.goals,
+      'assists': instance.assists,
+      'motm': instance.motm,
+    };
+
+_PersonalStats _$PersonalStatsFromJson(Map<String, dynamic> json) =>
+    _PersonalStats(
+      career: json['career'] == null
+          ? null
+          : CareerStats.fromJson(json['career'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$PersonalStatsToJson(_PersonalStats instance) =>
+    <String, dynamic>{'career': instance.career?.toJson()};
+
 _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   user: ProfileAccount.fromJson(json['user'] as Map<String, dynamic>),
   player: json['player'] == null
@@ -108,6 +133,9 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
       : StandingAbsences.fromJson(
           json['standing_absences'] as Map<String, dynamic>,
         ),
+  personalStats: json['personal_stats'] == null
+      ? null
+      : PersonalStats.fromJson(json['personal_stats'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
@@ -116,4 +144,5 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'can_use_vacations': instance.canUseVacations,
   'vacations': instance.vacations.map((e) => e.toJson()).toList(),
   'standing_absences': instance.standingAbsences?.toJson(),
+  'personal_stats': instance.personalStats?.toJson(),
 };

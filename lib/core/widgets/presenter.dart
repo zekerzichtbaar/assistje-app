@@ -276,7 +276,8 @@ void hidePresenterNote() {
 }
 
 /// Het kaartje zelf: avatar, vette regel en een zachte tweede regel, in een
-/// vlak met ronding 20 en een zachte schaduw, schuift 12 px omhoog in beeld.
+/// vlak met ronding 20 en een rand (geen schaduw), schuift 12 px omhoog in
+/// beeld.
 class PresenterNote extends StatefulWidget {
   const PresenterNote({
     super.key,
@@ -374,14 +375,9 @@ class _PresenterNoteState extends State<PresenterNote>
                       borderRadius: BorderRadius.circular(
                         AssistjeDesign.stickerRadius,
                       ),
+                      // Geen schaduw: een rand is genoeg, ook boven de
+                      // inhoud.
                       border: Border.all(color: t.line),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x1F0C120D),
-                          offset: Offset(0, 8),
-                          blurRadius: 24,
-                        ),
-                      ],
                     ),
                     child: Row(
                       children: [

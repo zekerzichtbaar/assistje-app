@@ -153,6 +153,25 @@ _MotmTally _$MotmTallyFromJson(Map<String, dynamic> json) => _MotmTally(
 Map<String, dynamic> _$MotmTallyToJson(_MotmTally instance) =>
     <String, dynamic>{'player_id': instance.playerId, 'votes': instance.votes};
 
+_EventGoal _$EventGoalFromJson(Map<String, dynamic> json) => _EventGoal(
+  minute: (json['minute'] as num?)?.toInt() ?? 0,
+  type: json['type'] as String? ?? 'goal',
+  penalty: json['penalty'] as bool? ?? false,
+  scorer: json['scorer'] as String?,
+  scorerAvatar: json['scorer_avatar'] as String?,
+  assist: json['assist'] as String?,
+);
+
+Map<String, dynamic> _$EventGoalToJson(_EventGoal instance) =>
+    <String, dynamic>{
+      'minute': instance.minute,
+      'type': instance.type,
+      'penalty': instance.penalty,
+      'scorer': instance.scorer,
+      'scorer_avatar': instance.scorerAvatar,
+      'assist': instance.assist,
+    };
+
 _MotmState _$MotmStateFromJson(Map<String, dynamic> json) => _MotmState(
   isOpen: json['is_open'] as bool? ?? false,
   opensAfter: json['opens_after'] as bool? ?? false,
@@ -419,6 +438,11 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
   motm: json['motm'] == null
       ? null
       : MotmState.fromJson(json['motm'] as Map<String, dynamic>),
+  goals:
+      (json['goals'] as List<dynamic>?)
+          ?.map((e) => EventGoal.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <EventGoal>[],
   carpoolOffers: (json['carpool_offers'] as List<dynamic>?)
       ?.map((e) => CarpoolOffer.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -471,6 +495,7 @@ Map<String, dynamic> _$EventDetailToJson(_EventDetail instance) =>
       'has_lineup': instance.hasLineup,
       'lineup_shared': instance.lineupShared,
       'motm': instance.motm?.toJson(),
+      'goals': instance.goals.map((e) => e.toJson()).toList(),
       'carpool_offers': instance.carpoolOffers?.map((e) => e.toJson()).toList(),
       'is_trainer': instance.isTrainer,
       'can_assign_teams': instance.canAssignTeams,

@@ -494,7 +494,6 @@ extension on _AttendanceBar {
     double fraction,
   ) {
     final design = AssistjeDesign.of(context);
-    final edge = design.dark ? t.line : AssistjeDesign.ink;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -527,26 +526,11 @@ extension on _AttendanceBar {
           ],
         ),
         const SizedBox(height: 5),
-        Container(
+        StickerBar(
           height: 10,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: design.dark ? t.track : Colors.white,
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-            border: Border.all(color: edge, width: 1.5),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: fraction,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: attendanceStickerColor(pct),
-                border: fraction > 0 && fraction < 1
-                    ? Border(right: BorderSide(color: edge, width: 1.5))
-                    : null,
-              ),
-            ),
-          ),
+          parts: [(fraction, attendanceStickerColor(pct))],
+          edge: design.dark ? t.line : null,
+          track: design.dark ? t.track : null,
         ),
       ],
     );

@@ -180,5 +180,53 @@
         "type": "String"
       }
     }
-  }
+  },
+  "milestoneFirstGoalTitle": "Je eerste goal!",
+  "milestoneFirstGoalLine": "Doelpunt nummer één staat in de boeken. Die vergeet je nooit meer, ik ook niet.",
+  "milestoneGoalsTitle": "{count} goals!",
+  "@milestoneGoalsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneGoalsLine": "Vanaf de bank heb ik ze allemaal zien vallen. Lekker bezig.",
+  "milestoneFirstAssistTitle": "Je eerste assist!",
+  "milestoneFirstAssistLine": "Een ander laten scoren is ook een kunst. Mooi gedaan.",
+  "milestoneAssistsTitle": "{count} assists!",
+  "@milestoneAssistsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneAssistsLine": "Je maakt je teamgenoten beter. Dat zie ik heus wel.",
+  "milestoneMotmTitle": "{count} keer speler van de wedstrijd!",
+  "@milestoneMotmTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneMotmLine": "Het team kiest je steeds weer. Dat zegt genoeg.",
+  "milestoneMatchesTitle": "{count} wedstrijden!",
+  "@milestoneMatchesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneMatchesLine": "Wedstrijd nummer {count} zit erop. Dat noem ik trouw.",
+  "@milestoneMatchesLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneButton": "Lekker!"
 }

@@ -50,7 +50,7 @@ class PmBadge extends StatelessWidget {
 /// Het meldingen-icoon rechts (`PushStatusIcon`); niets zonder account.
 ///
 /// Nieuwe stijl: iedereen moet naar de native app. Wie daar al zit krijgt
-/// niets, wie er nog niet zit een "Nog geen app"-label, ook als hij via de
+/// niets, wie er nog niet zit een geel telefoontje-met-streep, ook als hij via de
 /// webapp meldingen heeft. Stuurt de server [hasNativeApp] nog niet mee
 /// (`null`), dan alleen de uitzonderingen van [status] als icoontje.
 class PushStatusIcon extends StatelessWidget {
@@ -67,7 +67,14 @@ class PushStatusIcon extends StatelessWidget {
     final noAccount = status == PushStatus.na || status == PushStatus.unknown;
     if (next && hasNativeApp != null) {
       if (hasNativeApp! || noAccount) return const SizedBox.shrink();
-      return StickerTag(label: l10n.pmPushNone, fill: AssistjeDesign.sun);
+      return Tooltip(
+        message: l10n.pmPushNone,
+        child: StatusSticker.noApp(
+          key: const ValueKey('pm-no-app'),
+          label: l10n.pmPushNone,
+          size: 22,
+        ),
+      );
     }
     // Nieuwe stijl: meldingen aan is het gewone geval en krijgt geen icoon;
     // alleen de uitzonderingen, in gedempte inktlijn in plaats van groen.

@@ -163,8 +163,9 @@ class LineupController extends AsyncNotifier<Lineup> {
           slots: payload,
           captainPlayerId: next.captainPlayerId,
         );
-        _confirmed = saved;
-        if (ref.mounted && seq == _seq) state = AsyncData(saved);
+        final kept = _keepBenchMinutes(saved);
+        _confirmed = kept;
+        if (ref.mounted && seq == _seq) state = AsyncData(kept);
         return null;
       } on Object catch (error) {
         final fallback = _confirmed;
@@ -184,9 +185,19 @@ class LineupController extends AsyncNotifier<Lineup> {
 
   void _apply(Lineup lineup) {
     if (!ref.mounted) return;
-    _confirmed = lineup;
+    final kept = _keepBenchMinutes(lineup);
+    _confirmed = kept;
     _seq++;
-    state = AsyncData(lineup);
+    state = AsyncData(kept);
+  }
+
+  /// De bankminuten komen alleen bij het openen mee (het hele seizoen
+  /// doorrekenen bij elke sleep is zonde); een schrijfactie stuurt `null`,
+  /// dus die houden we vast.
+  Lineup _keepBenchMinutes(Lineup next) {
+    if (next.benchMinutes != null) return next;
+    final previous = _confirmed?.benchMinutes ?? state.value?.benchMinutes;
+    return previous == null ? next : next.copyWith(benchMinutes: previous);
   }
 }
 

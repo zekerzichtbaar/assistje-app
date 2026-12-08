@@ -59,7 +59,7 @@ class MatchStickerCard extends StatelessWidget {
   }
 }
 
-/// Het veld: gestreept assistje-groen met zwarte zestienmeters, de twee
+/// Het veld: gestreept assistje-groen, de twee
 /// ploegen als rondje en in het midden het scorebordje — twee witte tegels
 /// met de stand, of vóór de aftrap één tegel met de tijd.
 class EventMatchField extends StatelessWidget {
@@ -165,30 +165,6 @@ class EventMatchField extends StatelessWidget {
             bottom: -20,
             child: CustomPaint(
               painter: FieldMowPainter(stripe: design.fieldStripe),
-            ),
-          ),
-          const Positioned(
-            left: -14,
-            top: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment(0, 0.12),
-              child: CustomPaint(
-                size: Size(17, 60),
-                painter: FieldBoxPainter(left: true),
-              ),
-            ),
-          ),
-          const Positioned(
-            right: -14,
-            top: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment(0, 0.12),
-              child: CustomPaint(
-                size: Size(17, 60),
-                painter: FieldBoxPainter(left: false),
-              ),
             ),
           ),
           if (label != null)
@@ -385,54 +361,6 @@ class _ScoreTile extends StatelessWidget {
       ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     ),
   );
-}
-
-/// De zestienmeter aan één kant van het veld.
-class FieldBoxPainter extends CustomPainter {
-  const FieldBoxPainter({required this.left});
-
-  final bool left;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // viewBox 24x84, getekend op 17x60.
-    canvas.scale(size.width / 24, size.height / 84);
-    final paint = Paint()
-      ..color = AssistjeDesign.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6;
-    final box = Path();
-    final arc = Path();
-    if (left) {
-      box
-        ..moveTo(0, 14)
-        ..lineTo(12, 14)
-        ..lineTo(12, 70)
-        ..lineTo(0, 70);
-      arc
-        ..moveTo(12, 32)
-        ..arcToPoint(const Offset(12, 52), radius: const Radius.circular(10));
-    } else {
-      box
-        ..moveTo(24, 14)
-        ..lineTo(12, 14)
-        ..lineTo(12, 70)
-        ..lineTo(24, 70);
-      arc
-        ..moveTo(12, 32)
-        ..arcToPoint(
-          const Offset(12, 52),
-          radius: const Radius.circular(10),
-          clockwise: false,
-        );
-    }
-    canvas
-      ..drawPath(box, paint)
-      ..drawPath(arc, paint);
-  }
-
-  @override
-  bool shouldRepaint(FieldBoxPainter oldDelegate) => oldDelegate.left != left;
 }
 
 /// De maaibanen van het veld: elke tweede baan van 32 px iets donkerder.

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Vlakke kaart: `rounded-2xl bg-surface`, in donker een haarlijn als rand.
 ///
-/// Geen schaduw (de PWA-kaarten zijn plat). Met [onTap] wordt de hele kaart
+/// Klassiek plat (zoals de PWA-kaarten). Nieuwe stijl, licht: een hard
+/// randje van 2 px onder de kaart, zonder blur ([AppCard.lip]), zodat een
+/// witte kaart loskomt van de grijze achtergrond. Een kaart-in-een-kaart
+/// ([color] gezet) en het donker blijven plat. Met [onTap] wordt de hele kaart
 /// tikbaar en reageert hij direct op je vinger: hij deukt licht in en kleurt
 /// een tikje donkerder (iOS, waar geen ripple is) of rimpelt (Android).
 class AppCard extends StatefulWidget {
@@ -24,6 +28,12 @@ class AppCard extends StatefulWidget {
   /// Overschrijft `surface` (bijv. `raised` voor een kaart in een kaart).
   final Color? color;
   final double radius;
+
+  /// Het randje onder een witte kaart in de nieuwe stijl: inkt op 9%,
+  /// 2 px naar beneden, geen blur. Ingedrukt zakt de kaart erop.
+  static const List<BoxShadow> lip = [
+    BoxShadow(color: Color(0x170C120D), offset: Offset(0, 2)),
+  ];
 
   /// Schaal terwijl de kaart ingedrukt is.
   static const double pressedScale = 0.98;
@@ -71,12 +81,20 @@ class _AppCardState extends State<AppCard> {
               child: Padding(padding: widget.padding, child: widget.child),
             ),
     );
+    final design = AssistjeDesign.of(context);
+    final lifted = design.isNext && !design.dark && widget.color == null;
     // Altijd dezelfde boom, zodat aan/uit zetten van [onTap] geen state kost.
     return AnimatedScale(
       scale: _pressed ? AppCard.pressedScale : 1,
       duration: Duration(milliseconds: _pressed ? 90 : 160),
       curve: Curves.easeOut,
-      child: card,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          boxShadow: lifted && !_pressed ? AppCard.lip : const [],
+        ),
+        child: card,
+      ),
     );
   }
 }

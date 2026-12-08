@@ -22,6 +22,16 @@ class AttendanceRepository {
     return EventAttendance.fromJson(_data(body));
   }
 
+  /// `POST …/attendance/nudge`: "Daan port ze", één push naar wie nog open
+  /// staat. Geeft terug hoeveel er een push kregen. `429` als er net al
+  /// gepord is ([ThrottledException] met de uitleg), `422` als het event
+  /// voorbij of afgelast is.
+  Future<int> nudge(int teamId, int eventId) async {
+    final body = await _api.post('${_event(teamId, eventId)}/attendance/nudge');
+    final sent = _data(body)['sent'];
+    return sent is int ? sent : 0;
+  }
+
   /// Zet de aanwezigheid van [row] namens hem: een speler (ook gast) via
   /// `…/attendance/{player}`, een staflid via `…/attendance/staff/{user}`.
   /// Geeft de status terug die de server bewaarde.

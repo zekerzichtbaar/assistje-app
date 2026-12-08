@@ -310,6 +310,47 @@ void main() {
     expect(find.byKey(const ValueKey('attendance-screen')), findsOneWidget);
   });
 
+  testWidgets('trainer: Daan port wie nog open staat', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      membership: ApiFixtures.membership(role: 'trainer', features: _features),
+      detail: EventFixtures.eventDetail({
+        'starts_at': _future,
+        'is_trainer': true,
+      }),
+      setup: (http) =>
+          http.on('POST /teams/3/events/412/attendance/nudge', 200, {
+            'data': {'sent': 3, 'next_at': '2099-01-01T08:00:00+01:00'},
+          }),
+    );
+
+    final button = find.byKey(const ValueKey('event-nudge'));
+    await _scrollTo(tester, button);
+    expect(find.text('Daan port ze (3 open)'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(
+      http.requestsTo('POST /teams/3/events/412/attendance/nudge'),
+      hasLength(1),
+    );
+    expect(find.byKey(const ValueKey('event-nudge-done')), findsOneWidget);
+    expect(
+      find.text('Gedaan: 3 mensen kregen een duwtje van me.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('speler: geen porknop', (tester) async {
+    await _open(
+      tester,
+      detail: EventFixtures.eventDetail({'starts_at': _future}),
+    );
+    expect(find.byKey(const ValueKey('event-nudge')), findsNothing);
+  });
+
   testWidgets('toeschouwer: geen RSVP en geen beheerknoppen', (tester) async {
     await _open(
       tester,

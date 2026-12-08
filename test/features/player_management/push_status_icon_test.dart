@@ -22,13 +22,14 @@ Future<void> _pump(
 );
 
 void main() {
-  testWidgets('nieuwe stijl: wie de native app mist krijgt een label, '
-      'ook met webpush', (tester) async {
+  testWidgets('nieuwe stijl: wie de native app mist krijgt een '
+      'telefoontje-met-streep, ook met webpush', (tester) async {
     await _pump(
       tester,
       const PushStatusIcon(status: PushStatus.push, hasNativeApp: false),
     );
-    expect(find.text('NOG GEEN APP'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pm-no-app')), findsOneWidget);
+    expect(find.bySemanticsLabel('Nog geen app'), findsOneWidget);
   });
 
   testWidgets('nieuwe stijl: op de native app of zonder account niets', (
@@ -38,14 +39,14 @@ void main() {
       tester,
       const PushStatusIcon(status: PushStatus.push, hasNativeApp: true),
     );
-    expect(find.text('NOG GEEN APP'), findsNothing);
+    expect(find.byKey(const ValueKey('pm-no-app')), findsNothing);
     expect(find.byType(Icon), findsNothing);
 
     await _pump(
       tester,
       const PushStatusIcon(status: PushStatus.na, hasNativeApp: false),
     );
-    expect(find.text('NOG GEEN APP'), findsNothing);
+    expect(find.byKey(const ValueKey('pm-no-app')), findsNothing);
   });
 
   testWidgets('nieuwe stijl, oudere server: alleen de uitzondering als '
@@ -64,6 +65,6 @@ void main() {
       design: AppDesign.classic,
     );
     expect(find.byIcon(PhosphorIconsFill.bell), findsOneWidget);
-    expect(find.text('NOG GEEN APP'), findsNothing);
+    expect(find.byKey(const ValueKey('pm-no-app')), findsNothing);
   });
 }
