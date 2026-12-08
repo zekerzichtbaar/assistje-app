@@ -241,6 +241,16 @@ def install_fixed_signing
     keychain_name: CI_KEYCHAIN,
     keychain_password: password
   )
+  # import_certificate meldt een fout wachtwoord ("MAC verification failed")
+  # alleen in de log en gaat door; dan faalt pas na de hele build het tekenen.
+  keychain = File.expand_path("~/Library/Keychains/#{CI_KEYCHAIN}-db")
+  identities = sh("security find-identity -v -p codesigning #{keychain.shellescape}", log: false)
+  unless identities.include?("Apple Distribution")
+    UI.user_error!(
+      "Het certificaat uit IOS_DIST_P12_BASE64 staat niet in de sleutelhanger. " \
+      "Klopt IOS_DIST_P12_PASSWORD bij die .p12? Gevonden: #{identities.strip}"
+    )
+  end
   get_provisioning_profile(
     api_key: asc_api_key,
     app_identifier: APP_ID,
