@@ -132,11 +132,13 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
         key: const ValueKey('intro-step-invite'),
         teamId: membership.team.id,
         teamName: membership.team.name,
+        daan: l10n.introDaanInvite,
       ),
       IntroHighlight(
         key: const ValueKey('intro-step-fines'),
         icon: PhosphorIconsDuotone.coins,
         glyph: GlyphName.coins,
+        daan: l10n.introDaanFines,
         title: l10n.introFinesTitle,
         body: l10n.introFinesBody,
         points: [
@@ -161,6 +163,7 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
         key: const ValueKey('intro-step-lineup'),
         icon: PhosphorIconsDuotone.strategy,
         glyph: GlyphName.tactics,
+        daan: l10n.introDaanLineup,
         title: l10n.introLineupTitle,
         body: l10n.introLineupBody,
         points: [
@@ -185,6 +188,7 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
         IntroNotificationsStep(
           key: const ValueKey('intro-step-push'),
           result: _pushResult,
+          daan: l10n.introDaanPush,
         ),
     ];
 

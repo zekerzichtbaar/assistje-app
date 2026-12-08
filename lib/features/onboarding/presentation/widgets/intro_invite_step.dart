@@ -25,10 +25,14 @@ class IntroInviteStep extends ConsumerStatefulWidget {
     super.key,
     required this.teamId,
     required this.teamName,
+    this.daan,
   });
 
   final int teamId;
   final String teamName;
+
+  /// Zie [IntroBadge.daan].
+  final String? daan;
 
   @override
   ConsumerState<IntroInviteStep> createState() => _IntroInviteStepState();
@@ -143,9 +147,10 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        const IntroBadge(
+        IntroBadge(
           icon: PhosphorIconsDuotone.usersThree,
           glyph: GlyphName.team,
+          daan: widget.daan,
         ),
         const SizedBox(height: 20),
         IntroHeading(title: l10n.introInviteTitle, body: l10n.introInviteBody),

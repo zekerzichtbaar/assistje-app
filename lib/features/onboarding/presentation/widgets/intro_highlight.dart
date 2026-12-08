@@ -29,14 +29,22 @@ Widget _mark(
 
 /// Groot icoon in een vlak in de teamkleur, bovenaan een intro-stap.
 class IntroBadge extends StatelessWidget {
-  const IntroBadge({super.key, required this.icon, this.glyph});
+  const IntroBadge({super.key, required this.icon, this.glyph, this.daan});
 
   final IconData icon;
   final GlyphName? glyph;
 
+  /// Wat Daan op deze stap zegt. In de nieuwe stijl staat hij dan bovenaan
+  /// in plaats van het icoon: hij loodst de trainer door de intro.
+  final String? daan;
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final daan = this.daan;
+    if (daan != null && AssistjeDesign.isNextOf(context)) {
+      return PresenterSays(text: daan);
+    }
     // Align: in een ListView zou het vlak anders de hele breedte pakken.
     return Align(
       alignment: AlignmentDirectional.centerStart,
@@ -104,11 +112,15 @@ class IntroHighlight extends StatelessWidget {
     required this.body,
     required this.points,
     this.glyph,
+    this.daan,
     this.footer,
   });
 
   final IconData icon;
   final GlyphName? glyph;
+
+  /// Zie [IntroBadge.daan].
+  final String? daan;
   final String title;
   final String body;
   final List<IntroPoint> points;
@@ -122,7 +134,7 @@ class IntroHighlight extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        IntroBadge(icon: icon, glyph: glyph),
+        IntroBadge(icon: icon, glyph: glyph, daan: daan),
         const SizedBox(height: 20),
         IntroHeading(title: title, body: body),
         const SizedBox(height: 24),
