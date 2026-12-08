@@ -11,6 +11,7 @@ import '../../../core/session/session_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/widgets/door_scaffold.dart';
 import '../application/join_controller.dart';
+import '../application/short_name.dart';
 import '../data/models/join_models.dart';
 import 'widgets/join_door.dart';
 
@@ -118,9 +119,13 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   void _afterName(JoinLink link) {
     if (_name.text.trim().length < 2) return;
     if (_role == JoinRole.player) {
+      // De lijst toont voornaam + initiaal; een ingetypte volledige naam
+      // telt als dezelfde als hij zo verkort gelijk is.
       final typed = _normalized(_name.text);
+      final typedShort = _normalized(shortName(_name.text));
       for (final player in link.players) {
-        if (_normalized(player.name) == typed) {
+        final listed = _normalized(player.name);
+        if (listed == typed || listed == typedShort) {
           _claimFrom = _Step.name;
           _picked = player;
           _show(_Step.confirm);

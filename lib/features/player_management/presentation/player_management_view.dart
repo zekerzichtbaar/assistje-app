@@ -16,6 +16,7 @@ import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../event/presentation/widgets/event_section_card.dart';
+import '../../player_claims/presentation/player_claims_card.dart';
 import '../../team/application/sport_info.dart';
 import '../application/player_management_controller.dart';
 import '../application/player_sections.dart';
@@ -341,6 +342,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
                   onPressed: _openTeamLink,
                 ),
         ),
+      if (!readOnly) PlayerClaimsCard(teamId: teamId),
       _TeamLinkCard(
         link: data.teamLink,
         state: data.teamLinkState,

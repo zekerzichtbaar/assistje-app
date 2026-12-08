@@ -15,6 +15,15 @@ enum TeamRole {
   unknown,
 }
 
+/// Een openstaand koppelverzoek van jezelf (`teams[].pending_claim`).
+@freezed
+abstract class PendingClaim with _$PendingClaim {
+  const factory PendingClaim({@Default('') String playerName}) = _PendingClaim;
+
+  factory PendingClaim.fromJson(Map<String, dynamic> json) =>
+      _$PendingClaimFromJson(json);
+}
+
 /// Eén team uit `/me` plus alles wat de PWA per team als gedeelde props krijgt.
 @freezed
 abstract class TeamMembership with _$TeamMembership {
@@ -37,6 +46,13 @@ abstract class TeamMembership with _$TeamMembership {
     @Default(false) bool hasDuties,
     @Default(false) bool onboardingOpen,
     @Default(0) int unreadNotificationsCount,
+
+    /// "Dit ben ik" op de teamlink ligt nog bij de trainer: je bent tot dan
+    /// toeschouwer. Alleen de naam die je zelf koos.
+    PendingClaim? pendingClaim,
+
+    /// Trainer: hoeveel koppelverzoeken er wachten (`GET player-claims`).
+    @Default(0) int openClaimsCount,
   }) = _TeamMembership;
 
   const TeamMembership._();

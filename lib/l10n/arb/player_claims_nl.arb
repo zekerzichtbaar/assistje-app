@@ -1,0 +1,57 @@
+{
+  "@@locale": "nl",
+  "claimSectionTitle": "Wie is dit?",
+  "claimLine": "{user} zegt {player} te zijn",
+  "@claimLine": {
+    "placeholders": {
+      "user": {"type": "String"},
+      "player": {"type": "String"}
+    }
+  },
+  "claimShirt": "Rugnummer {number}",
+  "@claimShirt": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "claimApprove": "Klopt",
+  "claimReject": "Klopt niet",
+  "claimApproveTitle": "Koppelen aan {player}?",
+  "@claimApproveTitle": {
+    "placeholders": {
+      "player": {"type": "String"}
+    }
+  },
+  "claimApproveMessage": "{user} krijgt de plek van {player} in de selectie: rugnummer, aanwezigheid en statistieken.",
+  "@claimApproveMessage": {
+    "placeholders": {
+      "user": {"type": "String"},
+      "player": {"type": "String"}
+    }
+  },
+  "claimRejectTitle": "Niet koppelen aan {player}?",
+  "@claimRejectTitle": {
+    "placeholders": {
+      "player": {"type": "String"}
+    }
+  },
+  "claimRejectMessage": "{user} blijft in het team als toeschouwer en krijgt daar een melding van.",
+  "@claimRejectMessage": {
+    "placeholders": {
+      "user": {"type": "String"}
+    }
+  },
+  "claimApproved": "Gekoppeld aan {player}",
+  "@claimApproved": {
+    "placeholders": {
+      "player": {"type": "String"}
+    }
+  },
+  "claimRejected": "Niet gekoppeld",
+  "claimPending": "De trainer bevestigt nog dat jij {player} bent. Tot dan kijk je mee als toeschouwer.",
+  "@claimPending": {
+    "placeholders": {
+      "player": {"type": "String"}
+    }
+  }
+}

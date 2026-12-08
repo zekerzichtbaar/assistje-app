@@ -122,7 +122,7 @@ void main() {
 
         await _tap(tester, find.byKey(const ValueKey('join-player-12')));
         expect(find.text('Ben jij Jeroen Bakker?'), findsOneWidget);
-        expect(find.text('Rugnummer 7 in de selectie'), findsOneWidget);
+        expect(find.text('Rugnummer 7. De trainer bevestigt dat jij het bent; tot dan kijk je mee.'), findsOneWidget);
 
         await _tap(tester, find.byKey(const Key('join-claim-yes')));
         expect(find.text('Hoe kom je er straks weer in?'), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
         await _tap(tester, find.byKey(const Key('join-next')));
         expect(find.text('Ben jij Linda de Lange?'), findsOneWidget);
         expect(
-          find.text('Je neemt deze plek in de selectie over'),
+          find.text('De trainer bevestigt dat jij het bent; tot dan kijk je mee.'),
           findsOneWidget,
         );
 
