@@ -139,12 +139,38 @@ platform :ios do
          "--dart-define-from-file=#{defines}")
     end
 
-    auth = [
-      "-allowProvisioningUpdates",
-      "-authenticationKeyPath", ENV["ASC_KEY_PATH"],
-      "-authenticationKeyID", ENV["ASC_KEY_ID"],
-      "-authenticationKeyIssuerID", ENV["ASC_ISSUER_ID"]
-    ].map { |a| a.shellescape }.join(" ")
+    team = ENV["APPLE_TEAM_ID"]
+    if fixed_certificate?
+      # CI: tekenen met het ene vaste Apple Distribution-certificaat uit de
+      # secrets. Géén -allowProvisioningUpdates: daarmee maakte Xcode op elke
+      # (lege) runner een nieuw ontwikkelcertificaat aan, tot Apples maximum.
+      profile = install_fixed_signing
+      update_code_signing_settings(
+        path: File.join(IOS, "Runner.xcodeproj"),
+        targets: ["Runner"],
+        build_configurations: ["Release"],
+        use_automatic_signing: false,
+        team_id: team,
+        code_sign_identity: "Apple Distribution",
+        profile_name: profile
+      )
+      auth = ""
+      export_options = {
+        signingStyle: "manual",
+        teamID: team,
+        signingCertificate: "Apple Distribution",
+        provisioningProfiles: { APP_ID => profile }
+      }
+    else
+      # Lokaal: automatisch tekenen met wat er in de sleutelhanger staat.
+      auth = [
+        "-allowProvisioningUpdates",
+        "-authenticationKeyPath", ENV["ASC_KEY_PATH"],
+        "-authenticationKeyID", ENV["ASC_KEY_ID"],
+        "-authenticationKeyIssuerID", ENV["ASC_ISSUER_ID"]
+      ].map { |a| a.shellescape }.join(" ")
+      export_options = { signingStyle: "automatic", teamID: team }
+    end
 
     # Xcode's IPA-export roept /usr/bin/rsync aan, die als "remote" weer `rsync`
     # uit PATH start; een Homebrew-rsync (3.x) daar breekt dat ("Copy failed").
@@ -156,8 +182,8 @@ platform :ios do
       configuration: "Release",
       export_method: "app-store",
       export_team_id: ENV["APPLE_TEAM_ID"],
-      export_options: { signingStyle: "automatic", teamID: ENV["APPLE_TEAM_ID"] },
-      xcargs: "#{auth} DEVELOPMENT_TEAM=#{ENV['APPLE_TEAM_ID'].shellescape}",
+      export_options: export_options,
+      xcargs: "#{auth} DEVELOPMENT_TEAM=#{team.shellescape}".strip,
       # Geen export_xcargs: gym geeft xcargs ook aan -exportArchive mee, en
       # dubbele -authenticationKeyPath laat xcodebuild weigeren.
       output_directory: BUILD_DIR,
@@ -170,6 +196,42 @@ platform :ios do
       xcodebuild_formatter: ""
     )
   end
+end
+
+APP_ID = "nl.assistje.app"
+CI_KEYCHAIN = "assistje-ci"
+
+# Staat het vaste distributiecertificaat klaar (CI, zie testflight.yml)?
+def fixed_certificate?
+  !ENV["IOS_DIST_P12_PATH"].to_s.empty?
+end
+
+# Zet het certificaat in een eigen sleutelhanger en haalt het App Store-
+# profiel op dat bij dít certificaat hoort (bestaand, of eenmalig nieuw).
+# Geeft de profielnaam terug.
+def install_fixed_signing
+  password = ENV.fetch("CI_KEYCHAIN_PASSWORD")
+  create_keychain(
+    name: CI_KEYCHAIN,
+    password: password,
+    default_keychain: true,
+    unlock: true,
+    timeout: 0,
+    lock_when_sleeps: false
+  )
+  import_certificate(
+    certificate_path: ENV["IOS_DIST_P12_PATH"],
+    certificate_password: ENV.fetch("IOS_DIST_P12_PASSWORD"),
+    keychain_name: CI_KEYCHAIN,
+    keychain_password: password
+  )
+  get_provisioning_profile(
+    api_key: asc_api_key,
+    app_identifier: APP_ID,
+    team_id: ENV["APPLE_TEAM_ID"],
+    keychain_path: File.expand_path("~/Library/Keychains/#{CI_KEYCHAIN}-db")
+  )
+  lane_context[SharedValues::SIGH_NAME]
 end
 
 def asc_api_key
