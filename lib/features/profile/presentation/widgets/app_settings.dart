@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/app_icon/app_icon_service.dart';
 import '../../../../core/auth/auth_controller.dart';
+import '../../../../core/config/legal_links.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/session_providers.dart';
 import '../../../../core/shell/team_switcher.dart';
@@ -244,8 +245,6 @@ class NotificationsLinkCard extends StatelessWidget {
 class PrivacyLinkCard extends StatelessWidget {
   const PrivacyLinkCard({super.key});
 
-  static final Uri url = Uri.parse('https://assistje.nl/privacy');
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -254,7 +253,7 @@ class PrivacyLinkCard extends StatelessWidget {
       key: const ValueKey('profile-privacy'),
       onTap: () {
         unawaited(Haptics.light());
-        unawaited(launchUrl(url, mode: LaunchMode.inAppBrowserView));
+        unawaited(launchUrl(LegalLinks.privacy, mode: LaunchMode.inAppBrowserView));
       },
       child: Row(
         children: [

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/app_icon/app_icon_service.dart';
 import '../../../../core/auth/auth_controller.dart';
+import '../../../../core/config/legal_links.dart';
 import '../../../../core/push/device_repository.dart';
 import '../../../../core/push/push_messaging.dart';
 import '../../../../core/session/models/team.dart';
@@ -731,11 +732,6 @@ class _NextAccountActionsGroupState
 class NextLegalLinks extends StatefulWidget {
   const NextLegalLinks({super.key});
 
-  static final Uri privacy = Uri.parse('https://assistje.nl/privacy');
-  static final Uri deletion = Uri.parse(
-    'https://assistje.nl/account-verwijderen',
-  );
-
   @override
   State<NextLegalLinks> createState() => _NextLegalLinksState();
 }
@@ -748,9 +744,9 @@ class _NextLegalLinksState extends State<NextLegalLinks> {
   void initState() {
     super.initState();
     _privacy = TapGestureRecognizer()
-      ..onTap = () => _open(NextLegalLinks.privacy);
+      ..onTap = () => _open(LegalLinks.privacy);
     _deletion = TapGestureRecognizer()
-      ..onTap = () => _open(NextLegalLinks.deletion);
+      ..onTap = () => _open(LegalLinks.accountDeletion);
   }
 
   @override
