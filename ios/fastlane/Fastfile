@@ -124,6 +124,10 @@ platform :ios do
     build_number = (options[:build_number] || next_build_number(pubspec_build)).to_i
     UI.message("Versie #{version} (#{build_number})")
 
+    # Eerst certificaat en profiel: gaat daar iets mis, dan na een paar
+    # minuten en niet pas na de hele Flutter-build.
+    profile = install_fixed_signing if fixed_certificate?
+
     Dir.chdir(ROOT) do
       sh("dart", "tool/l10n.dart", "--no-gen")
       sh("flutter", "pub", "get")
@@ -144,7 +148,7 @@ platform :ios do
       # CI: tekenen met het ene vaste Apple Distribution-certificaat uit de
       # secrets. Géén -allowProvisioningUpdates: daarmee maakte Xcode op elke
       # (lege) runner een nieuw ontwikkelcertificaat aan, tot Apples maximum.
-      profile = install_fixed_signing
+      # (Certificaat en profiel staan al klaar, zie boven.)
       update_code_signing_settings(
         path: File.join(IOS, "Runner.xcodeproj"),
         targets: ["Runner"],
@@ -229,7 +233,9 @@ def install_fixed_signing
     api_key: asc_api_key,
     app_identifier: APP_ID,
     team_id: ENV["APPLE_TEAM_ID"],
-    keychain_path: File.expand_path("~/Library/Keychains/#{CI_KEYCHAIN}-db")
+    # Anders neemt sigh één (willekeurig) distributiecertificaat van het team
+    # in een nieuw profiel; zo zit het onze er zeker in.
+    include_all_certificates: true
   )
   lane_context[SharedValues::SIGH_NAME]
 end
