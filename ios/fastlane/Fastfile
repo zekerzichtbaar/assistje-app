@@ -149,6 +149,18 @@ platform :ios do
       # secrets. Géén -allowProvisioningUpdates: daarmee maakte Xcode op elke
       # (lege) runner een nieuw ontwikkelcertificaat aan, tot Apples maximum.
       # (Certificaat en profiel staan al klaar, zie boven.)
+      # Het project zet op projectniveau `CODE_SIGN_IDENTITY[sdk=iphoneos*]`
+      # op "iPhone Developer"; dat wint van de target-instelling en wordt
+      # met een App Store-profiel "iOS Distribution", dat we niet hebben.
+      # Alleen in deze (CI-)checkout op ons certificaat zetten.
+      pbxproj = File.join(IOS, "Runner.xcodeproj", "project.pbxproj")
+      File.write(
+        pbxproj,
+        File.read(pbxproj).gsub(
+          '"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer"',
+          '"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution"'
+        )
+      )
       update_code_signing_settings(
         path: File.join(IOS, "Runner.xcodeproj"),
         targets: ["Runner"],
