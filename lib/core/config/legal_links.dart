@@ -7,6 +7,7 @@
 /// er één bron is voor wat de app doet.
 abstract final class LegalLinks {
   static final Uri privacy = Uri.parse('https://login.assistje.nl/privacy');
+  static final Uri terms = Uri.parse('https://assistje.nl/voorwaarden');
   static final Uri accountDeletion = Uri.parse(
     'https://login.assistje.nl/account-verwijderen',
   );

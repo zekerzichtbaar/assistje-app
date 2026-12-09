@@ -143,9 +143,13 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
         positionLabel: sport.positionLabel(player.position),
       ),
       if (detail.canManage) PlayerManageCard(player: player),
+      // Geblesseerd melden doet een speler met een account zelf (de server
+      // weigert het de trainer); fit melden mag de trainer altijd. Staat hij
+      // niet geblesseerd en heeft hij een account, dan geen schakelaar.
       if (detail.canManage &&
           !player.isGuest &&
-          membership.hasFeature('injuries'))
+          membership.hasFeature('injuries') &&
+          (!player.hasAccount || player.isSelf || player.isInjured))
         PlayerInjuryCard(
           player: player,
           onChanged: (injured) =>

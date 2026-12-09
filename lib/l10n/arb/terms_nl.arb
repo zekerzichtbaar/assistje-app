@@ -1,0 +1,10 @@
+{
+  "@@locale": "nl",
+  "termsTitle": "Voorwaarden en privacy",
+  "@termsTitle": {
+    "description": "Kop van het scherm dat na inloggen vraagt om de voorwaarden te accepteren (TermsGate)"
+  },
+  "termsBody": "Voordat je verdergaat: lees hoe we met je gegevens omgaan en wat de afspraken zijn. Je hoeft dit maar één keer te doen.",
+  "termsAccept": "Akkoord",
+  "termsFailed": "Dat lukte niet. Probeer het opnieuw."
+}

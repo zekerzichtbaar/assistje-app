@@ -213,6 +213,7 @@ class NewPlayer {
     this.isGuest = false,
     this.sendInvite = false,
     this.email,
+    this.consent = false,
   });
 
   final String name;
@@ -222,6 +223,9 @@ class NewPlayer {
   final bool sendInvite;
   final String? email;
 
+  /// De trainer verklaarde toestemming van de speler (of zijn ouders).
+  final bool consent;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'shirt_number': ?shirtNumber,
@@ -229,6 +233,7 @@ class NewPlayer {
     'is_guest': isGuest,
     'send_invite': sendInvite,
     if (sendInvite && email != null && email!.isNotEmpty) 'email': email,
+    if (consent) 'consent': true,
   };
 }
 

@@ -76,6 +76,10 @@ class _AddPersonFormState extends State<_AddPersonForm> {
   String? _position;
   bool _isGuest = false;
   bool _sendInvite = false;
+
+  /// "Ik heb toestemming" (verplicht voor een speler; een gast speelt bij
+  /// zijn eigen team). De server legt het vast (`consent_records`).
+  bool _consent = false;
   bool _busy = false;
   Map<String, String> _fieldErrors = const {};
   String? _error;
@@ -100,6 +104,8 @@ class _AddPersonFormState extends State<_AddPersonForm> {
       if (_needsEmail && email.isEmpty) 'email': l10n.pmEmailRequired,
       if (_needsEmail && email.isNotEmpty && !looksLikeEmail(email))
         'email': l10n.pmEmailInvalid,
+      if (_kind == AddPersonKind.player && !_isGuest && !_consent)
+        'consent': l10n.pmConsentRequired,
     };
     if (errors.isNotEmpty) {
       setState(() {
@@ -123,6 +129,7 @@ class _AddPersonFormState extends State<_AddPersonForm> {
           isGuest: _isGuest,
           sendInvite: _sendInvite,
           email: _sendInvite ? email : null,
+          consent: !_isGuest && _consent,
         ),
       ),
       AddPersonKind.trainer => await widget.actions.addTrainer(
@@ -349,6 +356,24 @@ class _AddPersonFormState extends State<_AddPersonForm> {
         style: TextStyle(fontSize: 12, color: t.muted),
       ),
     ),
+    if (!_isGuest)
+      CheckboxListTile.adaptive(
+        key: const ValueKey('pm-add-consent'),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        value: _consent,
+        onChanged: _busy ? null : (v) => setState(() => _consent = v ?? false),
+        title: Text(l10n.pmConsent, style: const TextStyle(fontSize: 14)),
+        subtitle: _fieldErrors['consent'] == null
+            ? null
+            : Text(
+                _fieldErrors['consent']!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: StatusColors.red600,
+                ),
+              ),
+      ),
     const SizedBox(height: 4),
   ];
 }

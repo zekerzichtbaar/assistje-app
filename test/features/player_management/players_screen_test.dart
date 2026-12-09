@@ -125,6 +125,12 @@ void main() {
 
     await tester.enterText(_key('pm-add-name'), 'Nina Nieuw');
     await tester.enterText(_key('pm-add-shirt'), '7');
+    // Zonder het toestemmingsvinkje: niets verstuurd.
+    await _tap(tester, 'pm-add-submit');
+    expect(find.text('Vink aan dat je toestemming hebt.'), findsOneWidget);
+    expect(http.requestsTo('POST /teams/3/players'), isEmpty);
+
+    await _tap(tester, 'pm-add-consent');
     await _tap(tester, 'pm-add-submit');
     expect(find.text('Rugnummer 7 is al bezet.'), findsOneWidget);
 
@@ -140,6 +146,7 @@ void main() {
       'shirt_number': 7,
       'is_guest': false,
       'send_invite': false,
+      'consent': true,
     });
     expect(_key('pm-add-submit'), findsNothing);
     expect(find.text('Speler toegevoegd'), findsOneWidget);

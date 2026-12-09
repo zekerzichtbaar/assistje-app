@@ -129,6 +129,8 @@ class PlayerManagementRepository {
           contentType: DioMediaType('text', 'csv'),
         ),
         'send_invites': sendInvites ? '1' : '0',
+        // De knop staat pas aan na het vinkje "ik heb toestemming".
+        'consent': '1',
       }),
     );
     return PlayerImportResult.fromJson(_data(body));

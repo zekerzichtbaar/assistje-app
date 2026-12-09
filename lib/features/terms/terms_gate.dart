@@ -1,0 +1,100 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/config/legal_links.dart';
+import '../../core/session/session_providers.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../auth/presentation/widgets/door_scaffold.dart';
+import '../join/presentation/widgets/join_door.dart';
+
+/// Eenmalig na inloggen (en opnieuw bij een nieuwe versie): voorwaarden en
+/// privacyverklaring accepteren. Ligt in de [AppShell] over alles heen zolang
+/// `GET /me` `terms.accepted: false` zegt; zonder `terms` (oude server) niets.
+///
+/// Geen sheet: die schuift over of onder een welkom of een ander sheet, en is
+/// weg te vegen. Dit is een deur, net als het inlogscherm.
+class TermsGate extends ConsumerStatefulWidget {
+  const TermsGate({super.key});
+
+  @override
+  ConsumerState<TermsGate> createState() => _TermsGateState();
+}
+
+class _TermsGateState extends ConsumerState<TermsGate> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _accept(String version) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post('/profile/terms', data: {'version': version});
+    } on ApiException catch (error) {
+      // 409: de tekst veranderde onderweg; /me geeft de nieuwe versie.
+      if (error.statusCode != 409 && mounted) {
+        setState(() => _error = AppLocalizations.of(context).termsFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    ref.invalidate(meProvider);
+  }
+
+  void _open(Uri uri) =>
+      unawaited(launchUrl(uri, mode: LaunchMode.inAppBrowserView));
+
+  @override
+  Widget build(BuildContext context) {
+    final terms = ref.watch(meProvider).value?.terms;
+    if (terms == null || terms.accepted) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return DoorScaffold(
+      key: const Key('terms-gate'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DoorHeadline(l10n.termsTitle),
+          const SizedBox(height: 12),
+          Text(
+            l10n.termsBody,
+            style: const TextStyle(fontSize: 16, color: DoorColors.ink),
+          ),
+          const SizedBox(height: 12),
+          DoorLinkButton(
+            key: const Key('terms-open-terms'),
+            label: l10n.signupTermsLink,
+            onPressed: () =>
+                _open(Uri.tryParse(terms.termsUrl ?? '') ?? LegalLinks.terms),
+          ),
+          DoorLinkButton(
+            key: const Key('terms-open-privacy'),
+            label: l10n.signupPrivacyLink,
+            onPressed: () => _open(
+              Uri.tryParse(terms.privacyUrl ?? '') ?? LegalLinks.privacy,
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            DoorError(_error!),
+          ],
+          const SizedBox(height: 20),
+          DoorButton(
+            key: const Key('terms-accept'),
+            label: l10n.termsAccept,
+            busy: _busy,
+            onPressed: () => _accept(terms.version),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -142,6 +142,7 @@ void main() {
     expect(find.textContaining('Bram Visser,bram@example.nl'), findsOneWidget);
 
     await _tap(tester, _key('pm-csv-pick'));
+    await _tap(tester, _key('pm-csv-consent'));
     expect(picker.calls, 1);
     expect(find.text('spelers.csv'), findsOneWidget);
 
@@ -153,6 +154,7 @@ void main() {
     final body = http.multipartBodies.single;
     expect(body, contains('filename="spelers.csv"'));
     expect(body, contains('name="send_invites"\r\n\r\n1'));
+    expect(body, contains('name="consent"\r\n\r\n1'));
     // Het overzicht is opnieuw opgehaald.
     expect(http.requestsTo(_index).length, greaterThan(before));
 
@@ -178,6 +180,7 @@ void main() {
 
     await _openCsvTab(tester);
     await _tap(tester, _key('pm-csv-pick'));
+    await _tap(tester, _key('pm-csv-consent'));
     await _tap(tester, _key('pm-csv-submit'));
 
     expect(
@@ -197,6 +200,7 @@ void main() {
 
     await _openCsvTab(tester);
     await _tap(tester, _key('pm-csv-pick'));
+    await _tap(tester, _key('pm-csv-consent'));
 
     expect(picker.calls, 1);
     expect(find.text('Kies CSV-bestand'), findsOneWidget);

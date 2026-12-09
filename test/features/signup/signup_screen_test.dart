@@ -81,6 +81,13 @@ String _location(ProviderContainer container) =>
 
 /// Vanaf de clubstap: zoeken, club 412 kiezen, elftal 3 (nog niet bezet),
 /// naam en adres.
+/// De twee vinkjes in de stap "jij": toestemming van de spelers en de
+/// voorwaarden. Zonder allebei blijft Volgende uit.
+Future<void> _agree(WidgetTester tester) async {
+  await _tap(tester, find.byKey(const Key('signup-consent')));
+  await _tap(tester, find.byKey(const Key('signup-terms')));
+}
+
 Future<void> _clubTeamYou(WidgetTester tester, {String? source}) async {
   await _type(tester, const Key('signup-club-search'), 'vogel');
   await tester.pump(const Duration(milliseconds: 300));
@@ -96,6 +103,7 @@ Future<void> _clubTeamYou(WidgetTester tester, {String? source}) async {
   expect(find.text('Wie ben jij?'), findsOneWidget);
   await _type(tester, const Key('signup-name'), 'Patrick van Setten');
   await _type(tester, const Key('signup-email'), 'patrick@example.com');
+  await _agree(tester);
   expect(find.text('Hoe ken je Assistje? (mag je overslaan)'), findsOneWidget);
   if (source != null) {
     await _tap(tester, find.byKey(ValueKey('signup-source-$source')));
@@ -203,6 +211,8 @@ void main() {
         ],
         'schedule_feed_url': null,
         'duplicate_ok': false,
+        'terms_accepted': true,
+        'players_consent': true,
       });
 
       await _tap(tester, find.byKey(const Key('signup-code-login')));
@@ -265,6 +275,7 @@ void main() {
 
     await _type(tester, const Key('signup-name'), 'Patrick');
     await _type(tester, const Key('signup-email'), 'patrick@example.com');
+    await _agree(tester);
     await _tap(tester, find.byKey(const Key('signup-next')));
     expect(find.text('Verder'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
@@ -330,6 +341,7 @@ void main() {
       expect(find.text('Wie ben jij?'), findsOneWidget);
       await _type(tester, const Key('signup-name'), 'Patrick');
       await _type(tester, const Key('signup-email'), 'patrick@example.com');
+      await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
@@ -371,6 +383,7 @@ void main() {
       await _tap(tester, find.byKey(const Key('signup-next')));
       await _type(tester, const Key('signup-name'), 'Patrick');
       await _type(tester, const Key('signup-email'), 'patrick@example.com');
+      await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
@@ -400,6 +413,7 @@ void main() {
     await _tap(tester, find.byKey(const Key('signup-next')));
     await _type(tester, const Key('signup-name'), 'Patrick');
     await _type(tester, const Key('signup-email'), 'patrick@example.com');
+    await _agree(tester);
     await _tap(tester, find.byKey(const Key('signup-next')));
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
@@ -542,6 +556,7 @@ void main() {
     await _tap(tester, find.byKey(const Key('signup-next')));
     await _type(tester, const Key('signup-name'), 'Sam de Vries');
     await _type(tester, const Key('signup-email'), 'sam@example.com');
+    await _agree(tester);
     await _tap(tester, find.byKey(const Key('signup-next')));
 
     final meCalls = http.requestsTo('GET /me').length;

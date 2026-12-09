@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/terms/terms_gate.dart';
 import '../app_icon/app_icon_service.dart';
 import '../router/app_routes.dart';
 import '../session/session_providers.dart';
@@ -41,6 +42,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final child = widget.child;
     final router = GoRouter.of(context);
     final membership = ref.watch(currentMembershipProvider);
+    final terms = ref.watch(meProvider).value?.terms;
     final padding = MediaQuery.paddingOf(context);
     final screenBackground = Theme.of(context).scaffoldBackgroundColor;
 
@@ -174,6 +176,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ],
                   ),
                 ),
+                // Voorwaarden nog niet geaccepteerd: een deur over alles heen.
+                if (terms != null && !terms.accepted)
+                  const Positioned.fill(child: TermsGate()),
               ],
             ),
           ),

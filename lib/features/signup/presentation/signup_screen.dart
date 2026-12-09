@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/config/legal_links.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/sticker_choice_pill.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -55,6 +59,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   String? _logoError;
   List<SignupTraining> _trainings = const [SignupTraining(weekday: 2)];
   bool _duplicateOk = false;
+
+  // De twee vinkjes in de stap "jij": zonder allebei geen Volgende.
+  bool _termsAccepted = false;
+  bool _playersConsent = false;
 
   // "Hoe ken je Assistje?": alleen gevraagd als de winkellink het niet al
   // zei (iOS altijd, Android zonder campagne). Overslaan mag.
@@ -222,6 +230,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               logo: _manualClub ? _logo : null,
               duplicateOk: _duplicateOk,
               attribution: _attribution(),
+              termsAccepted: _termsAccepted,
+              playersConsent: _playersConsent,
             ),
           );
       if (!mounted) return;
@@ -537,7 +547,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         !(ref.watch(installReferrerProvider).value?.hasSource ?? false);
     final emailText = _email.text.trim();
     final ready =
-        _name.text.trim().length > 1 && signupEmailPattern.hasMatch(emailText);
+        _name.text.trim().length > 1 &&
+        signupEmailPattern.hasMatch(emailText) &&
+        _termsAccepted &&
+        _playersConsent;
     return AutofillGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -606,13 +619,69 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ],
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          _agreement(
+            key: const Key('signup-consent'),
+            value: _playersConsent,
+            label: l10n.signupPlayersConsent,
+            onChanged: (v) => setState(() => _playersConsent = v),
+          ),
+          _agreement(
+            key: const Key('signup-terms'),
+            value: _termsAccepted,
+            label: l10n.signupTermsAccept,
+            onChanged: (v) => setState(() => _termsAccepted = v),
+          ),
+          Wrap(
+            children: [
+              DoorLinkButton(
+                key: const Key('signup-terms-link'),
+                label: l10n.signupTermsLink,
+                onPressed: () => unawaited(
+                  launchUrl(
+                    LegalLinks.terms,
+                    mode: LaunchMode.inAppBrowserView,
+                  ),
+                ),
+              ),
+              DoorLinkButton(
+                key: const Key('signup-privacy-link'),
+                label: l10n.signupPrivacyLink,
+                onPressed: () => unawaited(
+                  launchUrl(
+                    LegalLinks.privacy,
+                    mode: LaunchMode.inAppBrowserView,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           DoorButton(
             key: const Key('signup-next'),
             label: l10n.signupNext,
             onPressed: ready ? () => _go(steps, 1) : null,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _agreement({
+    required Key key,
+    required bool value,
+    required String label,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return CheckboxListTile.adaptive(
+      key: key,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: value,
+      onChanged: _busy ? null : (v) => onChanged(v ?? false),
+      title: Text(
+        label,
+        style: const TextStyle(fontSize: 15, color: DoorColors.ink),
       ),
     );
   }

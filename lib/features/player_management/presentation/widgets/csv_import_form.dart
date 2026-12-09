@@ -51,6 +51,10 @@ class CsvImportForm extends StatefulWidget {
 class _CsvImportFormState extends State<CsvImportForm> {
   CsvFile? _file;
   bool _sendInvites = false;
+
+  /// "Ik heb toestemming": zonder vinkje geen import. De server legt het
+  /// vast met het aantal spelers (`consent_records`).
+  bool _consent = false;
   bool _helpOpen = false;
   bool _busy = false;
   String? _error;
@@ -73,7 +77,7 @@ class _CsvImportFormState extends State<CsvImportForm> {
 
   Future<void> _submit() async {
     final file = _file;
-    if (_busy || file == null) return;
+    if (_busy || file == null || !_consent) return;
     _setBusy(true);
     setState(() => _error = null);
     final outcome = await widget.importCsv(file, sendInvites: _sendInvites);
@@ -141,6 +145,19 @@ class _CsvImportFormState extends State<CsvImportForm> {
             style: TextStyle(fontSize: 14, color: t.inkSoft),
           ),
         ),
+        CheckboxListTile.adaptive(
+          key: const ValueKey('pm-csv-consent'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _consent,
+          onChanged: _busy
+              ? null
+              : (v) => setState(() => _consent = v ?? false),
+          title: Text(
+            l10n.pmConsentImport,
+            style: TextStyle(fontSize: 14, color: t.inkSoft),
+          ),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -170,7 +187,7 @@ class _CsvImportFormState extends State<CsvImportForm> {
           label: l10n.pmCsvSubmit,
           expand: true,
           loading: _busy,
-          onPressed: file == null || _busy ? null : _submit,
+          onPressed: file == null || _busy || !_consent ? null : _submit,
         ),
         const SizedBox(height: 4),
         TextButton(

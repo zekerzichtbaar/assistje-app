@@ -176,6 +176,41 @@ void main() {
     expect(find.text('Blessure aanpassen mislukt'), findsOneWidget);
   });
 
+  testWidgets(
+    'speler met een account: geen blessureschakelaar, tenzij hij geblesseerd staat',
+    (tester) async {
+      Map<String, dynamic> withAccount({required bool injured}) {
+        final body = RosterFixtures.managedPlayerDetail();
+        ((body['data'] as Map<String, dynamic>)['player']
+              as Map<String, dynamic>)
+          ..['has_account'] = true
+          ..['is_injured'] = injured;
+        return body;
+      }
+
+      await _open(
+        tester,
+        membership: RosterFixtures.membership(
+          role: 'trainer',
+          features: {'injuries': true},
+        ),
+        setup: (http) => http.on(_detail, 200, withAccount(injured: false)),
+      );
+      expect(find.byKey(const ValueKey('player-injury')), findsNothing);
+
+      await _open(
+        tester,
+        membership: RosterFixtures.membership(
+          role: 'trainer',
+          features: {'injuries': true},
+        ),
+        setup: (http) => http.on(_detail, 200, withAccount(injured: true)),
+      );
+      // Fit melden mag de trainer wel.
+      expect(find.byKey(const ValueKey('player-injury')), findsOneWidget);
+    },
+  );
+
   testWidgets('zonder feature injuries geen blessurekaart', (tester) async {
     await _open(
       tester,

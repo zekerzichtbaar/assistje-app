@@ -47,6 +47,12 @@
   "pmBirthdatePick": "Kies een datum",
   "pmClear": "Wissen",
   "pmSendInvite": "Stuur uitnodigingsmail",
+  "pmConsent": "Ik heb toestemming van deze speler, of van een ouder als hij jonger is dan 16",
+  "@pmConsent": {
+    "description": "Vinkje bij speler toevoegen en CSV-import; de server legt het vast"
+  },
+  "pmConsentRequired": "Vink aan dat je toestemming hebt.",
+  "pmConsentImport": "Ik heb toestemming van deze spelers, of van hun ouders als ze jonger zijn dan 16",
   "pmSendInviteHint": "Hij krijgt een mail met een link waarmee hij meteen binnen is. Een wachtwoord is er niet.",
   "pmTrainerHint": "Krijgt een inloglink per mail en kan daarna het team mee beheren.",
   "pmSpectatorHint": "Kijkt mee zonder spelersprofiel: ziet de agenda, maar meldt zich niet aan of af.",

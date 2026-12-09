@@ -79,6 +79,22 @@ final _screens = <AuditScreen>[
     setup: (h) => h.on('GET /teams/3/poule', 200, PouleFixtures.poule()),
     open: (t) => auditTap(t, find.text('Programma')),
   ),
+  // Voorwaarden nog niet geaccepteerd: TermsGate over de agenda heen.
+  AuditScreen(
+    '/agenda',
+    trainer: false,
+    label: 'voorwaarden',
+    setup: (h) => h
+      ..on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(
+          teams: [ApiFixtures.membership(features: auditFeatures)],
+          terms: ApiFixtures.terms(),
+        ),
+      )
+      ..on('GET /teams/3/agenda', 200, ApiFixtures.agendaResponse()),
+  ),
   const AuditScreen('/more'),
   AuditScreen(
     '/profile',

@@ -100,6 +100,13 @@
   "signupNameHint": "Je naam",
   "signupEmailHint": "E-mailadres",
   "signupEmailInvalid": "Vul een geldig e-mailadres in.",
+  "signupPlayersConsent": "Ik heb toestemming van mijn spelers, of van hun ouders als ze jonger zijn dan 16",
+  "@signupPlayersConsent": {
+    "description": "Vinkje in de stap 'jij'; de server legt het vast (consent_records)"
+  },
+  "signupTermsAccept": "Ik ga akkoord met de voorwaarden en de privacyverklaring",
+  "signupTermsLink": "Voorwaarden",
+  "signupPrivacyLink": "Privacyverklaring",
   "signupTrainingsTitle": "Wanneer trainen jullie?",
   "signupTrainingsSubtitle": "We zetten het hele seizoen alvast in de agenda",
   "signupVenueHint": "Veld (optioneel)",

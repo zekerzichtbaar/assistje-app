@@ -114,6 +114,7 @@ abstract final class ApiFixtures {
 
   static Map<String, dynamic> meResponse({
     List<Map<String, dynamic>>? teams,
+    Map<String, dynamic>? terms,
   }) => {
     'data': {
       'user': {
@@ -127,7 +128,17 @@ abstract final class ApiFixtures {
         'profile_missing': {'avatar': true, 'birthdate': true, 'email': false},
       },
       'teams': teams ?? [vogelsMembership()],
+      'terms': ?terms,
     },
+  };
+
+  /// `terms` uit `GET /me` (`docs/api/v1/me.md`).
+  static Map<String, dynamic> terms({bool accepted = false}) => {
+    'version': '2026-12-09',
+    'accepted': accepted,
+    'accepted_at': accepted ? '2026-12-09T10:15:00+01:00' : null,
+    'terms_url': 'https://assistje.nl/voorwaarden',
+    'privacy_url': 'https://login.assistje.nl/privacy',
   };
 
   // ── Agenda (`docs/api/v1/agenda.md`) ─────────────────────────────────────

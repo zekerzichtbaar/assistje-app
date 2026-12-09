@@ -20,6 +20,8 @@ class SignupDraft {
     this.logo,
     this.duplicateOk = false,
     this.attribution = const {},
+    this.termsAccepted = false,
+    this.playersConsent = false,
   });
 
   final String sport;
@@ -44,6 +46,13 @@ class SignupDraft {
   /// Play Install Referrer, of de zelf opgegeven bron. Leeg = niet meesturen,
   /// zodat vogels3 het team als *Onbekend* telt en niet als *Direct*.
   final Map<String, String> attribution;
+
+  /// Voorwaarden + privacyverklaring geaccepteerd (vinkje in de stap "jij").
+  final bool termsAccepted;
+
+  /// "Ik heb toestemming van mijn spelers, of bij spelers jonger dan 16 van
+  /// hun ouders" (vinkje in de stap "jij"). De server legt het vast.
+  final bool playersConsent;
 
   static String? _blank(String? value) {
     final trimmed = value?.trim();
@@ -70,6 +79,8 @@ class SignupDraft {
     'schedule_feed_url': _blank(scheduleFeedUrl),
     'duplicate_ok': duplicateOk,
     if (attribution.isNotEmpty) 'attribution': attribution,
+    if (termsAccepted) 'terms_accepted': true,
+    if (playersConsent) 'players_consent': true,
   };
 
   /// JSON zonder logo, anders multipart met veld `logo` (Laravel-notatie
