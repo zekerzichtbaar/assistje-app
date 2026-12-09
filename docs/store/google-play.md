@@ -73,11 +73,9 @@ Let op bij wijzigingen: komt er analytics, crashrapportage of een nieuwe
 toestemming bij, pas dan dit formulier én deze tabel aan, en
 `ios/Runner/PrivacyInfo.xcprivacy` en het label in `app-store.md`.
 
-**Open punt (jurist):** de server bewaart IP-adressen 14 dagen in zijn logs
-(beveiliging, storingen); de app zelf verzamelt ze niet. Of dat in *Data safety*
-als verzameling meetelt, is niet uitgezocht. Telt het mee, dan komt er een rij
-*Apparaat- of andere ID's* bij met doel *Fraudepreventie, beveiliging en
-naleving*.
+**IP-adressen:** de server bewaart ze 14 dagen in zijn logs (beveiliging,
+storingen); de app zelf verzamelt ze niet. Bewust niet in dit formulier
+opgenomen (keuze dec. 2026, zie vogels3 `docs/privacy/dpia.md`).
 
 ### Toestemming en voorwaarden
 

@@ -101,8 +101,8 @@ diagnostiek, gebruiksgegevens en analytics.
 Dezelfde typen staan in het privacy-manifest van de app,
 `ios/Runner/PrivacyInfo.xcprivacy` (geen tracking, geen tracking-domeinen;
 required-reason-API: UserDefaults `CA92.1`). Verander je dit label, pas dan
-ook dat bestand aan. Het open punt over IP-adressen in serverlogs (zie
-`google-play.md`) geldt hier ook.
+ook dat bestand aan. IP-adressen in serverlogs staan er bewust niet in (zie
+`google-play.md`).
 
 ## App Review
 
