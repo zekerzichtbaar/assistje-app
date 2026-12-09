@@ -136,6 +136,23 @@ class SettingsFeaturesTab extends StatelessWidget {
                         ),
                 ),
               ],
+              // Los van de staf: een blessure ontslaat standaard van elke
+              // automatische boete, dit is de ene uitzondering.
+              SettingsToggleRow(
+                switchKey: const ValueKey('settings-injured-in-clean-sheet'),
+                inset: true,
+                title: l10n.settingsInjuredInCleanSheet,
+                subtitle: l10n.settingsInjuredInCleanSheetHint,
+                value: s.guests.injuredInCleanSheet,
+                onChanged: readOnly
+                    ? null
+                    : (v) => _run(
+                        context,
+                        actions.updateGuests(
+                          GuestUpdate(injuredInCleanSheet: v),
+                        ),
+                      ),
+              ),
             ],
           );
         case 'carpool':

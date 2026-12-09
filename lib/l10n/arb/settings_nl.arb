@@ -228,6 +228,8 @@
   "settingsAttendancePointHint": "Wie er is krijgt één punt, los van de uitslag. Uit? Dan telt alleen wat de partijvorm oplevert.",
   "settingsStaffInFines": "Staf krijgt boetes",
   "settingsStaffInFinesHint": "Trainers en leiders staan in de boetepot en krijgen ook de boete voor niet reageren.",
+  "settingsInjuredInCleanSheet": "Geblesseerden betalen de 0",
+  "settingsInjuredInCleanSheetHint": "Wie geblesseerd is krijgt de boete voor de 0 gehouden ook. Andere automatische boetes blijven voor hen uit.",
   "settingsCleanSheetTitle": "Bij de 0",
   "settingsCleanSheetStaff": "Alleen staf",
   "settingsCleanSheetStaffHint": "Alleen de staf die erbij was.",

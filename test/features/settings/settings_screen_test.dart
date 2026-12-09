@@ -333,6 +333,41 @@ void main() {
     );
   });
 
+  testWidgets('geblesseerden betalen de 0: los van de staf, slaat meteen op', (
+    tester,
+  ) async {
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http.on(
+        'PATCH /teams/3/settings/guests',
+        200,
+        SettingsFixtures.response(
+          SettingsFixtures.settings(
+            guests: {
+              'attendance': 'training',
+              'in_fines': false,
+              'in_stats': true,
+              'staff_in_fines': false,
+              'clean_sheet_fines_to': 'sideline',
+              'injured_in_clean_sheet': true,
+            },
+          ),
+        ),
+      ),
+    );
+    await _tab(tester, 'Functies');
+    // Zonder staf in de boetes staat hij er ook.
+    expect(_key('settings-clean-sheet'), findsNothing);
+    expect(_switchValue(tester, 'settings-injured-in-clean-sheet'), isFalse);
+    expect(find.text('Geblesseerden betalen de 0'), findsOneWidget);
+
+    await _tap(tester, _key('settings-injured-in-clean-sheet'));
+    expect(http.requestsTo('PATCH /teams/3/settings/guests').last.body, {
+      'injured_in_clean_sheet': true,
+    });
+    expect(_switchValue(tester, 'settings-injured-in-clean-sheet'), isTrue);
+  });
+
   testWidgets('deadlines: wekelijks opslaan', (tester) async {
     final (_, http) = await _open(
       tester,

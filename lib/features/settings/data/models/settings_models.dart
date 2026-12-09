@@ -231,6 +231,7 @@ abstract class GuestSettings with _$GuestSettings {
     @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)
     @Default(CleanSheetFinesTo.sideline)
     CleanSheetFinesTo cleanSheetFinesTo,
+    @JsonKey(fromJson: _bool) @Default(false) bool injuredInCleanSheet,
   }) = _GuestSettings;
 
   factory GuestSettings.fromJson(Map<String, dynamic> json) =>
@@ -403,6 +404,7 @@ class GuestUpdate {
     this.inStats,
     this.staffInFines,
     this.cleanSheetFinesTo,
+    this.injuredInCleanSheet,
   });
 
   final GuestAttendance? attendance;
@@ -410,6 +412,7 @@ class GuestUpdate {
   final bool? inStats;
   final bool? staffInFines;
   final CleanSheetFinesTo? cleanSheetFinesTo;
+  final bool? injuredInCleanSheet;
 
   Map<String, dynamic> toJson() => {
     'guest_attendance': ?attendance?.apiValue,
@@ -417,6 +420,7 @@ class GuestUpdate {
     'guest_in_stats': ?inStats,
     'staff_in_fines': ?staffInFines,
     'clean_sheet_fines_to': ?cleanSheetFinesTo?.apiValue,
+    'injured_in_clean_sheet': ?injuredInCleanSheet,
   };
 
   /// [current] met deze wijziging erop (voor de optimistische weergave).
@@ -426,6 +430,7 @@ class GuestUpdate {
     inStats: inStats ?? current.inStats,
     staffInFines: staffInFines ?? current.staffInFines,
     cleanSheetFinesTo: cleanSheetFinesTo ?? current.cleanSheetFinesTo,
+    injuredInCleanSheet: injuredInCleanSheet ?? current.injuredInCleanSheet,
   );
 }
 

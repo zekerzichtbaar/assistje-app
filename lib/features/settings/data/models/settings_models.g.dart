@@ -193,6 +193,9 @@ _GuestSettings _$GuestSettingsFromJson(Map<String, dynamic> json) =>
             unknownValue: CleanSheetFinesTo.sideline,
           ) ??
           CleanSheetFinesTo.sideline,
+      injuredInCleanSheet: json['injured_in_clean_sheet'] == null
+          ? false
+          : _bool(json['injured_in_clean_sheet']),
     );
 
 Map<String, dynamic> _$GuestSettingsToJson(_GuestSettings instance) =>
@@ -203,6 +206,7 @@ Map<String, dynamic> _$GuestSettingsToJson(_GuestSettings instance) =>
       'staff_in_fines': instance.staffInFines,
       'clean_sheet_fines_to':
           _$CleanSheetFinesToEnumMap[instance.cleanSheetFinesTo]!,
+      'injured_in_clean_sheet': instance.injuredInCleanSheet,
     };
 
 const _$GuestAttendanceEnumMap = {

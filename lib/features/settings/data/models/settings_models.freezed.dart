@@ -1957,7 +1957,7 @@ as int,
 /// @nodoc
 mixin _$GuestSettings {
 
-@JsonKey(unknownEnumValue: GuestAttendance.none) GuestAttendance get attendance;@JsonKey(fromJson: _bool) bool get inFines;@JsonKey(fromJson: _bool) bool get inStats;@JsonKey(fromJson: _bool) bool get staffInFines;@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) CleanSheetFinesTo get cleanSheetFinesTo;
+@JsonKey(unknownEnumValue: GuestAttendance.none) GuestAttendance get attendance;@JsonKey(fromJson: _bool) bool get inFines;@JsonKey(fromJson: _bool) bool get inStats;@JsonKey(fromJson: _bool) bool get staffInFines;@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) CleanSheetFinesTo get cleanSheetFinesTo;@JsonKey(fromJson: _bool) bool get injuredInCleanSheet;
 /// Create a copy of GuestSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1970,16 +1970,16 @@ $GuestSettingsCopyWith<GuestSettings> get copyWith => _$GuestSettingsCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuestSettings&&(identical(other.attendance, attendance) || other.attendance == attendance)&&(identical(other.inFines, inFines) || other.inFines == inFines)&&(identical(other.inStats, inStats) || other.inStats == inStats)&&(identical(other.staffInFines, staffInFines) || other.staffInFines == staffInFines)&&(identical(other.cleanSheetFinesTo, cleanSheetFinesTo) || other.cleanSheetFinesTo == cleanSheetFinesTo));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuestSettings&&(identical(other.attendance, attendance) || other.attendance == attendance)&&(identical(other.inFines, inFines) || other.inFines == inFines)&&(identical(other.inStats, inStats) || other.inStats == inStats)&&(identical(other.staffInFines, staffInFines) || other.staffInFines == staffInFines)&&(identical(other.cleanSheetFinesTo, cleanSheetFinesTo) || other.cleanSheetFinesTo == cleanSheetFinesTo)&&(identical(other.injuredInCleanSheet, injuredInCleanSheet) || other.injuredInCleanSheet == injuredInCleanSheet));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,attendance,inFines,inStats,staffInFines,cleanSheetFinesTo);
+int get hashCode => Object.hash(runtimeType,attendance,inFines,inStats,staffInFines,cleanSheetFinesTo,injuredInCleanSheet);
 
 @override
 String toString() {
-  return 'GuestSettings(attendance: $attendance, inFines: $inFines, inStats: $inStats, staffInFines: $staffInFines, cleanSheetFinesTo: $cleanSheetFinesTo)';
+  return 'GuestSettings(attendance: $attendance, inFines: $inFines, inStats: $inStats, staffInFines: $staffInFines, cleanSheetFinesTo: $cleanSheetFinesTo, injuredInCleanSheet: $injuredInCleanSheet)';
 }
 
 
@@ -1990,7 +1990,7 @@ abstract mixin class $GuestSettingsCopyWith<$Res>  {
   factory $GuestSettingsCopyWith(GuestSettings value, $Res Function(GuestSettings) _then) = _$GuestSettingsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(unknownEnumValue: GuestAttendance.none) GuestAttendance attendance,@JsonKey(fromJson: _bool) bool inFines,@JsonKey(fromJson: _bool) bool inStats,@JsonKey(fromJson: _bool) bool staffInFines,@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) CleanSheetFinesTo cleanSheetFinesTo
+@JsonKey(unknownEnumValue: GuestAttendance.none) GuestAttendance attendance,@JsonKey(fromJson: _bool) bool inFines,@JsonKey(fromJson: _bool) bool inStats,@JsonKey(fromJson: _bool) bool staffInFines,@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) CleanSheetFinesTo cleanSheetFinesTo,@JsonKey(fromJson: _bool) bool injuredInCleanSheet
 });
 
 
@@ -2007,14 +2007,15 @@ class _$GuestSettingsCopyWithImpl<$Res>
 
 /// Create a copy of GuestSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? attendance = null,Object? inFines = null,Object? inStats = null,Object? staffInFines = null,Object? cleanSheetFinesTo = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attendance = null,Object? inFines = null,Object? inStats = null,Object? staffInFines = null,Object? cleanSheetFinesTo = null,Object? injuredInCleanSheet = null,}) {
   return _then(_self.copyWith(
 attendance: null == attendance ? _self.attendance : attendance // ignore: cast_nullable_to_non_nullable
 as GuestAttendance,inFines: null == inFines ? _self.inFines : inFines // ignore: cast_nullable_to_non_nullable
 as bool,inStats: null == inStats ? _self.inStats : inStats // ignore: cast_nullable_to_non_nullable
 as bool,staffInFines: null == staffInFines ? _self.staffInFines : staffInFines // ignore: cast_nullable_to_non_nullable
 as bool,cleanSheetFinesTo: null == cleanSheetFinesTo ? _self.cleanSheetFinesTo : cleanSheetFinesTo // ignore: cast_nullable_to_non_nullable
-as CleanSheetFinesTo,
+as CleanSheetFinesTo,injuredInCleanSheet: null == injuredInCleanSheet ? _self.injuredInCleanSheet : injuredInCleanSheet // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -2099,10 +2100,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuestAttendance.none)  GuestAttendance attendance, @JsonKey(fromJson: _bool)  bool inFines, @JsonKey(fromJson: _bool)  bool inStats, @JsonKey(fromJson: _bool)  bool staffInFines, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)  CleanSheetFinesTo cleanSheetFinesTo)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuestAttendance.none)  GuestAttendance attendance, @JsonKey(fromJson: _bool)  bool inFines, @JsonKey(fromJson: _bool)  bool inStats, @JsonKey(fromJson: _bool)  bool staffInFines, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)  CleanSheetFinesTo cleanSheetFinesTo, @JsonKey(fromJson: _bool)  bool injuredInCleanSheet)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GuestSettings() when $default != null:
-return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,_that.cleanSheetFinesTo);case _:
+return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,_that.cleanSheetFinesTo,_that.injuredInCleanSheet);case _:
   return orElse();
 
 }
@@ -2120,10 +2121,10 @@ return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuestAttendance.none)  GuestAttendance attendance, @JsonKey(fromJson: _bool)  bool inFines, @JsonKey(fromJson: _bool)  bool inStats, @JsonKey(fromJson: _bool)  bool staffInFines, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)  CleanSheetFinesTo cleanSheetFinesTo)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuestAttendance.none)  GuestAttendance attendance, @JsonKey(fromJson: _bool)  bool inFines, @JsonKey(fromJson: _bool)  bool inStats, @JsonKey(fromJson: _bool)  bool staffInFines, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)  CleanSheetFinesTo cleanSheetFinesTo, @JsonKey(fromJson: _bool)  bool injuredInCleanSheet)  $default,) {final _that = this;
 switch (_that) {
 case _GuestSettings():
-return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,_that.cleanSheetFinesTo);case _:
+return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,_that.cleanSheetFinesTo,_that.injuredInCleanSheet);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2140,10 +2141,10 @@ return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: GuestAttendance.none)  GuestAttendance attendance, @JsonKey(fromJson: _bool)  bool inFines, @JsonKey(fromJson: _bool)  bool inStats, @JsonKey(fromJson: _bool)  bool staffInFines, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)  CleanSheetFinesTo cleanSheetFinesTo)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: GuestAttendance.none)  GuestAttendance attendance, @JsonKey(fromJson: _bool)  bool inFines, @JsonKey(fromJson: _bool)  bool inStats, @JsonKey(fromJson: _bool)  bool staffInFines, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline)  CleanSheetFinesTo cleanSheetFinesTo, @JsonKey(fromJson: _bool)  bool injuredInCleanSheet)?  $default,) {final _that = this;
 switch (_that) {
 case _GuestSettings() when $default != null:
-return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,_that.cleanSheetFinesTo);case _:
+return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,_that.cleanSheetFinesTo,_that.injuredInCleanSheet);case _:
   return null;
 
 }
@@ -2155,7 +2156,7 @@ return $default(_that.attendance,_that.inFines,_that.inStats,_that.staffInFines,
 @JsonSerializable()
 
 class _GuestSettings implements GuestSettings {
-  const _GuestSettings({@JsonKey(unknownEnumValue: GuestAttendance.none) this.attendance = GuestAttendance.none, @JsonKey(fromJson: _bool) this.inFines = false, @JsonKey(fromJson: _bool) this.inStats = false, @JsonKey(fromJson: _bool) this.staffInFines = false, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) this.cleanSheetFinesTo = CleanSheetFinesTo.sideline});
+  const _GuestSettings({@JsonKey(unknownEnumValue: GuestAttendance.none) this.attendance = GuestAttendance.none, @JsonKey(fromJson: _bool) this.inFines = false, @JsonKey(fromJson: _bool) this.inStats = false, @JsonKey(fromJson: _bool) this.staffInFines = false, @JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) this.cleanSheetFinesTo = CleanSheetFinesTo.sideline, @JsonKey(fromJson: _bool) this.injuredInCleanSheet = false});
   factory _GuestSettings.fromJson(Map<String, dynamic> json) => _$GuestSettingsFromJson(json);
 
 @override@JsonKey(unknownEnumValue: GuestAttendance.none) final  GuestAttendance attendance;
@@ -2163,6 +2164,7 @@ class _GuestSettings implements GuestSettings {
 @override@JsonKey(fromJson: _bool) final  bool inStats;
 @override@JsonKey(fromJson: _bool) final  bool staffInFines;
 @override@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) final  CleanSheetFinesTo cleanSheetFinesTo;
+@override@JsonKey(fromJson: _bool) final  bool injuredInCleanSheet;
 
 /// Create a copy of GuestSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -2177,16 +2179,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuestSettings&&(identical(other.attendance, attendance) || other.attendance == attendance)&&(identical(other.inFines, inFines) || other.inFines == inFines)&&(identical(other.inStats, inStats) || other.inStats == inStats)&&(identical(other.staffInFines, staffInFines) || other.staffInFines == staffInFines)&&(identical(other.cleanSheetFinesTo, cleanSheetFinesTo) || other.cleanSheetFinesTo == cleanSheetFinesTo));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuestSettings&&(identical(other.attendance, attendance) || other.attendance == attendance)&&(identical(other.inFines, inFines) || other.inFines == inFines)&&(identical(other.inStats, inStats) || other.inStats == inStats)&&(identical(other.staffInFines, staffInFines) || other.staffInFines == staffInFines)&&(identical(other.cleanSheetFinesTo, cleanSheetFinesTo) || other.cleanSheetFinesTo == cleanSheetFinesTo)&&(identical(other.injuredInCleanSheet, injuredInCleanSheet) || other.injuredInCleanSheet == injuredInCleanSheet));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,attendance,inFines,inStats,staffInFines,cleanSheetFinesTo);
+int get hashCode => Object.hash(runtimeType,attendance,inFines,inStats,staffInFines,cleanSheetFinesTo,injuredInCleanSheet);
 
 @override
 String toString() {
-  return 'GuestSettings(attendance: $attendance, inFines: $inFines, inStats: $inStats, staffInFines: $staffInFines, cleanSheetFinesTo: $cleanSheetFinesTo)';
+  return 'GuestSettings(attendance: $attendance, inFines: $inFines, inStats: $inStats, staffInFines: $staffInFines, cleanSheetFinesTo: $cleanSheetFinesTo, injuredInCleanSheet: $injuredInCleanSheet)';
 }
 
 
@@ -2197,7 +2199,7 @@ abstract mixin class _$GuestSettingsCopyWith<$Res> implements $GuestSettingsCopy
   factory _$GuestSettingsCopyWith(_GuestSettings value, $Res Function(_GuestSettings) _then) = __$GuestSettingsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(unknownEnumValue: GuestAttendance.none) GuestAttendance attendance,@JsonKey(fromJson: _bool) bool inFines,@JsonKey(fromJson: _bool) bool inStats,@JsonKey(fromJson: _bool) bool staffInFines,@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) CleanSheetFinesTo cleanSheetFinesTo
+@JsonKey(unknownEnumValue: GuestAttendance.none) GuestAttendance attendance,@JsonKey(fromJson: _bool) bool inFines,@JsonKey(fromJson: _bool) bool inStats,@JsonKey(fromJson: _bool) bool staffInFines,@JsonKey(unknownEnumValue: CleanSheetFinesTo.sideline) CleanSheetFinesTo cleanSheetFinesTo,@JsonKey(fromJson: _bool) bool injuredInCleanSheet
 });
 
 
@@ -2214,14 +2216,15 @@ class __$GuestSettingsCopyWithImpl<$Res>
 
 /// Create a copy of GuestSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? attendance = null,Object? inFines = null,Object? inStats = null,Object? staffInFines = null,Object? cleanSheetFinesTo = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? attendance = null,Object? inFines = null,Object? inStats = null,Object? staffInFines = null,Object? cleanSheetFinesTo = null,Object? injuredInCleanSheet = null,}) {
   return _then(_GuestSettings(
 attendance: null == attendance ? _self.attendance : attendance // ignore: cast_nullable_to_non_nullable
 as GuestAttendance,inFines: null == inFines ? _self.inFines : inFines // ignore: cast_nullable_to_non_nullable
 as bool,inStats: null == inStats ? _self.inStats : inStats // ignore: cast_nullable_to_non_nullable
 as bool,staffInFines: null == staffInFines ? _self.staffInFines : staffInFines // ignore: cast_nullable_to_non_nullable
 as bool,cleanSheetFinesTo: null == cleanSheetFinesTo ? _self.cleanSheetFinesTo : cleanSheetFinesTo // ignore: cast_nullable_to_non_nullable
-as CleanSheetFinesTo,
+as CleanSheetFinesTo,injuredInCleanSheet: null == injuredInCleanSheet ? _self.injuredInCleanSheet : injuredInCleanSheet // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
