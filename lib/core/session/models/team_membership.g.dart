@@ -6,12 +6,6 @@ part of 'team_membership.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_PendingClaim _$PendingClaimFromJson(Map<String, dynamic> json) =>
-    _PendingClaim(playerName: json['player_name'] as String? ?? '');
-
-Map<String, dynamic> _$PendingClaimToJson(_PendingClaim instance) =>
-    <String, dynamic>{'player_name': instance.playerName};
-
 _TeamMembership _$TeamMembershipFromJson(
   Map<String, dynamic> json,
 ) => _TeamMembership(
@@ -37,10 +31,6 @@ _TeamMembership _$TeamMembershipFromJson(
   onboardingOpen: json['onboarding_open'] as bool? ?? false,
   unreadNotificationsCount:
       (json['unread_notifications_count'] as num?)?.toInt() ?? 0,
-  pendingClaim: json['pending_claim'] == null
-      ? null
-      : PendingClaim.fromJson(json['pending_claim'] as Map<String, dynamic>),
-  openClaimsCount: (json['open_claims_count'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$TeamMembershipToJson(_TeamMembership instance) =>
@@ -54,8 +44,6 @@ Map<String, dynamic> _$TeamMembershipToJson(_TeamMembership instance) =>
       'has_duties': instance.hasDuties,
       'onboarding_open': instance.onboardingOpen,
       'unread_notifications_count': instance.unreadNotificationsCount,
-      'pending_claim': instance.pendingClaim?.toJson(),
-      'open_claims_count': instance.openClaimsCount,
     };
 
 const _$TeamRoleEnumMap = {

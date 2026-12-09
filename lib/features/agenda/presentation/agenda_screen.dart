@@ -16,7 +16,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../onboarding/presentation/widgets/onboarding_progress_card.dart';
-import '../../player_claims/presentation/player_claims_card.dart';
 import '../../wrapped/presentation/wrapped_agenda_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
@@ -290,11 +289,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 ),
               ),
             ),
-            // Wie een naam claimde ziet dat de trainer nog moet bevestigen.
-            if (membership.pendingClaim case final claim?)
-              SliverToBoxAdapter(
-                child: PendingClaimNotice(playerName: claim.playerName),
-              ),
             // Trainer met open onboarding: "Nog N stappen" bovenaan.
             SliverToBoxAdapter(
               child: OnboardingProgressCard(membership: membership),

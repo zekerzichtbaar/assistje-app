@@ -24,7 +24,7 @@
       }
     }
   },
-  "joinClaimShirt": "Rugnummer {number}. De trainer bevestigt dat jij het bent; tot dan kijk je mee.",
+  "joinClaimShirt": "Rugnummer {number} in de selectie",
   "@joinClaimShirt": {
     "placeholders": {
       "number": {
@@ -32,7 +32,7 @@
       }
     }
   },
-  "joinClaimNoShirt": "De trainer bevestigt dat jij het bent; tot dan kijk je mee.",
+  "joinClaimNoShirt": "Je neemt deze plek in de selectie over",
   "joinClaimYes": "Ja, dat ben ik",
   "joinClaimNo": "Nee, iemand anders",
   "joinNameTitle": "Hoe heet je?",
