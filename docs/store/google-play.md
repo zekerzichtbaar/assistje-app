@@ -1,7 +1,7 @@
 # Google Play — store-gegevens Assistje
 
 Alles wat je in de Play Console invult, afgeleid van wat de app (en de API van
-vogels3) echt doet. Stand: november 2026, app 1.0.0, `nl.assistje.app`.
+vogels3) echt doet. Stand: december 2026, app 1.0.7 (privacyronde), `nl.assistje.app`.
 Bouwen en tekenen: README → *Release (Android)*.
 
 ## Technische eisen (al geregeld in `android/`)
@@ -39,6 +39,10 @@ Algemeen:
 - **Versleuteld onderweg:** ja (alleen HTTPS naar `assistje.nl`, FCM via Google).
 - **Gegevens verwijderen:** ja, de gebruiker kan zijn account verwijderen
   (zie *Accountverwijdering*).
+- **Inzage en export:** op verzoek via mail@assistje.nl, als JSON-bestand
+  (vogels3 `php artisan privacy:export`). Geen knop in de app.
+- **Bewaartermijnen:** zie *Bewaartermijnen* hieronder; ze staan ook op de
+  privacypagina.
 - **Gedeeld met derden:** nee. Google (Firebase Cloud Messaging) is een
   dienstverlener die meldingen bezorgt; dat telt volgens Play niet als
   "delen".
@@ -52,11 +56,11 @@ tenzij vermeld, niet gedeeld, niet voor advertenties):
 | Persoonlijke info | Naam | naam van gebruiker en spelers | App-functionaliteit, Accountbeheer |
 | Persoonlijke info | E-mailadres | inloggen met code/magic link | Accountbeheer, Communicatie |
 | Persoonlijke info | Overige info | geboortedatum (optioneel), rugnummer, positie | App-functionaliteit |
-| Gezondheid en fitness | Gezondheidsinfo | blessure-status (optioneel, zichtbaar voor de trainer) | App-functionaliteit |
+| Gezondheid en fitness | Gezondheidsinfo | blessure-status (alleen ja/nee, optioneel). De speler zet hem zelf; de trainer alleen voor een speler zonder account. Zichtbaar voor trainers en spelers van het team, niet voor toeschouwers | App-functionaliteit |
 | Foto's en video's | Foto's | profielfoto, teamlogo, schermafbeeldingen bij feedback (optioneel) | App-functionaliteit, Ondersteuning (feedback) |
 | Bestanden en documenten | Bestanden | geïmporteerd speelschema/CSV, scoutingrapport (optioneel, trainers) | App-functionaliteit |
 | Berichten | Overige in-app-berichten | teamberichten, feedback aan Assistje | App-functionaliteit, Ondersteuning |
-| App-activiteit | Overige door gebruiker gemaakte content | aanwezigheid, opstellingen, wedstrijdstatistieken, diensten, afwezigheid (met notitie), boetes en spaarpot-bedragen | App-functionaliteit |
+| App-activiteit | Overige door gebruiker gemaakte content | aanwezigheid, opstellingen, wedstrijdstatistieken, diensten, afwezigheid (reden en vakantienotitie alleen voor de trainer en jezelf), boetes en spaarpot-bedragen | App-functionaliteit |
 | App-info en -prestaties | — | niet verzameld | — |
 | Apparaat- of andere ID's | Apparaat-ID's | FCM-pushtoken en apparaatnaam (bij inloggen, voor "ingelogde apparaten") | App-functionaliteit (meldingen), Accountbeheer |
 
@@ -66,7 +70,40 @@ toestel, audio, webgeschiedenis, zoekgeschiedenis, gezondheidsdata van
 sensoren.
 
 Let op bij wijzigingen: komt er analytics, crashrapportage of een nieuwe
-toestemming bij, pas dan dit formulier én deze tabel aan.
+toestemming bij, pas dan dit formulier én deze tabel aan, en
+`ios/Runner/PrivacyInfo.xcprivacy` en het label in `app-store.md`.
+
+**Open punt (jurist):** de server bewaart IP-adressen 14 dagen in zijn logs
+(beveiliging, storingen); de app zelf verzamelt ze niet. Of dat in *Data safety*
+als verzameling meetelt, is niet uitgezocht. Telt het mee, dan komt er een rij
+*Apparaat- of andere ID's* bij met doel *Fraudepreventie, beveiliging en
+naleving*.
+
+### Toestemming en voorwaarden
+
+- Een trainer verklaart bij team aanmaken, speler toevoegen en CSV-import dat hij
+  toestemming heeft van de spelers, of bij spelers onder de 16 van hun ouders.
+  vogels3 legt dat vast (`consent_records`: wie, wanneer, welke speler of hoeveel).
+- Iedereen accepteert na inloggen eenmalig de voorwaarden en de privacyverklaring
+  (`users.terms_version`), opnieuw bij een nieuwe versie.
+
+## Bewaartermijnen
+
+Bron: vogels3 `App\Support\Retention` en `routes/console.php` (`privacy:prune`).
+
+| Gegevens | Termijn |
+| --- | --- |
+| Account, teamlidmaatschap | zolang het account bestaat |
+| Spelersprofiel, aanwezigheid, statistieken, teamkas | zolang het team de app gebruikt (teamadministratie) |
+| Verwijderde speler | na 30 dagen een neutrale naam ("Oud-speler"); geboortedatum, blessure en redenen weg |
+| App-inlog (token) | vervalt na 90 dagen zonder gebruik |
+| Websessie | 30 dagen |
+| Inloglinks | een dag na verlopen weg; geen IP-adres meer |
+| Meldingen in de app | gelezen na 14 dagen, ongelezen na 90 dagen |
+| Feedback (met screenshot) | 12 maanden na het laatste bericht |
+| Aanvragen via site/aanmelden | na 12 maanden zonder naam, adres en bericht |
+| Serverlogs | 14 dagen |
+| Backups | ongeveer 4 maanden |
 
 ## Accountverwijdering
 
@@ -74,17 +111,22 @@ Play eist een pad **in de app** én een **webadres** waar je verwijdering kunt
 aanvragen zonder de app.
 
 - **In de app: bestaat.** Profiel → *Account* → *Verwijderen* (typen ter
-  bevestiging) → `DELETE /api/v1/profile`. Aanwezigheid en statistieken blijven
-  onder een geanonimiseerd profiel bij het team staan; vermeld dat in het
-  formulier als "sommige gegevens blijven bewaard (geanonimiseerd)".
+  bevestiging) → `DELETE /api/v1/profile`. Account, foto, inlogsessies,
+  apparaten en meldingen gaan direct weg. Het spelersprofiel blijft als
+  teamadministratie bij het team (naam, rugnummer, aanwezigheid, statistieken),
+  zonder geboortedatum, blessure, redenen en vakantienotities. Vermeld dat in het
+  formulier als "sommige gegevens blijven bewaard": de naam is daarbij **niet**
+  geanonimiseerd, dus schrijf dat er ook niet.
 - **Web, zonder in te loggen:** `https://login.assistje.nl/account-verwijderen`
   (vogels3; ook genoemd in het privacybeleid). Die URL vul je in bij *Data safety → Gegevensverwijdering*.
 
 ## Privacybeleid
 
-`https://assistje.nl/privacy` (vogels3). In de app: Profiel → Privacybeleid
-(`PrivacyLinkCard`). Vul de URL in bij de store-vermelding en bij *Data
-safety*.
+`https://login.assistje.nl/privacy` (vogels3, de volledige verklaring). In de
+app: Profiel → Privacybeleid (`PrivacyLinkCard`, `LegalLinks.privacy`). Vul die
+URL in bij de store-vermelding en bij *Data safety*. `https://assistje.nl/privacy`
+op de site is een samenvatting die ernaar verwijst; die mag blijven bestaan,
+maar de stores wijzen naar de volledige.
 
 ## Doelgroep en contentclassificatie
 

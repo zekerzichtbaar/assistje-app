@@ -1,6 +1,6 @@
 # App Store — store-gegevens Assistje
 
-Wat je in App Store Connect invult. Stand: november 2026, app 1.0.0,
+Wat je in App Store Connect invult. Stand: december 2026, app 1.0.7 (privacyronde),
 `nl.assistje.app`. Bouwen en uploaden: README → *Release (iOS)*
 (`ios/fastlane`). Beelden: `docs/store/README.md`. Voor gedeelde onderwerpen
 (privacybeleid, accountverwijdering, wat er verzameld wordt) is
@@ -70,8 +70,8 @@ lopen.
 
 **Ondersteunings-URL:** `https://assistje.nl` (verplicht)
 **Marketing-URL:** `https://assistje.nl` (optioneel)
-**Privacybeleid-URL:** `https://assistje.nl/privacy` (ook in de app: Profiel →
-Privacybeleid).
+**Privacybeleid-URL:** `https://login.assistje.nl/privacy` (ook in de app:
+Profiel → Privacybeleid). Zie *Privacybeleid* in `google-play.md`.
 
 ## Categorie en leeftijd
 
@@ -90,13 +90,19 @@ Dezelfde gegevens als de Play-tabel *Data safety*. In Apple-termen: alles
 | Apple-categorie | Type |
 | --- | --- |
 | Contactgegevens | Naam, E-mailadres |
-| Gezondheid en fitness | Gezondheid (blessurestatus, optioneel) |
+| Gezondheid en fitness | Gezondheid (blessurestatus ja/nee, optioneel; de speler zet hem zelf) |
 | Gebruikersinhoud | Foto's, Overige gebruikersinhoud (berichten, aanwezigheid, opstellingen, statistieken), Klantenservice (feedback) |
 | ID's | Apparaat-ID (pushtoken) |
 | Overige gegevens | Geboortedatum (optioneel), rugnummer, positie |
 
 **Niet verzameld:** locatie, financiële info, browse- of zoekgeschiedenis,
 diagnostiek, gebruiksgegevens en analytics.
+
+Dezelfde typen staan in het privacy-manifest van de app,
+`ios/Runner/PrivacyInfo.xcprivacy` (geen tracking, geen tracking-domeinen;
+required-reason-API: UserDefaults `CA92.1`). Verander je dit label, pas dan
+ook dat bestand aan. Het open punt over IP-adressen in serverlogs (zie
+`google-play.md`) geldt hier ook.
 
 ## App Review
 
