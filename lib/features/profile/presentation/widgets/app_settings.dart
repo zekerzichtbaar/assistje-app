@@ -253,7 +253,9 @@ class PrivacyLinkCard extends StatelessWidget {
       key: const ValueKey('profile-privacy'),
       onTap: () {
         unawaited(Haptics.light());
-        unawaited(launchUrl(LegalLinks.privacy, mode: LaunchMode.inAppBrowserView));
+        unawaited(
+          launchUrl(LegalLinks.privacy, mode: LaunchMode.inAppBrowserView),
+        );
       },
       child: Row(
         children: [

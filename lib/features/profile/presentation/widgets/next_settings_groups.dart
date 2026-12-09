@@ -743,8 +743,7 @@ class _NextLegalLinksState extends State<NextLegalLinks> {
   @override
   void initState() {
     super.initState();
-    _privacy = TapGestureRecognizer()
-      ..onTap = () => _open(LegalLinks.privacy);
+    _privacy = TapGestureRecognizer()..onTap = () => _open(LegalLinks.privacy);
     _deletion = TapGestureRecognizer()
       ..onTap = () => _open(LegalLinks.accountDeletion);
   }

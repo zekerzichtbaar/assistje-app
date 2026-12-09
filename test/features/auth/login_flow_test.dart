@@ -190,6 +190,8 @@ void main() {
     await openProfile(tester);
     await tester.tap(find.byKey(const Key('logout')));
     await pumpUntilFound(tester, find.text('Log in bij je team'));
+    // Zelf uitgelogd: geen uitleg over verlopen.
+    expect(find.byKey(const Key('login-session-expired')), findsNothing);
 
     final logout = backend.http.requestsTo('POST /auth/logout').single;
     expect(logout.authorization, 'Bearer 12|abc');
@@ -202,6 +204,8 @@ void main() {
 
     await pumpUntilFound(tester, find.text('Log in bij je team'));
     expect(backend.tokens.token, isNull);
+    // Met uitleg, zodat niemand denkt dat de app stuk is.
+    expect(find.byKey(const Key('login-session-expired')), findsOneWidget);
   });
 
   testWidgets('ingelogd zonder teams toont het geen-teamscherm', (

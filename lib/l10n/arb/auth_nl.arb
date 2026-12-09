@@ -5,6 +5,10 @@
     "description": "Kop op het inlogscherm (e-mailstap)"
   },
   "loginIntro": "Vul je e-mailadres in. We mailen je een inlogcode.",
+  "loginSessionExpired": "Je bent uitgelogd omdat je de app een tijd niet gebruikte. Log opnieuw in met je e-mailadres.",
+  "@loginSessionExpired": {
+    "description": "Op het inlogscherm na een 401 (token verlopen na 90 dagen zonder gebruik, of ingetrokken)"
+  },
   "loginEmailLabel": "E-mailadres",
   "loginEmailHint": "naam@voorbeeld.nl",
   "loginEmailInvalid": "Vul een geldig e-mailadres in.",

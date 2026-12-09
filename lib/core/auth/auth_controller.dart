@@ -53,6 +53,7 @@ class AuthController extends Notifier<AuthStatus> {
           code: code,
           deviceName: ref.read(deviceNameProvider),
         );
+    ref.read(sessionExpiredProvider.notifier).clear();
     state = AuthStatus.signedIn;
   }
 
@@ -63,6 +64,7 @@ class AuthController extends Notifier<AuthStatus> {
     await ref
         .read(authRepositoryProvider)
         .exchangeToken(token, deviceName: ref.read(deviceNameProvider));
+    ref.read(sessionExpiredProvider.notifier).clear();
     state = AuthStatus.signedIn;
   }
 
@@ -76,6 +78,7 @@ class AuthController extends Notifier<AuthStatus> {
       throw ArgumentError.value(accessToken, 'accessToken', 'leeg token');
     }
     await ref.read(authRepositoryProvider).adoptToken(accessToken);
+    ref.read(sessionExpiredProvider.notifier).clear();
     if (state == AuthStatus.signedIn) state = AuthStatus.unknown;
     state = AuthStatus.signedIn;
   }
@@ -87,9 +90,13 @@ class AuthController extends Notifier<AuthStatus> {
   }
 
   /// Een API-aanroep gaf 401: het token is ongeldig → uitloggen zonder
-  /// serveraanroep.
-  void handleUnauthorized() {
+  /// serveraanroep. Het inlogscherm zegt dan waarom ([sessionExpiredProvider]):
+  /// de server laat een token na 90 dagen zonder gebruik vallen, en anders
+  /// staat iemand ineens zonder uitleg op de deur. [expired] is `false` als
+  /// de gebruiker het zelf deed (account verwijderd).
+  void handleUnauthorized({bool expired = true}) {
     if (state == AuthStatus.signedOut) return;
+    if (expired) ref.read(sessionExpiredProvider.notifier).mark();
     state = AuthStatus.signedOut;
     unawaited(ref.read(tokenStoreProvider).clear());
   }
@@ -97,4 +104,19 @@ class AuthController extends Notifier<AuthStatus> {
 
 final authControllerProvider = NotifierProvider<AuthController, AuthStatus>(
   AuthController.new,
+);
+
+/// `true` als de app uitlogde door een 401 (niet door de gebruiker): het
+/// inlogscherm toont dan een korte uitleg. Weg zodra er weer ingelogd is.
+class SessionExpiredNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void mark() => state = true;
+
+  void clear() => state = false;
+}
+
+final sessionExpiredProvider = NotifierProvider<SessionExpiredNotifier, bool>(
+  SessionExpiredNotifier.new,
 );

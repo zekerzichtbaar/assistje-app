@@ -161,7 +161,9 @@ class ProfileController extends AsyncNotifier<Profile> {
     } on Object catch (error) {
       return error;
     }
-    ref.read(authControllerProvider.notifier).handleUnauthorized();
+    ref
+        .read(authControllerProvider.notifier)
+        .handleUnauthorized(expired: false);
     return null;
   }
 

@@ -113,6 +113,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               l10n.loginIntro,
               style: const TextStyle(fontSize: 16, color: DoorColors.ink),
             ),
+            if (ref.watch(sessionExpiredProvider)) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.loginSessionExpired,
+                key: const Key('login-session-expired'),
+                style: const TextStyle(fontSize: 15, color: DoorColors.ink),
+              ),
+            ],
             const SizedBox(height: 28),
             TextField(
               key: const Key('login-email'),
