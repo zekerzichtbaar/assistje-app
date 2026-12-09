@@ -75,7 +75,9 @@ class DoorLinkButton extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: DoorColors.ink,
         minimumSize: const Size.fromHeight(48),
-        textStyle: const TextStyle(
+        // Vanuit het thema: een eigen TextStyle vervangt de hele stijl,
+        // en dan viel de letter terug op die van het systeem.
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
           fontSize: 15,
           fontWeight: FontWeight.w700,
           decoration: TextDecoration.underline,

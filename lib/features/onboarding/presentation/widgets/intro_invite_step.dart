@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -152,9 +153,13 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
           glyph: GlyphName.team,
           daan: widget.daan,
         ),
-        const SizedBox(height: 20),
-        IntroHeading(title: l10n.introInviteTitle, body: l10n.introInviteBody),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
+        IntroHeading(
+          title: l10n.introInviteTitle,
+          body: l10n.introInviteBody,
+          withDaan: widget.daan != null,
+        ),
+        const SizedBox(height: 22),
         action,
         const SizedBox(height: 16),
         _HowItWorks(
@@ -262,6 +267,7 @@ class _HowItWorks extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
+    if (AssistjeDesign.isNextOf(context)) return _next(context, t, l10n);
     return AppCard(
       key: const ValueKey('intro-invite-how'),
       child: Column(
@@ -319,4 +325,57 @@ class _HowItWorks extends StatelessWidget {
       ),
     );
   }
+
+  /// Nieuwe stijl: een stickerkaart, de cijfers in gele rondjes met een
+  /// inkring en de kop in de smalle letter.
+  Widget _next(BuildContext context, AssistjeTokens t, AppLocalizations l10n) =>
+      IntroStickerCard(
+        key: const ValueKey('intro-invite-how'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.introInviteHowTitle.toUpperCase(),
+              style: DesignType.cond(
+                fontSize: 13,
+                color: t.ink,
+                height: 1,
+                letterSpacing: 13 * 0.1,
+              ),
+            ),
+            const SizedBox(height: 14),
+            for (var i = 0; i < steps.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Row(
+                children: [
+                  IntroDisc(
+                    color: AssistjeDesign.sun,
+                    size: 28,
+                    child: Text(
+                      '${i + 1}',
+                      style: DesignType.cond(
+                        fontSize: 15,
+                        color: AssistjeDesign.ink,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      steps[i],
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
+                        color: t.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
 }

@@ -121,6 +121,7 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
+          daan: l10n.signupDaanTrainings,
           title: l10n.signupTrainingsTitle,
           subtitle: l10n.signupTrainingsSubtitle,
         ),

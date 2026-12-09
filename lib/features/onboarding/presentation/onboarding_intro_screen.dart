@@ -139,6 +139,7 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
         icon: PhosphorIconsDuotone.coins,
         glyph: GlyphName.coins,
         daan: l10n.introDaanFines,
+        tint: IntroTint.peach,
         title: l10n.introFinesTitle,
         body: l10n.introFinesBody,
         points: [
@@ -164,6 +165,7 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
         icon: PhosphorIconsDuotone.strategy,
         glyph: GlyphName.tactics,
         daan: l10n.introDaanLineup,
+        tint: IntroTint.ice,
         title: l10n.introLineupTitle,
         body: l10n.introLineupBody,
         points: [

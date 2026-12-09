@@ -26,7 +26,7 @@ class DoorScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: DoorColors.grass,
       body: CustomPaint(
-        painter: const _MowingStripesPainter(),
+        painter: const MowingStripesPainter(),
         child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,9 +58,9 @@ class DoorScaffold extends StatelessWidget {
   }
 }
 
-/// Brede rechte banen, zoals een gemaaid veld.
-class _MowingStripesPainter extends CustomPainter {
-  const _MowingStripesPainter();
+/// Brede rechte banen, zoals een gemaaid veld (ook achter de intro).
+class MowingStripesPainter extends CustomPainter {
+  const MowingStripesPainter();
 
   static const double _band = 56;
 
@@ -73,7 +73,7 @@ class _MowingStripesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MowingStripesPainter oldDelegate) => false;
+  bool shouldRepaint(MowingStripesPainter oldDelegate) => false;
 }
 
 /// Kop op een deur-scherm.

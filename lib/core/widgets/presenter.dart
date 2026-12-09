@@ -429,9 +429,17 @@ class _PresenterNoteState extends State<PresenterNote>
 /// loodst. Stickertaal: vlakke ballon met inkrand, in het donker een zachte
 /// lijn.
 class PresenterSays extends StatelessWidget {
-  const PresenterSays({super.key, required this.text, this.size = 84});
+  const PresenterSays({
+    super.key,
+    required this.text,
+    this.size = 84,
+    this.fill,
+  });
 
   final String text;
+
+  /// De kleur van de ballon; standaard het kaartvlak.
+  final Color? fill;
 
   /// Hoogte van het poppetje.
   final double size;
@@ -454,7 +462,7 @@ class PresenterSays extends StatelessWidget {
               padding: EdgeInsets.only(bottom: size * 0.34),
               child: CustomPaint(
                 painter: _BubblePainter(
-                  fill: t.surface,
+                  fill: fill ?? t.surface,
                   border: dark ? t.line : AssistjeDesign.ink,
                 ),
                 child: Padding(
@@ -470,7 +478,9 @@ class PresenterSays extends StatelessWidget {
                       fontSize: 15,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
-                      color: t.ink,
+                      // Op een gekleurde ballon altijd inkt, ook in het
+                      // donker.
+                      color: fill == null ? t.ink : AssistjeDesign.ink,
                     ),
                   ),
                 ),

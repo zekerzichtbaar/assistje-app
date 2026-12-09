@@ -407,6 +407,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
+          daan: l10n.signupDaanSport,
           title: l10n.signupSportTitle,
           subtitle: l10n.signupSportSubtitle,
         ),
@@ -489,6 +490,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
+          daan: designation == null || designation.hint.isEmpty
+              ? l10n.signupDaanTeam
+              : l10n.signupDaanTeamHint(designation.hint),
           eyebrow: clubLabel,
           title: designation?.question ?? l10n.signupTeamFallbackTitle,
           subtitle: designation?.hint,
@@ -543,6 +547,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SignupHeading(
+            daan: l10n.signupDaanYou,
             title: l10n.signupYouTitle,
             subtitle: l10n.signupYouSubtitle,
           ),
@@ -626,7 +631,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SignupHeading(title: l10n.signupProgrammeTitle, subtitle: source?.hint),
+        SignupHeading(
+          daan: source == null || source.hint.isEmpty
+              ? l10n.signupDaanProgramme
+              : l10n.signupDaanProgrammeHint(source.hint),
+          title: l10n.signupProgrammeTitle,
+          subtitle: source?.hint,
+        ),
         SignupField(
           key: const Key('signup-feed'),
           controller: _feed,

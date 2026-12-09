@@ -78,7 +78,11 @@ class SettingsTeamTab extends StatefulWidget {
     required this.settings,
     required this.readOnly,
     required this.actions,
+    this.webUrl,
   });
+
+  /// Het webadres van het team (`team.url`): om ook op de laptop te werken.
+  final String? webUrl;
 
   final TeamSettings settings;
   final bool readOnly;
@@ -464,9 +468,39 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
       ),
     );
 
+    final web = widget.webUrl;
+    final webCard = web == null || web.isEmpty
+        ? null
+        : SettingsSection(
+            key: const ValueKey('settings-web-card'),
+            title: l10n.settingsWebTitle,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: _IcalRow(
+                key: const ValueKey('settings-web'),
+                keyName: 'web',
+                label: l10n.settingsWebLabel,
+                url: web.replaceFirst(RegExp('^https?://'), ''),
+                icon: PhosphorIconsDuotone.laptop,
+                onCopy: () async {
+                  await widget.actions.copyLink(web);
+                  if (context.mounted) {
+                    showSettingsSuccess(context, l10n.settingsWebCopied);
+                  }
+                },
+                onShare: (origin) => widget.actions.shareLink(web, origin),
+              ),
+            ),
+          );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [form, const SizedBox(height: 12), icalCard],
+      children: [
+        form,
+        if (webCard != null) ...[const SizedBox(height: 12), webCard],
+        const SizedBox(height: 12),
+        icalCard,
+      ],
     );
   }
 }
@@ -680,8 +714,10 @@ class _IcalRow extends StatelessWidget {
     required this.url,
     required this.onCopy,
     required this.onShare,
+    this.icon = PhosphorIconsDuotone.calendarBlank,
   });
 
+  final IconData icon;
   final String keyName;
   final String label;
   final String url;
@@ -696,11 +732,7 @@ class _IcalRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: Row(
         children: [
-          AppIcon(
-            PhosphorIconsDuotone.calendarBlank,
-            size: 22,
-            color: t.inkSoft,
-          ),
+          AppIcon(icon, size: 22, color: t.inkSoft),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
