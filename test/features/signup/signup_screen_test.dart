@@ -187,7 +187,14 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
       expect(find.text('Valleivogels 3 staat klaar'), findsOneWidget);
       expect(find.text('patrick@example.com'), findsOneWidget);
-      expect(find.text('valleivogels-3.assistje.nl'), findsOneWidget);
+      // Het webadres als bijzaak onder de knop.
+      expect(
+        find.textContaining(
+          'Ook op je laptop: valleivogels-3.assistje.nl',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
       expect(http.requestsTo(_submit).single.body, {
         'sport': 'football',
         'club_id': 412,

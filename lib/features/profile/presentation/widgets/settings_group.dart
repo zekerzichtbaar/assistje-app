@@ -58,19 +58,30 @@ class SettingsGroup extends StatelessWidget {
               ),
             ),
           ),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
-          child: Material(
-            color: t.surface,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, row) in children.indexed) ...[
-                  if (index > 0)
-                    Divider(height: 1, thickness: 1, color: t.lineSoft),
-                  row,
+        // Hetzelfde randje als een witte [AppCard] (nieuwe stijl, licht).
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
+            boxShadow:
+                AssistjeDesign.isNextOf(context) &&
+                    !AssistjeDesign.of(context).dark
+                ? AppCard.lip
+                : null,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
+            child: Material(
+              color: t.surface,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, row) in children.indexed) ...[
+                    if (index > 0)
+                      Divider(height: 1, thickness: 1, color: t.lineSoft),
+                    row,
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

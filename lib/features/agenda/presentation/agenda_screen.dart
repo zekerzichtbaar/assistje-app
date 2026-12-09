@@ -16,6 +16,8 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../onboarding/presentation/widgets/onboarding_progress_card.dart';
+import '../../profile/presentation/widgets/milestone_watcher.dart';
+import '../../profile/presentation/widgets/shirt_number_ask_card.dart';
 import '../../wrapped/presentation/wrapped_agenda_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
@@ -441,6 +443,16 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             onOpen: () => context.push(AppRoutes.wrapped),
           ),
         ),
+      );
+    }
+    // Daan vraagt een speler zonder rugnummer om zijn nummer.
+    if (_tab == AgendaTab.upcoming) {
+      slivers.add(
+        SliverToBoxAdapter(child: ShirtNumberAskCard(membership: membership)),
+      );
+      // Daan viert een net gehaalde mijlpaal (onzichtbaar tot dan).
+      slivers.add(
+        SliverToBoxAdapter(child: MilestoneWatcher(membership: membership)),
       );
     }
     if (_tab == AgendaTab.upcoming &&

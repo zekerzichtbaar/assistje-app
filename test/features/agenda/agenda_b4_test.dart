@@ -109,7 +109,9 @@ void main() {
     expect(find.text('Arnhemia 2'), findsOneWidget);
     // Spelers plus gasten, en nog niet gereageerd.
     expect(find.text('8 aanwezig'), findsNWidgets(2));
-    expect(find.text('Jij nog niet'), findsNWidgets(2));
+    // Geen regel tekst meer: het balkje, en de knoppen in een geel vakje.
+    expect(find.text('Jij moet nog reageren'), findsNothing);
+    expect(find.byType(B4RespondedLine), findsNWidgets(2));
     // De training: tijd en soort links.
     expect(find.text(_local('2099-10-11T20:00:00+02:00')), findsOneWidget);
     expect(find.text('TRAINING'), findsOneWidget);
@@ -140,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('9 aanwezig'), findsOneWidget);
-    expect(find.text('Jij nog niet'), findsNothing);
+    expect(find.text('Jij moet nog reageren'), findsNothing);
     expect(find.text('4 open'), findsOneWidget);
 
     // De presentator zegt kort iets: jij bent nummer 9, bij een wedstrijd.

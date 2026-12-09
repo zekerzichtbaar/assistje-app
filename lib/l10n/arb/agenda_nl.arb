@@ -189,7 +189,7 @@
       }
     }
   },
-  "agendaB4YouNotYet": "Jij nog niet",
+  "agendaB4YouNotYet": "Jij moet nog reageren",
   "@agendaB4YouNotYet": {
     "description": "Nieuwe stijl: je hebt nog niet gereageerd"
   },

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -7,8 +8,10 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/app_avatar.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/glyph.dart';
 import '../../../../core/widgets/network_logo.dart';
+import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
@@ -158,7 +161,13 @@ class B4RsvpDots extends StatefulWidget {
     required this.interactive,
     required this.onPick,
     this.ownAnswer = true,
+    this.waiting = false,
   });
+
+  /// Moet jij nog kiezen? Dan krijgen de knoppen een inkrand (in plaats
+  /// van de grijze haarlijn) en maken ze bij het tonen één keer na elkaar
+  /// een sprongetje: "tik hier", zonder regel tekst eronder.
+  final bool waiting;
 
   /// Je eigen antwoord (agenda) of dat van een ander (aanwezigheid, waar de
   /// trainer het zet). Bepaalt alleen wat VoiceOver bij het gekozen rondje
@@ -174,7 +183,40 @@ class B4RsvpDots extends StatefulWidget {
   State<B4RsvpDots> createState() => _B4RsvpDotsState();
 }
 
-class _B4RsvpDotsState extends State<B4RsvpDots> {
+class _B4RsvpDotsState extends State<B4RsvpDots>
+    with SingleTickerProviderStateMixin {
+  /// Het sprongetje: één keer, na elkaar, alleen als jij nog moet kiezen.
+  late final AnimationController _nudge = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+  bool _nudged = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_nudged) return;
+    _nudged = true;
+    final s = widget.selected;
+    final open = s == null || s == AttendanceStatus.pending;
+    if (widget.waiting && open && !MediaQuery.disableAnimationsOf(context)) {
+      _nudge.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nudge.dispose();
+    super.dispose();
+  }
+
+  /// Hoe hoog rondje [i] nu staat (0 = rust).
+  double _hop(int i) {
+    final local = ((_nudge.value - i * 0.16) / 0.42).clamp(0.0, 1.0);
+    return -5 * math.sin(math.pi * local);
+  }
+
   /// Welk rondje net gekozen is: alleen bij een tik, nooit bij laden,
   /// anders ploft de hele agenda tegelijk.
   AttendanceStatus? _popping;
@@ -212,6 +254,14 @@ class _B4RsvpDotsState extends State<B4RsvpDots> {
         fg = dark ? const Color(0xFF56615A) : t.muted.withValues(alpha: 0.7);
         border = Border.all(
           color: dark ? const Color(0xFF3A443D) : t.line,
+          width: 1.5,
+        );
+      } else if (widget.waiting) {
+        // Nog niet gekozen: de knoppen met inkrand, klaar om te tikken.
+        bg = dark ? Colors.transparent : t.surface;
+        fg = dark ? tone.darkFg : tone.fg;
+        border = Border.all(
+          color: dark ? tone.darkFg.withValues(alpha: 0.6) : AssistjeDesign.ink,
           width: 1.5,
         );
       } else {
@@ -259,6 +309,13 @@ class _B4RsvpDotsState extends State<B4RsvpDots> {
         child: icon,
       );
       dot = RsvpPop(playing: playing, playKey: _popCount, child: dot);
+      final index = widget.options.indexOf(option);
+      dot = AnimatedBuilder(
+        animation: _nudge,
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(0, _hop(index)), child: child),
+        child: dot,
+      );
       if (option == AttendanceStatus.present) {
         // De streepjes spatten alleen bij aanwezig (`-inset-3`).
         dot = RsvpBurstHost(playing: playing, playKey: _popCount, child: dot);
@@ -292,7 +349,10 @@ class _B4RsvpDotsState extends State<B4RsvpDots> {
         ),
       );
     }
-    return Row(mainAxisSize: MainAxisSize.min, children: dots);
+    return Semantics(
+      hint: widget.waiting && !hasChoice ? l10n.agendaB4YouNotYet : null,
+      child: Row(mainAxisSize: MainAxisSize.min, children: dots),
+    );
   }
 }
 
@@ -394,33 +454,14 @@ class B4RespondedLine extends StatelessWidget {
       (counts.nonplay, const Color(0xFF4CC9DC)),
     ];
 
-    final bar = Container(
+    final bar = SizedBox(
       width: 44,
-      height: 8,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.line,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: 0.7)
-              : AssistjeDesign.ink,
-          width: 1.5,
-        ),
-      ),
-      // Stretch: een kaal [ColoredBox] krijgt anders hoogte 0 en het balkje
-      // bleef leeg (alleen de grijze ondergrond).
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (n, color) in parts)
-            if (n > 0 && total > 0)
-              Expanded(
-                flex: n,
-                child: ColoredBox(color: color),
-              ),
-          if (counts.pending > 0)
-            Expanded(flex: counts.pending, child: const SizedBox()),
+      child: StickerBar(
+        height: 8,
+        track: t.line,
+        parts: [
+          if (total > 0)
+            for (final (n, color) in parts) (n / total, color),
         ],
       ),
     );
@@ -594,54 +635,6 @@ class _ScoreTile extends StatelessWidget {
   );
 }
 
-/// De zestienmeter aan één kant van het veld.
-class _BoxPainter extends CustomPainter {
-  const _BoxPainter({required this.left});
-
-  final bool left;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // viewBox 24x84, getekend op 17x60.
-    canvas.scale(size.width / 24, size.height / 84);
-    final paint = Paint()
-      ..color = AssistjeDesign.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6;
-    final box = Path();
-    final arc = Path();
-    if (left) {
-      box
-        ..moveTo(0, 14)
-        ..lineTo(12, 14)
-        ..lineTo(12, 70)
-        ..lineTo(0, 70);
-      arc
-        ..moveTo(12, 32)
-        ..arcToPoint(const Offset(12, 52), radius: const Radius.circular(10));
-    } else {
-      box
-        ..moveTo(24, 14)
-        ..lineTo(12, 14)
-        ..lineTo(12, 70)
-        ..lineTo(24, 70);
-      arc
-        ..moveTo(12, 32)
-        ..arcToPoint(
-          const Offset(12, 52),
-          radius: const Radius.circular(10),
-          clockwise: false,
-        );
-    }
-    canvas
-      ..drawPath(box, paint)
-      ..drawPath(arc, paint);
-  }
-
-  @override
-  bool shouldRepaint(_BoxPainter oldDelegate) => oldDelegate.left != left;
-}
-
 /// De maaibanen van het veld: elke tweede baan van 32 px iets donkerder.
 class _MowPainter extends CustomPainter {
   const _MowPainter({required this.stripe});
@@ -660,10 +653,10 @@ class _MowPainter extends CustomPainter {
   bool shouldRepaint(_MowPainter oldDelegate) => oldDelegate.stripe != stripe;
 }
 
-/// Het veld bovenin de wedstrijdkaart: gestreept assistje-groen met zwarte
-/// zestienmeters. In het midden een scorebordje: twee witte vlakjes met de
-/// stand, of vóór de aftrap één vlakje met de tijd. Daarboven alleen de
-/// speeltijd ("45+2'") of "Eindstand".
+/// Het veld bovenin de wedstrijdkaart: gestreept assistje-groen, zonder
+/// zestienmeters (rustiger). In het midden een scorebordje: twee witte
+/// vlakjes met de stand, of vóór de aftrap één vlakje met de tijd.
+/// Daarboven alleen de speeltijd ("45+2'") of "Eindstand".
 class B4MatchField extends StatelessWidget {
   const B4MatchField({
     super.key,
@@ -738,30 +731,6 @@ class B4MatchField extends StatelessWidget {
             bottom: -16,
             child: CustomPaint(
               painter: _MowPainter(stripe: design.fieldStripe),
-            ),
-          ),
-          const Positioned(
-            left: -14,
-            top: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment(0, 0.12),
-              child: CustomPaint(
-                size: Size(17, 60),
-                painter: _BoxPainter(left: true),
-              ),
-            ),
-          ),
-          const Positioned(
-            right: -14,
-            top: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment(0, 0.12),
-              child: CustomPaint(
-                size: Size(17, 60),
-                painter: _BoxPainter(left: false),
-              ),
             ),
           ),
           if (label != null)
@@ -1015,13 +984,9 @@ class _B4EventRowState extends State<B4EventRow> {
       } else {
         status = !isPast && total > 0 ? B4RespondedLine(counts: counts) : null;
       }
-    } else if (!isPast &&
-        (myStatus == null || myStatus == AttendanceStatus.pending)) {
-      status = B4StatusLine(
-        tone: B4LineTone.open,
-        text: l10n.agendaB4YouNotYet,
-      );
     } else if (!isPast && total > 0) {
+      // Ook als jij nog moet reageren: het balkje. Dat jij nog moet kiezen
+      // zie je aan het gele vakje om de knoppen ([B4RsvpDots.waiting]).
       status = B4RespondedLine(counts: counts);
     } else {
       status = null;
@@ -1039,6 +1004,7 @@ class _B4EventRowState extends State<B4EventRow> {
         ? B4RsvpDots(
             options: shown,
             selected: myStatus,
+            waiting: !locked,
             interactive: interactive,
             onPick: (option) {
               if (option == AttendanceStatus.present &&
@@ -1267,6 +1233,8 @@ class _B4EventRowState extends State<B4EventRow> {
         color: _pressed ? t.raised : t.surface,
         borderRadius: BorderRadius.circular(18),
         border: design.dark ? Border.all(color: t.lineSoft) : null,
+        // Het randje van een witte [AppCard]; ingedrukt zakt hij erop.
+        boxShadow: design.dark || _pressed ? null : AppCard.lip,
       ),
       child: Row(
         children: [
@@ -1503,6 +1471,8 @@ BoxDecoration _b4RowDecoration(BuildContext context) {
     border: AssistjeDesign.of(context).dark
         ? Border.all(color: t.lineSoft)
         : null,
+    // Hetzelfde randje als een witte [AppCard].
+    boxShadow: AssistjeDesign.of(context).dark ? null : AppCard.lip,
   );
 }
 

@@ -4,7 +4,9 @@ import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/glyph.dart';
+import 'package:assistje/core/widgets/presenter.dart';
 import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
+import 'package:assistje/features/onboarding/presentation/widgets/intro_highlight.dart';
 import 'package:assistje/features/player_management/application/share_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,19 +96,40 @@ Future<void> _settleToast(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('nieuwe stijl: de getekende iconen', (tester) async {
+  testWidgets('nieuwe stijl: Daan loodst je erdoor, in plaats van het icoon', (
+    tester,
+  ) async {
     await _start(
       tester,
       design: AppDesign.next,
       until: _key('intro-invite-active'),
     );
-    final glyph = tester.widget<Glyph>(
+    final daan = tester.widget<PresenterSays>(
+      find.descendant(
+        of: _key('intro-step-invite'),
+        matching: find.byType(PresenterSays),
+      ),
+    );
+    expect(daan.text, startsWith('Hoi, ik ben Daan.'));
+    expect(
+      find.descendant(
+        of: _key('intro-step-invite'),
+        matching: find.byType(IntroBadge),
+      ),
+      findsOneWidget,
+    );
+    expect(
       find.descendant(
         of: _key('intro-step-invite'),
         matching: find.byType(Glyph),
       ),
+      findsNothing,
     );
-    expect(glyph.name, GlyphName.team);
+  });
+
+  testWidgets('klassieke stijl: het icoon, geen Daan', (tester) async {
+    await _start(tester, until: _key('intro-invite-active'));
+    expect(find.byType(PresenterSays), findsNothing);
   });
 
   group('wanneer de intro opent', () {

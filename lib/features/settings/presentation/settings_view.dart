@@ -248,6 +248,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         return SettingsTeamTab(
           settings: data,
           readOnly: readOnly,
+          webUrl: ref.read(currentMembershipProvider)?.team.url,
           actions: TeamTabActions(
             save: controller.updateTeam,
             pickLogo: () => _pickLogo(teamId),

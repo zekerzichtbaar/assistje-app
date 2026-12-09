@@ -276,7 +276,8 @@ void hidePresenterNote() {
 }
 
 /// Het kaartje zelf: avatar, vette regel en een zachte tweede regel, in een
-/// vlak met ronding 20 en een zachte schaduw, schuift 12 px omhoog in beeld.
+/// vlak met ronding 20 en een rand (geen schaduw), schuift 12 px omhoog in
+/// beeld.
 class PresenterNote extends StatefulWidget {
   const PresenterNote({
     super.key,
@@ -374,14 +375,9 @@ class _PresenterNoteState extends State<PresenterNote>
                       borderRadius: BorderRadius.circular(
                         AssistjeDesign.stickerRadius,
                       ),
+                      // Geen schaduw: een rand is genoeg, ook boven de
+                      // inhoud.
                       border: Border.all(color: t.line),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x1F0C120D),
-                          offset: Offset(0, 8),
-                          blurRadius: 24,
-                        ),
-                      ],
                     ),
                     child: Row(
                       children: [
@@ -426,4 +422,120 @@ class _PresenterNoteState extends State<PresenterNote>
       ),
     );
   }
+}
+
+/// Daan die iets zegt: het poppetje links, rechts een tekstballon met een
+/// puntje naar hem toe. Voor de intro, waar hij je er persoonlijk doorheen
+/// loodst. Stickertaal: vlakke ballon met inkrand, in het donker een zachte
+/// lijn.
+class PresenterSays extends StatelessWidget {
+  const PresenterSays({
+    super.key,
+    required this.text,
+    this.size = 84,
+    this.fill,
+  });
+
+  final String text;
+
+  /// De kleur van de ballon; standaard het kaartvlak.
+  final Color? fill;
+
+  /// Hoogte van het poppetje.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    return Semantics(
+      label: '${Presenter.daan.name}: $text',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          PresenterAvatar(presenter: Presenter.daan, size: size),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Padding(
+              // De ballon hangt op ooghoogte, niet bij de voeten.
+              padding: EdgeInsets.only(bottom: size * 0.34),
+              child: CustomPaint(
+                painter: _BubblePainter(
+                  fill: fill ?? t.surface,
+                  border: dark ? t.line : AssistjeDesign.ink,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _BubblePainter.tail + 14,
+                    12,
+                    14,
+                    13,
+                  ),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                      // Op een gekleurde ballon altijd inkt, ook in het
+                      // donker.
+                      color: fill == null ? t.ink : AssistjeDesign.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Een afgeronde ballon met links onderin een puntje.
+class _BubblePainter extends CustomPainter {
+  const _BubblePainter({required this.fill, required this.border});
+
+  final Color fill;
+  final Color border;
+
+  /// Hoe ver het puntje uitsteekt.
+  static const tail = 10.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = AssistjeDesign.stickerRadius;
+    final body = RRect.fromLTRBR(
+      tail,
+      0,
+      size.width,
+      size.height,
+      const Radius.circular(r),
+    );
+    final tip = size.height - 14;
+    final outline = Path.combine(
+      PathOperation.union,
+      Path()..addRRect(body),
+      Path()
+        ..moveTo(tail + 1, tip - 12)
+        ..lineTo(0, tip + 4)
+        ..lineTo(tail + 12, tip)
+        ..close(),
+    );
+    canvas
+      ..drawPath(outline, Paint()..color = fill)
+      ..drawPath(
+        outline,
+        Paint()
+          ..color = border
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_BubblePainter oldDelegate) =>
+      oldDelegate.fill != fill || oldDelegate.border != border;
 }

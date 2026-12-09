@@ -334,5 +334,8 @@
   "settingsColorPickerHue": "Kleurtoon",
   "@settingsColorPickerHue": {
     "description": "VoiceOver-label van de kleurtoonbalk in de clubkleurkiezer"
-  }
+  },
+  "settingsWebTitle": "Op je laptop",
+  "settingsWebLabel": "Het webadres van je team",
+  "settingsWebCopied": "Webadres gekopieerd"
 }

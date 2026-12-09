@@ -153,6 +153,10 @@ class ProfileController extends AsyncNotifier<Profile> {
     }
   }
 
+  /// Je eigen rugnummer zetten (het kaartje van Daan, of later in je profiel).
+  Future<Object?> setShirtNumber(int? number) =>
+      _write(() => _repository.setShirtNumber(teamId, number));
+
   /// Account verwijderen (getypte bevestiging [confirm]); daarna lokaal
   /// uitloggen — de server heeft alle tokens al ingetrokken.
   Future<Object?> deleteAccount(String confirm) async {

@@ -29,14 +29,31 @@ Widget _mark(
 
 /// Groot icoon in een vlak in de teamkleur, bovenaan een intro-stap.
 class IntroBadge extends StatelessWidget {
-  const IntroBadge({super.key, required this.icon, this.glyph});
+  const IntroBadge({
+    super.key,
+    required this.icon,
+    this.glyph,
+    this.daan,
+    this.tint = IntroTint.grass,
+  });
 
   final IconData icon;
   final GlyphName? glyph;
 
+  /// De kleur van het stickervlak in de nieuwe stijl.
+  final IntroTint tint;
+
+  /// Wat Daan op deze stap zegt. In de nieuwe stijl staat hij dan bovenaan
+  /// in plaats van het icoon: hij loodst de trainer door de intro.
+  final String? daan;
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final daan = this.daan;
+    if (daan != null && AssistjeDesign.isNextOf(context)) {
+      return IntroStage(daan: daan, tint: tint);
+    }
     // Align: in een ListView zou het vlak anders de hele breedte pakken.
     return Align(
       alignment: AlignmentDirectional.centerStart,
@@ -63,10 +80,18 @@ class IntroBadge extends StatelessWidget {
 
 /// Kop en uitleg van een intro-stap.
 class IntroHeading extends StatelessWidget {
-  const IntroHeading({super.key, required this.title, required this.body});
+  const IntroHeading({
+    super.key,
+    required this.title,
+    required this.body,
+    this.withDaan = false,
+  });
 
   final String title;
   final String body;
+
+  /// Daan praat al boven de kop (nieuwe stijl): dan geen uitleg eronder.
+  final bool withDaan;
 
   @override
   Widget build(BuildContext context) {
@@ -76,19 +101,36 @@ class IntroHeading extends StatelessWidget {
       children: [
         Text(
           title,
-          style: TextStyle(
-            fontSize: 28,
-            height: 1.15,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-            color: t.ink,
+          style: AssistjeDesign.isNextOf(context)
+              // Zoals DoorHeadline bij het aanmelden, iets kleiner.
+              ? const TextStyle(
+                  fontSize: 30,
+                  height: 1.05,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                  color: AssistjeDesign.ink,
+                )
+              : TextStyle(
+                  fontSize: 28,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: t.ink,
+                ),
+        ),
+        if (!(withDaan && AssistjeDesign.isNextOf(context))) ...[
+          const SizedBox(height: 10),
+          Text(
+            body,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.4,
+              color: AssistjeDesign.isNextOf(context)
+                  ? AssistjeDesign.ink
+                  : t.inkSoft,
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          body,
-          style: TextStyle(fontSize: 16, height: 1.4, color: t.inkSoft),
-        ),
+        ],
       ],
     );
   }
@@ -104,11 +146,19 @@ class IntroHighlight extends StatelessWidget {
     required this.body,
     required this.points,
     this.glyph,
+    this.daan,
     this.footer,
+    this.tint = IntroTint.grass,
   });
 
   final IconData icon;
   final GlyphName? glyph;
+
+  /// Zie [IntroBadge.tint]; ook de rondjes achter de tekeningen.
+  final IntroTint tint;
+
+  /// Zie [IntroBadge.daan].
+  final String? daan;
   final String title;
   final String body;
   final List<IntroPoint> points;
@@ -122,54 +172,193 @@ class IntroHighlight extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        IntroBadge(icon: icon, glyph: glyph),
-        const SizedBox(height: 20),
-        IntroHeading(title: title, body: body),
-        const SizedBox(height: 24),
-        AppCard(
-          child: Column(
-            children: [
-              for (var i = 0; i < points.length; i++) ...[
-                if (i > 0) Divider(height: 24, color: t.lineSoft),
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: t.raised,
-                        borderRadius: BorderRadius.circular(
-                          AssistjeTokens.radiusXl,
+        IntroBadge(icon: icon, glyph: glyph, daan: daan, tint: tint),
+        const SizedBox(height: 22),
+        IntroHeading(title: title, body: body, withDaan: daan != null),
+        const SizedBox(height: 22),
+        if (AssistjeDesign.isNextOf(context))
+          IntroStickerCard(
+            child: Column(
+              children: [
+                for (var i = 0; i < points.length; i++) ...[
+                  if (i > 0) Divider(height: 22, color: t.lineSoft),
+                  Row(
+                    children: [
+                      IntroDisc(
+                        color: tint.color(context),
+                        child: _mark(
+                          context,
+                          points[i].icon,
+                          points[i].glyph,
+                          20,
+                          t.primary,
                         ),
                       ),
-                      alignment: Alignment.center,
-                      child: _mark(
-                        context,
-                        points[i].icon,
-                        points[i].glyph,
-                        22,
-                        t.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        points[i].text,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.35,
-                          color: t.ink,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          points[i].text,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
+                            color: t.ink,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
+          )
+        else
+          AppCard(
+            child: Column(
+              children: [
+                for (var i = 0; i < points.length; i++) ...[
+                  if (i > 0) Divider(height: 24, color: t.lineSoft),
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: t.raised,
+                          borderRadius: BorderRadius.circular(
+                            AssistjeTokens.radiusXl,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: _mark(
+                          context,
+                          points[i].icon,
+                          points[i].glyph,
+                          22,
+                          t.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          points[i].text,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.35,
+                            color: t.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
         if (footer != null) ...[const SizedBox(height: 16), footer!],
       ],
     );
   }
+}
+
+/// De kleur van een intro-stap in de nieuwe stijl.
+enum IntroTint {
+  grass,
+  peach,
+  ice,
+  sun;
+
+  Color color(BuildContext context) {
+    final design = AssistjeDesign.of(context);
+    return switch (this) {
+      IntroTint.grass => design.field,
+      IntroTint.peach => AssistjeDesign.peach,
+      IntroTint.ice => design.iceField,
+      IntroTint.sun => AssistjeDesign.sun,
+    };
+  }
+}
+
+/// De kop van een intro-stap in de nieuwe stijl: Daan op het veld met zijn
+/// gele ballon, net als bij het aanmelden. [tint] kleurt de rondjes op de
+/// kaart eronder.
+class IntroStage extends StatelessWidget {
+  const IntroStage({super.key, required this.daan, required this.tint});
+
+  final String daan;
+  final IntroTint tint;
+
+  @override
+  Widget build(BuildContext context) => PresenterSays(
+    key: const ValueKey('intro-stage'),
+    text: daan,
+    size: 76,
+    fill: AssistjeDesign.sun,
+  );
+}
+
+/// Een witte stickerkaart: inkrand, ronding en de harde schaduw (in het
+/// donker de haarlijn, zoals elke kaart).
+class IntroStickerCard extends StatelessWidget {
+  const IntroStickerCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        boxShadow: design.hardShadow,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        border: design.dark
+            ? Border.all(color: t.lineSoft)
+            : Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+      ),
+      padding: padding,
+      child: child,
+    );
+  }
+}
+
+/// Een rondje in de kleur van de stap met een inkring, achter een tekening
+/// of een cijfer.
+class IntroDisc extends StatelessWidget {
+  const IntroDisc({
+    super.key,
+    required this.color,
+    required this.child,
+    this.size = 42,
+  });
+
+  final Color color;
+  final Widget child;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      border: Border.all(color: AssistjeDesign.ink, width: 1.5),
+    ),
+    child: child,
+  );
 }

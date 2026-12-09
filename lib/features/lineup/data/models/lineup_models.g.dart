@@ -66,6 +66,22 @@ _FormationOption _$FormationOptionFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$FormationOptionToJson(_FormationOption instance) =>
     <String, dynamic>{'key': instance.key, 'label': instance.label};
 
+_BenchMinutes _$BenchMinutesFromJson(Map<String, dynamic> json) =>
+    _BenchMinutes(
+      playerId: (json['player_id'] as num).toInt(),
+      benchMinutes: (json['bench_minutes'] as num?)?.toInt() ?? 0,
+      minutesPlayed: (json['minutes_played'] as num?)?.toInt() ?? 0,
+      matchesPresent: (json['matches_present'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$BenchMinutesToJson(_BenchMinutes instance) =>
+    <String, dynamic>{
+      'player_id': instance.playerId,
+      'bench_minutes': instance.benchMinutes,
+      'minutes_played': instance.minutesPlayed,
+      'matches_present': instance.matchesPresent,
+    };
+
 _LineupEvent _$LineupEventFromJson(Map<String, dynamic> json) => _LineupEvent(
   id: (json['id'] as num).toInt(),
   title: json['title'] as String? ?? '',
@@ -113,6 +129,9 @@ _Lineup _$LineupFromJson(Map<String, dynamic> json) => _Lineup(
   captainPlayerId: (json['captain_player_id'] as num?)?.toInt(),
   publishedAt: json['published_at'] as String?,
   changedSincePublish: json['changed_since_publish'] as bool? ?? false,
+  benchMinutes: (json['bench_minutes'] as List<dynamic>?)
+      ?.map((e) => BenchMinutes.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$LineupToJson(_Lineup instance) => <String, dynamic>{
@@ -129,4 +148,5 @@ Map<String, dynamic> _$LineupToJson(_Lineup instance) => <String, dynamic>{
   'captain_player_id': instance.captainPlayerId,
   'published_at': instance.publishedAt,
   'changed_since_publish': instance.changedSincePublish,
+  'bench_minutes': instance.benchMinutes?.map((e) => e.toJson()).toList(),
 };

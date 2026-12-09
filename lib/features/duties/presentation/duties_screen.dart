@@ -371,6 +371,8 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                         color: t.lineSoft,
                       ),
                     _GroupRow(
+                      number: index + 1,
+                      names: dutiesShortNames(groups),
                       group: group,
                       onEdit: () => _openGroup(teamId, overview, group: group),
                       onUp: index == 0 ? null : () => _move(teamId, group, -1),
@@ -505,14 +507,55 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
   );
 }
 
+/// Korte namen voor in een groepsrij: de voornaam, en bij twee dezelfde
+/// voornamen in alle groepen de voorletter van de achternaam erbij.
+Map<String, String> dutiesShortNames(List<DutyGroup> groups) {
+  List<String> parts(String name) => name.trim().split(RegExp(r'\s+'));
+  final counts = <String, Set<String>>{};
+  for (final g in groups) {
+    for (final m in g.members) {
+      final first = parts(m.name).first.toLowerCase();
+      (counts[first] ??= {}).add(m.name);
+    }
+  }
+  return {
+    for (final g in groups)
+      for (final m in g.members)
+        m.name: () {
+          final p = parts(m.name);
+          if ((counts[p.first.toLowerCase()]?.length ?? 0) < 2 ||
+              p.length < 2) {
+            return p.first;
+          }
+          return '${p.first} ${p[1][0]}.';
+        }(),
+  };
+}
+
+/// De vaste stickertinten voor de groepsnummers, om de beurt.
+const _groupTints = [
+  AssistjeDesign.sun,
+  AssistjeDesign.ice,
+  AssistjeDesign.peach,
+  AssistjeDesign.lilac,
+  AssistjeDesign.chosenPresent,
+];
+
 class _GroupRow extends StatelessWidget {
   const _GroupRow({
+    required this.number,
+    required this.names,
     required this.group,
     required this.onEdit,
     this.onUp,
     this.onDown,
   });
 
+  /// De plek in de volgorde (1, 2, …), voor het rondje.
+  final int number;
+
+  /// Volle naam → korte naam ([dutiesShortNames]).
+  final Map<String, String> names;
   final DutyGroup group;
   final VoidCallback onEdit;
   final VoidCallback? onUp;
@@ -522,6 +565,7 @@ class _GroupRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    if (AssistjeDesign.isNextOf(context)) return _buildNext(context, l10n, t);
     return InkWell(
       key: ValueKey('duties-group-${group.id}'),
       onTap: onEdit,
@@ -576,6 +620,206 @@ class _GroupRow extends StatelessWidget {
   }
 }
 
+extension on _GroupRow {
+  /// Nieuwe stijl: een gekleurd nummerrondje met inkrand, de naam, de
+  /// voornamen eronder, en omhoog/omlaag samen in één stickerpilletje.
+  Widget _buildNext(
+    BuildContext context,
+    AppLocalizations l10n,
+    AssistjeTokens t,
+  ) {
+    final dark = AssistjeDesign.of(context).dark;
+    final ink = dark ? t.line : AssistjeDesign.ink;
+    final tint = _groupTints[(number - 1) % _groupTints.length];
+    Widget arrow(String key, String tip, IconData icon, VoidCallback? onTap) =>
+        Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: tip,
+          excludeSemantics: true,
+          child: Tooltip(
+            message: tip,
+            child: InkWell(
+              key: ValueKey(key),
+              onTap: onTap,
+              child: SizedBox(
+                width: 40,
+                height: 36,
+                child: Icon(
+                  icon,
+                  size: 15,
+                  color: onTap == null ? t.line : t.ink,
+                ),
+              ),
+            ),
+          ),
+        );
+    return InkWell(
+      key: ValueKey('duties-group-${group.id}'),
+      onTap: onEdit,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: dark ? tint.withValues(alpha: 0.2) : tint,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: ink, width: 1.5),
+                ),
+                child: Text(
+                  '$number',
+                  style: DesignType.cond(
+                    fontSize: 16,
+                    color: dark ? t.ink : AssistjeDesign.ink,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    group.name,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    group.members.isEmpty
+                        ? l10n.dutiesGroupNoMembers
+                        : group.members
+                              .map((m) => names[m.name] ?? m.name)
+                              .join(', '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    semanticsLabel: group.members.isEmpty
+                        ? null
+                        : group.members.map((m) => m.name).join(', '),
+                    style: TextStyle(fontSize: 13, color: t.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: dark ? t.line : t.lineSoft,
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  arrow(
+                    'duties-group-${group.id}-up',
+                    l10n.dutiesGroupMoveUp,
+                    PhosphorIconsBold.caretUp,
+                    onUp,
+                  ),
+                  Container(width: 1, height: 18, color: t.lineSoft),
+                  arrow(
+                    'duties-group-${group.id}-down',
+                    l10n.dutiesGroupMoveDown,
+                    PhosphorIconsBold.caretDown,
+                    onDown,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Nieuwe stijl: een klein kalenderblaadje met inkrand — weekdag in de
+/// smalle hoofdletter, het dagcijfer groot, de maand eronder.
+class _DateSticker extends StatelessWidget {
+  const _DateSticker({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    return ExcludeSemantics(
+      child: Container(
+        width: 44,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: dark ? t.line : AssistjeDesign.ink,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: dark ? t.raised : AssistjeDesign.sun,
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              child: Text(
+                DateTile.weekdayLabel(date).toUpperCase(),
+                textAlign: TextAlign.center,
+                style: DesignType.cond(
+                  fontSize: 10,
+                  color: dark ? t.inkSoft : AssistjeDesign.ink,
+                  height: 1.2,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 3),
+              child: Column(
+                children: [
+                  Text(
+                    '${date.day}',
+                    style: DesignType.cond(
+                      fontSize: 18,
+                      color: t.ink,
+                      height: 1,
+                    ),
+                  ),
+                  Text(
+                    DateTile.monthLabel(date),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: t.muted,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _AssignmentRow extends StatelessWidget {
   const _AssignmentRow({
     required this.assignment,
@@ -614,12 +858,27 @@ class _AssignmentRow extends StatelessWidget {
     final primary = overview.isMatchBound
         ? (a.eventLabel ?? l10n.dutiesNoMatchLinked)
         : dutiesDateLabel(a.scheduledFor);
+    final next = AssistjeDesign.isNextOf(context);
+    final date = a.date;
+    // Nieuwe stijl: de datum staat in het blaadje, dus niet nog eens in de
+    // regel eronder (en zonder wedstrijd is hij de titel niet meer).
+    final sticker = next && date != null;
+    final nextPrimary = sticker && !overview.isMatchBound
+        ? (who ?? primary)
+        : primary;
+    final nextDetail = [
+      if (!sticker && overview.isMatchBound) dutiesDateLabel(a.scheduledFor),
+      if (overview.isMatchBound || !sticker) ?who,
+      ?time,
+      if ((a.notes ?? '').trim().isNotEmpty) a.notes!,
+    ].join(' · ');
 
     return Padding(
       key: ValueKey('duties-assignment-${a.id}'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      padding: EdgeInsets.fromLTRB(16, next ? 10 : 8, 4, next ? 10 : 8),
       child: Row(
         children: [
+          if (sticker) ...[_DateSticker(date: date), const SizedBox(width: 12)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -628,7 +887,7 @@ class _AssignmentRow extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        primary,
+                        next ? nextPrimary : primary,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 15,
@@ -652,10 +911,10 @@ class _AssignmentRow extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (detail.isNotEmpty) ...[
+                if ((next ? nextDetail : detail).isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    detail,
+                    next ? nextDetail : detail,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, color: t.muted),
@@ -688,9 +947,10 @@ class _AssignmentRow extends StatelessWidget {
           IconButton(
             key: ValueKey('duties-assignment-${a.id}-delete'),
             tooltip: l10n.dutiesDelete,
-            // Danger nooit vol rood: de rode letterkleur van de stijl.
+            // Nieuwe stijl: stil grijs, zoals het potlood; het rood staat
+            // pas in de bevestiging. Een rij vol rode prullenbakken schreeuwt.
             color: AssistjeDesign.isNextOf(context)
-                ? AssistjeDesign.dangerText
+                ? t.muted
                 : StatusColors.red500,
             icon: const Icon(PhosphorIconsBold.trash, size: 18),
             onPressed: onDelete,

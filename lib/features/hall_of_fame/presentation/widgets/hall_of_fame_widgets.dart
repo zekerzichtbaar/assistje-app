@@ -242,7 +242,7 @@ class _HofPodiumState extends State<HofPodium> {
                           )
                         : const SizedBox(width: double.infinity),
                   ),
-                  Divider(height: 1, color: t.lineSoft),
+                  if (_expanded) Divider(height: 1, color: t.lineSoft),
                   _ExpandToggle(
                     key: ValueKey('$_keyBase-toggle'),
                     expanded: _expanded,
@@ -460,6 +460,7 @@ class _RestRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (AssistjeDesign.isNextOf(context)) return _buildNext(context, t);
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -524,6 +525,81 @@ class _RestRow extends StatelessWidget {
   }
 }
 
+extension on _RestRow {
+  /// Nieuwe stijl: de plek in de smalle letter, avatar met inkrandje, de
+  /// naam en de waarde zoals op het podium (smal en vet, eenheid klein).
+  Widget _buildNext(BuildContext context, AssistjeTokens t) {
+    final dark = AssistjeDesign.of(context).dark;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 24,
+              child: Text(
+                '$rank',
+                textAlign: TextAlign.center,
+                style: DesignType.cond(
+                  fontSize: 16,
+                  color: t.inkSoft,
+                  height: 1,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+            ),
+            const SizedBox(width: 10),
+            AppAvatar(
+              name: row.name,
+              imageUrl: row.avatarUrl,
+              size: 36,
+              ring: dark ? null : AssistjeDesign.ink,
+              ringWidth: 1.5,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                row.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$value',
+                    style: DesignType.cond(
+                      fontSize: 18,
+                      color: t.ink,
+                      height: 1.2,
+                    ),
+                  ),
+                  if (subvalue != null)
+                    TextSpan(
+                      text: ' $subvalue',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: t.muted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ExpandToggle extends StatelessWidget {
   const _ExpandToggle({
     super.key,
@@ -539,6 +615,32 @@ class _ExpandToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (AssistjeDesign.isNextOf(context)) {
+      // Nieuwe stijl: een witte stickerknop in het midden, met een pijltje
+      // dat meedraait.
+      return Semantics(
+        expanded: expanded,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Center(
+            child: SecondaryButton(
+              label: label,
+              size: AppButtonSize.sm,
+              onPressed: onTap,
+              icon: AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: Icon(
+                  PhosphorIconsBold.caretDown,
+                  size: 13,
+                  color: t.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       expanded: expanded,
@@ -767,13 +869,21 @@ class _TitleRow extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final holder = title.holder;
     final held = holder != null || title.isShared;
+    final next = AssistjeDesign.isNextOf(context);
 
     // Zonder de drempel leest "Nog niemand" als een fout; met drempel lees
     // je dat er nog te weinig gespeeld is.
     final caption = title.caption;
     final String sub;
     if (held) {
-      sub = [?title.value, ?caption].join(' ');
+      final amount = [?title.value, ?caption].join(' ');
+      // Nieuwe stijl: rechts alleen het fotootje, dus de naam hier.
+      sub = next && holder != null && !title.isShared
+          ? [
+              holder.name.split(' ').first,
+              if (amount.isNotEmpty) amount,
+            ].join(' · ')
+          : amount;
     } else if (title.minimum > 1 && caption != null && caption.isNotEmpty) {
       sub = l10n.hallOfFameNoHolderFrom(title.minimum, caption);
     } else if (title.key == 'sven_van_beek') {
@@ -788,7 +898,7 @@ class _TitleRow extends StatelessWidget {
       textAlign: TextAlign.center,
       style: const TextStyle(fontSize: 24),
     );
-    if (AssistjeDesign.isNextOf(context)) {
+    if (next) {
       // `TitleIcon` in een vaste kolom van 32, stil zolang niemand hem heeft.
       emoji = SizedBox(
         width: 32,
@@ -829,6 +939,16 @@ class _TitleRow extends StatelessWidget {
             ),
           ),
         ],
+      );
+    } else if (holder != null && next) {
+      // Nieuwe stijl: alleen het fotootje; de voornaam staat al in de
+      // regel onder de titel.
+      trailing = AppAvatar(
+        name: holder.name,
+        imageUrl: holder.avatarUrl,
+        size: 36,
+        ring: AssistjeDesign.of(context).dark ? null : AssistjeDesign.ink,
+        ringWidth: 1.5,
       );
     } else if (holder != null) {
       trailing = Row(

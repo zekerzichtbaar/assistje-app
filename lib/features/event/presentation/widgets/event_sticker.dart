@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 
 /// De stickertaal van de eventpagina in de nieuwe stijl, zodat elke sectie
@@ -135,45 +136,14 @@ class EventStickerBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final ink = eventStickerInk(context);
     final filled = parts.fold<int>(0, (sum, p) => sum + p.$1);
     final whole = total ?? filled;
-    final rest = whole - filled;
-    final shown = [
-      for (final p in parts)
-        if (p.$1 > 0) p,
-    ];
-    return Container(
+    return StickerBar(
       height: height,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AssistjeDesign.of(context).dark ? t.sunken : Colors.white,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: ink, width: 1.5),
-      ),
-      child: whole <= 0
-          ? null
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < shown.length; i++)
-                  Expanded(
-                    flex: shown[i].$1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: shown[i].$2,
-                        // Een inklijntje tussen twee vlakken, niet na het
-                        // laatste (daar zit de rand al).
-                        border: i < shown.length - 1 || rest > 0
-                            ? Border(right: BorderSide(color: ink, width: 1.5))
-                            : null,
-                      ),
-                    ),
-                  ),
-                if (rest > 0) Expanded(flex: rest, child: const SizedBox()),
-              ],
-            ),
+      parts: [
+        if (whole > 0)
+          for (final p in parts) (p.$1 / whole, p.$2),
+      ],
     );
   }
 }

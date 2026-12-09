@@ -1125,6 +1125,278 @@ as String,
 
 
 /// @nodoc
+mixin _$BenchMinutes {
+
+ int get playerId; int get benchMinutes; int get minutesPlayed; int get matchesPresent;
+/// Create a copy of BenchMinutes
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BenchMinutesCopyWith<BenchMinutes> get copyWith => _$BenchMinutesCopyWithImpl<BenchMinutes>(this as BenchMinutes, _$identity);
+
+  /// Serializes this BenchMinutes to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BenchMinutes&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.benchMinutes, benchMinutes) || other.benchMinutes == benchMinutes)&&(identical(other.minutesPlayed, minutesPlayed) || other.minutesPlayed == minutesPlayed)&&(identical(other.matchesPresent, matchesPresent) || other.matchesPresent == matchesPresent));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,playerId,benchMinutes,minutesPlayed,matchesPresent);
+
+@override
+String toString() {
+  return 'BenchMinutes(playerId: $playerId, benchMinutes: $benchMinutes, minutesPlayed: $minutesPlayed, matchesPresent: $matchesPresent)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BenchMinutesCopyWith<$Res>  {
+  factory $BenchMinutesCopyWith(BenchMinutes value, $Res Function(BenchMinutes) _then) = _$BenchMinutesCopyWithImpl;
+@useResult
+$Res call({
+ int playerId, int benchMinutes, int minutesPlayed, int matchesPresent
+});
+
+
+
+
+}
+/// @nodoc
+class _$BenchMinutesCopyWithImpl<$Res>
+    implements $BenchMinutesCopyWith<$Res> {
+  _$BenchMinutesCopyWithImpl(this._self, this._then);
+
+  final BenchMinutes _self;
+  final $Res Function(BenchMinutes) _then;
+
+/// Create a copy of BenchMinutes
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? playerId = null,Object? benchMinutes = null,Object? minutesPlayed = null,Object? matchesPresent = null,}) {
+  return _then(_self.copyWith(
+playerId: null == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
+as int,benchMinutes: null == benchMinutes ? _self.benchMinutes : benchMinutes // ignore: cast_nullable_to_non_nullable
+as int,minutesPlayed: null == minutesPlayed ? _self.minutesPlayed : minutesPlayed // ignore: cast_nullable_to_non_nullable
+as int,matchesPresent: null == matchesPresent ? _self.matchesPresent : matchesPresent // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BenchMinutes].
+extension BenchMinutesPatterns on BenchMinutes {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BenchMinutes value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BenchMinutes() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BenchMinutes value)  $default,){
+final _that = this;
+switch (_that) {
+case _BenchMinutes():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BenchMinutes value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BenchMinutes() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int playerId,  int benchMinutes,  int minutesPlayed,  int matchesPresent)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BenchMinutes() when $default != null:
+return $default(_that.playerId,_that.benchMinutes,_that.minutesPlayed,_that.matchesPresent);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int playerId,  int benchMinutes,  int minutesPlayed,  int matchesPresent)  $default,) {final _that = this;
+switch (_that) {
+case _BenchMinutes():
+return $default(_that.playerId,_that.benchMinutes,_that.minutesPlayed,_that.matchesPresent);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int playerId,  int benchMinutes,  int minutesPlayed,  int matchesPresent)?  $default,) {final _that = this;
+switch (_that) {
+case _BenchMinutes() when $default != null:
+return $default(_that.playerId,_that.benchMinutes,_that.minutesPlayed,_that.matchesPresent);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _BenchMinutes implements BenchMinutes {
+  const _BenchMinutes({required this.playerId, this.benchMinutes = 0, this.minutesPlayed = 0, this.matchesPresent = 0});
+  factory _BenchMinutes.fromJson(Map<String, dynamic> json) => _$BenchMinutesFromJson(json);
+
+@override final  int playerId;
+@override@JsonKey() final  int benchMinutes;
+@override@JsonKey() final  int minutesPlayed;
+@override@JsonKey() final  int matchesPresent;
+
+/// Create a copy of BenchMinutes
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BenchMinutesCopyWith<_BenchMinutes> get copyWith => __$BenchMinutesCopyWithImpl<_BenchMinutes>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$BenchMinutesToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BenchMinutes&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.benchMinutes, benchMinutes) || other.benchMinutes == benchMinutes)&&(identical(other.minutesPlayed, minutesPlayed) || other.minutesPlayed == minutesPlayed)&&(identical(other.matchesPresent, matchesPresent) || other.matchesPresent == matchesPresent));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,playerId,benchMinutes,minutesPlayed,matchesPresent);
+
+@override
+String toString() {
+  return 'BenchMinutes(playerId: $playerId, benchMinutes: $benchMinutes, minutesPlayed: $minutesPlayed, matchesPresent: $matchesPresent)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$BenchMinutesCopyWith<$Res> implements $BenchMinutesCopyWith<$Res> {
+  factory _$BenchMinutesCopyWith(_BenchMinutes value, $Res Function(_BenchMinutes) _then) = __$BenchMinutesCopyWithImpl;
+@override @useResult
+$Res call({
+ int playerId, int benchMinutes, int minutesPlayed, int matchesPresent
+});
+
+
+
+
+}
+/// @nodoc
+class __$BenchMinutesCopyWithImpl<$Res>
+    implements _$BenchMinutesCopyWith<$Res> {
+  __$BenchMinutesCopyWithImpl(this._self, this._then);
+
+  final _BenchMinutes _self;
+  final $Res Function(_BenchMinutes) _then;
+
+/// Create a copy of BenchMinutes
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? playerId = null,Object? benchMinutes = null,Object? minutesPlayed = null,Object? matchesPresent = null,}) {
+  return _then(_BenchMinutes(
+playerId: null == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
+as int,benchMinutes: null == benchMinutes ? _self.benchMinutes : benchMinutes // ignore: cast_nullable_to_non_nullable
+as int,minutesPlayed: null == minutesPlayed ? _self.minutesPlayed : minutesPlayed // ignore: cast_nullable_to_non_nullable
+as int,matchesPresent: null == matchesPresent ? _self.matchesPresent : matchesPresent // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$LineupEvent {
 
  int get id; String get title; String? get startsAt; String? get homeTeam; String? get awayTeam;
@@ -1404,7 +1676,9 @@ mixin _$Lineup {
 
  String get sport;/// Welke veldtekening: de enige sportkeuze die de app zelf maakt.
  String get fieldVariant; LineupEvent get event; List<LineupPlayer> get pool; List<LineupSlot> get slots; String get formation; List<FormationSlot> get formationSlots; List<FormationOption> get formations; String get formationLabel; bool get canEdit; int? get captainPlayerId;/// ISO-tijdstip van delen; `null` = nog niet gedeeld.
- String? get publishedAt; bool get changedSincePublish;
+ String? get publishedAt; bool get changedSincePublish;/// Bankminuten van dit seizoen (zie [BenchMinutes]); `null` buiten het
+/// openen, voor wie alleen meekijkt, of bij een sport zonder speeltijd.
+ List<BenchMinutes>? get benchMinutes;
 /// Create a copy of Lineup
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1417,16 +1691,16 @@ $LineupCopyWith<Lineup> get copyWith => _$LineupCopyWithImpl<Lineup>(this as Lin
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Lineup&&(identical(other.sport, sport) || other.sport == sport)&&(identical(other.fieldVariant, fieldVariant) || other.fieldVariant == fieldVariant)&&(identical(other.event, event) || other.event == event)&&const DeepCollectionEquality().equals(other.pool, pool)&&const DeepCollectionEquality().equals(other.slots, slots)&&(identical(other.formation, formation) || other.formation == formation)&&const DeepCollectionEquality().equals(other.formationSlots, formationSlots)&&const DeepCollectionEquality().equals(other.formations, formations)&&(identical(other.formationLabel, formationLabel) || other.formationLabel == formationLabel)&&(identical(other.canEdit, canEdit) || other.canEdit == canEdit)&&(identical(other.captainPlayerId, captainPlayerId) || other.captainPlayerId == captainPlayerId)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt)&&(identical(other.changedSincePublish, changedSincePublish) || other.changedSincePublish == changedSincePublish));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Lineup&&(identical(other.sport, sport) || other.sport == sport)&&(identical(other.fieldVariant, fieldVariant) || other.fieldVariant == fieldVariant)&&(identical(other.event, event) || other.event == event)&&const DeepCollectionEquality().equals(other.pool, pool)&&const DeepCollectionEquality().equals(other.slots, slots)&&(identical(other.formation, formation) || other.formation == formation)&&const DeepCollectionEquality().equals(other.formationSlots, formationSlots)&&const DeepCollectionEquality().equals(other.formations, formations)&&(identical(other.formationLabel, formationLabel) || other.formationLabel == formationLabel)&&(identical(other.canEdit, canEdit) || other.canEdit == canEdit)&&(identical(other.captainPlayerId, captainPlayerId) || other.captainPlayerId == captainPlayerId)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt)&&(identical(other.changedSincePublish, changedSincePublish) || other.changedSincePublish == changedSincePublish)&&const DeepCollectionEquality().equals(other.benchMinutes, benchMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sport,fieldVariant,event,const DeepCollectionEquality().hash(pool),const DeepCollectionEquality().hash(slots),formation,const DeepCollectionEquality().hash(formationSlots),const DeepCollectionEquality().hash(formations),formationLabel,canEdit,captainPlayerId,publishedAt,changedSincePublish);
+int get hashCode => Object.hash(runtimeType,sport,fieldVariant,event,const DeepCollectionEquality().hash(pool),const DeepCollectionEquality().hash(slots),formation,const DeepCollectionEquality().hash(formationSlots),const DeepCollectionEquality().hash(formations),formationLabel,canEdit,captainPlayerId,publishedAt,changedSincePublish,const DeepCollectionEquality().hash(benchMinutes));
 
 @override
 String toString() {
-  return 'Lineup(sport: $sport, fieldVariant: $fieldVariant, event: $event, pool: $pool, slots: $slots, formation: $formation, formationSlots: $formationSlots, formations: $formations, formationLabel: $formationLabel, canEdit: $canEdit, captainPlayerId: $captainPlayerId, publishedAt: $publishedAt, changedSincePublish: $changedSincePublish)';
+  return 'Lineup(sport: $sport, fieldVariant: $fieldVariant, event: $event, pool: $pool, slots: $slots, formation: $formation, formationSlots: $formationSlots, formations: $formations, formationLabel: $formationLabel, canEdit: $canEdit, captainPlayerId: $captainPlayerId, publishedAt: $publishedAt, changedSincePublish: $changedSincePublish, benchMinutes: $benchMinutes)';
 }
 
 
@@ -1437,7 +1711,7 @@ abstract mixin class $LineupCopyWith<$Res>  {
   factory $LineupCopyWith(Lineup value, $Res Function(Lineup) _then) = _$LineupCopyWithImpl;
 @useResult
 $Res call({
- String sport, String fieldVariant, LineupEvent event, List<LineupPlayer> pool, List<LineupSlot> slots, String formation, List<FormationSlot> formationSlots, List<FormationOption> formations, String formationLabel, bool canEdit, int? captainPlayerId, String? publishedAt, bool changedSincePublish
+ String sport, String fieldVariant, LineupEvent event, List<LineupPlayer> pool, List<LineupSlot> slots, String formation, List<FormationSlot> formationSlots, List<FormationOption> formations, String formationLabel, bool canEdit, int? captainPlayerId, String? publishedAt, bool changedSincePublish, List<BenchMinutes>? benchMinutes
 });
 
 
@@ -1454,7 +1728,7 @@ class _$LineupCopyWithImpl<$Res>
 
 /// Create a copy of Lineup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sport = null,Object? fieldVariant = null,Object? event = null,Object? pool = null,Object? slots = null,Object? formation = null,Object? formationSlots = null,Object? formations = null,Object? formationLabel = null,Object? canEdit = null,Object? captainPlayerId = freezed,Object? publishedAt = freezed,Object? changedSincePublish = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sport = null,Object? fieldVariant = null,Object? event = null,Object? pool = null,Object? slots = null,Object? formation = null,Object? formationSlots = null,Object? formations = null,Object? formationLabel = null,Object? canEdit = null,Object? captainPlayerId = freezed,Object? publishedAt = freezed,Object? changedSincePublish = null,Object? benchMinutes = freezed,}) {
   return _then(_self.copyWith(
 sport: null == sport ? _self.sport : sport // ignore: cast_nullable_to_non_nullable
 as String,fieldVariant: null == fieldVariant ? _self.fieldVariant : fieldVariant // ignore: cast_nullable_to_non_nullable
@@ -1469,7 +1743,8 @@ as String,canEdit: null == canEdit ? _self.canEdit : canEdit // ignore: cast_nul
 as bool,captainPlayerId: freezed == captainPlayerId ? _self.captainPlayerId : captainPlayerId // ignore: cast_nullable_to_non_nullable
 as int?,publishedAt: freezed == publishedAt ? _self.publishedAt : publishedAt // ignore: cast_nullable_to_non_nullable
 as String?,changedSincePublish: null == changedSincePublish ? _self.changedSincePublish : changedSincePublish // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,benchMinutes: freezed == benchMinutes ? _self.benchMinutes : benchMinutes // ignore: cast_nullable_to_non_nullable
+as List<BenchMinutes>?,
   ));
 }
 /// Create a copy of Lineup
@@ -1563,10 +1838,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String sport,  String fieldVariant,  LineupEvent event,  List<LineupPlayer> pool,  List<LineupSlot> slots,  String formation,  List<FormationSlot> formationSlots,  List<FormationOption> formations,  String formationLabel,  bool canEdit,  int? captainPlayerId,  String? publishedAt,  bool changedSincePublish)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String sport,  String fieldVariant,  LineupEvent event,  List<LineupPlayer> pool,  List<LineupSlot> slots,  String formation,  List<FormationSlot> formationSlots,  List<FormationOption> formations,  String formationLabel,  bool canEdit,  int? captainPlayerId,  String? publishedAt,  bool changedSincePublish,  List<BenchMinutes>? benchMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Lineup() when $default != null:
-return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slots,_that.formation,_that.formationSlots,_that.formations,_that.formationLabel,_that.canEdit,_that.captainPlayerId,_that.publishedAt,_that.changedSincePublish);case _:
+return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slots,_that.formation,_that.formationSlots,_that.formations,_that.formationLabel,_that.canEdit,_that.captainPlayerId,_that.publishedAt,_that.changedSincePublish,_that.benchMinutes);case _:
   return orElse();
 
 }
@@ -1584,10 +1859,10 @@ return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slot
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String sport,  String fieldVariant,  LineupEvent event,  List<LineupPlayer> pool,  List<LineupSlot> slots,  String formation,  List<FormationSlot> formationSlots,  List<FormationOption> formations,  String formationLabel,  bool canEdit,  int? captainPlayerId,  String? publishedAt,  bool changedSincePublish)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String sport,  String fieldVariant,  LineupEvent event,  List<LineupPlayer> pool,  List<LineupSlot> slots,  String formation,  List<FormationSlot> formationSlots,  List<FormationOption> formations,  String formationLabel,  bool canEdit,  int? captainPlayerId,  String? publishedAt,  bool changedSincePublish,  List<BenchMinutes>? benchMinutes)  $default,) {final _that = this;
 switch (_that) {
 case _Lineup():
-return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slots,_that.formation,_that.formationSlots,_that.formations,_that.formationLabel,_that.canEdit,_that.captainPlayerId,_that.publishedAt,_that.changedSincePublish);case _:
+return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slots,_that.formation,_that.formationSlots,_that.formations,_that.formationLabel,_that.canEdit,_that.captainPlayerId,_that.publishedAt,_that.changedSincePublish,_that.benchMinutes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1604,10 +1879,10 @@ return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slot
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String sport,  String fieldVariant,  LineupEvent event,  List<LineupPlayer> pool,  List<LineupSlot> slots,  String formation,  List<FormationSlot> formationSlots,  List<FormationOption> formations,  String formationLabel,  bool canEdit,  int? captainPlayerId,  String? publishedAt,  bool changedSincePublish)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String sport,  String fieldVariant,  LineupEvent event,  List<LineupPlayer> pool,  List<LineupSlot> slots,  String formation,  List<FormationSlot> formationSlots,  List<FormationOption> formations,  String formationLabel,  bool canEdit,  int? captainPlayerId,  String? publishedAt,  bool changedSincePublish,  List<BenchMinutes>? benchMinutes)?  $default,) {final _that = this;
 switch (_that) {
 case _Lineup() when $default != null:
-return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slots,_that.formation,_that.formationSlots,_that.formations,_that.formationLabel,_that.canEdit,_that.captainPlayerId,_that.publishedAt,_that.changedSincePublish);case _:
+return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slots,_that.formation,_that.formationSlots,_that.formations,_that.formationLabel,_that.canEdit,_that.captainPlayerId,_that.publishedAt,_that.changedSincePublish,_that.benchMinutes);case _:
   return null;
 
 }
@@ -1619,7 +1894,7 @@ return $default(_that.sport,_that.fieldVariant,_that.event,_that.pool,_that.slot
 @JsonSerializable()
 
 class _Lineup extends Lineup {
-  const _Lineup({this.sport = '', this.fieldVariant = '', required this.event, final  List<LineupPlayer> pool = const <LineupPlayer>[], final  List<LineupSlot> slots = const <LineupSlot>[], this.formation = '', final  List<FormationSlot> formationSlots = const <FormationSlot>[], final  List<FormationOption> formations = const <FormationOption>[], this.formationLabel = '', this.canEdit = false, this.captainPlayerId, this.publishedAt, this.changedSincePublish = false}): _pool = pool,_slots = slots,_formationSlots = formationSlots,_formations = formations,super._();
+  const _Lineup({this.sport = '', this.fieldVariant = '', required this.event, final  List<LineupPlayer> pool = const <LineupPlayer>[], final  List<LineupSlot> slots = const <LineupSlot>[], this.formation = '', final  List<FormationSlot> formationSlots = const <FormationSlot>[], final  List<FormationOption> formations = const <FormationOption>[], this.formationLabel = '', this.canEdit = false, this.captainPlayerId, this.publishedAt, this.changedSincePublish = false, final  List<BenchMinutes>? benchMinutes}): _pool = pool,_slots = slots,_formationSlots = formationSlots,_formations = formations,_benchMinutes = benchMinutes,super._();
   factory _Lineup.fromJson(Map<String, dynamic> json) => _$LineupFromJson(json);
 
 @override@JsonKey() final  String sport;
@@ -1661,6 +1936,19 @@ class _Lineup extends Lineup {
 /// ISO-tijdstip van delen; `null` = nog niet gedeeld.
 @override final  String? publishedAt;
 @override@JsonKey() final  bool changedSincePublish;
+/// Bankminuten van dit seizoen (zie [BenchMinutes]); `null` buiten het
+/// openen, voor wie alleen meekijkt, of bij een sport zonder speeltijd.
+ final  List<BenchMinutes>? _benchMinutes;
+/// Bankminuten van dit seizoen (zie [BenchMinutes]); `null` buiten het
+/// openen, voor wie alleen meekijkt, of bij een sport zonder speeltijd.
+@override List<BenchMinutes>? get benchMinutes {
+  final value = _benchMinutes;
+  if (value == null) return null;
+  if (_benchMinutes is EqualUnmodifiableListView) return _benchMinutes;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(value);
+}
+
 
 /// Create a copy of Lineup
 /// with the given fields replaced by the non-null parameter values.
@@ -1675,16 +1963,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Lineup&&(identical(other.sport, sport) || other.sport == sport)&&(identical(other.fieldVariant, fieldVariant) || other.fieldVariant == fieldVariant)&&(identical(other.event, event) || other.event == event)&&const DeepCollectionEquality().equals(other._pool, _pool)&&const DeepCollectionEquality().equals(other._slots, _slots)&&(identical(other.formation, formation) || other.formation == formation)&&const DeepCollectionEquality().equals(other._formationSlots, _formationSlots)&&const DeepCollectionEquality().equals(other._formations, _formations)&&(identical(other.formationLabel, formationLabel) || other.formationLabel == formationLabel)&&(identical(other.canEdit, canEdit) || other.canEdit == canEdit)&&(identical(other.captainPlayerId, captainPlayerId) || other.captainPlayerId == captainPlayerId)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt)&&(identical(other.changedSincePublish, changedSincePublish) || other.changedSincePublish == changedSincePublish));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Lineup&&(identical(other.sport, sport) || other.sport == sport)&&(identical(other.fieldVariant, fieldVariant) || other.fieldVariant == fieldVariant)&&(identical(other.event, event) || other.event == event)&&const DeepCollectionEquality().equals(other._pool, _pool)&&const DeepCollectionEquality().equals(other._slots, _slots)&&(identical(other.formation, formation) || other.formation == formation)&&const DeepCollectionEquality().equals(other._formationSlots, _formationSlots)&&const DeepCollectionEquality().equals(other._formations, _formations)&&(identical(other.formationLabel, formationLabel) || other.formationLabel == formationLabel)&&(identical(other.canEdit, canEdit) || other.canEdit == canEdit)&&(identical(other.captainPlayerId, captainPlayerId) || other.captainPlayerId == captainPlayerId)&&(identical(other.publishedAt, publishedAt) || other.publishedAt == publishedAt)&&(identical(other.changedSincePublish, changedSincePublish) || other.changedSincePublish == changedSincePublish)&&const DeepCollectionEquality().equals(other._benchMinutes, _benchMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sport,fieldVariant,event,const DeepCollectionEquality().hash(_pool),const DeepCollectionEquality().hash(_slots),formation,const DeepCollectionEquality().hash(_formationSlots),const DeepCollectionEquality().hash(_formations),formationLabel,canEdit,captainPlayerId,publishedAt,changedSincePublish);
+int get hashCode => Object.hash(runtimeType,sport,fieldVariant,event,const DeepCollectionEquality().hash(_pool),const DeepCollectionEquality().hash(_slots),formation,const DeepCollectionEquality().hash(_formationSlots),const DeepCollectionEquality().hash(_formations),formationLabel,canEdit,captainPlayerId,publishedAt,changedSincePublish,const DeepCollectionEquality().hash(_benchMinutes));
 
 @override
 String toString() {
-  return 'Lineup(sport: $sport, fieldVariant: $fieldVariant, event: $event, pool: $pool, slots: $slots, formation: $formation, formationSlots: $formationSlots, formations: $formations, formationLabel: $formationLabel, canEdit: $canEdit, captainPlayerId: $captainPlayerId, publishedAt: $publishedAt, changedSincePublish: $changedSincePublish)';
+  return 'Lineup(sport: $sport, fieldVariant: $fieldVariant, event: $event, pool: $pool, slots: $slots, formation: $formation, formationSlots: $formationSlots, formations: $formations, formationLabel: $formationLabel, canEdit: $canEdit, captainPlayerId: $captainPlayerId, publishedAt: $publishedAt, changedSincePublish: $changedSincePublish, benchMinutes: $benchMinutes)';
 }
 
 
@@ -1695,7 +1983,7 @@ abstract mixin class _$LineupCopyWith<$Res> implements $LineupCopyWith<$Res> {
   factory _$LineupCopyWith(_Lineup value, $Res Function(_Lineup) _then) = __$LineupCopyWithImpl;
 @override @useResult
 $Res call({
- String sport, String fieldVariant, LineupEvent event, List<LineupPlayer> pool, List<LineupSlot> slots, String formation, List<FormationSlot> formationSlots, List<FormationOption> formations, String formationLabel, bool canEdit, int? captainPlayerId, String? publishedAt, bool changedSincePublish
+ String sport, String fieldVariant, LineupEvent event, List<LineupPlayer> pool, List<LineupSlot> slots, String formation, List<FormationSlot> formationSlots, List<FormationOption> formations, String formationLabel, bool canEdit, int? captainPlayerId, String? publishedAt, bool changedSincePublish, List<BenchMinutes>? benchMinutes
 });
 
 
@@ -1712,7 +2000,7 @@ class __$LineupCopyWithImpl<$Res>
 
 /// Create a copy of Lineup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sport = null,Object? fieldVariant = null,Object? event = null,Object? pool = null,Object? slots = null,Object? formation = null,Object? formationSlots = null,Object? formations = null,Object? formationLabel = null,Object? canEdit = null,Object? captainPlayerId = freezed,Object? publishedAt = freezed,Object? changedSincePublish = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sport = null,Object? fieldVariant = null,Object? event = null,Object? pool = null,Object? slots = null,Object? formation = null,Object? formationSlots = null,Object? formations = null,Object? formationLabel = null,Object? canEdit = null,Object? captainPlayerId = freezed,Object? publishedAt = freezed,Object? changedSincePublish = null,Object? benchMinutes = freezed,}) {
   return _then(_Lineup(
 sport: null == sport ? _self.sport : sport // ignore: cast_nullable_to_non_nullable
 as String,fieldVariant: null == fieldVariant ? _self.fieldVariant : fieldVariant // ignore: cast_nullable_to_non_nullable
@@ -1727,7 +2015,8 @@ as String,canEdit: null == canEdit ? _self.canEdit : canEdit // ignore: cast_nul
 as bool,captainPlayerId: freezed == captainPlayerId ? _self.captainPlayerId : captainPlayerId // ignore: cast_nullable_to_non_nullable
 as int?,publishedAt: freezed == publishedAt ? _self.publishedAt : publishedAt // ignore: cast_nullable_to_non_nullable
 as String?,changedSincePublish: null == changedSincePublish ? _self.changedSincePublish : changedSincePublish // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,benchMinutes: freezed == benchMinutes ? _self._benchMinutes : benchMinutes // ignore: cast_nullable_to_non_nullable
+as List<BenchMinutes>?,
   ));
 }
 

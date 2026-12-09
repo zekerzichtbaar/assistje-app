@@ -151,6 +151,7 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
+          daan: l10n.signupDaanClubManual,
           title: l10n.signupClubManualTitle,
           subtitle: l10n.signupClubManualSubtitle,
         ),
@@ -302,6 +303,7 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
+          daan: l10n.signupDaanClub,
           title: l10n.signupClubTitle,
           subtitle: l10n.signupClubSubtitle,
         ),

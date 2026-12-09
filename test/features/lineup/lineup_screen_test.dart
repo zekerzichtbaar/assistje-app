@@ -161,9 +161,7 @@ void main() {
     expect(_key('lineup-slot-GK'), findsOneWidget);
   });
 
-  testWidgets('bank toont positienamen uit het sportprofiel en gasten', (
-    tester,
-  ) async {
+  testWidgets('bank toont voornamen zonder positie, en gasten', (tester) async {
     await _open(tester);
     expect(find.text('BIJ DAAN OP DE BANK (2)'), findsOneWidget);
     expect(
@@ -171,7 +169,7 @@ void main() {
         of: _key('lineup-bench-player-60'),
         matching: find.text('Centrale verdediger'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(
@@ -239,6 +237,52 @@ void main() {
     http.on(LineupFixtures.get, 200, LineupFixtures.response());
     await _tap(tester, _key('lineup-retry'));
     expect(_key('lineup-field-football-pitch'), findsOneWidget);
+  });
+
+  testWidgets('Daan tipt wie het langst op de bank zat, ook na het slepen', (
+    tester,
+  ) async {
+    final response = LineupFixtures.response();
+    (response['data'] as Map<String, dynamic>)['bench_minutes'] = [
+      // Bram wacht het langst; Sam staat al op het veld, de gast telt niet.
+      {
+        'player_id': 60,
+        'bench_minutes': 567,
+        'minutes_played': 333,
+        'matches_present': 10,
+      },
+      {
+        'player_id': 37,
+        'bench_minutes': 900,
+        'minutes_played': 0,
+        'matches_present': 10,
+      },
+    ];
+    final (_, http) = await _open(tester, lineup: response);
+
+    expect(_key('lineup-bench-tip'), findsOneWidget);
+    expect(
+      find.text(
+        'Bram zat dit seizoen al 567 minuten naast me. Eens laten beginnen?',
+      ),
+      findsOneWidget,
+    );
+
+    // Tikken op de tip pakt Bram op, dan een plek: opgesteld, tip weg.
+    await _tap(tester, _key('lineup-bench-tip'));
+    await _tap(tester, _key('lineup-slot-CB'));
+    expect(_patchSlots(http), ['GK:11', 'CB:60', 'ST:37']);
+    expect(_key('lineup-bench-tip'), findsNothing);
+
+    // Sam terug naar de bank: de tip komt terug, nu over hem (de PATCH
+    // stuurt geen bankminuten mee; de app houdt die van het openen vast).
+    await _drag(tester, _key('lineup-player-37'), _key('lineup-bench'));
+    expect(find.textContaining('Sam zat dit seizoen al 900'), findsOneWidget);
+  });
+
+  testWidgets('zonder bankminuten geen tip', (tester) async {
+    await _open(tester);
+    expect(_key('lineup-bench-tip'), findsNothing);
   });
 
   testWidgets('slepen: bank → positie slaat op', (tester) async {

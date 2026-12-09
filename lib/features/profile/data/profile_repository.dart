@@ -46,6 +46,16 @@ class ProfileRepository {
         ),
       );
 
+  /// `PATCH teams/{team}/profile/shirt-number` — je eigen rugnummer (1–99),
+  /// of `null` om het weg te halen.
+  Future<Profile> setShirtNumber(int teamId, int? number) async =>
+      _parseProfile(
+        await _api.patch(
+          '/teams/$teamId/profile/shirt-number',
+          data: {'shirt_number': number},
+        ),
+      );
+
   /// `DELETE teams/{team}/membership` — zelf uit een team stappen (`204`).
   /// `422` als het je enige team is.
   Future<void> leaveTeam(int teamId) async {

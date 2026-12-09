@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -153,44 +155,14 @@ class EventMotmSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Daan presenteert de uitslag.
-          Row(
+          _DaanAnnounces(
             key: const ValueKey('motm-daan'),
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const PresenterAvatar(presenter: Presenter.daan, size: 56),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 18),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  // Nieuwe stijl: een geel ballonnetje met inkrand, Daans
-                  // eigen geel.
-                  decoration: BoxDecoration(
-                    color: next ? AssistjeDesign.sun : t.sunken,
-                    border: next ? Border.all(color: ink, width: 1.5) : null,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(16),
-                      topRight: Radius.circular(16),
-                      bottomRight: Radius.circular(16),
-                      bottomLeft: Radius.circular(4),
-                    ),
-                  ),
-                  child: Text(
-                    winners.length > 1
-                        ? l10n.eventDetailMotmDaanShared
-                        : l10n.eventDetailMotmDaanOne,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: next ? AssistjeDesign.ink : t.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            text: winners.length > 1
+                ? l10n.eventDetailMotmDaanShared
+                : l10n.eventDetailMotmDaanOne,
+            fill: next ? AssistjeDesign.sun : t.sunken,
+            border: next ? ink : null,
+            foreground: next ? AssistjeDesign.ink : t.ink,
           ),
           const SizedBox(height: 8),
           Center(
@@ -302,6 +274,143 @@ class EventMotmSection extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Daan maakt de uitslag bekend: hij springt het beeld in, wiebelt even
+/// van blijdschap en dan plopt zijn wolkje open. Eén keer, geen lus; tik op
+/// hem en hij doet het nog eens. Met "minder beweging" staat alles stil.
+class _DaanAnnounces extends StatefulWidget {
+  const _DaanAnnounces({
+    super.key,
+    required this.text,
+    required this.fill,
+    required this.border,
+    required this.foreground,
+  });
+
+  final String text;
+  final Color fill;
+  final Color? border;
+  final Color foreground;
+
+  @override
+  State<_DaanAnnounces> createState() => _DaanAnnouncesState();
+}
+
+class _DaanAnnouncesState extends State<_DaanAnnounces>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  bool _started = false;
+
+  // Daan komt binnen, het wolkje volgt, dan het juichen.
+  static const _enter = Interval(0, 0.3, curve: Curves.easeOutBack);
+  static const _bubble = Interval(0.2, 0.45, curve: Curves.easeOutBack);
+  static const _cheer = Interval(0.35, 1);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
+  void _again() {
+    if (MediaQuery.disableAnimationsOf(context) || _c.isAnimating) return;
+    Haptics.light();
+    _c.forward(from: _cheer.begin);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final daan = GestureDetector(
+      onTap: _again,
+      child: const PresenterAvatar(presenter: Presenter.daan, size: 48),
+    );
+    final bubble = Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: widget.fill,
+        border: widget.border != null
+            ? Border.all(color: widget.border!, width: 1.5)
+            : null,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(14),
+          topRight: Radius.circular(14),
+          bottomRight: Radius.circular(14),
+          bottomLeft: Radius.circular(4),
+        ),
+      ),
+      child: Text(
+        widget.text,
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.25,
+          fontWeight: FontWeight.w600,
+          color: widget.foreground,
+        ),
+      ),
+    );
+    return Semantics(
+      label: '${Presenter.daan.name}: ${widget.text}',
+      excludeSemantics: true,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final v = _c.value;
+          final enter = _enter.transform(v);
+          final pop = _bubble.transform(v);
+          // Twee sprongetjes met een wiebel die uitdooft.
+          final c = _cheer.transform(v);
+          final fade = 1 - c;
+          final hop = -7 * math.sin(c * 2 * math.pi).abs() * fade;
+          final tilt = 0.14 * math.sin(c * 4 * math.pi) * fade;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Transform.translate(
+                offset: Offset(0, hop + 14 * (1 - enter)),
+                child: Transform.rotate(
+                  angle: tilt,
+                  alignment: Alignment.bottomCenter,
+                  child: Transform.scale(
+                    scale: 0.5 + 0.5 * enter,
+                    alignment: Alignment.bottomCenter,
+                    child: Opacity(
+                      opacity: (v / 0.12).clamp(0.0, 1.0),
+                      child: daan,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Transform.scale(
+                  scale: pop.clamp(0.0, 1.2),
+                  alignment: Alignment.bottomLeft,
+                  child: Opacity(opacity: pop.clamp(0.0, 1.0), child: bubble),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

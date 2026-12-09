@@ -1399,9 +1399,568 @@ as List<int>,
 
 
 /// @nodoc
+mixin _$CareerStats {
+
+ int get matchesPlayed; int get goals; int get assists; int get motm;
+/// Create a copy of CareerStats
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CareerStatsCopyWith<CareerStats> get copyWith => _$CareerStatsCopyWithImpl<CareerStats>(this as CareerStats, _$identity);
+
+  /// Serializes this CareerStats to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CareerStats&&(identical(other.matchesPlayed, matchesPlayed) || other.matchesPlayed == matchesPlayed)&&(identical(other.goals, goals) || other.goals == goals)&&(identical(other.assists, assists) || other.assists == assists)&&(identical(other.motm, motm) || other.motm == motm));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,matchesPlayed,goals,assists,motm);
+
+@override
+String toString() {
+  return 'CareerStats(matchesPlayed: $matchesPlayed, goals: $goals, assists: $assists, motm: $motm)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CareerStatsCopyWith<$Res>  {
+  factory $CareerStatsCopyWith(CareerStats value, $Res Function(CareerStats) _then) = _$CareerStatsCopyWithImpl;
+@useResult
+$Res call({
+ int matchesPlayed, int goals, int assists, int motm
+});
+
+
+
+
+}
+/// @nodoc
+class _$CareerStatsCopyWithImpl<$Res>
+    implements $CareerStatsCopyWith<$Res> {
+  _$CareerStatsCopyWithImpl(this._self, this._then);
+
+  final CareerStats _self;
+  final $Res Function(CareerStats) _then;
+
+/// Create a copy of CareerStats
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? matchesPlayed = null,Object? goals = null,Object? assists = null,Object? motm = null,}) {
+  return _then(_self.copyWith(
+matchesPlayed: null == matchesPlayed ? _self.matchesPlayed : matchesPlayed // ignore: cast_nullable_to_non_nullable
+as int,goals: null == goals ? _self.goals : goals // ignore: cast_nullable_to_non_nullable
+as int,assists: null == assists ? _self.assists : assists // ignore: cast_nullable_to_non_nullable
+as int,motm: null == motm ? _self.motm : motm // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CareerStats].
+extension CareerStatsPatterns on CareerStats {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CareerStats value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CareerStats() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CareerStats value)  $default,){
+final _that = this;
+switch (_that) {
+case _CareerStats():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CareerStats value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CareerStats() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int matchesPlayed,  int goals,  int assists,  int motm)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CareerStats() when $default != null:
+return $default(_that.matchesPlayed,_that.goals,_that.assists,_that.motm);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int matchesPlayed,  int goals,  int assists,  int motm)  $default,) {final _that = this;
+switch (_that) {
+case _CareerStats():
+return $default(_that.matchesPlayed,_that.goals,_that.assists,_that.motm);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int matchesPlayed,  int goals,  int assists,  int motm)?  $default,) {final _that = this;
+switch (_that) {
+case _CareerStats() when $default != null:
+return $default(_that.matchesPlayed,_that.goals,_that.assists,_that.motm);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CareerStats implements CareerStats {
+  const _CareerStats({this.matchesPlayed = 0, this.goals = 0, this.assists = 0, this.motm = 0});
+  factory _CareerStats.fromJson(Map<String, dynamic> json) => _$CareerStatsFromJson(json);
+
+@override@JsonKey() final  int matchesPlayed;
+@override@JsonKey() final  int goals;
+@override@JsonKey() final  int assists;
+@override@JsonKey() final  int motm;
+
+/// Create a copy of CareerStats
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CareerStatsCopyWith<_CareerStats> get copyWith => __$CareerStatsCopyWithImpl<_CareerStats>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CareerStatsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CareerStats&&(identical(other.matchesPlayed, matchesPlayed) || other.matchesPlayed == matchesPlayed)&&(identical(other.goals, goals) || other.goals == goals)&&(identical(other.assists, assists) || other.assists == assists)&&(identical(other.motm, motm) || other.motm == motm));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,matchesPlayed,goals,assists,motm);
+
+@override
+String toString() {
+  return 'CareerStats(matchesPlayed: $matchesPlayed, goals: $goals, assists: $assists, motm: $motm)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CareerStatsCopyWith<$Res> implements $CareerStatsCopyWith<$Res> {
+  factory _$CareerStatsCopyWith(_CareerStats value, $Res Function(_CareerStats) _then) = __$CareerStatsCopyWithImpl;
+@override @useResult
+$Res call({
+ int matchesPlayed, int goals, int assists, int motm
+});
+
+
+
+
+}
+/// @nodoc
+class __$CareerStatsCopyWithImpl<$Res>
+    implements _$CareerStatsCopyWith<$Res> {
+  __$CareerStatsCopyWithImpl(this._self, this._then);
+
+  final _CareerStats _self;
+  final $Res Function(_CareerStats) _then;
+
+/// Create a copy of CareerStats
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? matchesPlayed = null,Object? goals = null,Object? assists = null,Object? motm = null,}) {
+  return _then(_CareerStats(
+matchesPlayed: null == matchesPlayed ? _self.matchesPlayed : matchesPlayed // ignore: cast_nullable_to_non_nullable
+as int,goals: null == goals ? _self.goals : goals // ignore: cast_nullable_to_non_nullable
+as int,assists: null == assists ? _self.assists : assists // ignore: cast_nullable_to_non_nullable
+as int,motm: null == motm ? _self.motm : motm // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PersonalStats {
+
+ CareerStats? get career;
+/// Create a copy of PersonalStats
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PersonalStatsCopyWith<PersonalStats> get copyWith => _$PersonalStatsCopyWithImpl<PersonalStats>(this as PersonalStats, _$identity);
+
+  /// Serializes this PersonalStats to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PersonalStats&&(identical(other.career, career) || other.career == career));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,career);
+
+@override
+String toString() {
+  return 'PersonalStats(career: $career)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PersonalStatsCopyWith<$Res>  {
+  factory $PersonalStatsCopyWith(PersonalStats value, $Res Function(PersonalStats) _then) = _$PersonalStatsCopyWithImpl;
+@useResult
+$Res call({
+ CareerStats? career
+});
+
+
+$CareerStatsCopyWith<$Res>? get career;
+
+}
+/// @nodoc
+class _$PersonalStatsCopyWithImpl<$Res>
+    implements $PersonalStatsCopyWith<$Res> {
+  _$PersonalStatsCopyWithImpl(this._self, this._then);
+
+  final PersonalStats _self;
+  final $Res Function(PersonalStats) _then;
+
+/// Create a copy of PersonalStats
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? career = freezed,}) {
+  return _then(_self.copyWith(
+career: freezed == career ? _self.career : career // ignore: cast_nullable_to_non_nullable
+as CareerStats?,
+  ));
+}
+/// Create a copy of PersonalStats
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CareerStatsCopyWith<$Res>? get career {
+    if (_self.career == null) {
+    return null;
+  }
+
+  return $CareerStatsCopyWith<$Res>(_self.career!, (value) {
+    return _then(_self.copyWith(career: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PersonalStats].
+extension PersonalStatsPatterns on PersonalStats {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PersonalStats value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PersonalStats() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PersonalStats value)  $default,){
+final _that = this;
+switch (_that) {
+case _PersonalStats():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PersonalStats value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PersonalStats() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CareerStats? career)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PersonalStats() when $default != null:
+return $default(_that.career);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CareerStats? career)  $default,) {final _that = this;
+switch (_that) {
+case _PersonalStats():
+return $default(_that.career);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CareerStats? career)?  $default,) {final _that = this;
+switch (_that) {
+case _PersonalStats() when $default != null:
+return $default(_that.career);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PersonalStats implements PersonalStats {
+  const _PersonalStats({this.career});
+  factory _PersonalStats.fromJson(Map<String, dynamic> json) => _$PersonalStatsFromJson(json);
+
+@override final  CareerStats? career;
+
+/// Create a copy of PersonalStats
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PersonalStatsCopyWith<_PersonalStats> get copyWith => __$PersonalStatsCopyWithImpl<_PersonalStats>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PersonalStatsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PersonalStats&&(identical(other.career, career) || other.career == career));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,career);
+
+@override
+String toString() {
+  return 'PersonalStats(career: $career)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PersonalStatsCopyWith<$Res> implements $PersonalStatsCopyWith<$Res> {
+  factory _$PersonalStatsCopyWith(_PersonalStats value, $Res Function(_PersonalStats) _then) = __$PersonalStatsCopyWithImpl;
+@override @useResult
+$Res call({
+ CareerStats? career
+});
+
+
+@override $CareerStatsCopyWith<$Res>? get career;
+
+}
+/// @nodoc
+class __$PersonalStatsCopyWithImpl<$Res>
+    implements _$PersonalStatsCopyWith<$Res> {
+  __$PersonalStatsCopyWithImpl(this._self, this._then);
+
+  final _PersonalStats _self;
+  final $Res Function(_PersonalStats) _then;
+
+/// Create a copy of PersonalStats
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? career = freezed,}) {
+  return _then(_PersonalStats(
+career: freezed == career ? _self.career : career // ignore: cast_nullable_to_non_nullable
+as CareerStats?,
+  ));
+}
+
+/// Create a copy of PersonalStats
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CareerStatsCopyWith<$Res>? get career {
+    if (_self.career == null) {
+    return null;
+  }
+
+  return $CareerStatsCopyWith<$Res>(_self.career!, (value) {
+    return _then(_self.copyWith(career: value));
+  });
+}
+}
+
+
+/// @nodoc
 mixin _$Profile {
 
- ProfileAccount get user; OwnPlayer? get player; bool get canUseVacations; List<ProfileVacation> get vacations; StandingAbsences? get standingAbsences;
+ ProfileAccount get user; OwnPlayer? get player; bool get canUseVacations; List<ProfileVacation> get vacations; StandingAbsences? get standingAbsences; PersonalStats? get personalStats;
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1414,16 +1973,16 @@ $ProfileCopyWith<Profile> get copyWith => _$ProfileCopyWithImpl<Profile>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.user, user) || other.user == user)&&(identical(other.player, player) || other.player == player)&&(identical(other.canUseVacations, canUseVacations) || other.canUseVacations == canUseVacations)&&const DeepCollectionEquality().equals(other.vacations, vacations)&&(identical(other.standingAbsences, standingAbsences) || other.standingAbsences == standingAbsences));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.user, user) || other.user == user)&&(identical(other.player, player) || other.player == player)&&(identical(other.canUseVacations, canUseVacations) || other.canUseVacations == canUseVacations)&&const DeepCollectionEquality().equals(other.vacations, vacations)&&(identical(other.standingAbsences, standingAbsences) || other.standingAbsences == standingAbsences)&&(identical(other.personalStats, personalStats) || other.personalStats == personalStats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,user,player,canUseVacations,const DeepCollectionEquality().hash(vacations),standingAbsences);
+int get hashCode => Object.hash(runtimeType,user,player,canUseVacations,const DeepCollectionEquality().hash(vacations),standingAbsences,personalStats);
 
 @override
 String toString() {
-  return 'Profile(user: $user, player: $player, canUseVacations: $canUseVacations, vacations: $vacations, standingAbsences: $standingAbsences)';
+  return 'Profile(user: $user, player: $player, canUseVacations: $canUseVacations, vacations: $vacations, standingAbsences: $standingAbsences, personalStats: $personalStats)';
 }
 
 
@@ -1434,11 +1993,11 @@ abstract mixin class $ProfileCopyWith<$Res>  {
   factory $ProfileCopyWith(Profile value, $Res Function(Profile) _then) = _$ProfileCopyWithImpl;
 @useResult
 $Res call({
- ProfileAccount user, OwnPlayer? player, bool canUseVacations, List<ProfileVacation> vacations, StandingAbsences? standingAbsences
+ ProfileAccount user, OwnPlayer? player, bool canUseVacations, List<ProfileVacation> vacations, StandingAbsences? standingAbsences, PersonalStats? personalStats
 });
 
 
-$ProfileAccountCopyWith<$Res> get user;$OwnPlayerCopyWith<$Res>? get player;$StandingAbsencesCopyWith<$Res>? get standingAbsences;
+$ProfileAccountCopyWith<$Res> get user;$OwnPlayerCopyWith<$Res>? get player;$StandingAbsencesCopyWith<$Res>? get standingAbsences;$PersonalStatsCopyWith<$Res>? get personalStats;
 
 }
 /// @nodoc
@@ -1451,14 +2010,15 @@ class _$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? player = freezed,Object? canUseVacations = null,Object? vacations = null,Object? standingAbsences = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? player = freezed,Object? canUseVacations = null,Object? vacations = null,Object? standingAbsences = freezed,Object? personalStats = freezed,}) {
   return _then(_self.copyWith(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as ProfileAccount,player: freezed == player ? _self.player : player // ignore: cast_nullable_to_non_nullable
 as OwnPlayer?,canUseVacations: null == canUseVacations ? _self.canUseVacations : canUseVacations // ignore: cast_nullable_to_non_nullable
 as bool,vacations: null == vacations ? _self.vacations : vacations // ignore: cast_nullable_to_non_nullable
 as List<ProfileVacation>,standingAbsences: freezed == standingAbsences ? _self.standingAbsences : standingAbsences // ignore: cast_nullable_to_non_nullable
-as StandingAbsences?,
+as StandingAbsences?,personalStats: freezed == personalStats ? _self.personalStats : personalStats // ignore: cast_nullable_to_non_nullable
+as PersonalStats?,
   ));
 }
 /// Create a copy of Profile
@@ -1493,6 +2053,18 @@ $StandingAbsencesCopyWith<$Res>? get standingAbsences {
 
   return $StandingAbsencesCopyWith<$Res>(_self.standingAbsences!, (value) {
     return _then(_self.copyWith(standingAbsences: value));
+  });
+}/// Create a copy of Profile
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PersonalStatsCopyWith<$Res>? get personalStats {
+    if (_self.personalStats == null) {
+    return null;
+  }
+
+  return $PersonalStatsCopyWith<$Res>(_self.personalStats!, (value) {
+    return _then(_self.copyWith(personalStats: value));
   });
 }
 }
@@ -1576,10 +2148,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileAccount user,  OwnPlayer? player,  bool canUseVacations,  List<ProfileVacation> vacations,  StandingAbsences? standingAbsences)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileAccount user,  OwnPlayer? player,  bool canUseVacations,  List<ProfileVacation> vacations,  StandingAbsences? standingAbsences,  PersonalStats? personalStats)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_that.standingAbsences);case _:
+return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_that.standingAbsences,_that.personalStats);case _:
   return orElse();
 
 }
@@ -1597,10 +2169,10 @@ return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileAccount user,  OwnPlayer? player,  bool canUseVacations,  List<ProfileVacation> vacations,  StandingAbsences? standingAbsences)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileAccount user,  OwnPlayer? player,  bool canUseVacations,  List<ProfileVacation> vacations,  StandingAbsences? standingAbsences,  PersonalStats? personalStats)  $default,) {final _that = this;
 switch (_that) {
 case _Profile():
-return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_that.standingAbsences);case _:
+return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_that.standingAbsences,_that.personalStats);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1617,10 +2189,10 @@ return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileAccount user,  OwnPlayer? player,  bool canUseVacations,  List<ProfileVacation> vacations,  StandingAbsences? standingAbsences)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileAccount user,  OwnPlayer? player,  bool canUseVacations,  List<ProfileVacation> vacations,  StandingAbsences? standingAbsences,  PersonalStats? personalStats)?  $default,) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_that.standingAbsences);case _:
+return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_that.standingAbsences,_that.personalStats);case _:
   return null;
 
 }
@@ -1632,7 +2204,7 @@ return $default(_that.user,_that.player,_that.canUseVacations,_that.vacations,_t
 @JsonSerializable()
 
 class _Profile implements Profile {
-  const _Profile({required this.user, this.player, this.canUseVacations = false, final  List<ProfileVacation> vacations = const <ProfileVacation>[], this.standingAbsences}): _vacations = vacations;
+  const _Profile({required this.user, this.player, this.canUseVacations = false, final  List<ProfileVacation> vacations = const <ProfileVacation>[], this.standingAbsences, this.personalStats}): _vacations = vacations;
   factory _Profile.fromJson(Map<String, dynamic> json) => _$ProfileFromJson(json);
 
 @override final  ProfileAccount user;
@@ -1646,6 +2218,7 @@ class _Profile implements Profile {
 }
 
 @override final  StandingAbsences? standingAbsences;
+@override final  PersonalStats? personalStats;
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
@@ -1660,16 +2233,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.user, user) || other.user == user)&&(identical(other.player, player) || other.player == player)&&(identical(other.canUseVacations, canUseVacations) || other.canUseVacations == canUseVacations)&&const DeepCollectionEquality().equals(other._vacations, _vacations)&&(identical(other.standingAbsences, standingAbsences) || other.standingAbsences == standingAbsences));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.user, user) || other.user == user)&&(identical(other.player, player) || other.player == player)&&(identical(other.canUseVacations, canUseVacations) || other.canUseVacations == canUseVacations)&&const DeepCollectionEquality().equals(other._vacations, _vacations)&&(identical(other.standingAbsences, standingAbsences) || other.standingAbsences == standingAbsences)&&(identical(other.personalStats, personalStats) || other.personalStats == personalStats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,user,player,canUseVacations,const DeepCollectionEquality().hash(_vacations),standingAbsences);
+int get hashCode => Object.hash(runtimeType,user,player,canUseVacations,const DeepCollectionEquality().hash(_vacations),standingAbsences,personalStats);
 
 @override
 String toString() {
-  return 'Profile(user: $user, player: $player, canUseVacations: $canUseVacations, vacations: $vacations, standingAbsences: $standingAbsences)';
+  return 'Profile(user: $user, player: $player, canUseVacations: $canUseVacations, vacations: $vacations, standingAbsences: $standingAbsences, personalStats: $personalStats)';
 }
 
 
@@ -1680,11 +2253,11 @@ abstract mixin class _$ProfileCopyWith<$Res> implements $ProfileCopyWith<$Res> {
   factory _$ProfileCopyWith(_Profile value, $Res Function(_Profile) _then) = __$ProfileCopyWithImpl;
 @override @useResult
 $Res call({
- ProfileAccount user, OwnPlayer? player, bool canUseVacations, List<ProfileVacation> vacations, StandingAbsences? standingAbsences
+ ProfileAccount user, OwnPlayer? player, bool canUseVacations, List<ProfileVacation> vacations, StandingAbsences? standingAbsences, PersonalStats? personalStats
 });
 
 
-@override $ProfileAccountCopyWith<$Res> get user;@override $OwnPlayerCopyWith<$Res>? get player;@override $StandingAbsencesCopyWith<$Res>? get standingAbsences;
+@override $ProfileAccountCopyWith<$Res> get user;@override $OwnPlayerCopyWith<$Res>? get player;@override $StandingAbsencesCopyWith<$Res>? get standingAbsences;@override $PersonalStatsCopyWith<$Res>? get personalStats;
 
 }
 /// @nodoc
@@ -1697,14 +2270,15 @@ class __$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? player = freezed,Object? canUseVacations = null,Object? vacations = null,Object? standingAbsences = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? player = freezed,Object? canUseVacations = null,Object? vacations = null,Object? standingAbsences = freezed,Object? personalStats = freezed,}) {
   return _then(_Profile(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as ProfileAccount,player: freezed == player ? _self.player : player // ignore: cast_nullable_to_non_nullable
 as OwnPlayer?,canUseVacations: null == canUseVacations ? _self.canUseVacations : canUseVacations // ignore: cast_nullable_to_non_nullable
 as bool,vacations: null == vacations ? _self._vacations : vacations // ignore: cast_nullable_to_non_nullable
 as List<ProfileVacation>,standingAbsences: freezed == standingAbsences ? _self.standingAbsences : standingAbsences // ignore: cast_nullable_to_non_nullable
-as StandingAbsences?,
+as StandingAbsences?,personalStats: freezed == personalStats ? _self.personalStats : personalStats // ignore: cast_nullable_to_non_nullable
+as PersonalStats?,
   ));
 }
 
@@ -1740,6 +2314,18 @@ $StandingAbsencesCopyWith<$Res>? get standingAbsences {
 
   return $StandingAbsencesCopyWith<$Res>(_self.standingAbsences!, (value) {
     return _then(_self.copyWith(standingAbsences: value));
+  });
+}/// Create a copy of Profile
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PersonalStatsCopyWith<$Res>? get personalStats {
+    if (_self.personalStats == null) {
+    return null;
+  }
+
+  return $PersonalStatsCopyWith<$Res>(_self.personalStats!, (value) {
+    return _then(_self.copyWith(personalStats: value));
   });
 }
 }

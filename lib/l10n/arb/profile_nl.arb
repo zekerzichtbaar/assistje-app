@@ -198,5 +198,25 @@
   "profileNextDeleteTitle": "Account verwijderen",
   "profileNextDeleteBody": "Permanent. Je spelersprofiel (aanwezigheid en statistieken) blijft bij het team, los van je account.",
   "profileNextPrivacyLink": "Privacyverklaring",
-  "profileNextDeletionLink": "Wat verwijderen precies doet"
+  "profileNextDeletionLink": "Wat verwijderen precies doet",
+  "shirtAskTitle": "Hé {name}, welk rugnummer heb jij?",
+  "@shirtAskTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shirtAskBody": "Dan zet ik het achter je naam, in de opstelling en bij de aanwezigheid.",
+  "shirtAskPick": "Kies je nummer",
+  "shirtAskSheetTitle": "Je rugnummer",
+  "shirtAskDismiss": "Niet meer vragen",
+  "shirtAskSaved": "Nummer {number}, genoteerd!",
+  "@shirtAskSaved": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

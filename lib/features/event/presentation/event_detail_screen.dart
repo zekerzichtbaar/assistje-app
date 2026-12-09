@@ -26,6 +26,7 @@ import '../../savings/data/savings_repository.dart';
 import '../../savings/presentation/savings_form_screen.dart';
 import '../../savings/presentation/savings_pot_screen.dart';
 import '../application/event_detail_controller.dart';
+import '../application/match_recap.dart';
 import '../data/models/event_detail_models.dart';
 import 'widgets/event_actions.dart';
 import 'widgets/event_carpool_section.dart';
@@ -34,7 +35,9 @@ import 'widgets/event_duties_section.dart';
 import 'widgets/event_info_card.dart';
 import 'widgets/event_match_hero.dart';
 import 'widgets/event_motm_section.dart';
+import 'widgets/event_nudge_button.dart';
 import 'widgets/event_players_section.dart';
+import 'widgets/event_recap_card.dart';
 import 'widgets/event_responses_card.dart';
 import 'widgets/event_rsvp_section.dart';
 import 'widgets/event_savings_section.dart';
@@ -359,6 +362,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     // wedstrijd is als de kaart in de agenda waar je op tikte.
     final hero = event.isMatch && AssistjeDesign.isNextOf(context);
     final canOpenLive = event.isLive || event.hasEnded;
+    final recap = event.hasRun(now)
+        ? MatchRecap.of(event, teamName: membership.team.name)
+        : null;
 
     final children = <Widget>[
       if (hero)
@@ -370,11 +376,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           onOpenLive: canOpenLive
               ? () => context.push('${AppRoutes.event(event.id)}/live')
               : null,
+          // Na afloop wordt de eindstand Daans nabeschouwing.
+          recap: recap == null ? null : EventRecapSection(recap: recap),
         ),
+      // Met een winnaar staat de speler van de wedstrijd in de nabeschouwing.
       if (event.isMatch &&
           membership.hasFeature('motm') &&
           motm != null &&
-          event.hasRun(now))
+          event.hasRun(now) &&
+          !(hero && (recap?.motm.isNotEmpty ?? false)))
         EventMotmSection(
           motm: motm,
           onVote: (id) => _vote(teamId, id),
@@ -414,6 +424,19 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         playerCounts: event.playerCounts,
         guestsPresent: guestsPresent,
         staffPresent: staffPresent,
+        // De trainer kan Daan laten porren wie nog open staat.
+        footer:
+            membership.isTrainer &&
+                !membership.team.isDemo &&
+                !event.isCancelled &&
+                !event.hasRun(now) &&
+                event.playerCounts.pending > 0
+            ? EventNudgeButton(
+                teamId: teamId,
+                eventId: event.id,
+                open: event.playerCounts.pending,
+              )
+            : null,
       ),
       if (event.type == EventType.activity)
         EventSavingsSection(

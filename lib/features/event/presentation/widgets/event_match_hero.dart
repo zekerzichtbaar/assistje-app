@@ -41,6 +41,7 @@ class EventMatchHero extends StatefulWidget {
     this.logoUrl,
     this.logoFills = false,
     this.onOpenLive,
+    this.recap,
   });
 
   final EventDetail event;
@@ -50,6 +51,10 @@ class EventMatchHero extends StatefulWidget {
   final String? logoUrl;
   final bool logoFills;
   final VoidCallback? onOpenLive;
+
+  /// Na de wedstrijd: Daans nabeschouwing onder het veld, op de plek van de
+  /// datumregel (de stand staat er al, de datum zie je in de agenda).
+  final Widget? recap;
 
   @override
   State<EventMatchHero> createState() => _EventMatchHeroState();
@@ -149,25 +154,28 @@ class _EventMatchHeroState extends State<EventMatchHero> {
                 ? matchFieldBelow(l10n, live?.resultSuffix)
                 : null,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: eventDetailFullDate(e.startsAt)),
-                  if (meetAt != null) ...[
-                    TextSpan(text: ' · ${l10n.eventDetailMeetAt} '),
-                    TextSpan(
-                      text: time.format(meetAt.toLocal()),
-                      style: strong,
-                    ),
+          if (widget.recap case final recap?)
+            recap
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: eventDetailFullDate(e.startsAt)),
+                    if (meetAt != null) ...[
+                      TextSpan(text: ' · ${l10n.eventDetailMeetAt} '),
+                      TextSpan(
+                        text: time.format(meetAt.toLocal()),
+                        style: strong,
+                      ),
+                    ],
                   ],
-                ],
+                ),
+                key: const ValueKey('event-match-hero-date'),
+                style: TextStyle(fontSize: 13, color: t.muted),
               ),
-              key: const ValueKey('event-match-hero-date'),
-              style: TextStyle(fontSize: 13, color: t.muted),
             ),
-          ),
         ],
       ),
     );

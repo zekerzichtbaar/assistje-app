@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/network_logo.dart';
+import '../../../../core/widgets/presenter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/door_scaffold.dart';
 import '../../../join/presentation/widgets/join_door.dart';
@@ -40,6 +42,7 @@ class SignupHeading extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.eyebrow,
+    this.daan,
     super.key,
   });
 
@@ -47,15 +50,30 @@ class SignupHeading extends StatelessWidget {
   final String? subtitle;
   final String? eyebrow;
 
+  /// Wat Daan bij deze stap zegt: hij staat er met een gele ballon boven en
+  /// loodst de trainer door het aanmelden. Dan valt [subtitle] weg; wat
+  /// ertoe doet staat in zijn ballon.
+  final String? daan;
+
   @override
   Widget build(BuildContext context) {
     final eyebrow = this.eyebrow;
     final subtitle = this.subtitle;
+    final daan = this.daan;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (daan != null) ...[
+            PresenterSays(
+              key: const ValueKey('signup-daan'),
+              text: daan,
+              size: 64,
+              fill: AssistjeDesign.sun,
+            ),
+            const SizedBox(height: 18),
+          ],
           if (eyebrow != null && eyebrow.isNotEmpty) ...[
             Text(
               eyebrow,
@@ -68,7 +86,8 @@ class SignupHeading extends StatelessWidget {
             const SizedBox(height: 6),
           ],
           DoorHeadline(title),
-          if (subtitle != null && subtitle.isNotEmpty) ...[
+          // Praat Daan, dan zegt hij het al: geen uitlegregel eronder.
+          if (daan == null && subtitle != null && subtitle.isNotEmpty) ...[
             const SizedBox(height: 12),
             DoorSubtitle(subtitle),
           ],

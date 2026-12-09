@@ -183,8 +183,8 @@
   "signupSentSubtitle": "De link om in te loggen ligt in je mailbox. Open hem, dan ben je binnen.",
   "signupSentAlreadySubtitle": "Met dit adres heb je hem eerder aangemaakt, dus we maken er geen tweede. De link om weer binnen te komen ligt in je mailbox.",
   "signupSentCodeLogin": "Inloggen met een code",
-  "signupSentAddressLabel": "Het webadres van je omgeving",
-  "signupSentFootnote": "Bewaar dat webadres, want het blijft gelden. De inloglink in je mail verloopt. Niets ontvangen? Kijk in je spam.",
+  "signupSentAddressLabel": "Ook op je laptop:",
+  "signupSentFootnote": "Niets ontvangen? Kijk in je spam.",
   "signupRequestedTitle": "We hebben het",
   "signupRequestedSubtitle": "{sport} zit nog niet in Assistje. Je aanvraag staat bij ons, en hoe vaker een sport gevraagd wordt hoe eerder hij erbij komt.",
   "@signupRequestedSubtitle": {
@@ -200,5 +200,31 @@
   "signupSourceTiktok": "TikTok",
   "signupSourceDaan": "Via Daan Boom",
   "signupSourceOtherTeam": "Via een ander team",
-  "signupSourceOther": "Anders"
+  "signupSourceOther": "Anders",
+  "signupDaanSport": "Hoi, ik ben Daan! Kies je sport, dan richt ik de app daarop in. In een paar stappen staat je team klaar.",
+  "signupDaanClub": "Typ een stukje van de naam, dan zoek ik mee.",
+  "signupDaanClubManual": "Staat je club er niet bij? Geen punt, typ de naam gewoon voluit.",
+  "signupDaanTeam": "Welk team wordt het? Zoals het bij de club heet, dan herkent iedereen het meteen.",
+  "signupDaanYou": "En wie ben jij? Met je e-mailadres kom je straks binnen, een wachtwoord heb je niet nodig.",
+  "signupDaanTrainings": "Ik zet alle trainingen van het seizoen alvast in de agenda. Scheelt jou een hoop getik.",
+  "signupDaanProgramme": "Dan haal ik jullie wedstrijden er zelf bij.",
+  "signupDaanSent": "Het staat! Open de mail, dan loods ik je er verder doorheen.",
+  "signupDaanTeamHint": "Welk team wordt het? {hint}",
+  "@signupDaanTeamHint": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "signupDaanProgrammeHint": "Dan haal ik jullie wedstrijden er zelf bij. {hint}",
+  "@signupDaanProgrammeHint": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "signupSentAddressCopy": "Kopieer het webadres",
+  "signupSentAddressCopied": "Webadres gekopieerd"
 }

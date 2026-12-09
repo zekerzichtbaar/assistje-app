@@ -13,10 +13,13 @@ import 'intro_highlight.dart';
 /// "Meldingen aanzetten" (de knop zit onderaan het introscherm). Na het
 /// antwoord ([result]) staat er onder de kaart hoe het nu staat.
 class IntroNotificationsStep extends StatelessWidget {
-  const IntroNotificationsStep({super.key, this.result});
+  const IntroNotificationsStep({super.key, this.result, this.daan});
 
   /// `null` zolang er nog niet gevraagd is.
   final PushPermission? result;
+
+  /// Zie [IntroBadge.daan].
+  final String? daan;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +28,7 @@ class IntroNotificationsStep extends StatelessWidget {
     return IntroHighlight(
       icon: PhosphorIconsDuotone.bellRinging,
       glyph: GlyphName.bell,
+      daan: daan,
       title: l10n.introPushTitle,
       body: l10n.introPushBody,
       points: [

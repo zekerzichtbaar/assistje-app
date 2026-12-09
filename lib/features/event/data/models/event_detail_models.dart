@@ -139,6 +139,24 @@ abstract class MotmTally with _$MotmTally {
       _$MotmTallyFromJson(json);
 }
 
+/// Een doelpunt in het event-detail (`goals[]`, dezelfde vorm als live):
+/// `goal` (van ons), `own_goal` of `opponent_goal`. Voor Daans
+/// nabeschouwing.
+@freezed
+abstract class EventGoal with _$EventGoal {
+  const factory EventGoal({
+    @Default(0) int minute,
+    @Default('goal') String type,
+    @Default(false) bool penalty,
+    String? scorer,
+    String? scorerAvatar,
+    String? assist,
+  }) = _EventGoal;
+
+  factory EventGoal.fromJson(Map<String, dynamic> json) =>
+      _$EventGoalFromJson(json);
+}
+
 /// Het `motm`-blok van een wedstrijd.
 @freezed
 abstract class MotmState with _$MotmState {
@@ -339,6 +357,9 @@ abstract class EventDetail with _$EventDetail {
     @Default(false) bool hasLineup,
     @Default(false) bool lineupShared,
     MotmState? motm,
+
+    /// De doelpunten (alleen als ze live of via het verslag zijn ingevoerd).
+    @Default(<EventGoal>[]) List<EventGoal> goals,
     List<CarpoolOffer>? carpoolOffers,
     @Default(false) bool isTrainer,
     @Default(false) bool canAssignTeams,

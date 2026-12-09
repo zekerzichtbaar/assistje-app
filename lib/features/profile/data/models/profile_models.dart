@@ -92,9 +92,34 @@ abstract class StandingAbsences with _$StandingAbsences {
   bool isAbsentOn(int weekday) => days.any((d) => d.weekday == weekday);
 }
 
+/// De carrièrecijfers uit `personal_stats.career`: alles wat de speler ooit
+/// bij dit team deed. Voor de mijlpalen van Daan.
+@freezed
+abstract class CareerStats with _$CareerStats {
+  const factory CareerStats({
+    @Default(0) int matchesPlayed,
+    @Default(0) int goals,
+    @Default(0) int assists,
+    @Default(0) int motm,
+  }) = _CareerStats;
+
+  factory CareerStats.fromJson(Map<String, dynamic> json) =>
+      _$CareerStatsFromJson(json);
+}
+
+/// `personal_stats`: alleen de carrière; het seizoen staat op Stats.
+@freezed
+abstract class PersonalStats with _$PersonalStats {
+  const factory PersonalStats({CareerStats? career}) = _PersonalStats;
+
+  factory PersonalStats.fromJson(Map<String, dynamic> json) =>
+      _$PersonalStatsFromJson(json);
+}
+
 /// `GET teams/{team}/profile` (vogels3 `docs/api/v1/profile.md`).
 ///
-/// `personal_stats`, `achievements` en `duties` laat de app (nog) liggen.
+/// Van `personal_stats` alleen de carrière (mijlpalen); `achievements` en
+/// `duties` laat de app (nog) liggen.
 @freezed
 abstract class Profile with _$Profile {
   const factory Profile({
@@ -103,6 +128,7 @@ abstract class Profile with _$Profile {
     @Default(false) bool canUseVacations,
     @Default(<ProfileVacation>[]) List<ProfileVacation> vacations,
     StandingAbsences? standingAbsences,
+    PersonalStats? personalStats,
   }) = _Profile;
 
   factory Profile.fromJson(Map<String, dynamic> json) =>

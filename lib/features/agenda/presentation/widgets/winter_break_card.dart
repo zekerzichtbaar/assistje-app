@@ -116,28 +116,6 @@ class _SnowField extends StatelessWidget {
               painter: FieldMowPainter(stripe: design.iceFieldStripe),
             ),
           ),
-          const Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: CustomPaint(
-                size: Size(15, 48),
-                painter: FieldBoxPainter(left: true),
-              ),
-            ),
-          ),
-          const Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: CustomPaint(
-                size: Size(15, 48),
-                painter: FieldBoxPainter(left: false),
-              ),
-            ),
-          ),
           const Positioned.fill(child: _Snow()),
           Positioned(
             left: 14,

@@ -463,6 +463,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
                       canEdit: canEdit,
                       pickedId: _pickedId,
                       hint: hint,
+                      tip: canEdit ? lineup.benchTip() : null,
                       onPick: _pick,
                       onDropFromField: (player) =>
                           _removePlayer(teamId, lineup, player),
