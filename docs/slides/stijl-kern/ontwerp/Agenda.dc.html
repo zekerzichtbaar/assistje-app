@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Agenda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo+Narrow:wght@600;700&amp;family=Figtree:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0c120d}a:hover{color:#2b50e8}
+.paper{background-color:#f6f1e1;background-image:repeating-linear-gradient(90deg,#f6f1e1 0 32px,#f2ecda 32px 64px)}
+.stk{border:2.5px solid #0c120d;border-radius:18px;box-shadow:4px 4px 0 #0c120d}
+.wide{font-family:'Archivo Black','Arial Black',system-ui,sans-serif;font-weight:400}
+.cond{font-family:'Archivo Narrow','Arial Narrow',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.dot{width:40px;height:40px;border-radius:50%;border:2.5px solid #0c120d;background:#fff;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.day{display:flex;gap:8px;align-items:center;padding:18px 2px 8px}
+.dn{font-family:'Archivo Black',system-ui,sans-serif;font-size:18px;background:#0c120d;color:#fff;border-radius:9px;padding:1px 7px;line-height:1.35}
+</style>
+</helmet>
+<div class="paper" style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Figtree, system-ui, sans-serif; color: #0c120d">
+<div style="padding: 58px 18px 120px; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="wide" style="width: 34px; height: 34px; border-radius: 50%; background: {{teamColor}}; color: #fff; border: 2.5px solid #0c120d; display: grid; place-items: center; font-size: 12px">V3</span>
+<span class="cond" style="font-size: 15px; flex: 1">Vogels 3 · zaterdag 1</span>
+<button aria-label="Meldingen, 2 nieuw" style="width: 44px; height: 44px; border-radius: 14px; background: #fff; border: 2.5px solid #0c120d; box-shadow: 3px 3px 0 #0c120d; display: grid; place-items: center; position: relative; padding: 0; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 1 5.6 5.6v3.6l1.8 3.2H4.6l1.8-3.2V8.8A5.6 5.6 0 0 1 12 3.2Z" fill="#ffc93c" stroke="#0c120d" stroke-width="1.5" stroke-linejoin="round"></path><path d="M9.6 18.6a2.4 2.4 0 0 0 4.8 0" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></path></svg><span class="wide" style="position: absolute; top: -9px; right: -9px; min-width: 20px; height: 20px; border-radius: 999px; background: #ff6b5e; border: 2px solid #0c120d; font-size: 11px; display: grid; place-items: center; color: #0c120d">2</span></button>
+</div>
+<h1 class="wide" style="margin: 0; font-size: 46px; line-height: 1; letter-spacing: -0.01em"><span style="background: linear-gradient(transparent 58%, #ffff87 58%, #ffff87 92%, transparent 92%)">Agenda</span></h1>
+</header>
+<div role="tablist" aria-label="Weergave" style="display: flex; gap: 4px; background: #fff; border: 2.5px solid #0c120d; border-radius: 16px; padding: 4px; margin-top: 14px"><button role="tab" aria-selected="true" class="cond" style="flex: 1; height: 40px; border: 2.5px solid #0c120d; border-radius: 11px; background: #ffff87; box-shadow: 2px 2px 0 #0c120d; font-size: 14px; color: #0c120d; cursor: pointer">Aankomend</button><button role="tab" aria-selected="false" class="cond" style="flex: 1; height: 40px; border: none; border-radius: 11px; background: transparent; font-size: 14px; color: #0c120d; cursor: pointer">Verleden</button><button role="tab" aria-selected="false" class="cond" style="flex: 1; height: 40px; border: none; border-radius: 11px; background: transparent; font-size: 14px; color: #0c120d; cursor: pointer">Mijn taken</button></div>
+
+<div class="day"><span class="dn">12</span><span class="cond" style="font-size: 15px">Donderdag</span><span style="font-size: 14px; color: #4a544c">december</span></div>
+<div class="stk" style="background: #dacff4; padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 12px">
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M10 2.6h4M12 2.6v2.6M18.4 5.8l1.4-1.4" fill="none" stroke="#0c120d" stroke-width="1.5" stroke-linecap="round"></path><circle cx="12" cy="13.2" r="7.8" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></circle><path d="M12 13.2V8.6A4.6 4.6 0 0 1 16.6 13.2Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+<div style="flex: 1; min-width: 0"><div class="wide" style="font-size: 17px">Training</div><div class="cond" style="font-size: 13px; letter-spacing: .03em; margin-top: 2px">20:00 · <span style="background: #61f6a9; border: 1.5px solid #0c120d; border-radius: 6px; padding: 0 5px">11 er</span></div></div>
+<div style="display: flex; gap: 5px">
+<button class="dot" aria-label="Ik ben er (gekozen)" style="background: #61f6a9; box-shadow: 2px 2px 0 #0c120d"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0c120d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<button class="dot" aria-label="Ik ben er niet"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#0c120d" stroke-width="3" stroke-linecap="round"></path></svg></button>
+<button class="dot" aria-label="Ik kom kijken"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="#0c120d" stroke-width="2.4" stroke-linejoin="round"></path><circle cx="12" cy="12" r="2.6" fill="#0c120d"></circle></svg></button>
+</div>
+</div>
+
+<div class="day"><span class="dn">14</span><span class="cond" style="font-size: 15px">Zaterdag</span><span style="font-size: 14px; color: #4a544c">december</span></div>
+<a href="Wedstrijd.dc.html" class="stk" style="display: block; text-decoration: none; color: #0c120d; overflow: hidden; background: #fff">
+<div style="background: repeating-linear-gradient(90deg, #61f6a9 0 32px, #55eb9c 32px 64px); border-bottom: 2.5px solid #0c120d; padding: 12px 14px 14px; position: relative">
+<span class="cond" style="position: absolute; left: 12px; top: 10px; font-size: 11px; background: #fff; border: 2px solid #0c120d; border-radius: 999px; padding: 2px 8px">Competitie · uit</span>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding-top: 26px">
+<div style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px"><span class="wide" style="width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 2.5px solid #0c120d; display: grid; place-items: center; font-size: 13px">RV</span><span class="cond" style="font-size: 12px; text-align: center">Rietvink 2</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 16px"><span class="cond" style="font-size: 11px">Aftrap</span><span class="wide" style="background: #fff; border: 2.5px solid #0c120d; border-radius: 12px; box-shadow: 3px 3px 0 #0c120d; padding: 4px 10px; font-size: 26px; line-height: 1.1; transform: rotate(-2deg)">14:30</span></div>
+<div style="width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px"><span class="wide" style="width: 46px; height: 46px; border-radius: 50%; background: {{teamColor}}; color: #fff; border: 2.5px solid #0c120d; display: grid; place-items: center; font-size: 13px">V3</span><span class="cond" style="font-size: 12px; text-align: center">Vogels 3</span></div>
+</div>
+</div>
+<div style="padding: 10px 12px 10px 14px; display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span class="cond" style="font-size: 13px; letter-spacing: .03em">Verzamelen 13:15 · <span style="background: #61f6a9; border: 1.5px solid #0c120d; border-radius: 6px; padding: 0 5px">13 er</span></span>
+<span style="font-size: 13px; color: #4a544c">Jij rijdt · nog 1 plek vrij</span>
+</div>
+<span class="dot" style="background: #fff"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#0c120d" stroke-width="3" stroke-linecap="round"></path></svg></span>
+<span class="dot" style="background: #61f6a9; box-shadow: 2px 2px 0 #0c120d"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0c120d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+</div>
+</a>
+
+<div class="stk" style="background: #ffc787; padding: 10px 12px 10px 14px; display: flex; align-items: center; gap: 12px; margin-top: 12px">
+<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M16 11h1.6a2.4 2.4 0 0 1 0 4.8H15.6" fill="none" stroke="#0c120d" stroke-width="1.5"></path><path d="M4.4 8.6h11.8v6.2a5 5 0 0 1-5 5h-1.8a5 5 0 0 1-5-5Z" fill="#ffffff" stroke="#0c120d" stroke-width="1.5" stroke-linejoin="round"></path><path d="M4.4 8.6h11.8v2.4H4.4Z" fill="#b07a4f" stroke="#0c120d" stroke-width="1.2"></path><path d="M3 21h14.6" stroke="#0c120d" stroke-width="1.5" stroke-linecap="round"></path></svg>
+<div style="flex: 1; min-width: 0"><div class="wide" style="font-size: 16px">Kantinedienst</div><div class="cond" style="font-size: 13px; letter-spacing: .03em; margin-top: 2px">11:00–13:00 · jij en Sem</div></div>
+<span class="cond" style="font-size: 11px; background: #ffff87; border: 2px solid #0c120d; border-radius: 999px; padding: 3px 8px; transform: rotate(3deg)">Jij</span>
+</div>
+
+</div>
+
+<nav aria-label="Tabbalk" style="position: absolute; left: 14px; right: 14px; bottom: 30px; background: #fff; border: 2.5px solid #0c120d; border-radius: 22px; box-shadow: 4px 4px 0 #0c120d; padding: 6px; display: flex; gap: 2px"><a href="#" aria-current="page" style="flex: 1.75; height: 50px; background: #ffff87; border: 2.5px solid #0c120d; border-radius: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: #0c120d; box-sizing: border-box"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.2" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect><path d="M3.5 8.2a3.2 3.2 0 0 1 3.2-3.2h10.6a3.2 3.2 0 0 1 3.2 3.2V10h-17Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.5"></path><path d="M8.2 3.2v3.6M15.8 3.2v3.6" stroke="#0c120d" stroke-width="1.5" stroke-linecap="round"></path></svg><span class="cond" style="font-size: 14px">Agenda</span></a><a href="#" aria-label="Stats" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></circle><path d="M12 8.9l2.76 2-1.06 3.25h-3.4L9.24 10.9Z" fill="#0c120d"></path><path d="M12 8.9V5.2M14.76 10.9l3.3-1.1M13.7 14.15l2.1 2.9M10.3 14.15l-2.1 2.9M9.24 10.9l-3.3-1.1" stroke="#0c120d" stroke-width="1.2" stroke-linecap="round"></path></svg></a><a href="Ranglijst.dc.html" aria-label="Ranking" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="12.2" width="6" height="8.6" rx="1.2" fill="#8be6f2" stroke="#0c120d" stroke-width="1.5"></rect><rect x="15.2" y="14.4" width="6" height="6.4" rx="1.2" fill="#ffb3ab" stroke="#0c120d" stroke-width="1.5"></rect><rect x="8.8" y="8" width="6.4" height="12.8" rx="1.2" fill="#ffc93c" stroke="#0c120d" stroke-width="1.5"></rect></svg></a><a href="#" aria-label="Poule" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect><path d="M4 6.5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3V8H4Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.5"></path><rect x="6.6" y="10.2" width="10.8" height="3" rx="1.5" fill="#ffc93c" stroke="#0c120d" stroke-width="1.2"></rect><path d="M7.5 16.2h9M7.5 18.6h6" stroke="#0c120d" stroke-width="1.5" stroke-linecap="round"></path></svg></a><a href="Profiel.dc.html" aria-label="Meer" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><span class="wide" style="width: 28px; height: 28px; border-radius: 50%; border: 2px solid #0c120d; background: #dacff4; display: grid; place-items: center; font-size: 10px; color: #0c120d">RG</span></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"teamColor":{"editor":"color","default":"#2b50e8","options":["#2b50e8","#d6262f","#0c120d","#f28c00"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { teamColor: this.props.teamColor ?? '#2b50e8' };
+  }
+}
+</script>
+</body>
+</html>

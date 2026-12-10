@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Afmelden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo+Narrow:wght@600;700&amp;family=Figtree:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0c120d}a:hover{color:#2b50e8}
+.paper{background-color:#f6f1e1;background-image:repeating-linear-gradient(90deg,#f6f1e1 0 32px,#f2ecda 32px 64px)}
+.wide{font-family:'Archivo Black','Arial Black',system-ui,sans-serif;font-weight:400}
+.cond{font-family:'Archivo Narrow','Arial Narrow',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.chip{height:56px;border:2.5px solid #0c120d;border-radius:14px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;font-family:Figtree,sans-serif;font-weight:700;font-size:16px;color:#0c120d;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="paper" style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Figtree, system-ui, sans-serif; color: #0c120d">
+<div aria-hidden="true" style="padding: 58px 18px; display: flex; flex-direction: column; gap: 14px">
+<span class="wide" style="font-size: 46px; line-height: 1">Agenda</span>
+<div style="height: 70px; background: #dacff4; border: 2.5px solid #0c120d; border-radius: 18px"></div>
+<div style="height: 190px; background: #61f6a9; border: 2.5px solid #0c120d; border-radius: 18px"></div>
+</div>
+<div style="position: absolute; inset: 0; background: rgba(12,18,13,.5)"></div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0">
+<div style="display: flex; align-items: flex-end; justify-content: flex-end; gap: 4px; padding-right: 22px; margin-bottom: -14px; position: relative">
+<div style="background: #fff; border: 2.5px solid #0c120d; border-radius: 18px 18px 4px 18px; box-shadow: 3px 3px 0 #0c120d; padding: 10px 14px; font-weight: 700; font-size: 15px; margin-bottom: 64px">Balen! Wat is er?</div>
+<img src="/_blob/7d214b06b49dc7cc470b9a21647fe824" alt="Daan" style="width: 84px; height: 104px; object-fit: contain">
+</div>
+<div role="dialog" aria-label="Afmelden voor de training" style="position: relative; background: #fff; border: 2.5px solid #0c120d; border-bottom: none; border-radius: 28px 28px 0 0; padding: 12px 20px 38px; display: flex; flex-direction: column; gap: 16px">
+<span aria-hidden="true" style="align-self: center; width: 46px; height: 6px; border-radius: 999px; background: #0c120d"></span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 class="wide" style="margin: 0; font-size: 26px; line-height: 1.1">Waarom ben je er niet?</h2>
+<span class="cond" style="font-size: 14px; color: #3a443d">Training · donderdag 12 december · 20:00</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button class="chip" aria-pressed="true" style="background: #ffe1de; box-shadow: 3px 3px 0 #0c120d"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-38 12 12)"><rect x="2.2" y="8.3" width="19.6" height="7.4" rx="3.7" fill="#f6cfa6" stroke="#0c120d" stroke-width="1.5"></rect><rect x="8.6" y="8.3" width="6.8" height="7.4" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect></g></svg>Blessure</button>
+<button class="chip" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="4.4" width="14.8" height="16.6" rx="2.4" fill="#ffd98a" stroke="#0c120d" stroke-width="1.5"></rect><rect x="7" y="7.4" width="10" height="11.2" rx="1" fill="#ffffff" stroke="#0c120d" stroke-width="1.2"></rect><rect x="8.8" y="2.8" width="6.4" height="3.4" rx="1.2" fill="#8be6f2" stroke="#0c120d" stroke-width="1.5"></rect></svg>Werk</button>
+<button class="chip" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="9.4" y="2.8" width="5.2" height="13" rx="2.6" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect><circle cx="12" cy="17.6" r="3.6" fill="#ff6b5e" stroke="#0c120d" stroke-width="1.5"></circle><path d="M12 8v8" stroke="#ff6b5e" stroke-width="2" stroke-linecap="round"></path></svg>Ziek</button>
+<button class="chip" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.6" cy="5.8" r="2.6" fill="#ffc93c" stroke="#0c120d" stroke-width="1.5"></circle><path d="M2.8 20.6c2-3.2 5.6-4.4 9.2-4.4s7.2 1.2 9.2 4.4Z" fill="#ffd98a" stroke="#0c120d" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10.6 16.4c.6-3.2.3-5.8-1.2-8.2" fill="none" stroke="#0c120d" stroke-width="2.4" stroke-linecap="round"></path><path d="M9.4 8.2C7.6 6 4.8 5.8 3 7.4c2.3-.2 4.4.2 6.4.8ZM9.4 8.2c.4-2.6 2.6-4.2 5-3.8-1.8.9-3.4 2.2-5 3.8Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.2" stroke-linejoin="round"></path></svg>Vakantie</button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px">
+<span class="cond" style="font-size: 13px">Of typ het zelf</span>
+<textarea rows="2" placeholder="Bijvoorbeeld: bruiloft van m'n zus" style="font-family: Figtree, sans-serif; font-size: 16px; border: 2.5px solid #0c120d; border-radius: 14px; padding: 12px 14px; resize: none; background: #fffdf4; color: #0c120d"></textarea>
+</label>
+<div style="display: flex; gap: 12px">
+<button style="flex: 1.6; height: 52px; border: 2.5px solid #0c120d; border-radius: 14px; box-shadow: 3px 3px 0 #0c120d; background: {{teamColor}}; font-family: Figtree, sans-serif; font-weight: 800; font-size: 16px; color: #fff; cursor: pointer">Afmelden</button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"teamColor":{"editor":"color","default":"#2b50e8","options":["#2b50e8","#d6262f","#0c120d","#f28c00"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { teamColor: this.props.teamColor ?? '#2b50e8' };
+  }
+}
+</script>
+</body>
+</html>

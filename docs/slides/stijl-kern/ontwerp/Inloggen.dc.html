@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Inloggen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo+Narrow:wght@600;700&amp;family=Figtree:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0c120d}a:hover{color:#2b50e8}
+.wide{font-family:'Archivo Black','Arial Black',system-ui,sans-serif;font-weight:400}
+.cond{font-family:'Archivo Narrow','Arial Narrow',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Figtree, system-ui, sans-serif; color: #0c120d; background: repeating-linear-gradient(90deg, #61f6a9 0 48px, #55eb9c 48px 96px)">
+<svg width="390" height="844" viewBox="0 0 390 844" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="195" cy="250" r="118" fill="none" stroke="#fff" stroke-width="4" opacity=".7"></circle><path d="M0 250h390" stroke="#fff" stroke-width="4" opacity=".7"></path><circle cx="195" cy="250" r="6" fill="#fff" opacity=".7"></circle></svg>
+
+<div style="position: relative; padding: 96px 22px 0; display: flex; flex-direction: column; align-items: center; gap: 14px">
+<div style="width: 136px; height: 136px; border-radius: 50%; background: #fff; border: 3px solid #0c120d; box-shadow: 5px 5px 0 #0c120d; display: grid; place-items: center; transform: rotate(-4deg)">
+<img src="/_blob/a5d57ded8943e34490470ec7004b8e12" alt="Assistje-mascotte" style="width: 72px; height: 91px">
+</div>
+<h1 class="wide" style="margin: 8px 0 0; font-size: 54px; line-height: 1; letter-spacing: -0.02em; text-shadow: 3px 3px 0 #fff">Assistje</h1>
+<span class="cond" style="font-size: 14px; background: #ffff87; border: 2.5px solid #0c120d; border-radius: 999px; padding: 4px 12px; transform: rotate(2deg)">De teamapp voor amateurteams</span>
+</div>
+
+<form style="position: absolute; left: 18px; right: 18px; bottom: 44px; background: #fff; border: 2.5px solid #0c120d; border-radius: 24px; box-shadow: 5px 5px 0 #0c120d; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 class="wide" style="margin: 0; font-size: 24px">Log in bij je team</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #2a332c">Vul je e-mailadres in. We mailen je een inlogcode.</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px">
+<span class="cond" style="font-size: 13px">E-mailadres</span>
+<input type="email" placeholder="naam@voorbeeld.nl" style="height: 52px; box-sizing: border-box; font-family: Figtree, sans-serif; font-size: 17px; border: 2.5px solid #0c120d; border-radius: 14px; padding: 0 14px; background: #fffdf4; color: #0c120d; box-shadow: inset 0 3px 0 rgba(12,18,13,.08)">
+</label>
+<button type="button" style="height: 54px; border: 2.5px solid #0c120d; border-radius: 14px; box-shadow: 3px 3px 0 #0c120d; background: #0c120d; color: #61f6a9; font-family: Figtree, sans-serif; font-weight: 800; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">Stuur mij een code<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="#61f6a9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<div style="display: flex; flex-direction: column; align-items: center"><a href="#" style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 15px; color: #0c120d; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px">Nieuw team aanmelden</a><a href="#" style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 15px; color: #0c120d; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px">Ik heb een teamlink</a></div>
+</form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

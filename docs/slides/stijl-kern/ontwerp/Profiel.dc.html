@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Profiel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo+Narrow:wght@600;700&amp;family=Figtree:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0c120d}a:hover{color:#2b50e8}
+.paper{background-color:#f6f1e1;background-image:repeating-linear-gradient(90deg,#f6f1e1 0 32px,#f2ecda 32px 64px)}
+.wide{font-family:'Archivo Black','Arial Black',system-ui,sans-serif;font-weight:400}
+.cond{font-family:'Archivo Narrow','Arial Narrow',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.grp{background:#fff;border:2.5px solid #0c120d;border-radius:18px;box-shadow:4px 4px 0 #0c120d;overflow:hidden}
+.fld{display:flex;flex-direction:column;gap:3px;padding:10px 16px;border-top:2px dashed rgba(12,18,13,.35)}
+.fld input{border:none;background:transparent;font-family:Figtree,sans-serif;font-size:17px;font-weight:600;color:#0c120d;padding:0}
+.sw{width:54px;height:32px;border-radius:999px;border:2.5px solid #0c120d;position:relative;flex:none;padding:0;cursor:pointer}
+.kn{position:absolute;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid #0c120d;box-sizing:border-box}
+</style>
+</helmet>
+<div class="paper" style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Figtree, system-ui, sans-serif; color: #0c120d">
+<div style="padding: 56px 18px 0; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Agenda.dc.html" aria-label="Terug" style="width: 44px; height: 44px; border-radius: 14px; background: #fff; border: 2.5px solid #0c120d; box-shadow: 3px 3px 0 #0c120d; display: grid; place-items: center; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#0c120d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<h1 class="wide" style="margin: 0; font-size: 30px; flex: 1">Profiel</h1>
+</div>
+
+<div class="grp">
+<div style="display: flex; align-items: center; gap: 16px; padding: 14px 16px">
+<div style="position: relative; flex: none">
+<span class="wide" style="width: 68px; height: 68px; border-radius: 50%; background: #dacff4; border: 2.5px solid #0c120d; display: grid; place-items: center; font-size: 22px">RG</span>
+<button aria-label="Foto wijzigen" style="position: absolute; right: -10px; bottom: -6px; width: 34px; height: 34px; border-radius: 11px; background: #95feff; border: 2.5px solid #0c120d; box-shadow: 2px 2px 0 #0c120d; display: grid; place-items: center; padding: 0; transform: rotate(8deg); cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h2.4l1.6-2.4h6l1.6 2.4H19a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="#fff" stroke="#0c120d" stroke-width="1.5" stroke-linejoin="round"></path><circle cx="12" cy="13" r="3.4" fill="#fff" stroke="#0c120d" stroke-width="1.5"></circle><circle cx="12" cy="13" r="1.3" fill="#0c120d"></circle></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span class="wide" style="font-size: 22px; line-height: 1.1">Rik Groen</span>
+<a href="#" style="font-size: 14px; font-weight: 600; color: #3a443d; min-height: 28px; display: flex; align-items: center">Foto verwijderen</a>
+</div>
+</div>
+<label class="fld"><span class="cond" style="font-size: 12px">Naam</span><input value="Rik Groen"></label>
+<label class="fld"><span class="cond" style="font-size: 12px">E-mail</span><input type="email" value="rik@voorbeeld.nl"></label>
+<label class="fld"><span class="cond" style="font-size: 12px">Geboortedatum</span><input value="5 april 2001"></label>
+</div>
+
+<button style="height: 52px; border: 2.5px solid #0c120d; border-radius: 14px; box-shadow: 3px 3px 0 #0c120d; background: {{teamColor}}; font-family: Figtree, sans-serif; font-weight: 800; font-size: 17px; color: #fff; cursor: pointer">Opslaan</button>
+
+<section style="display: flex; flex-direction: column; gap: 7px; padding-top: 4px">
+<h2 class="cond" style="margin: 0 0 0 4px; font-size: 14px">Afwezig</h2>
+<div class="grp">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px">
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><g transform="rotate(-38 12 12)"><rect x="2.2" y="8.3" width="19.6" height="7.4" rx="3.7" fill="#f6cfa6" stroke="#0c120d" stroke-width="1.5"></rect><rect x="8.6" y="8.3" width="6.8" height="7.4" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect></g></svg>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 700">Geblesseerd</span><span style="display: block; font-size: 13px; line-height: 1.35; color: #3a443d">Je wordt afgemeld voor wedstrijden en trainingen.</span></span>
+<button class="sw" role="switch" aria-checked="false" aria-label="Geblesseerd" style="background: #e9e4d2"><span class="kn" style="left: 2px"></span></button>
+</div>
+<a href="Afmelden.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; border-top: 2px solid #0c120d; text-decoration: none; color: #0c120d"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.6" cy="5.8" r="2.6" fill="#ffc93c" stroke="#0c120d" stroke-width="1.5"></circle><path d="M2.8 20.6c2-3.2 5.6-4.4 9.2-4.4s7.2 1.2 9.2 4.4Z" fill="#ffd98a" stroke="#0c120d" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10.6 16.4c.6-3.2.3-5.8-1.2-8.2" fill="none" stroke="#0c120d" stroke-width="2.4" stroke-linecap="round"></path><path d="M9.4 8.2C7.6 6 4.8 5.8 3 7.4c2.3-.2 4.4.2 6.4.8ZM9.4 8.2c.4-2.6 2.6-4.2 5-3.8-1.8.9-3.4 2.2-5 3.8Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.2" stroke-linejoin="round"></path></svg><span style="flex: 1; font-size: 16px; font-weight: 700">Vakantie</span><span class="cond" style="font-size: 13px; background: #95feff; border: 2px solid #0c120d; border-radius: 999px; padding: 2px 8px">20 dec – 3 jan</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="#0c120d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</div>
+</section>
+</div>
+
+<nav aria-label="Tabbalk" style="position: absolute; left: 14px; right: 14px; bottom: 30px; background: #fff; border: 2.5px solid #0c120d; border-radius: 22px; box-shadow: 4px 4px 0 #0c120d; padding: 6px; display: flex; gap: 2px"><a href="Agenda.dc.html" aria-label="Agenda" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.2" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect><path d="M3.5 8.2a3.2 3.2 0 0 1 3.2-3.2h10.6a3.2 3.2 0 0 1 3.2 3.2V10h-17Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.5"></path><path d="M8.2 3.2v3.6M15.8 3.2v3.6" stroke="#0c120d" stroke-width="1.5" stroke-linecap="round"></path></svg></a><a href="#" aria-label="Stats" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></circle><path d="M12 8.9l2.76 2-1.06 3.25h-3.4L9.24 10.9Z" fill="#0c120d"></path><path d="M12 8.9V5.2M14.76 10.9l3.3-1.1M13.7 14.15l2.1 2.9M10.3 14.15l-2.1 2.9M9.24 10.9l-3.3-1.1" stroke="#0c120d" stroke-width="1.2" stroke-linecap="round"></path></svg></a><a href="Ranglijst.dc.html" aria-label="Ranking" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="12.2" width="6" height="8.6" rx="1.2" fill="#8be6f2" stroke="#0c120d" stroke-width="1.5"></rect><rect x="15.2" y="14.4" width="6" height="6.4" rx="1.2" fill="#ffb3ab" stroke="#0c120d" stroke-width="1.5"></rect><rect x="8.8" y="8" width="6.4" height="12.8" rx="1.2" fill="#ffc93c" stroke="#0c120d" stroke-width="1.5"></rect></svg></a><a href="#" aria-label="Poule" style="flex: 1; height: 50px; display: grid; place-items: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="#ffffff" stroke="#0c120d" stroke-width="1.5"></rect><path d="M4 6.5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3V8H4Z" fill="#61f6a9" stroke="#0c120d" stroke-width="1.5"></path><rect x="6.6" y="10.2" width="10.8" height="3" rx="1.5" fill="#ffc93c" stroke="#0c120d" stroke-width="1.2"></rect><path d="M7.5 16.2h9M7.5 18.6h6" stroke="#0c120d" stroke-width="1.5" stroke-linecap="round"></path></svg></a><a href="Profiel.dc.html" aria-current="page" style="flex: 1.75; height: 50px; background: #ffff87; border: 2.5px solid #0c120d; border-radius: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: #0c120d; box-sizing: border-box"><span class="wide" style="width: 28px; height: 28px; border-radius: 50%; border: 2px solid #0c120d; background: #dacff4; display: grid; place-items: center; font-size: 10px; color: #0c120d">RG</span><span class="cond" style="font-size: 14px">Meer</span></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"teamColor":{"editor":"color","default":"#2b50e8","options":["#2b50e8","#d6262f","#0c120d","#f28c00"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { teamColor: this.props.teamColor ?? '#2b50e8' };
+  }
+}
+</script>
+</body>
+</html>
