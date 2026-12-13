@@ -8,6 +8,7 @@ import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/features/profile/presentation/widgets/app_settings.dart';
+import 'package:assistje/features/profile/presentation/widgets/next_settings_groups.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -277,8 +278,10 @@ void main() {
     });
   });
 
-  group('AppIconCard', () {
-    Future<SharedPreferences> pumpCard(
+  // De keuze staat in de groep "Weergave" van het profiel ([NextThemeGroup]),
+  // die hem alleen toont als het wapen van deze club in de build zit.
+  group('AppIconChoices', () {
+    Future<SharedPreferences> pumpChoices(
       WidgetTester tester, {
       int? clubId = 12,
     }) async {
@@ -302,7 +305,9 @@ void main() {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: const Scaffold(body: AppIconCard()),
+            home: const Scaffold(
+              body: SingleChildScrollView(child: NextThemeGroup()),
+            ),
           ),
         ),
       );
@@ -314,15 +319,19 @@ void main() {
       'standaard clublogo; kiezen voor Assistje wordt bewaard, en terug',
       (tester) async {
         _FakeNative();
-        final prefs = await pumpCard(tester);
+        final prefs = await pumpChoices(tester);
 
         expect(find.text('App-icoon'), findsOneWidget);
+        expect(find.byType(AppIconChoices), findsOneWidget);
         final assistje = find.byKey(const ValueKey('profile-app-icon-default'));
         final club = find.byKey(const ValueKey('profile-app-icon-club'));
         bool selected(Finder f) =>
             isSemantics(isSelected: true).matches(tester.getSemantics(f), {});
         expect(selected(club), isTrue);
         expect(selected(assistje), isFalse);
+        // Schermlezer: de andere keuze is te activeren, de gekozen niet.
+        expect(tester.getSemantics(assistje), isSemantics(hasTapAction: true));
+        expect(tester.getSemantics(club), isSemantics(hasTapAction: false));
 
         await tester.tap(assistje);
         await tester.pumpAndSettle();
@@ -339,14 +348,16 @@ void main() {
     );
 
     testWidgets(
-      'geen club of wapen niet in de build: geen kaart',
+      'geen club of wapen niet in de build: geen keuze',
       (tester) async {
         _FakeNative();
-        await pumpCard(tester, clubId: null);
+        await pumpChoices(tester, clubId: null);
         expect(find.byKey(const ValueKey('profile-app-icon')), findsNothing);
+        expect(find.byType(AppIconChoices), findsNothing);
 
-        await pumpCard(tester, clubId: 99);
+        await pumpChoices(tester, clubId: 99);
         expect(find.byKey(const ValueKey('profile-app-icon')), findsNothing);
+        expect(find.byType(AppIconChoices), findsNothing);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );

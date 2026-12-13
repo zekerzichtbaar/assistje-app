@@ -194,7 +194,7 @@ final _sheets = <AuditScreen>[
     trainer: false,
     label: 'foto',
     setup: (h) => h.on('GET /teams/3/profile', 200, ProfileFixtures.profile()),
-    open: _taps(['profile-avatar-new']),
+    open: _taps(['profile-avatar-sticker']),
   ),
   AuditScreen(
     '/profile',
@@ -211,8 +211,18 @@ final _sheets = <AuditScreen>[
     '/profile',
     trainer: false,
     label: 'account-verwijderen',
-    // De dagpil is voor de meting onder de vervaging bovenin gescrold; in rust staat hij vrij.
-    contrastFalsePositives: ['do'],
+    // De dagpil, de meldingenrijen en de weergavesegmenten zijn voor de
+    // meting onder de vervaging bovenin gescrold (de segmenten liggen er
+    // half onder: crème op crème meet 1,00); in rust staan ze vrij.
+    contrastFalsePositives: [
+      'do',
+      'Vervanging dienst',
+      'Uitleg bij Vervanging dienst.',
+      'Uitleg bij Dienst afgezegd.',
+      'LICHT',
+      'DONKER',
+      'SYSTEEM',
+    ],
     setup: (h) => h.on('GET /teams/3/profile', 200, ProfileFixtures.profile()),
     open: _taps(['profile-delete-open']),
   ),

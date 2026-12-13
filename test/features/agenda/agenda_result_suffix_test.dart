@@ -1,3 +1,5 @@
+import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
@@ -30,10 +32,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Verleden'));
+    await tester.tap(find.text('VERLEDEN'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 - 2 4–3 n.s.'), findsOneWidget);
-    expect(find.text('2 - 2'), findsOneWidget);
+    B4MatchField field(int id) => tester.widget<B4MatchField>(
+      find.descendant(
+        of: find.byKey(ValueKey('e-$id')),
+        matching: find.byType(B4MatchField),
+      ),
+    );
+    // De uitslag op het veld, de toevoeging eronder.
+    expect(field(300).score, (2, 2));
+    expect(field(300).below, '4–3 n.s.');
+    expect(find.text('4–3 N.S.'), findsOneWidget);
+    expect(field(301).score, (2, 2));
+    expect(field(301).below, isNull);
   });
 }

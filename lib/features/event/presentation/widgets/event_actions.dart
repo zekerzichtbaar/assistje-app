@@ -4,7 +4,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/models/team_membership.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -128,51 +127,10 @@ class _ActionPill extends StatelessWidget {
 
   final EventAction action;
 
+  /// `TrainerActionLink`: een stickerknop in de kleine maat,
+  /// primary of secondary, met het getekende icoon van de handeling.
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.isNextOf(context)) return _next(context);
-    final t = AssistjeTokens.of(context);
-    final bg = action.primary ? t.primary : t.raised;
-    final fg = action.primary ? t.primaryContrast : t.ink;
-    return Semantics(
-      button: true,
-      child: Material(
-        color: bg,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('event-action-${action.id}'),
-          onTap: () => context.push(action.path),
-          child: ConstrainedBox(
-            // Tikvlak minstens 44 pt hoog.
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppIcon(action.icon, size: 16, color: fg),
-                  const SizedBox(width: 6),
-                  Text(
-                    action.label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Nieuwe stijl (`TrainerActionLink`): een stickerknop in de kleine maat,
-  /// primary of secondary, met het getekende icoon van de handeling.
-  Widget _next(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final glyph = switch (action.id) {
       'lineup' => GlyphName.tactics,

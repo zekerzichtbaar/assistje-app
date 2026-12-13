@@ -69,10 +69,17 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Joris Bakker'), findsOneWidget);
+    // Op het podium de voornaam.
+    expect(
+      find.descendant(
+        of: _key('hof-top-flaggers'),
+        matching: find.text('Joris'),
+      ),
+      findsOneWidget,
+    );
     // Zonder seizoenen-keuze en zonder trainingspunten: geen kiezer/tab.
     expect(_key('hof-season-picker'), findsNothing);
-    expect(find.text('Trainen'), findsNothing);
+    expect(find.text('TRAINEN'), findsNothing);
   });
 
   testWidgets('volleybal: statistiekenblad in plaats van scorers en vlag', (
@@ -91,42 +98,6 @@ void main() {
     expect(_key('hof-aces'), findsOneWidget);
     expect(_key('hof-blocks'), findsOneWidget);
     expect(find.text('Lotte'), findsOneWidget);
-  });
-
-  testWidgets('lange ranglijst: top 3, de rest achter "Alle N tonen"', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      data: HallOfFameFixtures.data({
-        'top_scorers': [
-          for (var i = 1; i <= 6; i++)
-            {
-              'player_id': 100 + i,
-              'name': 'Speler $i',
-              'goals': 10 - i,
-              'avatar_url': null,
-            },
-        ],
-      }),
-    );
-
-    Finder leader(int id) => find.descendant(
-      of: _key('hof-top-scorers'),
-      matching: _key('hof-leader-$id'),
-    );
-    expect(leader(103), findsOneWidget);
-    expect(leader(104), findsNothing);
-    expect(find.text('Alle 6 tonen'), findsOneWidget);
-    // Korte lijsten (één man) krijgen geen knop.
-    expect(_key('hof-top-flaggers-toggle'), findsNothing);
-
-    await _tap(tester, _key('hof-top-scorers-toggle'));
-    expect(leader(106), findsOneWidget);
-    expect(find.text('Minder tonen'), findsOneWidget);
-
-    await _tap(tester, _key('hof-top-scorers-toggle'));
-    expect(leader(104), findsNothing);
   });
 
   testWidgets('tik op een ranglijstspeler opent /players/:id', (tester) async {
@@ -148,7 +119,7 @@ void main() {
   ) async {
     final (_, http) = await _open(tester, data: HallOfFameFixtures.rich());
 
-    await _tap(tester, find.text('Mijlpalen'));
+    await _tap(tester, find.text('MIJLPALEN'));
 
     expect(_key('hof-title-season-top_scorer'), findsOneWidget);
     expect(_key('hof-titles-now'), findsOneWidget);
@@ -156,17 +127,23 @@ void main() {
     // Zonder houder: drempel uit de API, emoji grijs en vervaagd (als de PWA).
     expect(find.text('Nog niemand · vanaf 5 wedstrijden'), findsOneWidget);
     expect(
-      find.ancestor(of: find.text('🧱'), matching: find.byType(ColorFiltered)),
+      find.ancestor(
+        of: find.text('🧱').first,
+        matching: find.byType(ColorFiltered),
+      ),
       findsOneWidget,
     );
     expect(
-      find.ancestor(of: find.text('🔥'), matching: find.byType(ColorFiltered)),
+      find.ancestor(
+        of: find.text('🔥').first,
+        matching: find.byType(ColorFiltered),
+      ),
       findsNothing,
     );
     expect(_key('hof-awards'), findsOneWidget);
     expect(_key('hof-award-1-top_scorer'), findsOneWidget);
     expect(_key('hof-badge-player-14'), findsOneWidget);
-    expect(find.text('🥇 Hattrick hero'), findsOneWidget);
+    expect(find.text('Hattrick hero'), findsOneWidget);
 
     // Gedeelde titel: lijst van houders.
     await _tap(tester, _key('hof-title-now-iron_man'));
@@ -197,9 +174,15 @@ void main() {
   testWidgets('seizoen kiezen en trainingspunten-tab', (tester) async {
     final (_, http) = await _open(tester, data: HallOfFameFixtures.rich());
 
-    await _tap(tester, find.text('Trainen'));
+    await _tap(tester, find.text('TRAINEN'));
     expect(_key('hof-training-points'), findsOneWidget);
-    expect(find.text('Joris Bakker'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: _key('hof-training-points'),
+        matching: find.text('Joris'),
+      ),
+      findsOneWidget,
+    );
 
     await _tap(tester, _key('hof-season-picker'));
     await _tap(tester, _key('hof-season-3'));

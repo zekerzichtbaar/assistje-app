@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
@@ -36,71 +35,46 @@ class RosterBadge extends StatelessWidget {
     this.large = false,
   });
 
-  /// Gast/aanvoerder in amber (zoals de PWA).
+  /// Gast/aanvoerder: perzik in licht (amber werd perzik, zoals de
+  /// waarschuwingen; zon-geel is voor "jij"), het huisstijlgeel in donker.
   const RosterBadge.amber({super.key, required this.label, this.large = false})
     : tone = null;
 
   final String label;
 
-  /// `null` = amber.
+  /// `null` = gast/aanvoerder.
   final AttendanceTone? tone;
   final bool large;
 
   @override
   Widget build(BuildContext context) {
     final tone = this.tone;
-    // Nieuwe stijl: een stickerlabel in de tint van de status (dezelfde als
-    // de gekozen RSVP-rondjes), gast in het huisstijlgeel.
-    if (AssistjeDesign.isNextOf(context)) {
-      return StickerTag(
-        label: label,
-        large: large,
-        fill: switch (tone) {
-          null => AssistjeDesign.sun,
-          AttendanceTone.present => AssistjeDesign.chosenPresent,
-          AttendanceTone.absent ||
-          AttendanceTone.injury => AssistjeDesign.chosenAbsent,
-          AttendanceTone.watch ||
-          AttendanceTone.vacation => AssistjeDesign.chosenWatching,
-          AttendanceTone.pending => Colors.white,
-        },
-      );
-    }
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final Color background;
-    final Color foreground;
-    if (tone == null) {
-      background = dark
-          ? StatusColors.amber500.withValues(alpha: 0.2)
-          : StatusColors.amber100;
-      foreground = dark ? StatusColors.amber200 : StatusColors.amber900;
-    } else {
-      final style = AttendanceStatusStyle.of(context, tone);
-      background = style.softBackground;
-      foreground = style.softForeground;
-    }
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: large ? 8 : 6,
-        vertical: large ? 2 : 1,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusSm + 2),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: large ? 12 : 10,
-          fontWeight: FontWeight.w500,
-          color: foreground,
-        ),
-      ),
+    final dark = AssistjeDesign.of(context).dark;
+    // Een stickerlabel in de tint van de status (dezelfde als de gekozen
+    // RSVP-rondjes). Alleen informatie, dus geen schaduw.
+    return StickerTag(
+      label: label,
+      large: large,
+      fill: switch (tone) {
+        null => dark ? AssistjeDesign.sun : AssistjeDesign.peach,
+        AttendanceTone.present => AssistjeDesign.chosenPresent,
+        AttendanceTone.absent ||
+        AttendanceTone.injury => AssistjeDesign.chosenAbsent,
+        AttendanceTone.watch ||
+        AttendanceTone.vacation => AssistjeDesign.chosenWatching,
+        AttendanceTone.pending => Colors.white,
+      },
     );
   }
 }
 
 /// Een kaart met een kopregel (`CardTitle` in de PWA) en rijen eronder.
+///
+/// Licht: het label in de smalle hoofdletter boven een stickerkaart met
+/// stippellijnen tussen de rijen. De kaart heeft alleen een schaduw als er
+/// iets in te tikken is ([lifted]); een rij uit [stickerRows] is zelf een
+/// sticker en krijgt geen stippellijn erboven. Donker: de [SectionCard] van
+/// altijd.
 class RosterSectionCard extends StatelessWidget {
   const RosterSectionCard({
     super.key,
@@ -110,6 +84,8 @@ class RosterSectionCard extends StatelessWidget {
     this.iconColor,
     this.glyph,
     this.trailing,
+    this.lifted = false,
+    this.stickerRows = const {},
   });
 
   final String title;
@@ -117,29 +93,46 @@ class RosterSectionCard extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
 
-  /// Nieuwe stijl: het getekende icoon in de kop (`<Glyph … size={18} />`
-  /// in `CardTitle`), in plaats van [icon].
+  /// Het getekende icoon in de kop (`<Glyph … size={18} />` in
+  /// `CardTitle`), in plaats van [icon].
   final GlyphName? glyph;
   final Widget? trailing;
 
+  /// Schaduw onder de kaart (licht): alleen als de rijen tikbaar zijn.
+  final bool lifted;
+
+  /// De indexen van rijen die zelf een sticker zijn (jouw rij, licht).
+  final Set<int> stickerRows;
+
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return SectionCard(
-      title: title,
-      glyph: glyph,
-      icon: icon,
-      iconColor: iconColor,
-      trailing: trailing,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: t.lineSoft),
-            children[i],
-          ],
+    final dark = AssistjeDesign.of(context).dark;
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0 && (dark || !stickerRows.contains(i)))
+            const StickerDivider(),
+          children[i],
         ],
-      ),
+      ],
+    );
+    if (dark) {
+      return SectionCard(
+        title: title,
+        glyph: glyph,
+        icon: icon,
+        iconColor: iconColor,
+        trailing: trailing,
+        child: rows,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(title, trailing: trailing, glyph: glyph, icon: icon),
+        AppCard(padding: EdgeInsets.zero, lifted: lifted, child: rows),
+      ],
     );
   }
 }

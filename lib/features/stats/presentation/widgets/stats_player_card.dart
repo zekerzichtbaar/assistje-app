@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
@@ -14,6 +13,10 @@ import 'stats_ui.dart';
 /// alleen de tegels die de sport vult. Bij een gekozen sortering staat de
 /// waarde daarvan rechts, met een medaille voor de top 3 (niet bij minuten
 /// per wedstrijd).
+///
+/// In licht volgens het bord Stats: een `.stk`-sticker (jouw kaart zon-geel
+/// met een witte, scheve "Jij"), avatar 46 met inkrand op een soortkleur,
+/// opkomstbalken in de soortkleur en onder een stippellijn de grote cijfers.
 class StatsPlayerCard extends StatelessWidget {
   const StatsPlayerCard({
     super.key,
@@ -64,6 +67,10 @@ class StatsPlayerCard extends StatelessWidget {
         ),
     ];
 
+    if (!AssistjeDesign.of(context).dark) {
+      return _light(context, ranked: ranked, medal: medal, tiles: tiles);
+    }
+
     return AppCard(
       key: ValueKey('stats-row-${row.playerId}'),
       onTap: onTap,
@@ -98,13 +105,7 @@ class StatsPlayerCard extends StatelessWidget {
                 Text(
                   _metricText(l10n, row, sort),
                   key: ValueKey('stats-metric-${row.playerId}'),
-                  style: AssistjeDesign.isNextOf(context)
-                      ? DesignType.wide(fontSize: 18, color: t.ink)
-                      : TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: t.ink,
-                        ),
+                  style: DesignType.wide(fontSize: 18, color: t.ink),
                 ),
               ],
             ],
@@ -114,19 +115,19 @@ class StatsPlayerCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _AttendanceBar(
-                  icon: PhosphorIconsDuotone.trophy,
                   glyph: GlyphName.trophy,
                   label: l10n.statsAttendanceMatch,
                   pct: row.attendanceMatchRate,
+                  training: false,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _AttendanceBar(
-                  icon: PhosphorIconsDuotone.strategy,
                   glyph: GlyphName.tactics,
                   label: l10n.statsAttendanceTraining,
                   pct: row.attendanceTrainingRate,
+                  training: true,
                 ),
               ),
             ],
@@ -144,6 +145,109 @@ class StatsPlayerCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Licht (bord Stats): de `.stk`-sticker. Rechts in de kop blijft wat de
+  /// app meer weet dan het bord (vorm, kaarten, de gesorteerde waarde).
+  Widget _light(
+    BuildContext context, {
+    required bool ranked,
+    required String? medal,
+    required List<(String, String, String)> tiles,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return AppCard(
+      key: ValueKey('stats-row-${row.playerId}'),
+      onTap: onTap,
+      tint: isMe ? AssistjeDesign.sun : null,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              AppAvatar(
+                key: ValueKey('stats-avatar-${row.playerId}'),
+                name: row.name,
+                imageUrl: row.avatarUrl,
+                size: 46,
+                ring: AssistjeDesign.ink,
+                ringWidth: AssistjeDesign.stickerBorder,
+                background: statsAvatarFill(rank),
+                initialsStyle: DesignType.wide(
+                  fontSize: 14,
+                  color: AssistjeDesign.ink,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Header(row: row, isMe: isMe, medal: medal),
+              ),
+              if (row.recentForm.isNotEmpty && !ranked) ...[
+                const SizedBox(width: 8),
+                StatsFormDots(
+                  key: ValueKey('stats-form-${row.playerId}'),
+                  form: row.recentForm,
+                ),
+              ],
+              _Cards(row: row, profile: profile),
+              if (ranked) ...[
+                const SizedBox(width: 8),
+                Text(
+                  _metricText(l10n, row, sort),
+                  key: ValueKey('stats-metric-${row.playerId}'),
+                  style: DesignType.wide(
+                    fontSize: 18,
+                    color: AssistjeDesign.ink,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _AttendanceBar(
+                  glyph: GlyphName.trophy,
+                  label: l10n.statsAttendanceMatch,
+                  pct: row.attendanceMatchRate,
+                  training: false,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _AttendanceBar(
+                  glyph: GlyphName.tactics,
+                  label: l10n.statsAttendanceTraining,
+                  pct: row.attendanceTrainingRate,
+                  training: true,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const StickerDivider(),
+          const SizedBox(height: 10),
+          _Figures(
+            playerId: row.playerId,
+            tiles: [
+              for (final (kind, value, label) in tiles)
+                (
+                  kind,
+                  value,
+                  // Alleen: de lange regel van het bord ("minuten · 8
+                  // wedstrijden"); naast elkaar de korte.
+                  tiles.length == 1 && kind == 'minutes'
+                      ? l10n.statsTileMinutesLong(row.matchesPlayed)
+                      : label,
+                ),
             ],
           ),
         ],
@@ -184,9 +288,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _light(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
     final chip = BoxDecoration(
       color: t.raised,
       borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
@@ -274,25 +378,110 @@ class _Header extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: chip,
-                  child: next
-                      ? Row(
-                          key: ValueKey('stats-title-${title.key}'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TitleIcon(
-                              titleKey: title.key,
-                              emoji: title.icon,
-                              size: 15,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(child: Text(title.label, style: label)),
-                          ],
-                        )
-                      : Text(
-                          '${title.icon} ${title.label}'.trim(),
-                          style: label,
-                        ),
+                  child: Row(
+                    key: ValueKey('stats-title-${title.key}'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TitleIcon(
+                        titleKey: title.key,
+                        emoji: title.icon,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(child: Text(title.label, style: label)),
+                    ],
+                  ),
                 ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Licht (bord Stats): naam Figtree 800 17, het rugnummer als zwart
+  /// pilletje, "Jij" wit en −3° scheef (het ene scheve ding van het scherm);
+  /// daaronder "positie · titel" in 13.
+  Widget _light(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final sub = TextStyle(fontSize: 13, color: t.inkSoft, height: 1.3);
+    final position = row.position ?? '';
+    final details = <Widget>[
+      if (position.isNotEmpty) Text(position, style: sub),
+      for (final title in row.titles)
+        Row(
+          key: ValueKey('stats-title-${title.key}'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TitleIcon(titleKey: title.key, emoji: title.icon, size: 14),
+            const SizedBox(width: 3),
+            Flexible(child: Text(title.label, style: sub)),
+          ],
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (medal != null) ...[
+              Text(medal!, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                row.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AssistjeDesign.ink,
+                  height: 1.2,
+                ),
+              ),
+            ),
+            if (row.shirtNumber != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                key: ValueKey('stats-shirt-${row.playerId}'),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AssistjeDesign.ink,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '#${row.shirtNumber}',
+                  style: DesignType.cond(
+                    fontSize: 11,
+                    color: Colors.white,
+                    height: 1.2,
+                    letterSpacing: 11 * 0.06,
+                  ),
+                ),
+              ),
+            ],
+            if (isMe) ...[
+              const SizedBox(width: 6),
+              YouTag(
+                key: const ValueKey('stats-me-badge'),
+                label: l10n.statsMe,
+                fill: Colors.white,
+                tilt: -3,
+              ),
+            ],
+          ],
+        ),
+        if (details.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final (i, detail) in details.indexed) ...[
+                if (i > 0) Text(' · ', style: sub),
+                detail,
+              ],
             ],
           ),
         ],
@@ -312,6 +501,7 @@ class _Cards extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     Widget card(Color color, int count, String label, Key key) => Semantics(
       label: label,
       excludeSemantics: true,
@@ -325,6 +515,9 @@ class _Cards extends StatelessWidget {
             decoration: BoxDecoration(
               color: color,
               borderRadius: BorderRadius.circular(2),
+              border: dark
+                  ? null
+                  : Border.all(color: AssistjeDesign.ink, width: 1.2),
             ),
           ),
           const SizedBox(width: 3),
@@ -371,7 +564,8 @@ class _Cards extends StatelessWidget {
 
 /// De recente vorm als stipjes (oud → nieuw): groen aanwezig, rood afwezig,
 /// oranje kijken, grijs geen antwoord. Wedstrijden rond, trainingen een
-/// afgerond vierkantje.
+/// afgerond vierkantje. In licht stickertjes met inkrand in de soortkleuren
+/// (veldgroen aanwezig, roze afwezig, ijs kijken, wit geen antwoord).
 class StatsFormDots extends StatelessWidget {
   const StatsFormDots({super.key, required this.form});
 
@@ -386,10 +580,22 @@ class StatsFormDots extends StatelessWidget {
     _ => l10n.eventDetailStatusPending,
   };
 
+  /// De soortkleur van een stipje (licht).
+  static Color stickerFill(AttendanceTone tone) => switch (tone) {
+    AttendanceTone.present => AssistjeDesign.grass,
+    AttendanceTone.absent ||
+    AttendanceTone.injury ||
+    AttendanceTone.vacation => AssistjeDesign.chosenAbsent,
+    AttendanceTone.watch => AssistjeDesign.ice,
+    AttendanceTone.pending => Colors.white,
+  };
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final summary = form.map((e) => _label(l10n, e.status)).join(', ');
+    final dot = dark ? size : 10.0;
     return Semantics(
       label: l10n.statsRecentForm(summary),
       excludeSemantics: true,
@@ -399,16 +605,21 @@ class StatsFormDots extends StatelessWidget {
         children: [
           for (final entry in form)
             Container(
-              width: size,
-              height: size,
+              width: dot,
+              height: dot,
               decoration: BoxDecoration(
-                color: AttendanceStatusStyle.of(
-                  context,
-                  AttendanceTone.fromApi(entry.status),
-                ).bar,
+                color: dark
+                    ? AttendanceStatusStyle.of(
+                        context,
+                        AttendanceTone.fromApi(entry.status),
+                      ).bar
+                    : stickerFill(AttendanceTone.fromApi(entry.status)),
                 borderRadius: BorderRadius.circular(
-                  entry.type == 'training' ? 2 : size,
+                  entry.type == 'training' ? 2 : dot,
                 ),
+                border: dark
+                    ? null
+                    : Border.all(color: AssistjeDesign.ink, width: 1.2),
               ),
             ),
         ],
@@ -419,81 +630,67 @@ class StatsFormDots extends StatelessWidget {
 
 class _AttendanceBar extends StatelessWidget {
   const _AttendanceBar({
-    required this.icon,
     required this.glyph,
     required this.label,
     required this.pct,
+    required this.training,
   });
 
-  final IconData icon;
-
-  /// De tekening in de nieuwe stijl (`TeamStats.tsx`: trophy en tactics).
+  /// De tekening (`TeamStats.tsx`: trophy en tactics); alleen donker.
   final GlyphName glyph;
   final String label;
   final double pct;
 
+  /// Trainingen (lila) of wedstrijden (veldgroen, laag perzik); licht.
+  final bool training;
+
+  /// Licht (bord Stats): label en percentage in de smalle hoofdletter van
+  /// 12, daaronder een balk van 14 met inkrand in de soortkleur. Donker:
+  /// tekening, smalle hoofdletter en het percentage in Archivo, met een
+  /// stickerbalk gevuld in gras, geel of perzik.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final clamped = pct.clamp(0, 100) / 100;
-    if (AssistjeDesign.isNextOf(context)) {
-      return _stickerBar(context, l10n, t, clamped.toDouble());
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            if (AssistjeDesign.isNextOf(context))
-              Glyph(glyph, size: 16)
-            else
-              AppIcon(icon, size: 14, color: t.muted),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: t.muted),
-              ),
-            ),
-            Text(
-              l10n.statsValuePercent(pct.round()),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: t.inkSoft,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-          child: LinearProgressIndicator(
-            value: clamped.toDouble(),
-            minHeight: 6,
-            backgroundColor: t.track,
-            color: attendanceColor(pct),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-extension on _AttendanceBar {
-  /// Nieuwe stijl: tekening, smalle hoofdletter en het percentage in
-  /// Archivo, met een stickerbalk (witte baan met inkrand) gevuld in gras,
-  /// geel of perzik.
-  Widget _stickerBar(
-    BuildContext context,
-    AppLocalizations l10n,
-    AssistjeTokens t,
-    double fraction,
-  ) {
+    final fraction = pct.clamp(0, 100) / 100;
     final design = AssistjeDesign.of(context);
+    if (!design.dark) {
+      final cond = DesignType.cond(
+        fontSize: 12,
+        color: AssistjeDesign.ink,
+        height: 1.2,
+        letterSpacing: 12 * 0.06,
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cond,
+                ),
+              ),
+              Text(
+                l10n.statsValuePercent(pct.round()),
+                style: cond.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          StickerBar(
+            key: ValueKey('stats-bar-${training ? 'training' : 'match'}'),
+            height: 14,
+            parts: [(fraction, attendanceKindColor(pct, training: training))],
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -546,52 +743,111 @@ class _KpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.isNextOf(context)) {
-      // Nieuwe stijl: het cijfer in Archivo Black, het label in de smalle
-      // hoofdletter (zoals de dagkop van de agenda).
-      return Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            style: DesignType.wide(
-              fontSize: 20,
-              color: t.ink,
-              height: 1.15,
-            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DesignType.cond(
-              fontSize: 11,
-              color: t.muted,
-              height: 1.2,
-              letterSpacing: 11 * 0.06,
-            ),
-          ),
-        ],
-      );
-    }
+    // Het cijfer in Archivo Black, het label in de smalle hoofdletter (zoals
+    // de dagkop van de agenda).
     return Column(
       children: [
         Text(
           value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+          maxLines: 1,
+          style: DesignType.wide(
+            fontSize: 20,
             color: t.ink,
-          ),
+            height: 1.15,
+          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
+        const SizedBox(height: 2),
         Text(
-          label,
+          label.toUpperCase(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11, color: t.muted),
+          style: DesignType.cond(
+            fontSize: 11,
+            color: t.muted,
+            height: 1.2,
+            letterSpacing: 11 * 0.06,
+          ),
         ),
       ],
     );
   }
 }
+
+/// Licht (bord Stats): de cijfers onder de stippellijn. Eén cijfer staat
+/// zoals op het bord: Archivo Black 28 met de smalle regel ernaast ("610
+/// MINUTEN · 8 WEDSTRIJDEN"). Meer cijfers (doelpunten, assists, vlag) staan
+/// in gelijke kolommen, het label eronder.
+class _Figures extends StatelessWidget {
+  const _Figures({required this.playerId, required this.tiles});
+
+  final int playerId;
+
+  /// (soort, waarde, label).
+  final List<(String, String, String)> tiles;
+
+  static TextStyle get _number => DesignType.wide(
+    fontSize: 28,
+    color: AssistjeDesign.ink,
+    height: 1,
+  ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  static TextStyle _label(double size) => DesignType.cond(
+    fontSize: size,
+    color: AssistjeDesign.ink,
+    height: 1.2,
+    letterSpacing: size * 0.06,
+  );
+
+  Key _key(String kind) => ValueKey('stats-tile-$kind-$playerId');
+
+  @override
+  Widget build(BuildContext context) {
+    if (tiles.length == 1) {
+      final (kind, value, label) = tiles.single;
+      return Row(
+        key: _key(kind),
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(value, style: _number),
+          const SizedBox(width: 8),
+          Flexible(child: Text(label.toUpperCase(), style: _label(13))),
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, (kind, value, label)) in tiles.indexed) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              key: _key(kind),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, maxLines: 1, style: _number),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _label(12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Het vlak achter de initialen op het bord Stats: om en om lila en
+/// ijsblauw, te beginnen bij plek [rank] 1 (de kleur zegt niets over de
+/// speler).
+Color statsAvatarFill(int rank) =>
+    rank.isOdd ? AssistjeDesign.lilac : AssistjeDesign.ice;

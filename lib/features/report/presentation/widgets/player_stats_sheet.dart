@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import 'report_ui.dart';
 
 /// De cijfers van één speler invullen: de hoofdcijfers en daaronder de
@@ -85,8 +87,86 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
   String? _fieldError(String column) =>
       reportFieldError(_error, 'stats.0.$column');
 
+  /// Licht: een eventuele formulierfout zegt Daan bovenin; per groep een
+  /// kop in cond, de vakken met hun label erboven, de groepen gescheiden
+  /// door een stippellijn; Opslaan 52 hoog.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final error = _error;
+    final groups = groupStatColumns(widget.columns);
+    final fieldErrors =
+        error != null &&
+        widget.columns.any((column) => _fieldError(column) != null);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null && !fieldErrors)
+          ReportFormError(
+            reportErrorText(l10n, error),
+            key: const ValueKey('report-stats-error'),
+          ),
+        for (final (i, MapEntry(key: group, value: columns))
+            in groups.entries.indexed) ...[
+          if (i > 0) ...[
+            const SizedBox(height: 16),
+            const StickerDivider(),
+            const SizedBox(height: 14),
+          ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Semantics(
+              header: true,
+              child: Text(
+                statGroupLabel(l10n, group).toUpperCase(),
+                style: SettingsSection.boardTitleStyle(),
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final column in columns)
+                SizedBox(
+                  width: 72,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Het veld draagt dit label al voor VoiceOver.
+                      ExcludeSemantics(
+                        child: SettingsFieldLabel(statLabel(l10n, column)),
+                      ),
+                      ReportNumberField(
+                        key: ValueKey('report-stat-$column'),
+                        controller: _fields[column]!,
+                        digits: 3,
+                        width: 72,
+                        fontSize: 16,
+                        semanticLabel: statLabel(l10n, column),
+                        errorText: _fieldError(column),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('report-stats-save'),
+          label: l10n.reportSave,
+          loading: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final error = _error;
     final groups = groupStatColumns(widget.columns);

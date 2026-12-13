@@ -1,7 +1,8 @@
-/// De sleutels van de iconenkiezer in de nieuwe stijl, in grid-volgorde
+/// De sleutels van de iconenkiezer, in grid-volgorde
 /// (`DUTY_ICON_KEYS` in `lib/dutyIcons.tsx`): met "Fries" en "Goal", die
-/// alleen als getekend icoon bestaan.
-const List<String> nextDutyIconKeys = [
+/// alleen als getekend icoon bestaan. De sleutel wordt op `duty_types.icon`
+/// opgeslagen.
+const List<String> dutyIconKeys = [
   'Fries',
   'BeerStein',
   'Coffee',

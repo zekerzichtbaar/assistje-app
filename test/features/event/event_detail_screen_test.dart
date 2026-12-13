@@ -83,7 +83,7 @@ void main() {
 
     expect(find.text('Arnhemia 2 - Vogels 3'), findsOneWidget);
     expect(find.text('COMPETITIE'), findsOneWidget);
-    expect(find.text('Uit'), findsOneWidget);
+    expect(find.text('UIT'), findsOneWidget);
     expect(find.text('Sportpark Arnhemia'), findsOneWidget);
     expect(find.text('Witte sokken mee.'), findsOneWidget);
     expect(find.text('Veld 2'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
 
     await _scrollTo(tester, find.byKey(const ValueKey('event-carpool')));
     expect(find.text('Trainer Tom'), findsWidgets);
-    expect(find.text('3 plekken'), findsOneWidget);
+    expect(find.text('3 PLEKKEN'), findsOneWidget);
     expect(find.text('+ Ik rijd'), findsOneWidget);
 
     await _scrollTo(tester, find.byKey(const ValueKey('event-group-staff')));
@@ -122,7 +122,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('keeper'), findsOneWidget);
+    // De keeper is een sticker zonder tekst; VoiceOver leest "keeper".
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'keeper',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('1/1'), findsOneWidget);
     await _scrollTo(tester, find.byKey(const ValueKey('event-group-absent')));
     // Jouw rij heet "Jij" (de dienstenkaart heeft een eigen Jij-badge).
@@ -169,7 +175,10 @@ void main() {
     expect(find.byKey(const ValueKey('reason-input')), findsOneWidget);
     expect(http.requestsTo(_rsvp), isEmpty);
 
+    // Kiezen, dan Afmelden.
     await tester.tap(find.byKey(const ValueKey('reason-quick-Ziek')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('reason-submit')));
     await tester.pumpAndSettle();
 
     expect(http.requestsTo(_rsvp).single.body, {
@@ -244,7 +253,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('motm-winner')), findsOneWidget);
     expect(find.text('Joris Smit'), findsWidgets);
-    expect(find.text('3 stemmen'), findsOneWidget);
+    expect(find.text('3 STEMMEN'), findsOneWidget);
   });
 
   testWidgets('carpool: aanmelden met plekken', (tester) async {

@@ -8,11 +8,13 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/presentation/widgets/door_scaffold.dart';
+import '../../auth/presentation/widgets/door_board.dart';
 import '../application/join_controller.dart';
 import '../application/short_name.dart';
 import '../data/models/join_models.dart';
+import 'widgets/join_board.dart';
 import 'widgets/join_door.dart';
 
 final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -274,12 +276,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     final link = ref.watch(joinLinkProvider(widget.token));
     return KeyedSubtree(
       key: const ValueKey('join-screen'),
-      child: JoinDoor(
+      child: JoinBoard(
         onClose: _goHome,
-        child: switch (link) {
+        card: switch (link) {
           AsyncData(:final value) => _content(l10n, value),
           AsyncError(:final error) => _loadError(l10n, error),
-          _ => const JoinLoading(),
+          _ => const JoinBoardLoading(),
         },
       ),
     );
@@ -287,7 +289,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   Widget _loadError(AppLocalizations l10n, Object error) {
     if (isInvalidLinkError(error)) return _invalidLink(l10n, error);
-    return JoinMessage(
+    return JoinBoardMessage(
       key: const ValueKey('join-load-error'),
       title: l10n.joinInvalidTitle,
       message: joinErrorText(l10n, error),
@@ -299,7 +301,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Widget _invalidLink(AppLocalizations l10n, Object? error) {
-    return JoinMessage(
+    return JoinBoardMessage(
       key: const ValueKey('join-invalid'),
       title: l10n.joinInvalidTitle,
       message:
@@ -314,7 +316,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   Widget _content(AppLocalizations l10n, JoinLink link) {
     if (link.alreadyMember) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _enter(link));
-      return const JoinLoading();
+      return const JoinBoardLoading();
     }
     if (_invalid != null) return _invalidLink(l10n, null);
     final children = switch (_step) {
@@ -325,95 +327,106 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _Step.email => _emailStep(l10n, link),
       _Step.sent => _sentStep(l10n, link),
     };
-    return Column(
+    return DoorBoardCard(
       key: ValueKey('join-step-${_step.name}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     );
   }
 
-  List<Widget> _heading(String title, String subtitle) => [
-    DoorHeadline(title),
-    const SizedBox(height: 12),
-    DoorSubtitle(subtitle),
-    const SizedBox(height: 28),
-  ];
-
-  List<Widget> _errorBox() => [
-    if (_error != null) ...[DoorError(_error!), const SizedBox(height: 16)],
+  /// Een fout van de server: Daan zegt het, zonder rood vlak (regel 6).
+  List<Widget> _errorNote() => [
+    if (_error case final error?) DoorBoardNote(text: error, error: true),
   ];
 
   List<Widget> _roleStep(AppLocalizations l10n, JoinLink link) => [
-    ..._heading(l10n.joinWelcome(link.team.name), l10n.joinRoleQuestion),
-    DoorButton(
+    DoorBoardHeading(
+      title: l10n.joinWelcome(link.team.name),
+      text: l10n.joinRoleQuestion,
+    ),
+    DoorBoardButton(
       key: const Key('join-role-player'),
       label: l10n.joinRolePlayer,
       onPressed: () => _chooseRole(link, JoinRole.player),
     ),
-    const SizedBox(height: 12),
-    DoorPanel(
+    JoinBoardPanel(
       key: const Key('join-role-spectator'),
       onTap: () => _chooseRole(link, JoinRole.spectator),
       child: Text(l10n.joinRoleSpectator, textAlign: TextAlign.center),
     ),
-    const SizedBox(height: 20),
-    DoorFootnote(l10n.joinRoleFootnote),
+    DoorBoardNote(text: l10n.joinRoleFootnote),
   ];
 
-  List<Widget> _pickStep(AppLocalizations l10n, JoinLink link) => [
-    ..._heading(l10n.joinPickTitle, l10n.joinPickSubtitle),
-    for (final player in link.players) ...[
-      DoorPanel(
-        key: ValueKey('join-player-${player.id}'),
-        onTap: () => _pick(player),
-        child: Row(
-          children: [
-            if (player.shirtNumber != null)
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '${player.shirtNumber}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0x800C120D),
-                  ),
-                ),
+  List<Widget> _pickStep(AppLocalizations l10n, JoinLink link) {
+    // Heeft iemand een rugnummer, dan staan alle namen even ver in.
+    final numbered = link.players.any((player) => player.shirtNumber != null);
+    return [
+      DoorBoardHeading(title: l10n.joinPickTitle, text: l10n.joinPickSubtitle),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, player) in link.players.indexed) ...[
+            if (index > 0) const SizedBox(height: 10),
+            JoinBoardPanel(
+              key: ValueKey('join-player-${player.id}'),
+              onTap: () => _pick(player),
+              trailing: true,
+              child: Row(
+                children: [
+                  if (numbered)
+                    SizedBox(
+                      width: 30,
+                      child: player.shirtNumber == null
+                          ? null
+                          : Text(
+                              '${player.shirtNumber}',
+                              style: DesignType.cond(
+                                fontSize: 15,
+                                color: DoorBoardColors.muted,
+                              ),
+                            ),
+                    ),
+                  Expanded(child: Text(player.name)),
+                ],
               ),
-            Expanded(child: Text(player.name)),
+            ),
           ],
-        ),
+        ],
       ),
-      const SizedBox(height: 8),
-    ],
-    ..._errorBox(),
-    DoorLinkButton(
-      key: const Key('join-not-listed'),
-      label: l10n.joinPickNotListed,
-      onPressed: () => _show(_Step.name),
-    ),
-    DoorLinkButton(
-      key: const Key('join-back'),
-      label: l10n.joinBack,
-      onPressed: () => _show(_Step.role),
-    ),
-  ];
+      ..._errorNote(),
+      JoinBoardLinks(
+        links: [
+          DoorBoardLink(
+            key: const Key('join-not-listed'),
+            label: l10n.joinPickNotListed,
+            onPressed: () => _show(_Step.name),
+          ),
+          DoorBoardLink(
+            key: const Key('join-back'),
+            label: l10n.joinBack,
+            onPressed: () => _show(_Step.role),
+          ),
+        ],
+      ),
+    ];
+  }
 
   List<Widget> _confirmStep(AppLocalizations l10n) {
     final picked = _picked!;
     final number = picked.shirtNumber;
     return [
-      ..._heading(
-        l10n.joinClaimTitle(picked.name),
-        number == null ? l10n.joinClaimNoShirt : l10n.joinClaimShirt(number),
+      DoorBoardHeading(
+        title: l10n.joinClaimTitle(picked.name),
+        text: number == null
+            ? l10n.joinClaimNoShirt
+            : l10n.joinClaimShirt(number),
       ),
-      DoorButton(
+      DoorBoardButton(
         key: const Key('join-claim-yes'),
         label: l10n.joinClaimYes,
         onPressed: _confirmClaim,
       ),
-      const SizedBox(height: 8),
-      DoorLinkButton(
+      DoorBoardLink(
         key: const Key('join-claim-no'),
         label: l10n.joinClaimNo,
         onPressed: _rejectClaim,
@@ -422,34 +435,38 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   List<Widget> _nameStep(AppLocalizations l10n, JoinLink link) => [
-    ..._heading(
-      l10n.joinNameTitle,
-      _role == JoinRole.player
+    DoorBoardHeading(
+      title: l10n.joinNameTitle,
+      text: _role == JoinRole.player
           ? l10n.joinNameSubtitlePlayer
           : l10n.joinNameSubtitleSpectator,
     ),
-    TextField(
-      key: const Key('join-name'),
-      controller: _name,
-      autofocus: true,
-      maxLength: 120,
-      textCapitalization: TextCapitalization.words,
-      autofillHints: const [AutofillHints.name],
-      textInputAction: TextInputAction.next,
-      onChanged: (_) => setState(() {}),
-      onSubmitted: (_) => _afterName(link),
-      style: const TextStyle(fontSize: 17, color: DoorColors.ink),
-      decoration: doorInputDecoration(label: l10n.joinNameHint),
+    DoorBoardField(
+      label: l10n.joinNameLabel,
+      field: TextField(
+        key: const Key('join-name'),
+        controller: _name,
+        autofocus: true,
+        maxLength: 120,
+        textCapitalization: TextCapitalization.words,
+        autofillHints: const [AutofillHints.name],
+        textInputAction: TextInputAction.next,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _afterName(link),
+        style: doorBoardInputStyle,
+        cursorColor: AssistjeDesign.ink,
+        // De knop onder het veld blijft boven het toetsenbord.
+        scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+        decoration: doorBoardInputDecoration(),
+      ),
     ),
-    const SizedBox(height: 16),
-    ..._errorBox(),
-    DoorButton(
+    ..._errorNote(),
+    DoorBoardButton(
       key: const Key('join-next'),
       label: l10n.joinNext,
       onPressed: _name.text.trim().length > 1 ? () => _afterName(link) : null,
     ),
-    const SizedBox(height: 8),
-    DoorLinkButton(
+    DoorBoardLink(
       key: const Key('join-back'),
       label: l10n.joinBack,
       onPressed: () => _show(
@@ -461,65 +478,75 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   ];
 
   List<Widget> _emailStep(AppLocalizations l10n, JoinLink link) => [
-    ..._heading(l10n.joinEmailTitle, l10n.joinEmailSubtitle),
-    TextField(
-      key: const Key('join-email'),
-      controller: _email,
-      autofocus: true,
-      keyboardType: TextInputType.emailAddress,
-      autofillHints: const [AutofillHints.email],
-      autocorrect: false,
-      textInputAction: TextInputAction.send,
-      onSubmitted: (_) => _submit(link),
-      style: const TextStyle(fontSize: 17, color: DoorColors.ink),
-      decoration: doorInputDecoration(
-        label: l10n.joinEmailHint,
-      ).copyWith(errorText: _emailError, errorMaxLines: 3),
+    DoorBoardHeading(title: l10n.joinEmailTitle, text: l10n.joinEmailSubtitle),
+    DoorBoardField(
+      label: l10n.joinEmailLabel,
+      field: TextField(
+        key: const Key('join-email'),
+        controller: _email,
+        autofocus: true,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        autocorrect: false,
+        textInputAction: TextInputAction.send,
+        onSubmitted: (_) => _submit(link),
+        style: doorBoardInputStyle,
+        cursorColor: AssistjeDesign.ink,
+        scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+        decoration: doorBoardInputDecoration(hint: l10n.joinEmailPlaceholder),
+      ),
     ),
-    const SizedBox(height: 16),
-    ..._errorBox(),
-    DoorButton(
+    if (_emailError case final error?)
+      DoorBoardNote(
+        key: const Key('join-email-error'),
+        text: error,
+        error: true,
+      ),
+    ..._errorNote(),
+    DoorBoardButton(
       key: const Key('join-submit'),
       label: l10n.joinSubmit,
       busy: _busy,
       onPressed: () => _submit(link),
     ),
-    const SizedBox(height: 8),
-    DoorLinkButton(
-      key: const Key('join-skip'),
-      label: l10n.joinSkip,
-      onPressed: _busy ? null : () => _submit(link, withoutEmail: true),
+    JoinBoardLinks(
+      links: [
+        DoorBoardLink(
+          key: const Key('join-skip'),
+          label: l10n.joinSkip,
+          onPressed: _busy ? null : () => _submit(link, withoutEmail: true),
+        ),
+        DoorBoardLink(
+          key: const Key('join-back'),
+          label: l10n.joinBack,
+          onPressed: _busy ? null : _backFromEmail,
+        ),
+      ],
     ),
-    DoorLinkButton(
-      key: const Key('join-back'),
-      label: l10n.joinBack,
-      onPressed: _busy ? null : _backFromEmail,
-    ),
-    const SizedBox(height: 12),
-    DoorFootnote(l10n.joinEmailFootnote),
+    DoorBoardNote(text: l10n.joinEmailFootnote),
   ];
 
   List<Widget> _sentStep(AppLocalizations l10n, JoinLink link) {
     final email = _sentEmail ?? '';
     final signedOut = ref.watch(authControllerProvider) != AuthStatus.signedIn;
     return [
-      ..._heading(l10n.joinSentTitle, l10n.joinSentSubtitle(link.team.name)),
-      DoorPanel(
+      DoorBoardHeading(
+        title: l10n.joinSentTitle,
+        text: l10n.joinSentSubtitle(link.team.name),
+      ),
+      JoinBoardPanel(
         key: const Key('join-sent-email'),
         child: Text(email, textAlign: TextAlign.center),
       ),
-      const SizedBox(height: 20),
-      ..._errorBox(),
-      if (signedOut && email.isNotEmpty) ...[
-        DoorButton(
+      ..._errorNote(),
+      if (signedOut && email.isNotEmpty)
+        DoorBoardButton(
           key: const Key('join-code-login'),
           label: l10n.joinSentCodeLogin,
           busy: _busy,
           onPressed: () => _codeLogin(email),
         ),
-        const SizedBox(height: 20),
-      ],
-      DoorFootnote(l10n.joinSentFootnote),
+      DoorBoardNote(text: l10n.joinSentFootnote),
     ];
   }
 }

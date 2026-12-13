@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../profile/presentation/widgets/settings_group.dart';
 import '../../data/models/settings_models.dart';
 import 'settings_ui.dart';
 
@@ -85,6 +87,7 @@ class SettingsFeaturesTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final s = settings;
     final finesOn = s.featureEnabled('fines');
     final statsOn = s.featureEnabled('stats');
@@ -123,7 +126,7 @@ class SettingsFeaturesTab extends StatelessWidget {
               ),
               // Alleen met staf erin: uit geldt de standaard (sideline).
               if (s.guests.staffInFines) ...[
-                const SizedBox(height: 8),
+                SizedBox(height: dark ? 8 : 10),
                 _CleanSheetChoice(
                   value: s.guests.cleanSheetFinesTo,
                   onChanged: readOnly
@@ -137,7 +140,9 @@ class SettingsFeaturesTab extends StatelessWidget {
                 ),
               ],
               // Los van de staf: een blessure ontslaat standaard van elke
-              // automatische boete, dit is de ene uitzondering.
+              // automatische boete, dit is de ene uitzondering. Licht: los
+              // van het vlak erboven (elk vlak heeft een eigen rand).
+              if (!dark) const SizedBox(height: 10),
               SettingsToggleRow(
                 switchKey: const ValueKey('settings-injured-in-clean-sheet'),
                 inset: true,
@@ -193,7 +198,7 @@ class SettingsFeaturesTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: t.lineSoft),
+                if (i > 0) const StickerDivider(),
                 SettingsToggleRow(
                   key: ValueKey('settings-feature-${items[i].key}'),
                   switchKey: ValueKey(
@@ -209,7 +214,10 @@ class SettingsFeaturesTab extends StatelessWidget {
                 ),
                 if (extra(items[i]) case final child?)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    // Licht: in lijn met de rij erboven (14 opzij).
+                    padding: dark
+                        ? const EdgeInsets.fromLTRB(16, 0, 16, 12)
+                        : const EdgeInsets.fromLTRB(14, 0, 14, 12),
                     child: child,
                   ),
               ],
@@ -226,11 +234,12 @@ class SettingsFeaturesTab extends StatelessWidget {
       ),
     ];
 
+    final gap = settingsGap(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < sections.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
+          if (i > 0) SizedBox(height: gap),
           sections[i],
         ],
       ],
@@ -261,29 +270,44 @@ class _CleanSheetChoice extends StatelessWidget {
       CleanSheetFinesTo.notPlaying => l10n.settingsCleanSheetNotPlayingHint,
     };
     final change = onChanged;
+    final dark = AssistjeDesign.of(context).dark;
 
+    // Licht: een crème vlak met inkrand zonder schaduw, zoals de andere
+    // sub-instellingen; donker het grijze vlak.
     return Container(
       key: const ValueKey('settings-clean-sheet'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+        borderRadius: BorderRadius.circular(
+          dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
+        ),
+        border: dark
+            ? null
+            : Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l10n.settingsCleanSheetTitle,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: t.ink,
-            ),
+            style: dark
+                ? TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: t.ink,
+                  )
+                : SettingsRow.boardTitleStyle(t).copyWith(fontSize: 15),
           ),
           Text(
             hint(value),
             key: const ValueKey('settings-clean-sheet-hint'),
-            style: TextStyle(fontSize: 14, color: t.muted),
+            style: dark
+                ? TextStyle(fontSize: 14, color: t.muted)
+                : SettingsRow.boardDetailStyle(t),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -372,7 +396,7 @@ class _GuestsSection extends StatelessWidget {
             ),
           ),
           if (showFines) ...[
-            Divider(height: 1, color: t.lineSoft),
+            const StickerDivider(),
             SettingsToggleRow(
               switchKey: const ValueKey('settings-guest-in-fines'),
               title: l10n.settingsGuestInFines,
@@ -384,7 +408,7 @@ class _GuestsSection extends StatelessWidget {
             ),
           ],
           if (showStats) ...[
-            Divider(height: 1, color: t.lineSoft),
+            const StickerDivider(),
             SettingsToggleRow(
               switchKey: const ValueKey('settings-guest-in-stats'),
               title: l10n.settingsGuestInStats,

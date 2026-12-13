@@ -166,6 +166,8 @@ class _Row extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticsLabel,
+      // Met een eigen label valt ook de tikactie van de InkWell weg.
+      onTap: semanticsLabel == null ? null : onTap,
       excludeSemantics: semanticsLabel != null,
       child: InkWell(
         onTap: onTap,

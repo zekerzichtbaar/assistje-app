@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -20,6 +21,10 @@ const _rowFields = ['event_id', 'scheduled_for', 'starts_at', 'ends_at'];
 /// `AssignmentModal` (groepen: rotatie of vaste groep, één of
 /// meer datums/wedstrijden) in de PWA. [onSave] doet het verzoek en geeft
 /// de fout terug; bij succes sluit de sheet met `true`.
+///
+/// In licht staat Daan boven de sheet met de uitleg (minste beurten
+/// bovenaan, of hoe rotatie werkt); de delen zijn gescheiden door
+/// stippellijnen.
 Future<bool?> showDutyPlanSheet(
   BuildContext context, {
   required DutiesOverview overview,
@@ -34,12 +39,18 @@ Future<bool?> showDutyPlanSheet(
               ? l10n.dutiesPlanFormTitleMatches
               : l10n.dutiesPlanFormTitleDates),
     scrollable: true,
+    above: _SheetDaan(
+      overview.assignsPeople
+          ? l10n.dutiesPlanDaanPeople
+          : l10n.dutiesPlanDaanGroups,
+    ),
     builder: (context) => DutyPlanForm(overview: overview, onSave: onSave),
   );
 }
 
 /// Eén beurt wijzigen (`EditAssignmentModal`). [onSave] krijgt de velden
-/// voor `PATCH duties/assignments/{id}`.
+/// voor `PATCH duties/assignments/{id}`. In licht zegt Daan bij een
+/// persoonsdienst boven de sheet hoe de namen op volgorde staan.
 Future<bool?> showDutyEditSheet(
   BuildContext context, {
   required DutiesOverview overview,
@@ -51,6 +62,9 @@ Future<bool?> showDutyEditSheet(
     context: context,
     title: l10n.dutiesAssignmentFormTitleEdit,
     scrollable: true,
+    above: overview.assignsPeople
+        ? _SheetDaan(l10n.dutiesPlanDaanPeople)
+        : null,
     builder: (context) => DutyEditForm(
       overview: overview,
       assignment: assignment,
@@ -58,6 +72,90 @@ Future<bool?> showDutyEditSheet(
     ),
   );
 }
+
+/// Licht: Daan boven een dienstsheet met de uitleg, rechts, 22 van de kant
+/// (zoals bij Afmelden). De sheet laat hem weg in donker en zolang het
+/// toetsenbord open is.
+class _SheetDaan extends StatelessWidget {
+  const _SheetDaan(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 22),
+    child: DaanBubble(
+      key: const ValueKey('duty-sheet-daan'),
+      title: text,
+      alignment: MainAxisAlignment.end,
+    ),
+  );
+}
+
+/// Tussen twee delen van een formulier: licht een stippellijn, donker
+/// alleen lucht.
+Widget _sectionGap(bool dark) => dark
+    ? const SizedBox(height: 16)
+    : const Padding(
+        padding: EdgeInsets.symmetric(vertical: 14),
+        child: StickerDivider(),
+      );
+
+/// De hoofdactie: in licht 52 hoog (zoals Afmelden en Profiel); de letter
+/// blijft die van [PrimaryButton].
+Widget _saveButton({
+  required Key key,
+  required bool dark,
+  required String label,
+  required bool busy,
+  required VoidCallback onPressed,
+}) => ConstrainedBox(
+  constraints: BoxConstraints(minHeight: dark ? 0 : 52),
+  child: PrimaryButton(
+    key: key,
+    label: label,
+    expand: true,
+    loading: busy,
+    onPressed: busy ? null : onPressed,
+  ),
+);
+
+/// Licht: een kleine stickerknop met tekst (en een icoon) in een sheet:
+/// wit, 40 hoog, ronding 12, schaduw 2, tikvlak 44.
+Widget _sheetSticker({
+  required Key key,
+  required String label,
+  required VoidCallback? onTap,
+  IconData? icon,
+}) => DutiesStickerButton(
+  key: key,
+  label: label,
+  height: 40,
+  radius: 12,
+  lift: StickerLift.dot,
+  padding: const EdgeInsets.symmetric(horizontal: 12),
+  tooltip: false,
+  onTap: onTap,
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (icon != null) ...[
+        Icon(icon, size: 14, color: AssistjeDesign.ink),
+        const SizedBox(width: 6),
+      ],
+      Flexible(
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AssistjeDesign.ink,
+          ),
+        ),
+      ),
+    ],
+  ),
+);
 
 /// De invoer van één datum- of wedstrijdregel.
 class _Row {
@@ -137,6 +235,19 @@ class _DutyPlanFormState extends State<DutyPlanForm>
   bool get _rowsComplete =>
       _rows.every((r) => _o.isMatchBound ? r.eventId != null : r.date != null);
 
+  void _addRow() => setState(() => _rows.add(_Row()));
+
+  void _removeRow(int index) {
+    final removed = _rows.removeAt(index);
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => removed.notes.dispose(),
+    );
+  }
+
+  String _addRowLabel(AppLocalizations l10n) =>
+      _o.isMatchBound ? l10n.dutiesFormAddMatchRow : l10n.dutiesFormAddDateRow;
+
   Future<void> _save() async {
     setState(() => tried = true);
     if (_o.isIndividual && _memberKey == null) return;
@@ -170,7 +281,12 @@ class _DutyPlanFormState extends State<DutyPlanForm>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final error = this.error;
+    // Licht: de uitleg "minste beurten eerst" zegt Daan boven de sheet.
+    final hintStyle = dark
+        ? TextStyle(fontSize: 12, color: t.muted)
+        : TextStyle(fontSize: 13, color: t.inkSoft);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -215,11 +331,14 @@ class _DutyPlanFormState extends State<DutyPlanForm>
               bottom: 0,
             ),
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: EdgeInsets.only(top: dark ? 4 : 6),
             child: Text(
-              '${l10n.dutiesFormWhoMultiCount(_memberKeys.length)} · '
-              '${l10n.dutiesFormWhoSorted}',
-              style: TextStyle(fontSize: 12, color: t.muted),
+              dark
+                  ? '${l10n.dutiesFormWhoMultiCount(_memberKeys.length)} · '
+                        '${l10n.dutiesFormWhoSorted}'
+                  : l10n.dutiesFormWhoMultiCount(_memberKeys.length),
+              key: const ValueKey('duty-plan-form-who-count'),
+              style: hintStyle,
             ),
           ),
         ] else if (_o.isIndividual) ...[
@@ -236,13 +355,11 @@ class _DutyPlanFormState extends State<DutyPlanForm>
                     ? l10n.dutiesFormWhoRequired
                     : null),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              l10n.dutiesFormWhoSorted,
-              style: TextStyle(fontSize: 12, color: t.muted),
+          if (dark)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(l10n.dutiesFormWhoSorted, style: hintStyle),
             ),
-          ),
         ] else ...[
           DutiesFieldLabel(l10n.dutiesFormMode),
           Wrap(
@@ -283,36 +400,39 @@ class _DutyPlanFormState extends State<DutyPlanForm>
           ],
         ],
         for (final (index, row) in _rows.indexed) ...[
-          const SizedBox(height: 16),
+          _sectionGap(dark),
           if (_rows.length > 1)
             Row(
               children: [
                 Expanded(
                   child: Text(
                     '${index + 1}.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: t.inkSoft,
-                    ),
+                    style: dark
+                        ? TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: t.inkSoft,
+                          )
+                        : DutiesSectionTitle.style(),
                   ),
                 ),
-                TextButton(
-                  key: ValueKey('duty-plan-form-row-$index-remove'),
-                  onPressed: busy
-                      ? null
-                      : () {
-                          final removed = _rows.removeAt(index);
-                          setState(() {});
-                          WidgetsBinding.instance.addPostFrameCallback(
-                            (_) => removed.notes.dispose(),
-                          );
-                        },
-                  style: TextButton.styleFrom(foregroundColor: t.muted),
-                  child: Text(l10n.dutiesFormRemoveRow),
-                ),
+                if (dark)
+                  TextButton(
+                    key: ValueKey('duty-plan-form-row-$index-remove'),
+                    onPressed: busy ? null : () => _removeRow(index),
+                    style: TextButton.styleFrom(foregroundColor: t.muted),
+                    child: Text(l10n.dutiesFormRemoveRow),
+                  )
+                else
+                  _sheetSticker(
+                    key: ValueKey('duty-plan-form-row-$index-remove'),
+                    label: l10n.dutiesFormRemoveRow,
+                    icon: PhosphorIconsBold.x,
+                    onTap: busy ? null : () => _removeRow(index),
+                  ),
               ],
             ),
+          if (_rows.length > 1 && !dark) const SizedBox(height: 8),
           _RowFields(
             keyPrefix: 'duty-plan-form-row-$index',
             row: row,
@@ -337,27 +457,32 @@ class _DutyPlanFormState extends State<DutyPlanForm>
             ]),
           ),
         ],
-        if (!_o.assignsPeople)
+        if (!_o.assignsPeople) ...[
+          if (!dark) const SizedBox(height: 12),
           Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('duty-plan-form-add-row'),
-              onPressed: busy ? null : () => setState(() => _rows.add(_Row())),
-              icon: const Icon(PhosphorIconsBold.plus, size: 14),
-              label: Text(
-                _o.isMatchBound
-                    ? l10n.dutiesFormAddMatchRow
-                    : l10n.dutiesFormAddDateRow,
-              ),
-            ),
+            alignment: AlignmentDirectional.centerStart,
+            child: dark
+                ? TextButton.icon(
+                    key: const ValueKey('duty-plan-form-add-row'),
+                    onPressed: busy ? null : _addRow,
+                    icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                    label: Text(_addRowLabel(l10n)),
+                  )
+                : _sheetSticker(
+                    key: const ValueKey('duty-plan-form-add-row'),
+                    label: _addRowLabel(l10n),
+                    icon: PhosphorIconsBold.plus,
+                    onTap: busy ? null : _addRow,
+                  ),
           ),
-        const SizedBox(height: 16),
-        PrimaryButton(
+        ],
+        SizedBox(height: dark ? 16 : 20),
+        _saveButton(
           key: const ValueKey('duty-plan-form-save'),
+          dark: dark,
           label: l10n.dutiesSave,
-          expand: true,
-          loading: busy,
-          onPressed: busy ? null : _save,
+          busy: busy,
+          onPressed: _save,
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -439,6 +564,7 @@ class _DutyEditFormState extends State<DutyEditForm>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final error = this.error;
 
     return Column(
@@ -485,7 +611,7 @@ class _DutyEditFormState extends State<DutyEditForm>
                     : null),
           ),
         ],
-        const SizedBox(height: 16),
+        _sectionGap(dark),
         _RowFields(
           keyPrefix: 'duty-edit-form',
           row: _row,
@@ -502,13 +628,13 @@ class _DutyEditFormState extends State<DutyEditForm>
               : null,
           fieldError: dutiesFieldError(error, [..._rowFields, 'notes']),
         ),
-        const SizedBox(height: 16),
-        PrimaryButton(
+        SizedBox(height: dark ? 16 : 20),
+        _saveButton(
           key: const ValueKey('duty-edit-form-save'),
+          dark: dark,
           label: l10n.dutiesSave,
-          expand: true,
-          loading: busy,
-          onPressed: busy ? null : _save,
+          busy: busy,
+          onPressed: _save,
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -712,24 +838,38 @@ class _PickerField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    // Licht: het invoerveld van het thema (crème, inkrand, ronding 14) met
+    // iconen in inkt en een gekozen waarde in 600, zoals de vakantiesheet.
+    final iconColor = dark || placeholder ? t.muted : AssistjeDesign.ink;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+      borderRadius: BorderRadius.circular(
+        dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
+      ),
       child: InputDecorator(
         decoration: InputDecoration(
           errorText: errorText,
-          prefixIcon: Icon(icon, size: 16, color: t.muted),
+          prefixIcon: Icon(icon, size: 16, color: iconColor),
           suffixIcon: onClear == null
               ? null
               : IconButton(
                   tooltip: clearLabel,
-                  icon: Icon(PhosphorIconsBold.x, size: 14, color: t.muted),
+                  icon: Icon(
+                    PhosphorIconsBold.x,
+                    size: 14,
+                    color: dark ? t.muted : AssistjeDesign.ink,
+                  ),
                   onPressed: onClear,
                 ),
         ),
         child: Text(
           text,
-          style: TextStyle(fontSize: 15, color: placeholder ? t.muted : t.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: dark || placeholder ? null : FontWeight.w600,
+            color: placeholder ? t.muted : t.ink,
+          ),
         ),
       ),
     );
@@ -790,7 +930,15 @@ class _PersonChecklist extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     if (people.isEmpty) {
+      // Licht: Daan zegt het.
+      if (!dark) {
+        return DutiesDaan(
+          l10n.dutiesNoPeople,
+          key: const ValueKey('duty-plan-form-no-people'),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
@@ -799,34 +947,31 @@ class _PersonChecklist extends StatelessWidget {
         ),
       );
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: t.line),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Column(
-        children: [
-          for (final person in people)
-            StickerCheckTile(
-              key: ValueKey('duty-plan-form-person-${person.key}'),
-              dense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              value: selected.contains(person.key),
-              titleText:
-                  '${dutiesPersonLabel(l10n, person)} · ${person.count}×',
-              onChanged: enabled
-                  ? (checked) {
-                      Haptics.selection();
-                      onToggle(person.key, checked);
-                    }
-                  : null,
-              title: Text(
-                '${dutiesPersonLabel(l10n, person)} · ${person.count}×',
-                style: TextStyle(fontSize: 14, color: t.ink),
+    return DutiesCheckList(
+      children: [
+        for (final person in people)
+          StickerCheckTile(
+            key: ValueKey('duty-plan-form-person-${person.key}'),
+            dense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: dark ? 8 : 10),
+            value: selected.contains(person.key),
+            titleText: '${dutiesPersonLabel(l10n, person)} · ${person.count}×',
+            onChanged: enabled
+                ? (checked) {
+                    Haptics.selection();
+                    onToggle(person.key, checked);
+                  }
+                : null,
+            title: Text(
+              '${dutiesPersonLabel(l10n, person)} · ${person.count}×',
+              style: TextStyle(
+                fontSize: dark ? 14 : 15,
+                fontWeight: dark ? null : FontWeight.w600,
+                color: t.ink,
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

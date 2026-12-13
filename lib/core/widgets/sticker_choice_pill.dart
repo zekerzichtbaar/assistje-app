@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
-import 'widgets.dart';
 
-/// Een keuzepil (één uit een rij, of aan/uit) die in beide stijlen klopt.
-///
-/// Nieuwe stijl: gekozen zoals de actieve dashboardpil (clubkleur met
-/// contrastletter, inkrand en harde schaduw), anders wit met een dunne lijn,
-/// label in de smalle Archivo. Klassiek: gewoon [AppPill].
-///
-/// Hoort eigenlijk in `core/widgets` (als nieuwe-stijltak van [AppPill]);
-/// staat hier tot dat samengevoegd is.
+/// Een keuzepil (één uit een rij, of aan/uit): gekozen in de clubkleur met
+/// contrastletter en plat, anders wit met een inkrand en een harde schaduw
+/// van 2, zoals elke keuze in de app ("wat je nog kunt kiezen ligt op de
+/// grond"). Donker: ongekozen een haarlijn, geen schaduw. Label in de smalle
+/// Archivo.
 class StickerChoicePill extends StatelessWidget {
   const StickerChoicePill({
     super.key,
@@ -26,22 +22,13 @@ class StickerChoicePill extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
-  /// Overschrijft de clubkleur als vulling (bijv. een statuskleur). In de
-  /// nieuwe stijl nooit vol rood: geef dan een lichte tint met rode letters.
+  /// Overschrijft de clubkleur als vulling (bijv. een statuskleur). Nooit
+  /// vol rood: geef dan een lichte tint met rode letters.
   final Color? selectedColor;
   final Color? selectedForeground;
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.isNextOf(context)) {
-      return AppPill(
-        label: label,
-        selected: selected,
-        onTap: onTap,
-        selectedColor: selectedColor,
-        selectedForeground: selectedForeground,
-      );
-    }
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final fill = selectedColor ?? t.primary;
@@ -62,15 +49,17 @@ class StickerChoicePill extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? fill : t.surface,
               borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-              border: selected
-                  ? (design.dark
-                        ? null
-                        : Border.all(
-                            color: AssistjeDesign.ink,
-                            width: AssistjeDesign.stickerBorder,
-                          ))
-                  : Border.all(color: t.line),
-              boxShadow: selected ? design.hardShadow : null,
+              // Licht: gekozen of niet, dezelfde rand, dus de pil verspringt
+              // niet bij het kiezen.
+              border: !design.dark
+                  ? Border.all(
+                      color: AssistjeDesign.ink,
+                      width: AssistjeDesign.stickerBorder,
+                    )
+                  : (selected ? null : Border.all(color: t.line)),
+              boxShadow: selected || onTap == null
+                  ? const []
+                  : design.shadow(StickerLift.dot),
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(

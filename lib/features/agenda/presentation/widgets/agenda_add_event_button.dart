@@ -17,62 +17,15 @@ class AgendaAddEventButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.isNextOf(context)) {
-      return StickerAddButton(
-        key: const ValueKey('agenda-new-event'),
-        label: l10n.scheduleAddEventLabel,
-        onTap: () => unawaited(context.push(AppRoutes.schedule)),
-      );
-    }
-    return Semantics(
-      button: true,
+    return StickerAddButton(
+      key: const ValueKey('agenda-new-event'),
       label: l10n.scheduleAddEventLabel,
-      child: Material(
-        color: t.primary,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const ValueKey('agenda-new-event'),
-          onTap: () {
-            unawaited(Haptics.light());
-            unawaited(context.push(AppRoutes.schedule));
-          },
-          child: ConstrainedBox(
-            // Tikvlak minstens 44×44 pt.
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: ExcludeSemantics(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PhosphorIcon(
-                      PhosphorIconsBold.plus,
-                      size: 16,
-                      color: t.primaryContrast,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.scheduleAddEvent,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: t.primaryContrast,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      onTap: () => unawaited(context.push(AppRoutes.schedule)),
     );
   }
 }
 
-/// De plusknop van de nieuwe stijl (`AddButton.tsx`): een rond stickertje
+/// De plusknop (`AddButton.tsx`): een rond stickertje
 /// van 40 pt in de clubkleur met een inkrand en een harde schaduw die bij het
 /// indrukken wegvalt. In het donker alleen de clubkleur. Het tikvlak is
 /// 44 pt.
@@ -98,19 +51,23 @@ class _StickerAddButtonState extends State<StickerAddButton> {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final pressed = _pressed && !design.dark;
+    void tap() {
+      unawaited(Haptics.light());
+      widget.onTap();
+    }
+
     return Semantics(
+      container: true,
       button: true,
       label: widget.label,
+      onTap: tap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => _set(true),
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
-        onTap: () {
-          unawaited(Haptics.light());
-          widget.onTap();
-        },
+        onTap: tap,
         child: SizedBox(
           width: 44,
           height: 44,
@@ -127,7 +84,9 @@ class _StickerAddButtonState extends State<StickerAddButton> {
                   color: design.dark ? Colors.transparent : AssistjeDesign.ink,
                   width: 2,
                 ),
-                boxShadow: pressed ? const [] : design.hardShadow,
+                boxShadow: pressed
+                    ? const []
+                    : design.shadow(StickerLift.button),
               ),
               alignment: Alignment.center,
               child: PhosphorIcon(

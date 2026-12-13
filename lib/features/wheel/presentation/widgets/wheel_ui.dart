@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
@@ -64,11 +65,23 @@ Future<bool> confirmWheelDelete(BuildContext context, String question) async {
   );
 }
 
-/// Een kop boven een kaartblok.
+/// De ruimte opzij van het rad: 18 in licht (zoals de borden), 12 in
+/// donker.
+double wheelSide(BuildContext context) =>
+    AssistjeDesign.of(context).dark ? 12 : 18;
+
+/// De ruimte tussen twee blokken: 14 in licht, 12 in donker.
+double wheelGap(BuildContext context) =>
+    AssistjeDesign.of(context).dark ? 12 : 14;
+
+/// Een kop boven een kaartblok. Licht: smal (Archivo Narrow 700) in inkt,
+/// zoals de veldlabels; donker: [color] zoals altijd.
 class WheelCardTitle extends StatelessWidget {
   const WheelCardTitle(this.text, {super.key, required this.color});
 
   final String text;
+
+  /// De kleur in donker.
   final Color color;
 
   @override
@@ -76,12 +89,19 @@ class WheelCardTitle extends StatelessWidget {
     header: true,
     child: Text(
       text.toUpperCase(),
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.6,
-        color: color,
-      ),
+      style: AssistjeDesign.of(context).dark
+          ? TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: color,
+            )
+          : DesignType.cond(
+              fontSize: 12,
+              color: AssistjeDesign.ink,
+              height: 1.2,
+              letterSpacing: 12 * 0.06,
+            ),
     ),
   );
 }

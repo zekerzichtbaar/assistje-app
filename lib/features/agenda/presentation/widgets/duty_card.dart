@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
+import 'agenda_b4.dart' show B4DutySticker;
 import 'duty_icons.dart';
 
-/// Een dienst als eigen rij (`BigDutyRow` in de PWA).
+/// Een dienst als eigen rij in Mijn taken (`BigDutyRow` in de PWA).
+///
+/// Licht: de perzik sticker van het bord Agenda ([B4DutySticker]), zonder
+/// datum: die staat in de dagkop erboven (zie de agenda). Donker: de kaart
+/// met het datumtegeltje.
 class DutyCard extends StatelessWidget {
   const DutyCard({super.key, required this.duty, this.onTap, this.now});
 
@@ -17,6 +23,9 @@ class DutyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) {
+      return B4DutySticker(duty: duty, onTap: onTap);
+    }
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final d = duty;
@@ -56,7 +65,6 @@ class DutyCard extends StatelessWidget {
                               icon: d.icon,
                               dutyType: d.dutyType,
                               size: 14,
-                              color: t.inkSoft,
                             ),
                             const SizedBox(width: 6),
                             Flexible(

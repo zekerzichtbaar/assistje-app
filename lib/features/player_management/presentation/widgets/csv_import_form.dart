@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/csv_file_picker.dart';
 import '../../data/models/player_import_result.dart';
 import 'pm_ui.dart';
@@ -29,6 +31,11 @@ const _csvExample =
 /// (`ImportCsvForm.tsx`). Kies een bestand, eventueel uitnodigingen
 /// versturen, importeren; daarna de samenvatting (aangemaakt, overgeslagen,
 /// per rij de fout).
+///
+/// Licht: kiezen als witte stickerknop, vinkjes als stickervakjes, de
+/// uitleg en de overgeslagen rijen als crème paneel met inkrand, een fout
+/// uit Daans ballon bovenin, Importeren 52 en Annuleren als witte
+/// stickerknop.
 class CsvImportForm extends StatefulWidget {
   const CsvImportForm({
     super.key,
@@ -104,7 +111,193 @@ class _CsvImportFormState extends State<CsvImportForm> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    final dark = AssistjeDesign.of(context).dark;
+    if (!dark) {
+      return result == null
+          ? _boardForm(context)
+          : _boardSummary(context, result);
+    }
     return result == null ? _form(context) : _summary(context, result);
+  }
+
+  Widget _boardForm(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final file = _file;
+    final error = _error;
+    const label = TextStyle(
+      fontSize: 15,
+      height: 1.35,
+      fontWeight: FontWeight.w600,
+      color: AssistjeDesign.ink,
+    );
+    return Column(
+      key: const ValueKey('pm-csv-form'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null)
+          pmFormError(context, error, key: const ValueKey('pm-csv-error')),
+        Text(
+          l10n.pmCsvIntro,
+          style: TextStyle(fontSize: 14, height: 1.4, color: t.inkSoft),
+        ),
+        const SizedBox(height: 14),
+        SecondaryButton(
+          key: const ValueKey('pm-csv-pick'),
+          label: file?.name ?? l10n.pmCsvPick,
+          expand: true,
+          icon: const PhosphorIcon(PhosphorIconsBold.uploadSimple, size: 18),
+          onPressed: _busy ? null : _pick,
+        ),
+        pmPart(context, dark: 8),
+        StickerCheckTile(
+          key: const ValueKey('pm-csv-invites'),
+          value: _sendInvites,
+          titleText: l10n.pmCsvSendInvites,
+          onChanged: _busy ? null : (v) => setState(() => _sendInvites = v),
+          title: Text(l10n.pmCsvSendInvites, style: label),
+        ),
+        StickerCheckTile(
+          key: const ValueKey('pm-csv-consent'),
+          value: _consent,
+          titleText: l10n.pmConsentImport,
+          onChanged: _busy ? null : (v) => setState(() => _consent = v),
+          title: Text(l10n.pmConsentImport, style: label),
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SecondaryButton(
+            key: const ValueKey('pm-csv-help-toggle'),
+            label: l10n.pmCsvHelpToggle,
+            size: AppButtonSize.sm,
+            icon: PhosphorIcon(
+              _helpOpen
+                  ? PhosphorIconsBold.caretUp
+                  : PhosphorIconsBold.caretDown,
+              size: 14,
+            ),
+            onPressed: () => setState(() => _helpOpen = !_helpOpen),
+          ),
+        ),
+        if (_helpOpen) ...[
+          const SizedBox(height: 10),
+          _Help(positions: widget.positions),
+        ],
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('pm-csv-submit'),
+          label: l10n.pmCsvSubmit,
+          loading: _busy,
+          onPressed: file == null || _busy || !_consent ? null : _submit,
+        ),
+        const SizedBox(height: 10),
+        SecondaryButton(
+          key: const ValueKey('pm-csv-cancel'),
+          label: l10n.pmCancel,
+          expand: true,
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+
+  Widget _boardSummary(BuildContext context, PlayerImportResult result) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    const line = TextStyle(
+      fontSize: 15,
+      height: 1.35,
+      fontWeight: FontWeight.w600,
+      color: AssistjeDesign.ink,
+    );
+    return Column(
+      key: const ValueKey('pm-csv-result'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.pmCsvResultTitle,
+          style: DesignType.wide(
+            fontSize: 22,
+            color: AssistjeDesign.ink,
+            height: 1.15,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          l10n.pmCsvResultCreated(result.created),
+          key: const ValueKey('pm-csv-created'),
+          style: line,
+        ),
+        if (result.skipped > 0)
+          Text(
+            l10n.pmCsvResultSkipped(result.skipped),
+            key: const ValueKey('pm-csv-skipped'),
+            style: line,
+          ),
+        if (result.errors.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          // Alleen informatie: crème met inkrand, geen schaduw.
+          Container(
+            key: const ValueKey('pm-csv-row-errors'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: t.raised,
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.pmCsvResultErrorsTitle,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AssistjeDesign.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final (i, error) in result.errors.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      error,
+                      key: ValueKey('pm-csv-row-error-$i'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: t.inkSoft,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('pm-csv-done'),
+          label: l10n.pmCsvDone,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(height: 10),
+        SecondaryButton(
+          key: const ValueKey('pm-csv-again'),
+          label: l10n.pmCsvAnother,
+          expand: true,
+          onPressed: () => setState(() {
+            _result = null;
+            _error = null;
+          }),
+        ),
+      ],
+    );
   }
 
   Widget _form(BuildContext context) {
@@ -337,7 +530,15 @@ class _Help extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final body = TextStyle(fontSize: 12, color: t.inkSoft);
+    // Licht: een crème paneel met inkrand zonder schaduw (het informeert
+    // alleen), koppen 700 13 in inkt, tekst 13; het voorbeeld wit met
+    // inkrand. Donker: grijs zoals altijd.
+    final dark = AssistjeDesign.of(context).dark;
+    final body = TextStyle(
+      fontSize: dark ? 12 : 13,
+      height: dark ? null : 1.35,
+      color: t.inkSoft,
+    );
     final mono = body.copyWith(fontFamily: 'monospace', height: 1.4);
 
     Widget block(String title, Widget child) => Padding(
@@ -348,8 +549,8 @@ class _Help extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontSize: dark ? 12 : 13,
+              fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
               color: t.ink,
             ),
           ),
@@ -361,10 +562,20 @@ class _Help extends StatelessWidget {
 
     return Container(
       key: const ValueKey('pm-csv-help'),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: dark
+          ? const EdgeInsets.fromLTRB(12, 12, 12, 0)
+          : const EdgeInsets.fromLTRB(14, 12, 14, 0),
       decoration: BoxDecoration(
         color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+        borderRadius: BorderRadius.circular(
+          dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
+        ),
+        border: dark
+            ? null
+            : Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -389,8 +600,14 @@ class _Help extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: t.surface,
-                borderRadius: BorderRadius.circular(6),
+                color: dark ? t.surface : Colors.white,
+                borderRadius: BorderRadius.circular(dark ? 6 : 10),
+                border: dark
+                    ? null
+                    : Border.all(
+                        color: AssistjeDesign.ink,
+                        width: AssistjeDesign.stickerBorder,
+                      ),
               ),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -402,7 +619,7 @@ class _Help extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               l10n.pmCsvHelpTip,
-              style: TextStyle(fontSize: 12, color: t.muted),
+              style: TextStyle(fontSize: dark ? 12 : 13, color: t.muted),
             ),
           ),
         ],

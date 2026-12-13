@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +24,7 @@ Map<String, dynamic> _trainer() => {
   },
 };
 
-/// Opent de partijvorm in de nieuwe stijl.
+/// Opent de partijvorm.
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   void Function(FakeHttpAdapter http)? setup,
@@ -34,7 +33,6 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     tester,
     teams: [_trainer()],
     setup: setup,
-    design: AppDesign.next,
   );
   unawaited(
     container.read(routerProvider).push('${AppRoutes.event(512)}/teams'),
@@ -120,7 +118,7 @@ void main() {
     expect(http.requestsTo('POST $_base/draw-points'), hasLength(1));
   });
 
-  testWidgets('geen indeling: groot schudicoon en indelen via de sheet', (
+  testWidgets('geen indeling: Daan zegt het en indelen via de sheet', (
     tester,
   ) async {
     final (_, http) = await _open(
@@ -137,8 +135,14 @@ void main() {
         ..on('POST $_base/draw', 200, TrainingTeamsFixtures.screen()),
     );
 
+    // Licht: Daan in plaats van het schudicoon (stickervel, regel 6); de
+    // donkere vorm staat in `training_teams_board_test.dart`.
     final prompt = find.byKey(const ValueKey('training-draw-prompt'));
-    expect(_glyph(prompt, GlyphName.shuffle, size: 40), findsOneWidget);
+    expect(
+      find.descendant(of: prompt, matching: find.byType(DaanBubble)),
+      findsOneWidget,
+    );
+    expect(_glyph(prompt, GlyphName.shuffle, size: 40), findsNothing);
     expect(_sticker('training-open-setup'), findsOneWidget);
     expect(_sticker('training-open-strengths'), findsOneWidget);
 

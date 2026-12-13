@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/report_models.dart';
 import '../../data/report_repository.dart';
 import 'report_ui.dart';
@@ -142,8 +144,76 @@ class _FlagDutyFormState extends State<FlagDutyForm> {
     return null;
   }
 
+  /// Licht: een formulierfout zegt Daan bovenin (zonder beurten legt hij
+  /// uit dat er nog niemand is); per beurt een paneel; Opslaan 52 hoog.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final error = _error;
+    final rowErrors = [for (var i = 0; i < _shifts.length; i++) _rowError(i)];
+    final canAdd =
+        _shifts.length < maxFlagShifts &&
+        (_shifts.isEmpty || _shifts.last.key != null);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null && rowErrors.every((e) => e == null))
+          ReportFormError(
+            reportFieldError(error, 'shifts') ?? reportErrorText(l10n, error),
+            key: const ValueKey('report-flag-error'),
+          )
+        else if (_shifts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: SettingsDaan(
+              key: const ValueKey('report-flag-none'),
+              text: l10n.reportFlagNone,
+              inSheet: true,
+            ),
+          ),
+        for (var i = 0; i < _shifts.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _ShiftCard(
+              key: ObjectKey(_shifts[i]),
+              index: i,
+              draft: _shifts[i],
+              pool: [
+                for (final c in widget.flag.pool)
+                  if (c.key == _shifts[i].key ||
+                      !_shifts.any((s) => s != _shifts[i] && s.key == c.key))
+                    c,
+              ],
+              error: rowErrors[i],
+              onPerson: (key) => setState(() => _shifts[i].key = key),
+              onRemove: i == 0 ? null : () => _remove(i),
+            ),
+          ),
+        if (canAdd)
+          SecondaryButton(
+            key: const ValueKey('report-flag-add'),
+            label: _shifts.isEmpty
+                ? l10n.reportFlagAdd
+                : l10n.reportFlagAddSwitch,
+            icon: const Icon(PhosphorIconsBold.plus, size: 16),
+            expand: true,
+            onPressed: _busy ? null : _add,
+          ),
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('report-flag-save'),
+          label: l10n.reportSave,
+          loading: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final error = _error;
@@ -228,8 +298,121 @@ class _ShiftCard extends StatelessWidget {
   final ValueChanged<String?> onPerson;
   final VoidCallback? onRemove;
 
+  List<AppSelectOption<String>> _options(AppLocalizations l10n) => [
+    for (final c in pool)
+      AppSelectOption(
+        value: c.key,
+        label: c.guest
+            ? l10n.reportFlagGuest(c.name)
+            : c.staff
+            ? l10n.reportFlagStaff(c.name)
+            : c.name,
+      ),
+  ];
+
+  /// Licht: een crème paneel met inkrand zonder schaduw (er staan velden
+  /// in); de kop in cond met rechts een icoonknop om de beurt weg te halen,
+  /// de minuut en de vlagger onder smalle labels, een veldfout klein
+  /// eronder.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final first = index == 0;
+    final error = this.error;
+    final personLabel = first ? l10n.reportFlagPerson : l10n.reportFlagBy;
+
+    return Container(
+      key: ValueKey('report-flag-shift-$index'),
+      padding: EdgeInsets.fromLTRB(14, onRemove == null ? 12 : 8, 8, 14),
+      decoration: reportPanel(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    (first
+                            ? l10n.reportFlagFromKickoff
+                            : l10n.reportFlagSwitch(index))
+                        .toUpperCase(),
+                    style: SettingsSection.boardTitleStyle(),
+                  ),
+                ),
+              ),
+              if (onRemove case final remove?)
+                StickerIconButton(
+                  key: ValueKey('report-flag-remove-$index'),
+                  label: l10n.reportFlagRemove,
+                  icon: const Icon(PhosphorIconsBold.x, size: 16),
+                  onTap: remove,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!first) ...[
+                  ExcludeSemantics(
+                    child: SettingsFieldLabel(l10n.reportFlagFromMinute),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: 120,
+                      child: Semantics(
+                        label: l10n.reportFlagFromMinute,
+                        textField: true,
+                        child: TextField(
+                          key: ValueKey('report-flag-minute-$index'),
+                          controller: draft.minute,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(3),
+                          ],
+                          style: DesignType.wide(
+                            fontSize: 18,
+                            color: AssistjeDesign.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                SettingsFieldLabel(personLabel),
+                AppSelectField<String>(
+                  key: ValueKey('report-flag-person-$index'),
+                  value: pool.any((c) => c.key == draft.key) ? draft.key : null,
+                  hint: l10n.reportFlagChoose,
+                  sheetTitle: personLabel,
+                  options: _options(l10n),
+                  onChanged: onPerson,
+                ),
+                // De veldfout klein eronder, in dangerText (nooit het rood
+                // van het thema).
+                if (error != null)
+                  SettingsHint(
+                    error,
+                    key: ValueKey('report-flag-row-error-$index'),
+                    error: true,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final first = index == 0;

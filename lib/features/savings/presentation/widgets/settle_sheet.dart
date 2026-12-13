@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../fines/application/money.dart';
+import '../../../fines/presentation/widgets/fines_ui.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import 'savings_ui.dart';
 
 /// Hoogste werkelijke kosten (zelfde grens als een bedrag: 100000 euro).
@@ -111,13 +114,28 @@ class _SettleFormState extends State<SettleForm> {
     final cost = _costCents;
     final diff = cost == null ? null : widget.paidCents - cost;
     final formMessage = savingsFormMessage(l10n, error);
+    final dark = AssistjeDesign.of(context).dark;
 
+    // Licht: uitleg en fouten zegt Daan, klein en links (in een sheet).
     if (widget.withoutAmount) {
       return SavingsFormError(
         l10n.savingsSettleWithoutAmount,
         key: const ValueKey('savings-settle-without-amount'),
+        inSheet: true,
       );
     }
+
+    final diffText = diff == null
+        ? null
+        : [
+            diff < 0
+                ? l10n.savingsSettleDiffShortage(formatCents(diff.abs()))
+                : l10n.savingsSettleDiffSurplus(formatCents(diff)),
+            if (widget.finesEnabled)
+              diff < 0
+                  ? l10n.savingsSettleDiffFromPot
+                  : l10n.savingsSettleDiffToPot,
+          ].join('. ');
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -127,22 +145,33 @@ class _SettleFormState extends State<SettleForm> {
           SavingsFormError(
             formMessage,
             key: const ValueKey('savings-settle-error'),
+            inSheet: true,
           ),
         Text(
           l10n.savingsSettlePaid(formatCents(widget.paidCents)),
           key: const ValueKey('savings-settle-paid'),
-          style: TextStyle(fontSize: 14, color: t.muted),
+          style: dark
+              ? TextStyle(fontSize: 14, color: t.muted)
+              : const TextStyle(
+                  fontSize: 15,
+                  height: 1.35,
+                  fontWeight: FontWeight.w700,
+                  color: AssistjeDesign.ink,
+                ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          l10n.savingsSettleCostLabel,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: t.inkSoft,
+        SizedBox(height: dark ? 12 : 14),
+        if (dark) ...[
+          Text(
+            l10n.savingsSettleCostLabel,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: t.inkSoft,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
+          const SizedBox(height: 4),
+        ] else
+          SettingsFieldLabel(l10n.savingsSettleCostLabel),
         TextField(
           key: const ValueKey('savings-settle-cost'),
           controller: _cost,
@@ -156,30 +185,59 @@ class _SettleFormState extends State<SettleForm> {
                 (_tried && cost == null ? l10n.savingsSettleCostInvalid : null),
           ),
         ),
-        if (diff != null) ...[
+        if (diffText != null && dark) ...[
           const SizedBox(height: 10),
           Text(
-            [
-              diff < 0
-                  ? l10n.savingsSettleDiffShortage(formatCents(diff.abs()))
-                  : l10n.savingsSettleDiffSurplus(formatCents(diff)),
-              if (widget.finesEnabled)
-                diff < 0
-                    ? l10n.savingsSettleDiffFromPot
-                    : l10n.savingsSettleDiffToPot,
-            ].join('. '),
+            diffText,
             key: const ValueKey('savings-settle-diff'),
             style: TextStyle(fontSize: 14, color: t.inkSoft),
           ),
         ],
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('savings-settle-submit'),
-          label: l10n.savingsSettleSubmit,
-          expand: true,
-          loading: _busy,
-          onPressed: _busy ? null : _submit,
-        ),
+        // Licht: het verschil als paneel (informeert, geen schaduw): een
+        // tekort roze met schuldinkt, een overschot groen met winstinkt.
+        if (diffText != null && !dark) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const ValueKey('savings-settle-diff-panel'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: diff! < 0
+                  ? AssistjeDesign.chosenAbsent
+                  : AssistjeDesign.chosenPresent,
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
+            child: Text(
+              diffText,
+              key: const ValueKey('savings-settle-diff'),
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.35,
+                fontWeight: FontWeight.w700,
+                color: diff < 0 ? finesOwedInk : finesGainInk,
+              ),
+            ),
+          ),
+        ],
+        SizedBox(height: dark ? 16 : 18),
+        if (dark)
+          PrimaryButton(
+            key: const ValueKey('savings-settle-submit'),
+            label: l10n.savingsSettleSubmit,
+            expand: true,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          )
+        else
+          SettingsSaveButton(
+            key: const ValueKey('savings-settle-submit'),
+            label: l10n.savingsSettleSubmit,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
         const SizedBox(height: 8),
       ],
     );

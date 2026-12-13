@@ -7,6 +7,7 @@ import 'package:assistje/core/auth/token_store.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/stats/application/stats_csv_sharer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,14 +86,13 @@ void main() {
     ) async {
       await _open(tester, role: role);
 
+      // Licht: de icoonknop van het bord, "Exporteer" voor VoiceOver.
       expect(find.byKey(_exportButton), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(_exportButton),
-          matching: find.text('Exporteer'),
-        ),
-        findsOneWidget,
+      final button = find.ancestor(
+        of: find.byKey(_exportButton),
+        matching: find.byType(StickerIconButton),
       );
+      expect(tester.widget<StickerIconButton>(button).label, 'Exporteer');
     });
   }
 

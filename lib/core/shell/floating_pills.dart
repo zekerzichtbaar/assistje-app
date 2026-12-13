@@ -6,15 +6,19 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_icon/app_icon_service.dart';
 import '../session/models/team.dart';
-import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
-import '../widgets/app_icon.dart';
 import '../widgets/glyph.dart';
 import '../widgets/status_colors.dart';
+import '../widgets/sticker_icon_button.dart';
 import 'shell_bar.dart';
 import 'shell_insets.dart';
 
-/// Ronde/pilvormige glazen knopachtergrond voor de zwevende pills.
+/// De zwevende knoppen zijn in licht een [StickerIconButton] (`.ib`); in
+/// het donker blijven ze de ronde glazen pill.
+Widget _glass(BuildContext context, Widget child) =>
+    _PillSurface(width: ShellInsets.pillSize, child: child);
+
+/// Ronde/pilvormige glazen knopachtergrond voor de zwevende pills (donker).
 class _PillSurface extends StatelessWidget {
   const _PillSurface({required this.child, this.width});
 
@@ -85,41 +89,27 @@ class HomeBackPill extends StatelessWidget {
           ),
         ),
         child: showBack
-            ? Semantics(
+            ? StickerIconButton(
                 key: const ValueKey('back'),
-                button: true,
+                tapKey: const Key('shell-back'),
                 label: l10n.shellBack,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  key: const Key('shell-back'),
-                  onTap: onBack,
-                  child: _PillSurface(
-                    width: ShellInsets.pillSize,
-                    child: Center(
-                      child: PhosphorIcon(
-                        PhosphorIconsBold.caretLeft,
-                        size: 20,
-                        color: tokens.ink,
-                      ),
-                    ),
-                  ),
+                haptic: false,
+                darkSurface: _glass,
+                onTap: onBack,
+                icon: PhosphorIcon(
+                  PhosphorIconsBold.caretLeft,
+                  size: 20,
+                  color: tokens.ink,
                 ),
               )
-            : Semantics(
+            : StickerIconButton(
                 key: const ValueKey('home'),
-                button: true,
+                tapKey: const Key('shell-home'),
                 label: l10n.shellHome,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  key: const Key('shell-home'),
-                  onTap: onHome,
-                  child: _PillSurface(
-                    width: ShellInsets.pillSize,
-                    child: Center(
-                      child: _TeamLogo(team: team, clubIcon: clubIcon),
-                    ),
-                  ),
-                ),
+                haptic: false,
+                darkSurface: _glass,
+                onTap: onHome,
+                icon: _TeamLogo(team: team, clubIcon: clubIcon),
               ),
       ),
     );
@@ -166,11 +156,9 @@ class _TeamLogo extends StatelessWidget {
   }
 }
 
-/// Rechtsboven: de bel, met ongelezen-badge.
-///
-/// Nieuwe stijl (`NotificationBell.tsx`): de getekende bel (24 px) en een
-/// badge in de clubkleur (18 px, ring in het oppervlak, "9+" boven de 9) in
-/// plaats van rood.
+/// Rechtsboven: de bel, met ongelezen-badge (bord Agenda): de getekende bel
+/// (24 px) in een [StickerIconButton], met het aantal als koraal stickertje
+/// ("9+" boven de 9).
 class BellPill extends StatelessWidget {
   const BellPill({super.key, required this.unread, required this.onBell});
 
@@ -180,108 +168,18 @@ class BellPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tokens = AssistjeTokens.of(context);
 
-    return Semantics(
-      button: true,
+    return StickerIconButton(
+      tapKey: const Key('shell-bell'),
+      badgeKey: const Key('shell-bell-badge'),
       label: l10n.shellNotificationsUnread(unread),
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const Key('shell-bell'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onBell,
-        child: _PillSurface(
-          width: ShellInsets.pillSize,
-          child: AssistjeDesign.isNextOf(context)
-              ? _nextBell(tokens)
-              : Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    AppIcon(
-                      PhosphorIconsRegular.bell,
-                      size: 22,
-                      color: tokens.ink,
-                    ),
-                    if (unread > 0)
-                      Positioned(
-                        top: 6,
-                        right: 4,
-                        // Vaste chrome: de badge schaalt niet mee met grote tekst
-                        // (net als de systeembadges op iOS); het aantal zit in het
-                        // VoiceOver-label.
-                        child: MediaQuery.withNoTextScaling(
-                          child: Container(
-                            key: const Key('shell-bell-badge'),
-                            constraints: const BoxConstraints(
-                              minWidth: 16,
-                              minHeight: 16,
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: StatusColors.red600,
-                              borderRadius: BorderRadius.circular(
-                                AssistjeTokens.radiusFull,
-                              ),
-                              border: Border.all(
-                                color: tokens.surface,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Text(
-                              unread > 99 ? '99+' : '$unread',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                height: 1,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      ),
+      haptic: false,
+      darkSurface: _glass,
+      badge: unread,
+      onTap: onBell,
+      icon: const Glyph(GlyphName.bell, key: Key('shell-bell-glyph')),
     );
   }
-
-  Widget _nextBell(AssistjeTokens tokens) => Stack(
-    alignment: Alignment.center,
-    clipBehavior: Clip.none,
-    children: [
-      const Glyph(GlyphName.bell, key: Key('shell-bell-glyph')),
-      if (unread > 0)
-        Positioned(
-          top: 2,
-          right: 2,
-          child: MediaQuery.withNoTextScaling(
-            child: Container(
-              key: const Key('shell-bell-badge'),
-              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: tokens.primary,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-                border: Border.all(color: tokens.surface, width: 2),
-              ),
-              child: Text(
-                unread > 9 ? '9+' : '$unread',
-                style: TextStyle(
-                  color: tokens.primaryContrast,
-                  fontSize: 10,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
 }
 
 /// Rechtsboven, naast de bel: de acties van het scherm onder een ⋯.
@@ -305,37 +203,24 @@ class ActionsPill extends StatelessWidget {
     final color = action != null && action.destructive
         ? (dark ? StatusColors.red400 : StatusColors.red600)
         : tokens.ink;
-    return Semantics(
-      button: true,
-      enabled: enabled,
+    return StickerIconButton(
+      tapKey: const Key('shell-actions'),
       label: action?.label ?? l10n.shellActions,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const Key('shell-actions'),
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? onTap : null,
-        child: AnimatedOpacity(
-          opacity: enabled ? 1 : 0.4,
-          duration: const Duration(milliseconds: 150),
-          child: _PillSurface(
-            width: ShellInsets.pillSize,
-            child: Center(
-              child: action == null
-                  ? PhosphorIcon(
-                      PhosphorIconsBold.dotsThree,
-                      size: 22,
-                      color: tokens.ink,
-                    )
-                  // De eigen key van de actie, zodat tests en schermen hem
-                  // net zo vinden als de regel in de sheet.
-                  : KeyedSubtree(
-                      key: action.key,
-                      child: PhosphorIcon(action.icon, size: 22, color: color),
-                    ),
+      haptic: false,
+      darkSurface: _glass,
+      onTap: enabled ? onTap : null,
+      icon: action == null
+          ? PhosphorIcon(
+              PhosphorIconsBold.dotsThree,
+              size: 22,
+              color: tokens.ink,
+            )
+          // De eigen key van de actie, zodat tests en schermen hem net zo
+          // vinden als de regel in de sheet.
+          : KeyedSubtree(
+              key: action.key,
+              child: PhosphorIcon(action.icon, size: 22, color: color),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

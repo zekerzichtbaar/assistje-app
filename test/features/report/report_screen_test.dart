@@ -207,7 +207,8 @@ void main() {
       expect(_key('report-stat-$column'), findsOneWidget, reason: column);
     }
     expect(find.text('AANVAL'), findsOneWidget);
-    expect(find.text('Kills'), findsOneWidget);
+    // Licht: het label boven het vak in hoofdletters (SettingsFieldLabel).
+    expect(find.text('KILLS'), findsOneWidget);
     await tester.enterText(_key('report-stat-points'), '9');
     await tester.enterText(_key('report-stat-aces'), '1');
     await tester.enterText(_key('report-stat-attack_kills'), '6');

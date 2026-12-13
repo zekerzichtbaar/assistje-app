@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/theme/assistje_tokens.dart';
+import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/event/presentation/widgets/event_match_field.dart';
+import 'package:assistje/features/fines/presentation/widgets/fines_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,11 +36,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   required Map<String, dynamic> membership,
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership],
     setup: (http) {
       http.on(_overview, 200, overview ?? FinesFixtures.overview());
@@ -62,6 +64,19 @@ String _text(WidgetTester tester, String key) =>
       ' ',
     );
 
+Finder _key(String key) => find.byKey(ValueKey(key));
+
+/// De sticker van een periode (binnen het tikvlak van 44).
+Finder _chipSticker(Finder chip) =>
+    find.descendant(of: chip, matching: find.byType(AnimatedContainer));
+
+BoxDecoration _chip(WidgetTester tester, Finder chip) =>
+    tester.widget<AnimatedContainer>(_chipSticker(chip)).decoration!
+        as BoxDecoration;
+
+Rect _chipBox(WidgetTester tester, Finder chip) =>
+    tester.getRect(_chipSticker(chip));
+
 void main() {
   testWidgets('speler: pot, totalen, personen en potregels; geen acties', (
     tester,
@@ -79,11 +94,11 @@ void main() {
     expect(find.byKey(const ValueKey('fines-row-p17')), findsOneWidget);
     expect(find.byKey(const ValueKey('fines-row-u4')), findsOneWidget);
     expect(find.text('2 boetes'), findsOneWidget);
-    expect(find.text('Geen boetes · Staf'), findsOneWidget);
+    expect(find.text('Geen boetes · staf'), findsOneWidget);
     expect(find.byKey(const ValueKey('pot-line-entry-12')), findsOneWidget);
     expect(find.text('Krat bier'), findsOneWidget);
     expect(find.byKey(const ValueKey('fines-period-6')), findsOneWidget);
-    expect(find.text('Q3 2026 (afgesloten)'), findsOneWidget);
+    expect(find.text('Q3 2026 · AFGESLOTEN'), findsOneWidget);
 
     // Geen schrijfacties voor een gewone speler.
     expect(find.byKey(const ValueKey('fines-give')), findsNothing);
@@ -297,7 +312,7 @@ void main() {
       expect(find.text('Vul een omschrijving in.'), findsOneWidget);
       expect(http.requestsTo('POST /teams/3/fine-pot'), isEmpty);
 
-      await _tap(tester, find.text('Eruit'));
+      await _tap(tester, find.text('ERUIT'));
       await tester.enterText(
         find.byKey(const ValueKey('pot-form-amount')),
         '12,50',
@@ -339,13 +354,369 @@ void main() {
     });
   });
 
-  testWidgets('nieuwe stijl: verwijderen in het boetedetail is een '
+  group('bord Boetepot (licht)', () {
+    testWidgets('periodes als sticker: gekozen in de clubkleur met schaduw 2, '
+        'de rest wit zonder; tikvlak 44, 18 van de kant', (tester) async {
+      await _open(tester, membership: _player);
+
+      final current = _key('fines-period-7');
+      final closed = _key('fines-period-6');
+      expect(tester.getSize(current).height, greaterThanOrEqualTo(44));
+      expect(tester.getSize(closed).height, greaterThanOrEqualTo(44));
+      expect(_chipBox(tester, current).height, moreOrLessEquals(40));
+
+      final t = AssistjeTokens.of(tester.element(current));
+      final on = _chip(tester, current);
+      expect(on.color, t.primary);
+      expect(on.borderRadius, BorderRadius.circular(12));
+      expect((on.border! as Border).top.color, AssistjeDesign.ink);
+      expect((on.border! as Border).top.width, AssistjeDesign.stickerBorder);
+      expect(on.boxShadow!.single.offset, const Offset(2, 2));
+      final off = _chip(tester, closed);
+      expect(off.color, Colors.white);
+      expect((off.border! as Border).top.color, AssistjeDesign.ink);
+      expect(off.boxShadow, isNull);
+
+      final label = tester.widget<Text>(find.text('Q3 2026 · AFGESLOTEN'));
+      expect(label.style!.fontFamily, 'ArchivoNarrow');
+      expect(label.style!.fontSize, 14);
+      expect(
+        tester.widget<Text>(find.text('Q4 2026')).style!.color,
+        t.primaryContrast,
+      );
+
+      // 18 van de kant; 14 tussen de periodes en de samenvatting.
+      final summary = tester.getRect(_key('fines-summary'));
+      expect(summary.left, 18);
+      expect(tester.getRect(current).left, 18);
+      expect(
+        summary.top - _chipBox(tester, current).bottom,
+        moreOrLessEquals(14),
+      );
+    });
+
+    testWidgets('samenvatting: perzik band, Archivo Black-bedragen, '
+        'perioderegel in cond', (tester) async {
+      await _open(tester, membership: _player);
+
+      final card = tester.widget<AppCard>(_key('fines-summary'));
+      expect(card.lifted, isTrue);
+      expect(card.padding, EdgeInsets.zero);
+      expect(find.byType(MatchStickerCard), findsNothing);
+
+      final band =
+          tester.widget<Container>(_key('fines-summary-band')).decoration!
+              as BoxDecoration;
+      expect(band.color, AssistjeDesign.peach);
+      final bottom = (band.border! as Border).bottom;
+      expect(bottom.color, AssistjeDesign.ink);
+      expect(bottom.width, AssistjeDesign.stickerBorder);
+      for (final glyph in [GlyphName.piggy, GlyphName.coins]) {
+        expect(
+          find.descendant(
+            of: _key('fines-summary-band'),
+            matching: find.byWidgetPredicate(
+              (w) => w is Glyph && w.name == glyph && w.size == 30,
+            ),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      final balance = tester.widget<Text>(_key('fines-balance'));
+      expect(balance.style!.fontFamily, 'ArchivoBlack');
+      expect(balance.style!.fontSize, 28);
+      expect(balance.style!.color, AssistjeDesign.ink);
+      expect(balance.maxLines, 1);
+      // Grote tekst: het bedrag krimpt in plaats van af te breken.
+      expect(
+        find.ancestor(
+          of: _key('fines-balance'),
+          matching: find.byType(FittedBox),
+        ),
+        findsOneWidget,
+      );
+      final open = tester.widget<Text>(_key('fines-open'));
+      expect(open.style!.fontFamily, 'ArchivoBlack');
+      expect(open.style!.color, const Color(0xFF8F1010));
+
+      // De naam staat al in de periodekiezer.
+      expect(
+        _text(tester, 'fines-period-dates'),
+        'DEZE PERIODE · LOOPT SINDS 1 OKT. 2026',
+      );
+      final line = tester.widget<Text>(_key('fines-period-dates'));
+      expect(line.style!.fontFamily, 'ArchivoNarrow');
+      expect(line.style!.fontSize, 12);
+      final totals = tester.widget<Text>(_key('fines-period-totals'));
+      expect(totals.style!.fontSize, 16);
+      expect(totals.style!.fontWeight, FontWeight.w800);
+    });
+
+    testWidgets('één periode: geen kiezer, de naam in de perioderegel', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        membership: _player,
+        overview: FinesFixtures.overview({
+          'periods': [
+            {'id': 7, 'name': 'Q4 2026', 'closed_at': null},
+          ],
+        }),
+      );
+
+      expect(_key('fines-periods'), findsNothing);
+      expect(
+        _text(tester, 'fines-period-dates'),
+        'DEZE PERIODE · Q4 2026 · LOOPT SINDS 1 OKT. 2026',
+      );
+    });
+
+    testWidgets('personen in één kaart met stippellijnen; jouw rij zon-geel; '
+        '"open"-pil roze zonder rood vlak', (tester) async {
+      await _open(
+        tester,
+        membership: _player,
+        overview: FinesFixtures.overview({
+          'rows': [
+            FinesFixtures.rowRonald(),
+            {
+              ...FinesFixtures.rowSam(open: 0, total: 300),
+              'key': 'p18',
+              'player_id': 18,
+              'name': 'Rik Groen',
+              'shirt_number': 10,
+              'avatar_url': null,
+              'count': 1,
+              'is_me': true,
+            },
+            FinesFixtures.rowSam(),
+          ],
+        }),
+        setup: (http) => http.on(
+          'GET /teams/3/fines/players/18',
+          200,
+          FinesFixtures.player(),
+        ),
+      );
+
+      final people = tester.widget<AppCard>(_key('fines-people'));
+      expect(people.lifted, isTrue);
+      expect(people.padding, EdgeInsets.zero);
+      // Eén kaart, geen losse kaart per persoon.
+      expect(
+        find.descendant(
+          of: _key('fines-people'),
+          matching: find.byType(AppCard),
+        ),
+        findsNothing,
+      );
+      // Geen streep boven jouw rij (die heeft een rand), wel eronder.
+      expect(
+        find.descendant(
+          of: _key('fines-people'),
+          matching: _key('sticker-divider'),
+        ),
+        findsOneWidget,
+      );
+
+      // Jouw rij: zon-geel, inkrand, ronding 12, schaduw 2, marge 6/2.
+      final mine = tester.widget<DecoratedBox>(_key('fines-row-mine'));
+      final shadow = (mine.decoration as BoxDecoration).boxShadow!.single;
+      expect(shadow.offset, const Offset(2, 2));
+      final sticker = tester.widget<Material>(
+        find
+            .descendant(
+              of: _key('fines-row-mine'),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(sticker.color, AssistjeDesign.sun);
+      final shape = sticker.shape! as RoundedRectangleBorder;
+      expect(shape.borderRadius, const BorderRadius.all(Radius.circular(12)));
+      expect(shape.side.color, AssistjeDesign.ink);
+      final card = tester.getRect(_key('fines-people'));
+      final mineRect = tester.getRect(_key('fines-row-mine'));
+      expect(mineRect.left - card.left, moreOrLessEquals(6));
+      // Even hoog als een gewone rij, avatars recht onder elkaar.
+      expect(
+        mineRect.height + 2 * 2,
+        moreOrLessEquals(tester.getSize(_key('fines-row-u4')).height),
+      );
+      Finder avatar(String row) =>
+          find.descendant(of: _key(row), matching: find.byType(AppAvatar));
+      expect(
+        tester.getTopLeft(avatar('fines-row-p18')).dx,
+        moreOrLessEquals(tester.getTopLeft(avatar('fines-row-u4')).dx),
+      );
+
+      // Rijen: avatar 40 met inkrand, lila en ijs om en om.
+      final first = tester.widget<AppAvatar>(avatar('fines-row-u4'));
+      expect(first.size, 40);
+      expect(first.ring, AssistjeDesign.ink);
+      expect(first.background, AssistjeDesign.lilac);
+      expect(first.initialsStyle!.fontFamily, 'ArchivoBlack');
+      expect(
+        tester.widget<AppAvatar>(avatar('fines-row-p18')).background,
+        AssistjeDesign.ice,
+      );
+      expect(
+        tester.widget<AppAvatar>(avatar('fines-row-p17')).background,
+        AssistjeDesign.lilac,
+      );
+      expect(
+        tester.getSize(_key('fines-row-u4')).height,
+        greaterThanOrEqualTo(44),
+      );
+      final name = tester.widget<Text>(find.text('Rik Groen #10'));
+      expect(name.style!.fontSize, 16);
+      expect(name.style!.fontWeight, FontWeight.w800);
+      final total = tester.widget<Text>(_key('fines-row-total-p17'));
+      expect(total.style!.fontFamily, 'ArchivoBlack');
+      expect(total.style!.fontSize, 17);
+
+      // "open"-pil: roze met inkrand en donkerrode letters, nooit vol rood.
+      // Dezelfde `FinesPill` als in de rest van de boetepot.
+      expect(tester.widget(_key('fines-row-open-p17')), isA<FinesPill>());
+      final pill =
+          tester
+                  .widget<Container>(
+                    find.descendant(
+                      of: _key('fines-row-open-p17'),
+                      matching: find.byType(Container),
+                    ),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(pill.color, AssistjeDesign.chosenAbsent);
+      expect((pill.border! as Border).top.color, AssistjeDesign.ink);
+      final pillText = tester.widget<Text>(
+        find.descendant(
+          of: _key('fines-row-open-p17'),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(pillText.data!.replaceAll('\u00A0', ' '), '€ 2,50 OPEN');
+      expect(pillText.style!.fontFamily, 'ArchivoNarrow');
+      expect(pillText.style!.fontSize, 11);
+      expect(pillText.style!.color, const Color(0xFF8F1010));
+      expect(_key('fines-row-open-p18'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Text && w.style?.color == StatusColors.red600,
+        ),
+        findsNothing,
+      );
+
+      // Jouw rij blijft tikbaar.
+      await _tap(tester, _key('fines-row-p18'));
+      expect(_key('person-fines-sheet'), findsOneWidget);
+    });
+
+    testWidgets('pot met tekeningen en Archivo Black; voor een speler zonder '
+        'schaduw', (tester) async {
+      await _open(tester, membership: _player);
+
+      final pot = tester.widget<AppCard>(_key('fines-pot'));
+      expect(pot.lifted, isFalse);
+      expect(pot.padding, EdgeInsets.zero);
+      expect(
+        find.descendant(
+          of: _key('fines-pot'),
+          matching: _key('sticker-divider'),
+        ),
+        findsNWidgets(2),
+      );
+      for (final (line, glyph) in [
+        ('period-7', GlyphName.coins),
+        ('entry-12', GlyphName.beer),
+        ('settlement-3', GlyphName.piggy),
+      ]) {
+        final drawn = tester.widget<Glyph>(_key('pot-line-glyph-$line'));
+        expect(drawn.name, glyph, reason: line);
+        expect(drawn.size, 30);
+      }
+      final gain = tester.widget<Text>(_key('pot-line-amount-settlement-3'));
+      expect(gain.style!.fontFamily, 'ArchivoBlack');
+      expect(gain.style!.fontSize, 16);
+      expect(gain.style!.color, const Color(0xFF0D5C34));
+      expect(
+        tester.widget<Text>(_key('pot-line-amount-entry-12')).style!.color,
+        const Color(0xFF8F1010),
+      );
+      expect(find.textContaining('· door Coach Ronald'), findsOneWidget);
+    });
+
+    testWidgets('sectiekoppen in cond 14, 18 erboven en 8 eronder', (
+      tester,
+    ) async {
+      await _open(tester, membership: _player);
+
+      final title = tester.widget<Text>(find.text('PER PERSOON'));
+      expect(title.style!.fontFamily, 'ArchivoNarrow');
+      expect(title.style!.fontSize, 14);
+      expect(find.text('POT'), findsOneWidget);
+
+      final heading = tester.getRect(find.text('PER PERSOON'));
+      expect(
+        heading.top - tester.getRect(_key('fines-summary')).bottom,
+        moreOrLessEquals(18),
+      );
+      expect(
+        tester.getRect(_key('fines-people')).top - heading.bottom,
+        moreOrLessEquals(8),
+      );
+      expect(heading.left, 18 + 4);
+    });
+
+    testWidgets('penningmeester: knoppen 14 onder de samenvatting, pot met '
+        'schaduw', (tester) async {
+      await _open(
+        tester,
+        membership: _treasurer,
+        overview: FinesFixtures.treasurerOverview(),
+      );
+
+      expect(
+        tester.getRect(_key('fines-give')).top -
+            tester.getRect(_key('fines-summary')).bottom,
+        moreOrLessEquals(14),
+      );
+      expect(tester.widget<AppCard>(_key('fines-pot')).lifted, isTrue);
+      expect(_key('fines-close-period'), findsOneWidget);
+    });
+
+    testWidgets('donker: de oude vorm', (tester) async {
+      final (container, _) = await _open(tester, membership: _player);
+      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StickerChoicePill), findsNWidgets(2));
+      expect(find.byType(MatchStickerCard), findsOneWidget);
+      expect(_key('fines-summary-band'), findsNothing);
+      expect(find.text('Deze periode · Q4 2026'), findsOneWidget);
+      expect(_key('fines-people'), findsNothing);
+      expect(tester.widget<AppCard>(_key('fines-row-p17')).onTap, isNotNull);
+      expect(
+        find.descendant(of: _key('fines-pot'), matching: find.byType(Glyph)),
+        findsNothing,
+      );
+      expect(find.text('PER PERSOON'), findsOneWidget);
+      expect(tester.getRect(_key('fines-summary')).left, 12);
+
+      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('verwijderen in het boetedetail is een '
       'danger-knop (wit, rode letters)', (tester) async {
     await _open(
       tester,
       membership: _treasurer,
       overview: FinesFixtures.treasurerOverview(),
-      design: AppDesign.next,
       setup: (http) =>
           http.on(_player17, 200, FinesFixtures.player(canManage: true)),
     );

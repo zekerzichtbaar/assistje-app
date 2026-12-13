@@ -4,6 +4,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
+import 'intro_board.dart';
 
 /// Eén regel op een highlight-kaart: icoon + korte zin.
 class IntroPoint {
@@ -12,22 +14,19 @@ class IntroPoint {
   final IconData icon;
   final String text;
 
-  /// De getekende versie voor de nieuwe stijl; wint daar van [icon].
+  /// De getekende versie; wint van [icon].
   final GlyphName? glyph;
 }
 
-/// De tekening in de nieuwe stijl, anders het Phosphor-icoon.
-Widget _mark(
-  BuildContext context,
-  IconData icon,
-  GlyphName? glyph,
-  double size,
-  Color color,
-) => glyph != null && AssistjeDesign.isNextOf(context)
+/// De tekening, anders het Phosphor-icoon.
+Widget _mark(IconData icon, GlyphName? glyph, double size, Color color) =>
+    glyph != null
     ? Glyph(glyph, size: size + 6)
     : PhosphorIcon(icon, size: size, color: color);
 
-/// Groot icoon in een vlak in de teamkleur, bovenaan een intro-stap.
+/// Bovenaan een intro-stap: Daan die praat ([daan]), anders een groot icoon
+/// in een vlak. Het icoon staat alleen nog in de sheet na een aan- of
+/// afmelding in het donker; de intro's laten Daan altijd praten.
 class IntroBadge extends StatelessWidget {
   const IntroBadge({
     super.key,
@@ -40,18 +39,18 @@ class IntroBadge extends StatelessWidget {
   final IconData icon;
   final GlyphName? glyph;
 
-  /// De kleur van het stickervlak in de nieuwe stijl.
+  /// De kleur van het stickervlak.
   final IntroTint tint;
 
-  /// Wat Daan op deze stap zegt. In de nieuwe stijl staat hij dan bovenaan
-  /// in plaats van het icoon: hij loodst de trainer door de intro.
+  /// Wat Daan op deze stap zegt. Hij staat dan bovenaan
+  /// in plaats van het icoon: hij loodst je door de intro.
   final String? daan;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final daan = this.daan;
-    if (daan != null && AssistjeDesign.isNextOf(context)) {
+    if (daan != null) {
       return IntroStage(daan: daan, tint: tint);
     }
     // Align: in een ListView zou het vlak anders de hele breedte pakken.
@@ -62,7 +61,7 @@ class IntroBadge extends StatelessWidget {
   }
 
   Widget _badge(BuildContext context, AssistjeTokens t) {
-    final drawn = glyph != null && AssistjeDesign.isNextOf(context);
+    final drawn = glyph != null;
     return Container(
       width: 72,
       height: 72,
@@ -73,12 +72,13 @@ class IntroBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
       ),
       alignment: Alignment.center,
-      child: _mark(context, icon, glyph, 38, t.primary),
+      child: _mark(icon, glyph, 38, t.primary),
     );
   }
 }
 
-/// Kop en uitleg van een intro-stap.
+/// Kop en uitleg (de sheet na een aan- of afmelding, in het donker). De
+/// intro zelf gebruikt de kop van de deur ([DoorBoardHeading]) in zijn kaart.
 class IntroHeading extends StatelessWidget {
   const IntroHeading({
     super.key,
@@ -90,44 +90,33 @@ class IntroHeading extends StatelessWidget {
   final String title;
   final String body;
 
-  /// Daan praat al boven de kop (nieuwe stijl): dan geen uitleg eronder.
+  /// Daan praat al boven de kop: dan geen uitleg eronder.
   final bool withDaan;
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: AssistjeDesign.isNextOf(context)
-              // Zoals DoorHeadline bij het aanmelden, iets kleiner.
-              ? const TextStyle(
-                  fontSize: 30,
-                  height: 1.05,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5,
-                  color: AssistjeDesign.ink,
-                )
-              : TextStyle(
-                  fontSize: 28,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
-                  color: t.ink,
-                ),
+          // Zoals DoorHeadline bij het aanmelden, iets kleiner.
+          style: const TextStyle(
+            fontSize: 30,
+            height: 1.05,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -0.5,
+            color: AssistjeDesign.ink,
+          ),
         ),
-        if (!(withDaan && AssistjeDesign.isNextOf(context))) ...[
+        if (!withDaan) ...[
           const SizedBox(height: 10),
           Text(
             body,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 16,
               height: 1.4,
-              color: AssistjeDesign.isNextOf(context)
-                  ? AssistjeDesign.ink
-                  : t.inkSoft,
+              color: AssistjeDesign.ink,
             ),
           ),
         ],
@@ -138,6 +127,10 @@ class IntroHeading extends StatelessWidget {
 
 /// Een highlight-stap van de intro: wat de app al kan, in drie regels op
 /// een kaart (bestaande functies, niets nieuws).
+///
+/// Daan praat bovenaan op het veld (regel 6); de kop en de punten liggen in
+/// één witte kaart met inkrand en zonder schaduw (alleen informerend,
+/// regel 2), met stippellijnen ertussen.
 class IntroHighlight extends StatelessWidget {
   const IntroHighlight({
     super.key,
@@ -147,7 +140,7 @@ class IntroHighlight extends StatelessWidget {
     required this.points,
     this.glyph,
     this.daan,
-    this.footer,
+    this.daanKey,
     this.tint = IntroTint.grass,
   });
 
@@ -157,111 +150,68 @@ class IntroHighlight extends StatelessWidget {
   /// Zie [IntroBadge.tint]; ook de rondjes achter de tekeningen.
   final IntroTint tint;
 
-  /// Zie [IntroBadge.daan].
+  /// Zie [IntroBadge.daan]. Zonder Daan staat [body] onder de kop.
   final String? daan;
+
+  /// Een key om wat Daan zegt, bijv. de uitkomst van de meldingenvraag.
+  final Key? daanKey;
   final String title;
   final String body;
   final List<IntroPoint> points;
-
-  /// Onder de kaart, bijv. de uitkomst van de meldingenvraag.
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+      padding: introStepPadding,
       children: [
-        IntroBadge(icon: icon, glyph: glyph, daan: daan, tint: tint),
-        const SizedBox(height: 22),
-        IntroHeading(title: title, body: body, withDaan: daan != null),
-        const SizedBox(height: 22),
-        if (AssistjeDesign.isNextOf(context))
-          IntroStickerCard(
-            child: Column(
-              children: [
-                for (var i = 0; i < points.length; i++) ...[
-                  if (i > 0) Divider(height: 22, color: t.lineSoft),
-                  Row(
-                    children: [
-                      IntroDisc(
-                        color: tint.color(context),
-                        child: _mark(
-                          context,
-                          points[i].icon,
-                          points[i].glyph,
-                          20,
-                          t.primary,
+        KeyedSubtree(
+          key: daanKey,
+          child: IntroBadge(icon: icon, glyph: glyph, daan: daan, tint: tint),
+        ),
+        const SizedBox(height: 18),
+        IntroStickerCard(
+          key: const ValueKey('intro-points'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DoorBoardHeading(title: title, text: daan == null ? body : null),
+              for (final point in points) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: StickerDivider(),
+                ),
+                Row(
+                  children: [
+                    IntroDisc(
+                      color: tint.color(context),
+                      child: _mark(point.icon, point.glyph, 20, t.primary),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        point.text,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.35,
+                          fontWeight: FontWeight.w500,
+                          color: AssistjeDesign.ink,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          points[i].text,
-                          style: TextStyle(
-                            fontSize: 15,
-                            height: 1.35,
-                            fontWeight: FontWeight.w500,
-                            color: t.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ],
-            ),
-          )
-        else
-          AppCard(
-            child: Column(
-              children: [
-                for (var i = 0; i < points.length; i++) ...[
-                  if (i > 0) Divider(height: 24, color: t.lineSoft),
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: t.raised,
-                          borderRadius: BorderRadius.circular(
-                            AssistjeTokens.radiusXl,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: _mark(
-                          context,
-                          points[i].icon,
-                          points[i].glyph,
-                          22,
-                          t.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          points[i].text,
-                          style: TextStyle(
-                            fontSize: 15,
-                            height: 1.35,
-                            color: t.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
+            ],
           ),
-        if (footer != null) ...[const SizedBox(height: 16), footer!],
+        ),
       ],
     );
   }
 }
 
-/// De kleur van een intro-stap in de nieuwe stijl.
+/// De kleur van een intro-stap (regel 3 van het stickervel: kleur is een
+/// soort).
 enum IntroTint {
   grass,
   peach,
@@ -279,7 +229,7 @@ enum IntroTint {
   }
 }
 
-/// De kop van een intro-stap in de nieuwe stijl: Daan op het veld met zijn
+/// De kop van een intro-stap: Daan op het veld met zijn
 /// gele ballon, net als bij het aanmelden. [tint] kleurt de rondjes op de
 /// kaart eronder.
 class IntroStage extends StatelessWidget {
@@ -297,39 +247,33 @@ class IntroStage extends StatelessWidget {
   );
 }
 
-/// Een witte stickerkaart: inkrand, ronding en de harde schaduw (in het
-/// donker de haarlijn, zoals elke kaart).
+/// De witte kaart van een intro-stap, zoals de kaart van de deur (inkrand
+/// 1,5, ronding 24) maar zonder schaduw: hij informeert alleen (regel 2).
+/// Wat erin tikbaar is, heeft zelf een schaduw.
 class IntroStickerCard extends StatelessWidget {
   const IntroStickerCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.fromLTRB(20, 22, 20, 20),
   });
 
   final Widget child;
   final EdgeInsets padding;
 
+  static const double radius = DoorBoardCard.radius;
+
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
     return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
-        boxShadow: design.hardShadow,
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
-        border: design.dark
-            ? Border.all(color: t.lineSoft)
-            : Border.all(
-                color: AssistjeDesign.ink,
-                width: AssistjeDesign.stickerBorder,
-              ),
-      ),
       padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+      ),
       child: child,
     );
   }
@@ -357,7 +301,10 @@ class IntroDisc extends StatelessWidget {
     decoration: BoxDecoration(
       color: color,
       shape: BoxShape.circle,
-      border: Border.all(color: AssistjeDesign.ink, width: 1.5),
+      border: Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      ),
     ),
     child: child,
   );

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../auth/presentation/widgets/door_scaffold.dart';
-import '../../../join/presentation/widgets/join_door.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
 import '../../data/models/signup_models.dart';
+import 'signup_board.dart';
 import 'signup_widgets.dart';
 
 /// De trainingsdagen: dagknoppen ma–zo, per dag begin/eind en optioneel
@@ -116,85 +117,25 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
         ? l10n.signupTrainingBackwards(days[backwards.weekday - 1].$2)
         : widget.error;
 
-    return Column(
+    return SignupCardColumn(
       key: const ValueKey('signup-trainings'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
-          daan: l10n.signupDaanTrainings,
           title: l10n.signupTrainingsTitle,
-          subtitle: l10n.signupTrainingsSubtitle,
+          text: l10n.signupFootnoteLater,
+          daan: l10n.signupDaanTrainings,
         ),
+        // Zeven knoppen van samen de volle breedte: elk tikvlak is een
+        // zevende, de sticker zelf staat er met 3 lucht aan weerszijden in.
         Row(
           children: [
-            for (var i = 0; i < 7; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
+            for (var i = 0; i < 7; i++)
               Expanded(child: _dayButton(i + 1, days[i])),
-            ],
           ],
         ),
-        const SizedBox(height: 12),
-        for (final slot in slots) ...[
-          DoorPanel(
-            key: ValueKey('signup-slot-${slot.weekday}'),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 84,
-                      child: Text(
-                        days[slot.weekday - 1].$2,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    Expanded(
-                      child: _timeButton(
-                        key: ValueKey('signup-start-${slot.weekday}'),
-                        label: l10n.signupStartLabel(days[slot.weekday - 1].$2),
-                        value: slot.startsAt,
-                        onTap: () => _pickTime(slot, start: true),
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Text('–'),
-                    ),
-                    Expanded(
-                      child: _timeButton(
-                        key: ValueKey('signup-end-${slot.weekday}'),
-                        label: l10n.signupEndLabel(days[slot.weekday - 1].$2),
-                        value: slot.endsAt,
-                        onTap: () => _pickTime(slot, start: false),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  key: ValueKey('signup-venue-${slot.weekday}'),
-                  controller: _venue(slot),
-                  maxLength: 160,
-                  onChanged: (value) =>
-                      _update(slot.weekday, (s) => s.copyWith(venue: value)),
-                  style: const TextStyle(fontSize: 15, color: DoorColors.ink),
-                  decoration: doorInputDecoration(label: l10n.signupVenueHint)
-                      .copyWith(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                      ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (message != null) ...[const SizedBox(height: 4), DoorError(message)],
-        const SizedBox(height: 16),
-        DoorButton(
+        for (final slot in slots) _slot(l10n, days, slot),
+        if (message != null) DoorBoardNote(text: message, error: true),
+        DoorBoardButton(
           key: const Key('signup-trainings-continue'),
           label: widget.buttonLabel,
           busy: widget.busy,
@@ -206,71 +147,132 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
     );
   }
 
-  Widget _dayButton(int weekday, (String, String) day) {
-    final on = widget.trainings.any((s) => s.weekday == weekday);
-    return Semantics(
-      button: true,
-      selected: on,
-      label: day.$2,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('signup-day-$weekday'),
-        onTap: () => _toggle(weekday),
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 120),
-          opacity: on ? 1 : 0.55,
-          child: Container(
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? DoorColors.action : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: DoorColors.ink, width: 2.5),
-            ),
-            child: Text(
-              day.$1.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: DoorColors.ink,
-              ),
+  /// Een gekozen dag: lila (training, regel 3), alleen informerend dus
+  /// zonder schaduw; de tijden erin zijn tikbare stickers.
+  Widget _slot(
+    AppLocalizations l10n,
+    List<(String, String)> days,
+    SignupTraining slot,
+  ) {
+    final day = days[slot.weekday - 1].$2;
+    return Container(
+      key: ValueKey('signup-slot-${slot.weekday}'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        color: AssistjeDesign.lilac,
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            day.toUpperCase(),
+            semanticsLabel: day,
+            style: DesignType.cond(
+              fontSize: 14,
+              color: AssistjeDesign.ink,
+              letterSpacing: 14 * 0.06,
             ),
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _timeButton(
+                  key: ValueKey('signup-start-${slot.weekday}'),
+                  label: l10n.signupStartLabel(day),
+                  value: slot.startsAt,
+                  onTap: () => _pickTime(slot, start: true),
+                ),
+              ),
+              const ExcludeSemantics(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    '–',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AssistjeDesign.ink,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _timeButton(
+                  key: ValueKey('signup-end-${slot.weekday}'),
+                  label: l10n.signupEndLabel(day),
+                  value: slot.endsAt,
+                  onTap: () => _pickTime(slot, start: false),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          DoorBoardField(
+            label: l10n.signupVenueLabel,
+            field: TextField(
+              key: ValueKey('signup-venue-${slot.weekday}'),
+              controller: _venue(slot),
+              maxLength: 160,
+              onChanged: (value) =>
+                  _update(slot.weekday, (s) => s.copyWith(venue: value)),
+              style: doorBoardInputStyle,
+              cursorColor: AssistjeDesign.ink,
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+              decoration: doorBoardInputDecoration(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Een dag aan of uit: een witte sticker, gekozen zon-geel.
+  Widget _dayButton(int weekday, (String, String) day) {
+    final on = widget.trainings.any((s) => s.weekday == weekday);
+    return SignupSticker(
+      key: ValueKey('signup-day-$weekday'),
+      label: day.$2,
+      selected: on,
+      onTap: () => _toggle(weekday),
+      color: on ? AssistjeDesign.sun : Colors.white,
+      lift: StickerLift.dot,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      hitPadding: const EdgeInsets.symmetric(horizontal: 3),
+      // Het label krimpt in zijn knop in plaats van eruit te lopen.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          day.$1.toUpperCase(),
+          style: DesignType.cond(fontSize: 14, color: AssistjeDesign.ink),
         ),
       ),
     );
   }
 
+  /// Begin- of eindtijd: een witte sticker die de tijdkiezer opent.
   Widget _timeButton({
     required Key key,
     required String label,
     required String value,
     required VoidCallback onTap,
   }) {
-    return Semantics(
-      button: true,
+    return SignupSticker(
+      key: key,
       label: label,
       value: value,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: key,
-        onTap: onTap,
-        child: Container(
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: DoorColors.paper,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: DoorColors.ink, width: 2),
-          ),
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: DoorColors.ink,
-            ),
-          ),
+      onTap: onTap,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          value,
+          style: DesignType.wide(fontSize: 16, color: AssistjeDesign.ink),
         ),
       ),
     );

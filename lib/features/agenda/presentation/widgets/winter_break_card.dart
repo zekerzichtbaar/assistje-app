@@ -9,13 +9,12 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
-import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/presentation/widgets/event_match_field.dart';
 import '../../application/agenda_items.dart';
 
-/// De winterstop in de agenda: in de nieuwe stijl een stickerkaart met een
-/// ijsblauw, besneeuwd veld en het aantal vrije dagen, anders een rustige kaart.
+/// De winterstop in de agenda: een stickerkaart met een ijsblauw, besneeuwd
+/// veld en het aantal vrije dagen.
 class WinterBreakCard extends StatelessWidget {
   const WinterBreakCard({super.key, required this.item});
 
@@ -25,7 +24,6 @@ class WinterBreakCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
     final until = l10n.agendaBreakUntil(
       DateFormat('EEEE d MMMM', 'nl').format(item.until),
     );
@@ -58,32 +56,15 @@ class WinterBreakCard extends StatelessWidget {
       container: true,
       label: '${l10n.agendaBreakLabel}, $days. $until',
       child: ExcludeSemantics(
-        child: next
-            ? MatchStickerCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SnowField(days: item.days),
-                    footer,
-                  ],
-                ),
-              )
-            : AppCard(
-                padding: EdgeInsets.zero,
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: Icon(
-                        PhosphorIconsBold.snowflake,
-                        size: 22,
-                        color: t.primary,
-                      ),
-                    ),
-                    Expanded(child: footer),
-                  ],
-                ),
-              ),
+        child: MatchStickerCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SnowField(days: item.days),
+              footer,
+            ],
+          ),
+        ),
       ),
     );
   }

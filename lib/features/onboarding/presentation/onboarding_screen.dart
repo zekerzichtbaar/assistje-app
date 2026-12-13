@@ -10,9 +10,11 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/onboarding_controller.dart';
 import '../data/models/onboarding_models.dart';
 import 'widgets/onboarding_step_row.dart';
@@ -26,6 +28,12 @@ import 'widgets/onboarding_ui.dart';
 /// Een startpunt, geen slagboom: het scherm staat in het menu zolang
 /// `onboarding_open` in `/me` aan staat; de app stuurt er niet automatisch
 /// heen.
+///
+/// Licht (ronde zonder bord, in de stijl van het bord Profiel): 18 van de
+/// kant, het team als kop (logo in een sticker, naam in Archivo Black), Daan
+/// zegt hoe ver jullie zijn (de enige Daan op het scherm), sectiekoppen in
+/// cond 14 inkt, de stappen in één kaart met stippellijnen en "Overslaan"
+/// als witte stickerknop. Donker: zoals altijd.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -85,9 +93,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(onboardingControllerProvider(teamId));
     final onboarding = async.value;
+    final side = AssistjeDesign.of(context).dark ? 16.0 : 18.0;
 
     final List<Widget> body;
     if (onboarding != null) {
@@ -124,13 +132,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('onboarding-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            16,
+            side,
             ShellInsets.top(context),
-            16,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
@@ -158,89 +165,105 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final match = onboarding.nextMatch;
     final steps = onboarding.steps;
+    final summary = onboarding.allDone
+        ? l10n.onboardingAllDone
+        : l10n.onboardingStepsLeft(onboarding.left);
 
     return [
-      // Grote titel op de achtergrond, zoals iOS een scherm opent.
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: t.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: t.surfaceHairline),
-              ),
-              clipBehavior: Clip.antiAlias,
-              alignment: Alignment.center,
-              child: logoUrl == null
-                  ? AppIcon(
-                      PhosphorIconsDuotone.rocket,
-                      size: 32,
-                      color: t.primary,
-                    )
-                  : Padding(
-                      padding: EdgeInsets.all(logoFills ? 0 : 8),
-                      child: NetworkLogo(
-                        logoUrl,
-                        fallback: AppIcon(
-                          PhosphorIconsDuotone.rocket,
-                          size: 32,
-                          color: t.primary,
+      if (dark) ...[
+        // Grote titel op de achtergrond, zoals iOS een scherm opent.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: t.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: t.surfaceHairline),
+                ),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: logoUrl == null
+                    ? AppIcon(
+                        PhosphorIconsDuotone.rocket,
+                        size: 32,
+                        color: t.primary,
+                      )
+                    : Padding(
+                        padding: EdgeInsets.all(logoFills ? 0 : 8),
+                        child: NetworkLogo(
+                          logoUrl,
+                          fallback: AppIcon(
+                            PhosphorIconsDuotone.rocket,
+                            size: 32,
+                            color: t.primary,
+                          ),
                         ),
                       ),
-                    ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.onboardingWelcome,
-                    style: TextStyle(fontSize: 15, color: t.muted),
-                  ),
-                  Text(
-                    onboarding.team.name,
-                    key: const ValueKey('onboarding-team-name'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 28,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                  ),
-                ],
               ),
-            ),
-          ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.onboardingWelcome,
+                      style: TextStyle(fontSize: 15, color: t.muted),
+                    ),
+                    Text(
+                      onboarding.team.name,
+                      key: const ValueKey('onboarding-team-name'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 28,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        color: t.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 16),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text(
-          onboarding.allDone
-              ? l10n.onboardingAllDone
-              : l10n.onboardingStepsLeft(onboarding.left),
-          key: const ValueKey('onboarding-summary'),
-          style: TextStyle(fontSize: 15, height: 1.35, color: t.inkSoft),
+        const SizedBox(height: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            summary,
+            key: const ValueKey('onboarding-summary'),
+            style: TextStyle(fontSize: 15, height: 1.35, color: t.inkSoft),
+          ),
         ),
-      ),
+      ] else ...[
+        _BoardTeamHeader(
+          name: onboarding.team.name,
+          logoUrl: logoUrl,
+          logoFills: logoFills,
+        ),
+        const SizedBox(height: 14),
+        // Daan zegt hoe ver jullie zijn (stickervel, regel 6).
+        DaanBubble(key: const ValueKey('onboarding-summary'), text: summary),
+      ],
       _Caption(
         l10n.onboardingStepsCaption(onboarding.completed, steps.length),
         key: const ValueKey('onboarding-steps-caption'),
       ),
       AppCard(
         key: const ValueKey('onboarding-steps'),
-        radius: AssistjeTokens.radiusXl,
+        radius: dark ? AssistjeTokens.radiusXl : AssistjeDesign.cardRadius,
         padding: EdgeInsets.zero,
+        // De kaart informeert; wat erin tikbaar is (de knop, een gedane
+        // stap) zegt dat zelf.
+        lifted: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -266,16 +289,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onTap: () => _open(AppRoutes.event(match.id)),
         ),
       ],
-      const SizedBox(height: 32),
+      SizedBox(height: dark ? 32 : 24),
       if (onboarding.allDone)
-        PrimaryButton(
-          key: const ValueKey('onboarding-finish'),
-          label: l10n.onboardingFinish,
-          expand: true,
-          loading: _completing,
-          onPressed: () => _complete(teamId),
-        )
-      else
+        if (dark)
+          PrimaryButton(
+            key: const ValueKey('onboarding-finish'),
+            label: l10n.onboardingFinish,
+            expand: true,
+            loading: _completing,
+            onPressed: () => _complete(teamId),
+          )
+        else
+          SettingsSaveButton(
+            key: const ValueKey('onboarding-finish'),
+            label: l10n.onboardingFinish,
+            loading: _completing,
+            onPressed: () => _complete(teamId),
+          )
+      else if (dark)
         Center(
           child: TextButton(
             key: const ValueKey('onboarding-skip'),
@@ -290,12 +321,97 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
           ),
+        )
+      else
+        // Licht: een witte stickerknop (tikbaar = schaduw), naast de
+        // hoofdknop van een stap de tweede keus.
+        SecondaryButton(
+          key: const ValueKey('onboarding-skip'),
+          label: l10n.onboardingSkip,
+          expand: true,
+          loading: _completing,
+          onPressed: _completing ? null : () => _complete(teamId),
         ),
     ];
   }
 }
 
-/// Kop boven een groep (`SectionCaption` in de PWA).
+/// De kop in licht, zoals de accountkop van het bord Profiel: het logo (of
+/// de raket) in een witte sticker van 68 met inkrand, zonder schaduw (je
+/// tikt er niet op), en ernaast "Welkom bij" met de teamnaam in Archivo
+/// Black 22.
+class _BoardTeamHeader extends StatelessWidget {
+  const _BoardTeamHeader({
+    required this.name,
+    required this.logoUrl,
+    required this.logoFills,
+  });
+
+  final String name;
+  final String? logoUrl;
+  final bool logoFills;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final logoUrl = this.logoUrl;
+    const rocket = Glyph(GlyphName.rocket, size: 40);
+    return Row(
+      children: [
+        Container(
+          key: const ValueKey('onboarding-team-logo'),
+          width: 68,
+          height: 68,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          alignment: Alignment.center,
+          child: logoUrl == null
+              ? rocket
+              : Padding(
+                  padding: EdgeInsets.all(logoFills ? 0 : 8),
+                  child: NetworkLogo(logoUrl, fallback: rocket),
+                ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.onboardingWelcome,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: t.inkSoft,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                name,
+                key: const ValueKey('onboarding-team-name'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: DesignType.wide(fontSize: 22, height: 1.1, color: t.ink),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kop boven een groep (`SectionCaption` in de PWA). Licht: de sectiekop
+/// van het bord Profiel (cond 14 in inkt, 4 van de kant, 7 tot de kaart),
+/// 14 onder het vorige blok; donker grijs 13.
 class _Caption extends StatelessWidget {
   const _Caption(this.text, {super.key});
 
@@ -304,18 +420,23 @@ class _Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 6),
+      padding: dark
+          ? const EdgeInsets.fromLTRB(16, 28, 16, 6)
+          : const EdgeInsets.fromLTRB(4, 18, 4, 7),
       child: Semantics(
         header: true,
         child: Text(
           text.toUpperCase(),
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.4,
-            color: t.muted,
-          ),
+          style: dark
+              ? TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.4,
+                  color: t.muted,
+                )
+              : SettingsSection.boardTitleStyle(),
         ),
       ),
     );

@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
-/// Een klein label in de nieuwe stijl (naast een naam: gast, geblesseerd,
+/// Een klein label (naast een naam: gast, geblesseerd,
 /// aanvoerder, …): een pilletje in een huisstijltint met inkrand en de
 /// smalle hoofdletter, zoals het "Winterstop"-pilletje in de agenda. In het
 /// donker zonder inkrand en met een gedempte tint.
@@ -64,6 +66,73 @@ class StickerTag extends StatelessWidget {
           color: text,
           height: 1.1,
           letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
+/// Het "Jij"-label (borden Agenda, Diensten, Stats): een zon-geel pilletje
+/// met inkrand 2 en de smalle hoofdletter van 11, 3 graden scheef (op een
+/// gele kaart, bord Stats: wit via [fill]). Het is het
+/// ene scheve ding van het scherm (stickervel, regel 5), dus hooguit één per
+/// scherm. In het donker blijft het wat het was: een recht pilletje in de
+/// clubkleur.
+class YouTag extends StatelessWidget {
+  const YouTag({
+    super.key,
+    required this.label,
+    this.tilt = 3,
+    this.fill = AssistjeDesign.sun,
+  });
+
+  final String label;
+
+  /// Het vlak (licht); wit op een kaart die zelf al geel is.
+  final Color fill;
+
+  /// Hoe scheef, in graden (2 à 3; negatief = linksom).
+  final double tilt;
+
+  @override
+  Widget build(BuildContext context) {
+    if (AssistjeDesign.of(context).dark) {
+      final t = AssistjeTokens.of(context);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: t.primary,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: t.primaryContrast,
+          ),
+        ),
+      );
+    }
+    return Transform.rotate(
+      angle: tilt * math.pi / 180,
+      child: Container(
+        // `padding: 3px 8px; border: 2px solid; border-radius: 999px`.
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AssistjeDesign.ink, width: 2),
+        ),
+        child: Text(
+          label.toUpperCase(),
+          maxLines: 1,
+          style: DesignType.cond(
+            fontSize: 11,
+            color: AssistjeDesign.ink,
+            height: 1.2,
+            letterSpacing: 11 * 0.06,
+          ),
         ),
       ),
     );

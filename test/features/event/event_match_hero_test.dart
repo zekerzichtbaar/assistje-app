@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/app_theme.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/event/data/models/event_detail_models.dart';
 import 'package:assistje/features/event/presentation/widgets/event_match_hero.dart';
@@ -36,7 +35,7 @@ String _tile(WidgetTester tester, String key) => tester
 Future<void> _pump(WidgetTester tester, EventDetail event) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light('#006837', design: AppDesign.next),
+      theme: AppTheme.light('#006837'),
       locale: const Locale('nl'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -78,10 +77,13 @@ void main() {
     expect(_key('match-field-home'), findsNothing);
     expect(_key('match-field-away'), findsNothing);
     expect(find.text('AFTRAP'), findsOneWidget);
-    // Een competitiewedstrijd krijgt geen label; de verzameltijd staat eronder.
+    // Een competitiewedstrijd krijgt geen label; de verzameltijd staat eronder
+    // (licht: in de smalle hoofdletter, vast aan zijn tijd).
     expect(_key('match-field-label'), findsNothing);
     expect(
-      find.textContaining('Verzamelen ${_local('2099-10-11T13:15:00+02:00')}'),
+      find.textContaining(
+        'VERZAMELEN\u00A0${_local('2099-10-11T13:15:00+02:00')}',
+      ),
       findsOneWidget,
     );
     // Uit: de tegenstander thuis met initialen, wij met de ring.
@@ -134,7 +136,6 @@ void main() {
     final (container, _) = await pumpSignedIn(
       tester,
       teams: [ApiFixtures.membership()],
-      design: AppDesign.next,
       setup: (http) => http.on(
         'GET /teams/3/events/412',
         200,

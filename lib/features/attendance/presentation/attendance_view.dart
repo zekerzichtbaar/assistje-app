@@ -16,12 +16,10 @@ import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/agenda_add_event_button.dart';
 import '../../event/application/event_detail_controller.dart';
 import '../../event/presentation/widgets/event_responses_card.dart';
-import '../../event/presentation/widgets/event_section_card.dart';
 import '../../team/application/sport_info.dart';
 import '../application/attendance_controller.dart';
 import '../data/models/attendance_models.dart';
 import 'widgets/attendance_row_tile.dart';
-import 'widgets/attendance_status_sheet.dart';
 import 'widgets/attendance_ui.dart';
 import 'widgets/guest_sheet.dart';
 
@@ -39,8 +37,6 @@ class AttendanceView extends ConsumerStatefulWidget {
 }
 
 class _AttendanceViewState extends ConsumerState<AttendanceView> {
-  /// Nieuwe stijl: welke antwoordknop net gekozen is (plof, streepjes).
-
   EventKey _key(int teamId) => (teamId: teamId, eventId: widget.eventId);
 
   AttendanceController _controller(int teamId) =>
@@ -55,30 +51,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     }
   }
 
-  Future<void> _openRow(
-    int teamId,
-    EventAttendance attendance,
-    AttendanceRow row,
-  ) async {
-    unawaited(Haptics.light());
-    final status = await showAttendanceStatusSheet(
-      context,
-      row: row,
-      options: attendance.event.settableStatuses,
-    );
-    if (status == null || !mounted || status == row.status) return;
-    final l10n = _l10n;
-    final error = await _controller(teamId).setStatus(row, status);
-    if (!mounted) return;
-    if (error != null) {
-      showAttendanceError(context, l10n.attendanceSaveFailed, error);
-    } else {
-      unawaited(Haptics.success());
-    }
-  }
-
-  /// Nieuwe stijl: één tik op een antwoordknop zet het antwoord meteen
-  /// (optimistisch), zoals op het web; bij een fout gaat hij terug.
+  /// Eén tik op een antwoordknop zet het antwoord meteen (optimistisch), zoals op het web; bij een fout gaat hij terug.
   Future<void> _answer(
     int teamId,
     AttendanceRow row,
@@ -132,20 +105,15 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(attendanceControllerProvider(_key(teamId)));
     final attendance = async.value;
     final sport = SportInfo.of(membership);
-    final next = AssistjeDesign.isNextOf(context);
-
     final List<Widget> content;
     if (attendance != null) {
       content = [
         SliverReveal(
           sliver: SliverMainAxisGroup(
-            slivers: next
-                ? _nextContent(teamId, attendance, sport)
-                : _content(teamId, attendance, sport),
+            slivers: _list(teamId, attendance, sport),
           ),
         ),
       ];
@@ -166,6 +134,8 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       ];
     }
 
+    // Licht 18 van de kant, zoals de borden en het wedstrijddetail; donker 12.
+    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
     // Titel in de topbar; de naam van het event blijft als ondertitel boven
     // de inhoud staan.
     return ShellBar(
@@ -175,31 +145,17 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('attendance-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
-            if (next && attendance != null)
-              SliverToBoxAdapter(child: _nextHeader(teamId, attendance, sport))
-            else if (attendance != null && attendance.event.title.isNotEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                  child: Text(
-                    attendance.event.title,
-                    key: const ValueKey('attendance-event-title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, color: t.muted),
-                  ),
-                ),
-              ),
+            if (attendance != null)
+              SliverToBoxAdapter(child: _header(teamId, attendance, sport)),
             ...content,
           ],
         ),
@@ -236,186 +192,12 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     };
   }
 
-  List<Widget> _content(
-    int teamId,
-    EventAttendance attendance,
-    SportInfo sport,
-  ) {
-    final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final next = AssistjeDesign.isNextOf(context);
-    final editable = attendance.event.canEdit && !attendance.event.isCancelled;
-
-    Widget tile(AttendanceRow row) => AttendanceRowTile(
-      row: row,
-      positionLabel: row.isStaff
-          ? row.position
-          : sport.positionLabel(row.position) ?? '',
-      onTap: editable && row.isEditable
-          ? () => _openRow(teamId, attendance, row)
-          : null,
-      onRemove: editable && row.isGuest && row.playerId != null
-          ? () => _removeGuest(teamId, row)
-          : null,
-    );
-
-    Widget rows(List<AttendanceRow> list) => Column(
-      children: [
-        for (var i = 0; i < list.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: t.lineSoft),
-          tile(list[i]),
-        ],
-      ],
-    );
-
-    final players = attendance.players;
-    final staff = attendance.staff;
-    final guests = attendance.guests;
-
-    final children = <Widget>[
-      if (!editable)
-        Container(
-          key: const ValueKey('attendance-locked'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: dark
-                ? StatusColors.red500.withValues(alpha: 0.1)
-                : StatusColors.red50,
-            borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
-          ),
-          child: Text(
-            attendance.event.isCancelled
-                ? l10n.attendanceCancelledNotice
-                : l10n.attendanceLockedNotice,
-            style: TextStyle(
-              fontSize: 14,
-              color: dark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
-            ),
-          ),
-        ),
-      EventResponsesCard(
-        counts: attendance.counts,
-        playerCounts: attendance.playerCounts,
-        guestsPresent: attendance.guestsPresent,
-        staffPresent: attendance.staffPresent,
-      ),
-      if (editable && attendance.rows.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            l10n.attendanceTapHint,
-            style: TextStyle(fontSize: 13, color: t.muted),
-          ),
-        ),
-      for (final status in EventResponsesCard.order)
-        if (players.where((r) => r.status == status).toList() case final group
-            when group.isNotEmpty)
-          EventSectionCard(
-            key: ValueKey('attendance-group-${status.name}'),
-            title: eventStatusLabel(l10n, status),
-            count: next ? group.length : null,
-            trailing: next
-                ? null
-                : CountPill(
-                    label: '${group.length}',
-                    background: eventStatusStyle(
-                      context,
-                      status,
-                    ).softBackground,
-                    foreground: eventStatusStyle(
-                      context,
-                      status,
-                    ).softForeground,
-                  ),
-            child: rows(group),
-          ),
-      if (staff.isNotEmpty)
-        EventSectionCard(
-          key: const ValueKey('attendance-group-staff'),
-          title: l10n.attendanceStaff,
-          trailing: next
-              ? MutedCount(
-                  '${staff.where((r) => r.status == AttendanceStatus.present).length}/${staff.length}',
-                )
-              : CountPill(
-                  label:
-                      '${staff.where((r) => r.status == AttendanceStatus.present).length}/${staff.length}',
-                  background: dark
-                      ? const Color(0x336366F1)
-                      : const Color(0xFFE0E7FF),
-                  foreground: dark
-                      ? const Color(0xFFA5B4FC)
-                      : const Color(0xFF4338CA),
-                ),
-          child: rows(staff),
-        ),
-      if (editable || guests.isNotEmpty)
-        EventSectionCard(
-          key: const ValueKey('attendance-group-guests'),
-          title: l10n.attendanceGuests,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (next)
-                MutedCount('${attendance.guestsPresent}/${guests.length}')
-              else
-                CountPill(
-                  label: '${attendance.guestsPresent}/${guests.length}',
-                  background: dark
-                      ? const Color(0x33F59E0B)
-                      : StatusColors.amber100,
-                  foreground: dark
-                      ? StatusColors.amber300
-                      : StatusColors.amber800,
-                ),
-              if (editable) ...[
-                const SizedBox(width: 8),
-                _AddGuestButton(
-                  label: l10n.attendanceAddGuest,
-                  onTap: () => _addGuest(teamId, sport.positions),
-                ),
-              ],
-            ],
-          ),
-          child: guests.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    l10n.attendanceNoGuests,
-                    key: const ValueKey('attendance-no-guests'),
-                    style: TextStyle(fontSize: 14, color: t.muted),
-                  ),
-                )
-              : rows(guests),
-        ),
-      if (attendance.rows.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Text(
-            l10n.attendanceNoRows,
-            key: const ValueKey('attendance-empty'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: t.muted),
-          ),
-        ),
-    ];
-
-    return [
-      SliverList.separated(
-        itemCount: children.length,
-        itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
-      ),
-    ];
-  }
-
   bool _editable(EventAttendance attendance) =>
       attendance.event.canEdit && !attendance.event.isCancelled;
 
-  /// Nieuwe stijl (`Attendance.tsx`): de naam van het event met de plusknop
-  /// "Gast toevoegen" ernaast, zoals in de paginakop op het web.
-  Widget _nextHeader(int teamId, EventAttendance attendance, SportInfo sport) {
+  /// De naam van het event met de plusknop "Gast toevoegen" ernaast, zoals in
+  /// de paginakop op het web (`Attendance.tsx`).
+  Widget _header(int teamId, EventAttendance attendance, SportInfo sport) {
     final t = AssistjeTokens.of(context);
     final title = attendance.event.title;
     final editable = _editable(attendance);
@@ -448,13 +230,13 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     );
   }
 
-  /// Nieuwe stijl: de opkomst en daaronder één lijst met iedereen in de
-  /// volgorde van de server, elk met de antwoordknoppen eronder.
-  List<Widget> _nextContent(
-    int teamId,
-    EventAttendance attendance,
-    SportInfo sport,
-  ) {
+  /// De opkomst en daaronder één lijst met iedereen in de volgorde van de
+  /// server, elk met de antwoordknoppen eronder.
+  ///
+  /// Licht: afgelast of op slot zegt Daan (stickervel, regel 6; nooit rood);
+  /// de opkomst ligt plat in de soortkleuren; iedereen in één platte kaart,
+  /// gescheiden door stippellijnen, jouw eigen rij als zon-gele sticker.
+  List<Widget> _list(int teamId, EventAttendance attendance, SportInfo sport) {
     final l10n = _l10n;
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -464,11 +246,35 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
         if (s != AttendanceStatus.pending) s,
     ];
     final rows = attendance.rows;
+    final meId = ref.watch(meProvider).value?.user.id;
+    bool own(int i) => !dark && meId != null && rows[i].userId == meId;
+
+    Widget tile(int i) => AttendanceAnswerTile(
+      row: rows[i],
+      positionLabel: rows[i].isStaff
+          ? rows[i].position
+          : sport.positionLabel(rows[i].position) ?? '',
+      options: options,
+      own: own(i),
+      onAnswer: editable && rows[i].isEditable
+          ? (status) => _answer(teamId, rows[i], status)
+          : null,
+      onRemove: editable && rows[i].isGuest && rows[i].playerId != null
+          ? () => _removeGuest(teamId, rows[i])
+          : null,
+    );
 
     final children = <Widget>[
-      if (!editable)
-        // Nieuwe stijl: een witte kaart met slotje en rode letters (nooit
-        // een rood vlak: dat botst met rode clubs).
+      if (!editable && !dark)
+        DaanBubble(
+          key: const ValueKey('attendance-locked'),
+          text: attendance.event.isCancelled
+              ? l10n.attendanceCancelledNotice
+              : l10n.attendanceLockedNotice,
+        )
+      else if (!editable)
+        // Donker: een kaart met slotje en rode letters (nooit een rood vlak:
+        // dat botst met rode clubs).
         AppCard(
           key: const ValueKey('attendance-locked'),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -479,9 +285,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
                     ? PhosphorIconsBold.prohibit
                     : PhosphorIconsBold.lock,
                 size: 18,
-                color: dark
-                    ? AssistjeDesign.dangerTextDark
-                    : AssistjeDesign.dangerText,
+                color: AssistjeDesign.dangerTextDark,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -489,12 +293,10 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
                   attendance.event.isCancelled
                       ? l10n.attendanceCancelledNotice
                       : l10n.attendanceLockedNotice,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: dark
-                        ? AssistjeDesign.dangerTextDark
-                        : AssistjeDesign.dangerText,
+                    color: AssistjeDesign.dangerTextDark,
                   ),
                 ),
               ),
@@ -502,12 +304,22 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           ),
         ),
       EventResponsesCard(
+        // Licht: de opkomst informeert (plat) in de soortkleuren.
+        lifted: dark,
+        kindColors: true,
         counts: attendance.counts,
         playerCounts: attendance.playerCounts,
         guestsPresent: attendance.guestsPresent,
         staffPresent: attendance.staffPresent,
       ),
-      if (rows.isEmpty)
+      // Licht: Daan zegt dat de lijst leeg is, tenzij hij al over het slot
+      // praat (hooguit één Daan per scherm).
+      if (rows.isEmpty && !dark && editable)
+        DaanBubble(
+          key: const ValueKey('attendance-empty'),
+          text: l10n.attendanceNoRows,
+        )
+      else if (rows.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Text(
@@ -515,6 +327,23 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
             key: const ValueKey('attendance-empty'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: t.muted),
+          ),
+        )
+      else if (!dark)
+        // Licht: één platte kaart (alleen de rondjes zijn tikbaar), rijen
+        // gescheiden door een stippellijn; naast jouw sticker-rij geen lijn.
+        AppCard(
+          key: const ValueKey('attendance-list'),
+          padding: EdgeInsets.zero,
+          lifted: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0 && !own(i) && !own(i - 1)) const StickerDivider(),
+                tile(i),
+              ],
+            ],
           ),
         )
       else
@@ -525,20 +354,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           children: [
             for (var i = 0; i < rows.length; i++) ...[
               if (i > 0) const SizedBox(height: 8),
-              AttendanceAnswerTile(
-                row: rows[i],
-                positionLabel: rows[i].isStaff
-                    ? rows[i].position
-                    : sport.positionLabel(rows[i].position) ?? '',
-                options: options,
-                onAnswer: editable && rows[i].isEditable
-                    ? (status) => _answer(teamId, rows[i], status)
-                    : null,
-                onRemove:
-                    editable && rows[i].isGuest && rows[i].playerId != null
-                    ? () => _removeGuest(teamId, rows[i])
-                    : null,
-              ),
+              tile(i),
             ],
           ],
         ),
@@ -548,67 +364,8 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       SliverList.separated(
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => SizedBox(height: dark ? 12 : 14),
       ),
     ];
-  }
-}
-
-class _AddGuestButton extends StatelessWidget {
-  const _AddGuestButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Semantics(
-      button: true,
-      // Compacte pil, maar een tikvlak van minstens 44×44 pt.
-      child: GestureDetector(
-        key: const ValueKey('attendance-add-guest'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: t.primary,
-                shape: const StadiumBorder(),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PhosphorIcon(
-                      PhosphorIconsBold.plus,
-                      size: 12,
-                      color: t.primaryContrast,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: t.primaryContrast,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

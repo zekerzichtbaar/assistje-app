@@ -118,13 +118,17 @@ class _PlayerIntroScreenState extends ConsumerState<PlayerIntroScreen> {
     final l10n = AppLocalizations.of(context);
     if (membership == null) return const SizedBox.shrink();
 
+    final welcome = l10n.playerIntroRsvpBody(membership.team.name);
     final steps = <Widget>[
+      // Daan heet de speler welkom en legt uit (regel 6); aanwezig is
+      // veldgroen (regel 3).
       IntroHighlight(
         key: const ValueKey('player-intro-step-rsvp'),
         icon: PhosphorIconsDuotone.calendarCheck,
         glyph: GlyphName.agenda,
+        daan: welcome,
         title: l10n.playerIntroRsvpTitle,
-        body: l10n.playerIntroRsvpBody(membership.team.name),
+        body: welcome,
         points: [
           IntroPoint(
             PhosphorIconsDuotone.handTap,

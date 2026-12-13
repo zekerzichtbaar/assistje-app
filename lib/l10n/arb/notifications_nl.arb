@@ -119,5 +119,9 @@
   "notificationsLoadMore": "Oudere meldingen laden",
   "@notificationsLoadMore": {
     "description": "Knop onderaan de inbox om de volgende pagina te laden"
+  },
+  "notificationsAllCaughtUp": "Dat was alles. Je bent bij!",
+  "@notificationsAllCaughtUp": {
+    "description": "Daans ballon onder de laatste melding"
   }
 }

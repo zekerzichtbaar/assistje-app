@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
-import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
+import '../../../agenda/presentation/widgets/agenda_b4.dart'
+    show b4RsvpKindColor;
 import 'event_section_card.dart';
 import 'event_sticker.dart';
 
@@ -26,7 +27,18 @@ class EventResponsesCard extends StatelessWidget {
     this.guestsPresent = 0,
     this.staffPresent = 0,
     this.footer,
+    this.lifted = true,
+    this.kindColors = false,
   });
+
+  /// Schaduw onder de kaart (licht). Het wedstrijddetail zet hem uit: de
+  /// opkomst informeert alleen (regel 2 van het stickervel).
+  final bool lifted;
+
+  /// Licht: de balk en de stippen in de soortkleuren van de agenda
+  /// (aanwezig veldgroen, afwezig roze, kijken ijs; nooit rood), zoals
+  /// het reactiebalkje in de agenda. In het donker telt hij niet.
+  final bool kindColors;
 
   final AttendanceCounts counts;
 
@@ -54,46 +66,27 @@ class EventResponsesCard extends StatelessWidget {
     final heads = playerCounts ?? counts;
     final headsTotal = heads.total;
     final extraPresent = guestsPresent + staffPresent;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final next = AssistjeDesign.isNextOf(context);
-    // Nieuwe stijl: de kleuren van het balkje in de agenda, één balk met een
-    // inkrand en stippen met een inkrand in de legenda.
-    Color barColor(AttendanceStatus s) =>
-        next ? eventStickerBarColor(s) : eventStatusStyle(context, s).bar;
+    // De kleuren van het balkje in de agenda, één balk met een inkrand en
+    // stippen met een inkrand in de legenda.
+    final kinds = kindColors && !AssistjeDesign.of(context).dark;
+    Color barColor(AttendanceStatus s) => kinds && s != AttendanceStatus.pending
+        ? b4RsvpKindColor(s)
+        : eventStickerBarColor(s);
 
-    final Widget bar = next
-        ? EventStickerBar(
-            key: const ValueKey('event-responses-bar'),
-            height: 14,
-            total: headsTotal,
-            parts: [
-              for (final s in order)
-                if (s != AttendanceStatus.pending) (heads[s], barColor(s)),
-            ],
-          )
-        : SizedBox(
-            height: 10,
-            child: headsTotal == 0
-                ? _Segment(color: t.line)
-                : Row(
-                    // Segmenten zonder inhoud: zonder stretch krijgen ze
-                    // hoogte 0 en is de balk onzichtbaar.
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 3,
-                    children: [
-                      for (final s in order)
-                        if (heads[s] > 0)
-                          Expanded(
-                            flex: heads[s],
-                            child: _Segment(color: barColor(s)),
-                          ),
-                    ],
-                  ),
-          );
+    final Widget bar = EventStickerBar(
+      key: const ValueKey('event-responses-bar'),
+      height: 14,
+      total: headsTotal,
+      parts: [
+        for (final s in order)
+          if (s != AttendanceStatus.pending) (heads[s], barColor(s)),
+      ],
+    );
 
     return EventSectionCard(
       key: const ValueKey('event-responses'),
       title: l10n.eventDetailResponsesTitle,
+      lifted: lifted,
       // "12/16 gereageerd" met het aantal vet; voorgelezen als
       // "12 van 16 gereageerd".
       trailing: Semantics(
@@ -122,7 +115,6 @@ class EventResponsesCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Losse, afgeronde segmenten met een kier ertussen (klassiek).
             bar,
             const SizedBox(height: 12),
             // Alleen antwoorden die voorkomen staan in de legenda. 'Aanwezig'
@@ -136,33 +128,22 @@ class EventResponsesCard extends StatelessWidget {
                     _Legend(
                       key: ValueKey('event-count-${s.name}'),
                       color: barColor(s),
-                      sticker: next,
                       label: eventStatusLabel(l10n, s),
                       count: s == AttendanceStatus.present
                           ? heads[s] + extraPresent
                           : heads[s],
                       chips: [
                         if (s == AttendanceStatus.present && staffPresent > 0)
-                          _Chip(
+                          EventStickerTag(
                             key: const ValueKey('event-count-staff-chip'),
                             label: l10n.eventDetailStaffPresent(staffPresent),
-                            background: dark
-                                ? StatusColors.indigo500.withValues(alpha: 0.2)
-                                : StatusColors.indigo100,
-                            foreground: dark
-                                ? StatusColors.indigo300
-                                : StatusColors.indigo700,
+                            small: true,
                           ),
                         if (s == AttendanceStatus.present && guestsPresent > 0)
-                          _Chip(
+                          EventStickerTag(
                             key: const ValueKey('event-count-guests-chip'),
                             label: l10n.eventDetailGuestsPresent(guestsPresent),
-                            background: dark
-                                ? StatusColors.amber500.withValues(alpha: 0.2)
-                                : StatusColors.amber100,
-                            foreground: dark
-                                ? StatusColors.amber300
-                                : StatusColors.amber800,
+                            small: true,
                           ),
                       ],
                     ),
@@ -176,17 +157,6 @@ class EventResponsesCard extends StatelessWidget {
   }
 }
 
-class _Segment extends StatelessWidget {
-  const _Segment({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
-  );
-}
-
 class _Legend extends StatelessWidget {
   const _Legend({
     super.key,
@@ -194,11 +164,8 @@ class _Legend extends StatelessWidget {
     required this.label,
     required this.count,
     this.chips = const [],
-    this.sticker = false,
   });
 
-  /// Nieuwe stijl: stip met inkrand, getal in de smalle letter.
-  final bool sticker;
   final Color color;
   final String label;
   final int count;
@@ -207,77 +174,49 @@ class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (sticker)
-          EventStickerDot(color: color)
-        else
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-        const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 15, color: t.inkSoft)),
-        const SizedBox(width: 6),
-        Text(
-          '$count',
-          style: sticker
-              ? DesignType.cond(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: t.ink,
-                  height: 1.1,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()])
-              : TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: t.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-        ),
-        for (final c in chips) ...[const SizedBox(width: 6), c],
-      ],
+    // Stip met inkrand, getal in de smalle letter.
+    final dot = EventStickerDot(color: color);
+    final text = Text(label, style: TextStyle(fontSize: 15, color: t.inkSoft));
+    final number = Text(
+      '$count',
+      style: DesignType.cond(
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: t.ink,
+        height: 1.1,
+      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
-  }
-}
-
-/// Chipje achter het aanwezig-getal ("2 staf", "1 gast").
-class _Chip extends StatelessWidget {
-  const _Chip({
-    super.key,
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    if (AssistjeDesign.isNextOf(context)) {
-      return EventStickerTag(key: key, label: label, small: true);
+    if (AssistjeDesign.of(context).dark) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          dot,
+          const SizedBox(width: 6),
+          text,
+          const SizedBox(width: 6),
+          number,
+          for (final c in chips) ...[const SizedBox(width: 6), c],
+        ],
+      );
     }
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: background,
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: foreground,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+    // Licht: bij grote tekst zakken de chipjes onder het label.
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            dot,
+            const SizedBox(width: 6),
+            Flexible(child: text),
+            const SizedBox(width: 6),
+            number,
+          ],
         ),
-      ),
+        ...chips,
+      ],
     );
   }
 }

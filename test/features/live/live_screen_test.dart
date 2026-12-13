@@ -43,6 +43,28 @@ Finder _key(String key) => find.byKey(ValueKey(key));
 String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(_key(key)).data!;
 
+/// De stand in een tegel op het veld (`match-field-home` / `-away`).
+String _tile(WidgetTester tester, String key) => tester
+    .widget<Text>(find.descendant(of: _key(key), matching: find.byType(Text)))
+    .data!;
+
+/// Staat de meldingenknop aan (`toggled` voor VoiceOver)?
+bool _following(WidgetTester tester) => tester
+    .widget<Semantics>(
+      find
+          .ancestor(of: _key('live-follow'), matching: find.byType(Semantics))
+          .first,
+    )
+    .properties
+    .toggled!;
+
+/// Verwijdert een regel via de sheet die de regel opent.
+Future<void> _deleteItem(WidgetTester tester, String itemKey) async {
+  await _tap(tester, _key('live-row-$itemKey'));
+  await _tap(tester, _key('live-item-delete'));
+  await _confirm(tester);
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -66,13 +88,21 @@ void main() {
     final (container, http) = await _open(tester);
 
     expect(currentTitle(tester), 'Live');
-    expect(_text(tester, 'live-home-team'), 'Test Team');
-    expect(_text(tester, 'live-away-team'), 'De Buren');
-    expect(_text(tester, 'live-home-score'), '1');
-    expect(_text(tester, 'live-away-score'), '0');
-    expect(_text(tester, 'live-clock'), "12'");
-    // Twee helften: de pauze heet rust.
-    expect(_text(tester, 'live-period'), 'Rust');
+    expect(
+      find.descendant(
+        of: _key('match-field'),
+        matching: find.text('TEST TEAM'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _key('match-field'), matching: find.text('DE BUREN')),
+      findsOneWidget,
+    );
+    expect(_tile(tester, 'match-field-home'), '1');
+    expect(_tile(tester, 'match-field-away'), '0');
+    // Onder het bordje de klok, in minuten en seconden.
+    expect(_text(tester, 'match-field-above'), '12:00');
     expect(find.text('6 kijken mee'), findsOneWidget);
 
     // Tijdlijn uit de API, kaartlabel uit `rules.card_types`.
@@ -93,22 +123,22 @@ void main() {
     // Geen bediening voor een kijker.
     expect(_key('live-controls'), findsNothing);
     expect(_key('live-add'), findsNothing);
-    expect(_key('live-delete-g1834'), findsNothing);
-    expect(_key('live-react-g1834'), findsOneWidget);
+    // Reageren kan wel: de hele regel is tikbaar.
+    expect(_key('live-row-g1834'), findsOneWidget);
 
     // Volgen.
     http.on(LiveFixtures.post('follow'), 200, {
       'data': {'event_id': 412, 'following_live': true},
     });
-    expect(_text(tester, 'live-follow-label'), 'Meldingen aan');
+    expect(_following(tester), isFalse);
     await _tap(tester, _key('live-follow'));
     expect(http.requestsTo(LiveFixtures.post('follow')), hasLength(1));
-    expect(_text(tester, 'live-follow-label'), 'Aan');
+    expect(_following(tester), isTrue);
 
     await _close(tester, container);
   });
 
-  testWidgets('reageren via de emoji-kiezer', (tester) async {
+  testWidgets('reageren via de sheet van de regel', (tester) async {
     final (container, http) = await _open(
       tester,
       setup: (http) => http.on(LiveFixtures.post('reactions'), 200, {
@@ -122,7 +152,7 @@ void main() {
       }),
     );
 
-    await _tap(tester, _key('live-react-c1840'));
+    await _tap(tester, _key('live-row-c1840'));
     expect(_key('live-emoji-👏'), findsOneWidget);
     await _tap(tester, _key('live-emoji-👏'));
 
@@ -167,7 +197,9 @@ void main() {
         reactions: const <String, dynamic>{},
       ),
     );
-    expect(find.text('NOG NIET BEGONNEN'), findsOneWidget);
+    // Nog geen stand: de aftraptijd in het bordje.
+    expect(_key('match-field-kickoff'), findsOneWidget);
+    expect(_key('match-field-home'), findsNothing);
     expect(_key('live-follow'), findsNothing);
     expect(_key('live-timeline-empty'), findsOneWidget);
 
@@ -210,9 +242,9 @@ void main() {
 
     expect(_key('live-controls'), findsOneWidget);
     expect(_key('live-resume'), findsOneWidget);
-    expect(find.text('2e helft vanaf minuut'), findsOneWidget);
+    expect(find.text('2E HELFT VANAF MINUUT'), findsOneWidget);
     expect(find.text('Start 2e helft'), findsOneWidget);
-    expect(_key('live-delete-c1840'), findsOneWidget);
+    expect(_key('live-row-c1840'), findsOneWidget);
     expect(_key('live-add'), findsOneWidget);
 
     await _tap(tester, _key('live-next'));
@@ -222,12 +254,11 @@ void main() {
       'minute': 45,
     });
     // Het antwoord staat er meteen: klok loopt in de tweede helft.
-    expect(_text(tester, 'live-period'), '2e helft');
+    expect(_text(tester, 'match-field-above'), '45:00');
     expect(find.text('Rust'), findsOneWidget);
     expect(_key('live-stop'), findsOneWidget);
 
-    await _tap(tester, _key('live-delete-c1840'));
-    await _confirm(tester);
+    await _deleteItem(tester, 'c1840');
     expect(
       http.requestsTo('DELETE ${LiveFixtures.event}/cards/1840'),
       hasLength(1),
@@ -259,8 +290,7 @@ void main() {
       ),
     );
 
-    expect(_text(tester, 'live-period'), '2e kwart');
-    expect(_text(tester, 'live-clock'), "20'");
+    expect(_text(tester, 'match-field-above'), '20:00');
     // Vier delen: de pauze heet pauze.
     expect(find.text('Pauze'), findsOneWidget);
     expect(find.text('Groene kaart'), findsOneWidget);
@@ -268,8 +298,8 @@ void main() {
 
     // Toevoegen: hockey heeft kaarten maar geen momenten.
     await _tap(tester, _key('live-add'));
-    expect(find.text('Doelpunt'), findsOneWidget);
-    await _tap(tester, find.text('Overige'));
+    expect(find.text('DOELPUNT'), findsOneWidget);
+    await _tap(tester, find.text('OVERIGE'));
     expect(_key('live-card-type-green'), findsOneWidget);
     expect(_key('live-kind-woodwork'), findsNothing);
 
@@ -315,7 +345,9 @@ void main() {
     expect(find.text('Aftrap?'), findsOneWidget);
     await _confirm(tester);
     expect(http.requestsTo(LiveFixtures.post('start')).single.body, isNull);
-    expect(_key('live-badge'), findsOneWidget);
+    // Live: de speeltijd boven het bordje en de meldingenknop.
+    expect(_text(tester, 'match-field-above'), '00:00');
+    expect(_key('live-follow'), findsOneWidget);
     expect(_key('live-stop'), findsOneWidget);
     // Per ongeluk gestart (vóór de aftrap, niets vastgelegd): herstellen.
     expect(_key('live-misfire'), findsOneWidget);
@@ -344,7 +376,7 @@ void main() {
 
     await _tap(tester, _key('live-add'));
     expect(_key('live-add-sheet'), findsOneWidget);
-    expect(find.text('Goal'), findsOneWidget);
+    expect(find.text('GOAL'), findsOneWidget);
 
     await _tap(tester, _key('live-pick-scorer'));
     // Met een opstelling: veld en bank apart.
@@ -362,7 +394,7 @@ void main() {
       'penalty': true,
     });
     expect(_key('live-add-sheet'), findsNothing);
-    expect(_text(tester, 'live-home-score'), '2');
+    expect(_tile(tester, 'match-field-home'), '2');
     expect(_key('live-item-g1842'), findsOneWidget);
 
     await _close(tester, container);
@@ -391,7 +423,7 @@ void main() {
       ),
     );
 
-    expect(find.text('WEDSTRIJDVERSLAG'), findsOneWidget);
+    expect(_text(tester, 'match-field-above'), 'EINDSTAND');
     expect(find.text('Afgelopen · 269:00'), findsOneWidget);
     expect(_key('live-reopen'), findsOneWidget);
     expect(_key('live-reset'), findsOneWidget);

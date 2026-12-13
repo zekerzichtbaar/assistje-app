@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../auth/presentation/widgets/door_scaffold.dart';
-import '../../../join/presentation/widgets/join_door.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
 import '../../application/signup_controller.dart';
 import '../../data/models/signup_models.dart';
 import 'signup_widgets.dart';
@@ -97,68 +96,64 @@ class _SignupOtherSportState extends ConsumerState<SignupOtherSport> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     void changed(String _) => setState(() {});
-    return Column(
+    final error = _error;
+    return DoorBoardCard(
       key: const ValueKey('signup-other'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SignupHeading(
+        DoorBoardHeading(
           title: l10n.signupOtherTitle,
-          subtitle: widget.sportLabels.isEmpty
+          text: widget.sportLabels.isEmpty
               ? l10n.signupOtherSubtitleGeneric
               : l10n.signupOtherSubtitle(_sportsList(l10n)),
         ),
         SignupField(
-          key: const Key('signup-other-sport'),
+          fieldKey: const Key('signup-other-sport'),
           controller: _sport,
-          label: l10n.signupOtherSportHint,
+          label: l10n.signupOtherSportLabel,
           autofocus: true,
           maxLength: 60,
           textCapitalization: TextCapitalization.sentences,
           error: _field('sport'),
           onChanged: changed,
         ),
-        const SizedBox(height: 12),
         SignupField(
-          key: const Key('signup-other-club'),
+          fieldKey: const Key('signup-other-club'),
           controller: _club,
-          label: l10n.signupClubNameHint,
+          label: l10n.signupClubNameLabel,
           maxLength: 120,
           textCapitalization: TextCapitalization.words,
           error: _field('club_name'),
           onChanged: changed,
         ),
-        const SizedBox(height: 12),
         SignupField(
-          key: const Key('signup-other-name'),
+          fieldKey: const Key('signup-other-name'),
           controller: _name,
-          label: l10n.signupNameHint,
+          label: l10n.signupNameLabel,
           maxLength: 120,
           textCapitalization: TextCapitalization.words,
           autofillHints: const [AutofillHints.name],
           error: _field('name'),
           onChanged: changed,
         ),
-        const SizedBox(height: 12),
         SignupField(
-          key: const Key('signup-other-email'),
+          fieldKey: const Key('signup-other-email'),
           controller: _email,
-          label: l10n.signupEmailHint,
+          label: l10n.signupEmailLabel,
+          hint: l10n.signupEmailPlaceholder,
           keyboardType: TextInputType.emailAddress,
           autofillHints: const [AutofillHints.email],
           autocorrect: false,
           error: _field('email'),
           onChanged: changed,
         ),
-        if (_error != null) ...[const SizedBox(height: 12), DoorError(_error!)],
-        const SizedBox(height: 20),
-        DoorButton(
+        if (error != null) DoorBoardNote(text: error, error: true),
+        DoorBoardButton(
           key: const Key('signup-other-submit'),
           label: l10n.signupOtherSubmit,
           busy: _busy,
           onPressed: _ready ? _submit : null,
         ),
-        const SizedBox(height: 16),
-        DoorFootnote(l10n.signupOtherFootnote),
+        DoorBoardNote(text: l10n.signupOtherFootnote),
       ],
     );
   }

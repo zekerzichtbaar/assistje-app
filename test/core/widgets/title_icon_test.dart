@@ -1,12 +1,11 @@
 import 'package:assistje/core/theme/app_theme.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
   MaterialApp(
-    theme: AppTheme.light('#006837', design: AppDesign.next),
+    theme: AppTheme.light('#006837'),
     home: Scaffold(body: Center(child: child)),
   ),
 );

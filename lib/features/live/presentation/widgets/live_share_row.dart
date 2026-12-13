@@ -49,19 +49,22 @@ class LiveShareRow extends ConsumerWidget {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final ended = event.live.isEnded;
+    // Licht (bord Wedstrijd): zin in 14, de knop op volle hoogte (44).
+    final light = !AssistjeDesign.of(context).dark;
     return Padding(
       key: const ValueKey('live-share-row'),
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: light
+          ? const EdgeInsets.fromLTRB(14, 10, 12, 10)
+          : const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Row(
         children: [
           Expanded(
             child: Text(
               ended ? l10n.liveShareEndedPrompt : l10n.liveShareLivePrompt,
               key: const ValueKey('live-share-label'),
-              style: TextStyle(
-                fontSize: AssistjeDesign.isNextOf(context) ? 13 : 12,
-                color: t.muted,
-              ),
+              style: light
+                  ? TextStyle(fontSize: 14, color: t.inkSoft)
+                  : TextStyle(fontSize: 13, color: t.muted),
             ),
           ),
           const SizedBox(width: 8),
@@ -73,8 +76,7 @@ class LiveShareRow extends ConsumerWidget {
               background: StatusColors.emerald700,
               foreground: Colors.white,
               tone: LiveTone.primary,
-              small: true,
-              horizontalPadding: 14,
+              small: !light,
               onPressed: () => _share(buttonContext, ref),
             ),
           ),

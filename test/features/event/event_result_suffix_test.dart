@@ -10,11 +10,13 @@ import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'event_fixtures.dart';
 
-// "n.v." / "4–3 n.s." achter de uitslag in het event-detail
-// (`live.result_suffix`).
+// "n.v." / "4–3 n.s." onder de uitslag op het veld van het event-detail
+// (`live.result_suffix`), voluit: "na verlenging".
 
 void main() {
-  testWidgets('uitslag na verlenging krijgt "n.v."', (tester) async {
+  testWidgets('uitslag na verlenging: "na verlenging" onder de stand', (
+    tester,
+  ) async {
     final detail = EventFixtures.eventDetail({
       'starts_at': '2020-10-11T14:30:00+02:00',
       'competition': 'cup',
@@ -40,11 +42,24 @@ void main() {
       setup: (http) => http.on('GET /teams/3/events/412', 200, detail),
     );
     unawaited(container.read(routerProvider).push(AppRoutes.event(412)));
-    await pumpUntilFound(tester, find.byKey(const ValueKey('event-score')));
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('match-field-below')),
+    );
 
+    String tile(String key) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(Text),
+          ),
+        )
+        .data!;
+    expect(tile('match-field-home'), '3');
+    expect(tile('match-field-away'), '2');
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('event-score'))).data,
-      '3 - 2 n.v.',
+      tester.widget<Text>(find.byKey(const ValueKey('match-field-below'))).data,
+      'NA VERLENGING',
     );
   });
 }

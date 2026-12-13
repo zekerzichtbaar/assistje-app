@@ -3,9 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 
 /// `2026-08-01` → `1 aug.` (`DATE_FMT` in SeasonTab.tsx); `?` als leeg.
 String formatSeasonDate(String? iso) {
@@ -101,6 +103,11 @@ Future<bool> confirmSeasons(
 }
 
 /// Een tikbaar datumveld met label, waarde (of placeholder) en veldfout.
+///
+/// Licht: het label in cond 12 ([SettingsFieldLabel]), het veld zoals het
+/// thema-invoerveld (crème, inkrand 1,5, ronding 14, minstens 48 hoog) met
+/// de agenda-tekening, en een fout klein eronder in `dangerText`
+/// ([SettingsHint]). Donker: de vorm van altijd.
 class SeasonDateField extends StatelessWidget {
   const SeasonDateField({
     super.key,
@@ -123,13 +130,91 @@ class SeasonDateField extends StatelessWidget {
   final VoidCallback? onClear;
   final String? clearLabel;
 
+  String get _text => value == null
+      ? placeholder
+      : DateFormat('EEEE d MMMM y', 'nl').format(value!);
+
+  Widget _board(AssistjeTokens t) {
+    final text = _text;
+    final error = this.error;
+    final radius = BorderRadius.circular(AssistjeDesign.buttonRadius);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsFieldLabel(label),
+        Semantics(
+          button: true,
+          label: label,
+          value: value == null ? null : text,
+          child: Material(
+            key: const ValueKey('season-date-face'),
+            color: t.raised,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: const BorderSide(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: 14,
+                    right: onClear != null && value != null ? 2 : 14,
+                  ),
+                  child: Row(
+                    children: [
+                      const Glyph(GlyphName.agenda, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: ExcludeSemantics(
+                            child: Text(
+                              text,
+                              style: value == null
+                                  ? TextStyle(fontSize: 15, color: t.muted)
+                                  : TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: t.ink,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (onClear != null && value != null)
+                        IconButton(
+                          tooltip: clearLabel,
+                          onPressed: onClear,
+                          icon: const Icon(
+                            PhosphorIconsBold.x,
+                            size: 16,
+                            color: AssistjeDesign.ink,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (error != null) SettingsHint(error, error: true),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (!AssistjeDesign.of(context).dark) return _board(t);
     final value = this.value;
-    final text = value == null
-        ? placeholder
-        : DateFormat('EEEE d MMMM y', 'nl').format(value);
+    final text = _text;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -226,6 +311,9 @@ Future<DateTime?> pickSeasonDate(
 }
 
 /// Een melding bovenaan een formulier (422 met alleen `message`).
+///
+/// Licht: Daan zegt het bovenin de sheet (stickervel, regel 6); donker de
+/// rode regel van altijd.
 class SeasonsFormError extends StatelessWidget {
   const SeasonsFormError(this.text, {super.key});
 
@@ -234,9 +322,45 @@ class SeasonsFormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-    ),
+    child: AssistjeDesign.of(context).dark
+        ? Text(
+            text,
+            style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+          )
+        : SettingsDaan(text: text, inSheet: true),
   );
+}
+
+/// Licht: hoe de onderdelen van een sheet gescheiden zijn (een stippellijn
+/// met 14 erboven en eronder, zoals de dienstsoort-sheet); donker 16 lucht.
+Widget seasonsSheetGap(BuildContext context) => AssistjeDesign.of(context).dark
+    ? const SizedBox(height: 16)
+    : const Padding(
+        padding: EdgeInsets.symmetric(vertical: 14),
+        child: StickerDivider(),
+      );
+
+/// Annuleren onderaan een sheet. Licht: een witte stickerknop over de hele
+/// breedte (tikbaar = schaduw), 10 onder Opslaan; donker de tekstknop van
+/// altijd.
+class SeasonsCancelButton extends StatelessWidget {
+  const SeasonsCancelButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (AssistjeDesign.of(context).dark) {
+      return TextButton(onPressed: onPressed, child: Text(l10n.seasonsCancel));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SecondaryButton(
+        label: l10n.seasonsCancel,
+        expand: true,
+        onPressed: onPressed,
+      ),
+    );
+  }
 }

@@ -9,12 +9,21 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../profile/presentation/widgets/settings_group.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/feedback_controller.dart';
 import '../../data/models/feedback_models.dart';
 import 'feedback_ui.dart';
 
 /// Eén melding in "Mijn meldingen": icoon, tekst, status en datum, de
 /// schermafbeelding en het gesprek met "Reageren".
+///
+/// Licht: de rij van Profiel (12/14), de tekening van de soort (opgelost:
+/// het vinkje als tekening), de tekst in Figtree 600 15, de status als
+/// labeltje in de stickerkleuren (opgepakt ijs, opgelost veld, niet nu
+/// roze, nooit rood), de afbeelding met inkrand en schaduw (tikbaar) en
+/// het gesprek als platte ballonnen: jouw reactie zon-geel. Donker: zoals
+/// het was.
 class FeedbackItemTile extends StatelessWidget {
   const FeedbackItemTile({
     super.key,
@@ -27,8 +36,90 @@ class FeedbackItemTile extends StatelessWidget {
   /// Verstuurt een reactie; geeft de fout terug (of `null`).
   final Future<Object?> Function(String body) onReply;
 
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final status = item.statusValue;
+    final resolved = status == FeedbackStatus.resolved;
+    final created = item.createdAtTime;
+    final resolvedAt = item.resolvedAtTime;
+    final image = item.image;
+    final meta = TextStyle(fontSize: 13, height: 1.3, color: t.muted);
+
+    return Padding(
+      key: ValueKey('feedback-item-${item.id}'),
+      padding: SettingsRow.boardPadding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: Center(
+              child: resolved
+                  ? Glyph(
+                      GlyphName.done,
+                      key: ValueKey('feedback-item-${item.id}-done'),
+                      size: 26,
+                    )
+                  : Glyph(
+                      _glyph(item),
+                      key: ValueKey('feedback-item-${item.id}-glyph'),
+                      size: 26,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.body,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SettingsTag(
+                      _statusLabel(l10n, status),
+                      key: ValueKey('feedback-status-${item.id}'),
+                      fill: feedbackStatusFill(status),
+                    ),
+                    if (created != null)
+                      Text(formatFeedbackDate(created), style: meta),
+                    if (resolved && resolvedAt != null)
+                      Text(
+                        l10n.feedbackResolvedOn(formatFeedbackDate(resolvedAt)),
+                        style: meta,
+                      ),
+                  ],
+                ),
+                if (image != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: FeedbackImageThumb(itemId: item.id, url: image),
+                  ),
+                if (item.canReply) _Conversation(item: item, onReply: onReply),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final status = item.statusValue;
@@ -43,9 +134,9 @@ class FeedbackItemTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!resolved && AssistjeDesign.isNextOf(context))
-            // Nieuwe stijl: een open melding krijgt de tekening van haar
-            // soort, zonder grijs rondje; opgelost blijft het groene vinkje.
+          if (!resolved)
+            // Een open melding krijgt de tekening van haar soort, zonder
+            // grijs rondje; opgelost het groene vinkje.
             SizedBox(
               width: 32,
               height: 32,
@@ -64,14 +155,12 @@ class FeedbackItemTile extends StatelessWidget {
               margin: const EdgeInsets.only(top: 2),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: resolved
-                    ? StatusColors.emerald500.withValues(alpha: 0.15)
-                    : t.sunken,
+                color: StatusColors.emerald500.withValues(alpha: 0.15),
               ),
-              child: Icon(
-                _icon(item),
+              child: const Icon(
+                PhosphorIconsBold.check,
                 size: 16,
-                color: resolved ? StatusColors.emerald600 : t.muted,
+                color: StatusColors.emerald600,
               ),
             ),
           const SizedBox(width: 12),
@@ -125,17 +214,24 @@ class FeedbackItemTile extends StatelessWidget {
     _ => GlyphName.oops,
   };
 
-  static IconData _icon(FeedbackItem item) {
-    if (item.statusValue == FeedbackStatus.resolved) {
-      return PhosphorIconsBold.check;
-    }
-    return switch (item.kindValue) {
-      FeedbackKind.schedule => PhosphorIconsDuotone.calendarPlus,
-      FeedbackKind.idea => PhosphorIconsDuotone.lightbulb,
-      _ => PhosphorIconsDuotone.bug,
-    };
-  }
+  static String _statusLabel(AppLocalizations l10n, FeedbackStatus status) =>
+      switch (status) {
+        FeedbackStatus.received => l10n.feedbackStatusNew,
+        FeedbackStatus.inProgress => l10n.feedbackStatusInProgress,
+        FeedbackStatus.resolved => l10n.feedbackStatusResolved,
+        FeedbackStatus.declined => l10n.feedbackStatusDeclined,
+      };
 }
+
+/// De kleur van het statuslabeltje in licht (stickervel regel 3): verstuurd
+/// wit, opgepakt ijs (er wordt naar gekeken), opgelost veld-groen, niet nu
+/// roze (afgewezen, nooit rood).
+Color feedbackStatusFill(FeedbackStatus status) => switch (status) {
+  FeedbackStatus.received => Colors.white,
+  FeedbackStatus.inProgress => AssistjeDesign.ice,
+  FeedbackStatus.resolved => AssistjeDesign.chosenPresent,
+  FeedbackStatus.declined => AssistjeDesign.chosenAbsent,
+};
 
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({super.key, required this.status});
@@ -145,57 +241,20 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    // Nieuwe stijl: een stickerlabel; opgepakt in het huisstijlgeel,
-    // opgelost in de "aanwezig"-tint.
-    if (AssistjeDesign.isNextOf(context)) {
-      return StickerTag(
-        label: switch (status) {
-          FeedbackStatus.received => l10n.feedbackStatusNew,
-          FeedbackStatus.inProgress => l10n.feedbackStatusInProgress,
-          FeedbackStatus.resolved => l10n.feedbackStatusResolved,
-          FeedbackStatus.declined => l10n.feedbackStatusDeclined,
-        },
-        fill: switch (status) {
-          FeedbackStatus.inProgress => AssistjeDesign.sun,
-          FeedbackStatus.resolved => AssistjeDesign.chosenPresent,
-          FeedbackStatus.received || FeedbackStatus.declined => Colors.white,
-        },
-      );
-    }
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final (label, background, foreground) = switch (status) {
-      FeedbackStatus.received => (l10n.feedbackStatusNew, t.sunken, t.inkSoft),
-      FeedbackStatus.inProgress => (
-        l10n.feedbackStatusInProgress,
-        StatusColors.amber500.withValues(alpha: dark ? 0.15 : 0.12),
-        dark ? StatusColors.amber400 : StatusColors.amber700,
-      ),
-      FeedbackStatus.resolved => (
-        l10n.feedbackStatusResolved,
-        StatusColors.emerald500.withValues(alpha: dark ? 0.15 : 0.12),
-        dark ? StatusColors.emerald400 : StatusColors.emerald700,
-      ),
-      FeedbackStatus.declined => (
-        l10n.feedbackStatusDeclined,
-        t.sunken,
-        t.inkSoft,
-      ),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: foreground,
-        ),
-      ),
+    // Een stickerlabel; opgepakt in het huisstijlgeel, opgelost in de
+    // "aanwezig"-tint.
+    return StickerTag(
+      label: switch (status) {
+        FeedbackStatus.received => l10n.feedbackStatusNew,
+        FeedbackStatus.inProgress => l10n.feedbackStatusInProgress,
+        FeedbackStatus.resolved => l10n.feedbackStatusResolved,
+        FeedbackStatus.declined => l10n.feedbackStatusDeclined,
+      },
+      fill: switch (status) {
+        FeedbackStatus.inProgress => AssistjeDesign.sun,
+        FeedbackStatus.resolved => AssistjeDesign.chosenPresent,
+        FeedbackStatus.received || FeedbackStatus.declined => Colors.white,
+      },
     );
   }
 }
@@ -212,11 +271,16 @@ class FeedbackImageThumb extends ConsumerWidget {
   final int itemId;
   final String url;
 
+  /// Licht: de ronding van de afbeelding en de placeholder.
+  static const double boardRadius = 12;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
     final async = ref.watch(feedbackImageProvider(url));
+    if (!design.dark) return _board(context, async, l10n, t, design);
 
     Widget placeholder() => Container(
       key: ValueKey('feedback-image-placeholder-$itemId'),
@@ -278,6 +342,90 @@ class FeedbackImageThumb extends ConsumerWidget {
         width: 120,
         height: 90,
         radius: AssistjeTokens.radiusXl,
+      ),
+    };
+  }
+
+  /// Licht: de afbeelding als sticker (inkrand, schaduw 3: je tikt hem
+  /// groot); niet beschikbaar is een crème paneel met inkrand zonder
+  /// schaduw.
+  Widget _board(
+    BuildContext context,
+    AsyncValue<Uint8List> async,
+    AppLocalizations l10n,
+    AssistjeTokens t,
+    AssistjeDesign design,
+  ) {
+    final radius = BorderRadius.circular(boardRadius);
+    final ink = Border.all(
+      color: AssistjeDesign.ink,
+      width: AssistjeDesign.stickerBorder,
+    );
+
+    Widget placeholder() => Container(
+      key: ValueKey('feedback-image-placeholder-$itemId'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: t.raised,
+        borderRadius: radius,
+        border: ink,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(PhosphorIconsBold.imageBroken, size: 16, color: t.muted),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              l10n.feedbackImageUnavailable,
+              style: TextStyle(fontSize: 13, color: t.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return switch (async) {
+      AsyncData(:final value) => Semantics(
+        image: true,
+        label: l10n.feedbackImageAlt,
+        child: GestureDetector(
+          key: ValueKey('feedback-image-$itemId'),
+          onTap: () {
+            unawaited(Haptics.light());
+            unawaited(_openFull(context, value, l10n.close));
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160, maxWidth: 240),
+            child: DecoratedBox(
+              key: ValueKey('feedback-image-face-$itemId'),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: design.shadow(StickerLift.button),
+              ),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(border: ink, borderRadius: radius),
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: Image.memory(
+                    value,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    errorBuilder: (context, _, _) => placeholder(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      AsyncError() => placeholder(),
+      _ => Skeleton(
+        key: ValueKey('feedback-image-loading-$itemId'),
+        width: 120,
+        height: 90,
+        radius: boardRadius,
       ),
     };
   }
@@ -373,8 +521,130 @@ class _ConversationState extends State<_Conversation> {
     });
   }
 
+  /// Licht: platte ballonnen met inkrand (ze informeren; jouw reactie
+  /// zon-geel, het antwoord wit), het label in de smalle hoofdletter; een
+  /// fout klein boven het veld (Daan praat al bovenaan het scherm),
+  /// Versturen in de clubkleur en Annuleren als witte stickerknop.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final id = widget.item.id;
+    final error = _error;
+    final fieldError = feedbackFieldError(error, 'body');
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final message in widget.item.messages)
+            Container(
+              key: ValueKey('feedback-message-${message.id}'),
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: message.isMine ? AssistjeDesign.sun : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AssistjeDesign.ink,
+                  width: AssistjeDesign.stickerBorder,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (message.isMine
+                            ? l10n.feedbackYourReply
+                            : l10n.feedbackAnswer)
+                        .toUpperCase(),
+                    style: DesignType.cond(
+                      fontSize: 11,
+                      color: AssistjeDesign.ink,
+                      height: 1.2,
+                      letterSpacing: 11 * 0.06,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    message.body,
+                    style: TextStyle(fontSize: 14, height: 1.4, color: t.ink),
+                  ),
+                ],
+              ),
+            ),
+          if (_replying) ...[
+            const SizedBox(height: 4),
+            if (error != null && fieldError == null)
+              FeedbackFormError(
+                feedbackErrorText(l10n, error),
+                key: ValueKey('feedback-reply-error-$id'),
+                inline: true,
+              ),
+            TextField(
+              key: ValueKey('feedback-reply-body-$id'),
+              controller: _body,
+              enabled: !_busy,
+              autofocus: true,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2000,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: l10n.feedbackReplyHint,
+                errorText: fieldError,
+                errorStyle: SettingsHint.boardErrorStyle,
+                errorMaxLines: 3,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    key: ValueKey('feedback-reply-send-$id'),
+                    label: l10n.feedbackReplySend,
+                    expand: true,
+                    loading: _busy,
+                    onPressed: _busy || _body.text.trim().isEmpty
+                        ? null
+                        : _send,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SecondaryButton(
+                  key: ValueKey('feedback-reply-cancel-$id'),
+                  label: l10n.feedbackCancel,
+                  onPressed: _busy ? null : _cancel,
+                ),
+              ],
+            ),
+          ] else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: SecondaryButton(
+                  key: ValueKey('feedback-reply-$id'),
+                  label: l10n.feedbackReply,
+                  size: AppButtonSize.sm,
+                  onPressed: () {
+                    unawaited(Haptics.light());
+                    setState(() => _replying = true);
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final id = widget.item.id;

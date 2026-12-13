@@ -110,12 +110,15 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('training-open-setup')));
     expect(find.byKey(const ValueKey('training-setup-sheet')), findsOneWidget);
-    // Drie aanwezigen: vier ploegen kan niet.
-    final four = tester.widget<InkWell>(
-      find.descendant(
-        of: find.byKey(const ValueKey('training-setup-count-4')),
-        matching: find.byType(InkWell),
-      ),
+    // Drie aanwezigen: vier ploegen kan niet. (Licht is de knop een
+    // sticker zonder InkWell: kijk naar de tik zelf.)
+    final four = tester.widget<GestureDetector>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('training-setup-count-4')),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
     );
     expect(four.onTap, isNull);
     await _tap(tester, find.byKey(const ValueKey('training-setup-count-3')));
@@ -306,7 +309,13 @@ void main() {
     // Piet heeft geen cijfer: het afgeleide staat ernaast.
     expect(find.text('uit de historie: 2'), findsOneWidget);
 
-    await _tap(tester, find.byKey(const ValueKey('training-strength-41-3')));
+    // Met de tikactie van de schermlezer, net zo goed als met een tik.
+    final three = tester.getSemantics(
+      find.byKey(const ValueKey('training-strength-41-3')),
+    );
+    expect(three, isSemantics(isButton: true, hasTapAction: true));
+    tester.semantics.tap(find.semantics.byLabel(three.label));
+    await tester.pumpAndSettle();
     expect(http.requestsTo('PATCH /teams/3/players/41/strength').single.body, {
       'strength': 3,
     });

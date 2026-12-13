@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/agreements_repository.dart';
 import '../../data/models/agreements_models.dart';
 import 'agreements_ui.dart';
@@ -14,6 +16,12 @@ const _fields = ['category', 'title', 'body'];
 /// Afspraak toevoegen of (met [agreement]) wijzigen of verwijderen, zoals
 /// `AgreementSheet.tsx`. [onSave]/[onDelete] doen het verzoek en geven de
 /// fout terug; bij succes sluit de sheet met `true`.
+///
+/// Licht (zoals de dienst- en boetesheets): een formulierfout zegt Daan
+/// bovenin, labels in de smalle hoofdletter, de categorieën als stickers
+/// (gekozen zon-geel), een stippellijn tussen categorie en tekst, veldfouten
+/// klein onder het veld, Opslaan 52 hoog en daaronder Verwijderen (danger)
+/// of Annuleren als witte stickerknop. Donker: zoals het was.
 Future<bool?> showAgreementFormSheet(
   BuildContext context, {
   Agreement? agreement,
@@ -120,8 +128,114 @@ class _AgreementFormState extends State<AgreementForm> {
     await _run(onDelete);
   }
 
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final error = _error;
+    final isEdit = widget.agreement != null;
+    final titleError =
+        agreementsFieldError(error, 'title') ??
+        (_tried && _title.text.trim().isEmpty
+            ? l10n.agreementsFormTitleRequired
+            : null);
+
+    return Column(
+      key: const ValueKey('agreement-form'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null && !isAgreementsFieldError(error, _fields))
+          AgreementsFormError(
+            agreementsErrorText(l10n, error),
+            key: const ValueKey('agreement-form-error'),
+          ),
+        SettingsFieldLabel(l10n.agreementsFormCategory),
+        Wrap(
+          // Ruimte voor de schaduw van 2.
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final category in widget.categories)
+              AgreementsChoiceChip(
+                key: ValueKey('agreement-form-category-${category.key}'),
+                label: category.label,
+                selected: category.key == _category,
+                onTap: _busy
+                    ? null
+                    : () {
+                        Haptics.selection();
+                        setState(() => _category = category.key);
+                      },
+              ),
+          ],
+        ),
+        if (agreementsFieldError(error, 'category') case final message?)
+          SettingsHint(message, error: true),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 14),
+          child: StickerDivider(),
+        ),
+        SettingsFieldLabel(l10n.agreementsFormTitle),
+        TextField(
+          key: const ValueKey('agreement-form-title'),
+          controller: _title,
+          maxLength: 120,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: l10n.agreementsFormTitleHint,
+            errorText: titleError,
+            errorStyle: SettingsHint.boardErrorStyle,
+            errorMaxLines: 3,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SettingsFieldLabel(l10n.agreementsFormBody),
+        TextField(
+          key: const ValueKey('agreement-form-body'),
+          controller: _body,
+          maxLength: 2000,
+          minLines: 3,
+          maxLines: 6,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: l10n.agreementsFormBodyHint,
+            errorText: agreementsFieldError(error, 'body'),
+            errorStyle: SettingsHint.boardErrorStyle,
+            errorMaxLines: 3,
+          ),
+        ),
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('agreement-form-save'),
+          label: isEdit ? l10n.agreementsSave : l10n.agreementsCreate,
+          loading: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+        const SizedBox(height: 10),
+        if (widget.onDelete != null)
+          DangerButton(
+            key: const ValueKey('agreement-form-delete'),
+            label: l10n.agreementsDelete,
+            expand: true,
+            onPressed: _busy ? null : _delete,
+          )
+        else
+          SecondaryButton(
+            key: const ValueKey('agreement-form-cancel'),
+            label: l10n.agreementsCancel,
+            expand: true,
+            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final label = TextStyle(

@@ -6,6 +6,7 @@ import 'package:assistje/core/push/push_prompt.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -187,8 +188,23 @@ void main() {
     }
 
     Future<void> rsvp(WidgetTester tester, String status) async {
-      await tester.tap(_key('rsvp-412-$status'));
+      // Het agenda-rondje [status] in de rij van wedstrijd 412.
+      await tester.tap(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is B4EventRow && w.event.id == 412,
+          ),
+          matching: _key('b4-rsvp-$status'),
+        ),
+      );
       await tester.pumpAndSettle();
+      // Daan zegt kort iets over de aanmelding; die ballon ligt onderin over
+      // de knoppen van de sheet. Wegtikken.
+      final note = find.byKey(const Key('presenter-note'));
+      if (note.evaluate().isNotEmpty) {
+        await tester.tap(note);
+        await tester.pumpAndSettle();
+      }
     }
 
     testWidgets('uitleg, pas dan de systeemvraag; daarna nooit meer', (

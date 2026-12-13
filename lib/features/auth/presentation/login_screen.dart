@@ -6,11 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/theme_providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../join/presentation/widgets/join_door.dart';
 import 'auth_error_text.dart';
-import 'widgets/door_scaffold.dart';
+import 'widgets/door_board.dart';
 
 final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -102,60 +102,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return DoorScaffold(
-      child: AutofillGroup(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final error = _error;
+    return DoorBoardScaffold(
+      hero: DoorBoardHero(tagline: l10n.loginTagline),
+      card: AutofillGroup(
+        child: DoorBoardCard(
           children: [
-            DoorHeadline(l10n.loginHeadline),
-            const SizedBox(height: 12),
-            Text(
-              l10n.loginIntro,
-              style: const TextStyle(fontSize: 16, color: DoorColors.ink),
-            ),
-            if (ref.watch(sessionExpiredProvider)) ...[
-              const SizedBox(height: 12),
-              Text(
-                l10n.loginSessionExpired,
+            DoorBoardHeading(title: l10n.loginHeadline, text: l10n.loginIntro),
+            if (ref.watch(sessionExpiredProvider))
+              DoorBoardNote(
                 key: const Key('login-session-expired'),
-                style: const TextStyle(fontSize: 15, color: DoorColors.ink),
+                text: l10n.loginSessionExpired,
               ),
-            ],
-            const SizedBox(height: 28),
-            TextField(
-              key: const Key('login-email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              autocorrect: false,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _submit(),
-              style: const TextStyle(fontSize: 17, color: DoorColors.ink),
-              decoration: doorInputDecoration(
-                label: l10n.loginEmailLabel,
-                hint: l10n.loginEmailHint,
+            DoorBoardField(
+              label: l10n.loginEmailLabel,
+              field: TextField(
+                key: const Key('login-email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                autocorrect: false,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _submit(),
+                style: doorBoardInputStyle,
+                cursorColor: AssistjeDesign.ink,
+                textAlignVertical: TextAlignVertical.center,
+                // De knop onder het veld blijft boven het toetsenbord.
+                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                decoration: doorBoardInputDecoration(hint: l10n.loginEmailHint),
               ),
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              DoorError(_error!),
-            ],
-            const SizedBox(height: 20),
-            DoorButton(
+            if (error != null) DoorBoardNote(text: error, error: true),
+            DoorBoardButton(
               label: l10n.loginSendCode,
               busy: _busy,
               onPressed: _submit,
             ),
-            const SizedBox(height: 12),
-            DoorLinkButton(
-              key: const Key('login-signup'),
-              label: l10n.signupEntryLogin,
-              onPressed: _busy ? null : () => context.go(AppRoutes.signup),
-            ),
-            DoorLinkButton(
-              key: const Key('login-teamlink'),
-              label: l10n.loginTeamLink,
-              onPressed: _busy ? null : _pasteTeamLink,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DoorBoardLink(
+                  key: const Key('login-signup'),
+                  label: l10n.signupEntryLogin,
+                  onPressed: _busy ? null : () => context.go(AppRoutes.signup),
+                ),
+                DoorBoardLink(
+                  key: const Key('login-teamlink'),
+                  label: l10n.loginTeamLink,
+                  onPressed: _busy ? null : _pasteTeamLink,
+                ),
+              ],
             ),
           ],
         ),

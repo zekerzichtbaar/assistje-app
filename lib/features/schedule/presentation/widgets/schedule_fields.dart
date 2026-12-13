@@ -6,6 +6,8 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../event/presentation/widgets/event_sticker.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is (ook
 /// de demo-403), anders een algemene melding.
@@ -60,24 +62,28 @@ Future<bool> confirmSchedule(
   );
 }
 
-/// Label boven een veld.
+/// Label boven een veld. Licht: smalle hoofdletters in inkt
+/// ([SettingsFieldLabel]).
 class ScheduleFieldLabel extends StatelessWidget {
   const ScheduleFieldLabel(this.text, {super.key});
 
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AssistjeTokens.of(context).inkSoft,
+  Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return SettingsFieldLabel(text);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: AssistjeTokens.of(context).inkSoft,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Een veldfout onder een veld.
@@ -90,6 +96,9 @@ class ScheduleFieldError extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = this.text;
     if (text == null) return const SizedBox.shrink();
+    if (!AssistjeDesign.of(context).dark) {
+      return SettingsHint(text, error: true);
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Text(
@@ -102,6 +111,9 @@ class ScheduleFieldError extends StatelessWidget {
 
 /// Een tikbaar veld (datum of tijd) met icoon, waarde of placeholder, en
 /// optioneel een wisknop.
+///
+/// Licht: een witte sticker met schaduw 3 (tikbaar), minstens 50 hoog; de
+/// waarde loopt bij grote tekst door in plaats van af te kappen.
 class SchedulePickerField extends StatelessWidget {
   const SchedulePickerField({
     super.key,
@@ -124,9 +136,80 @@ class SchedulePickerField extends StatelessWidget {
   final String? clearLabel;
   final String? error;
 
+  /// Sleutel van de wisknop: `<sleutel van het veld>-clear`.
+  Key? get _clearKey => key is ValueKey<String>
+      ? ValueKey('${(key! as ValueKey<String>).value}-clear')
+      : null;
+
+  Widget _board(AssistjeTokens t) {
+    final value = this.value;
+    final clear = value == null ? null : onClear;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ScheduleFieldLabel(label),
+        Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: label,
+          value: value,
+          child: EventChoiceSticker(
+            onTap: onTap,
+            // Zo hoog als een tekstveld ernaast.
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: EdgeInsets.fromLTRB(12, 0, clear != null ? 0 : 12, 0),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: AssistjeDesign.ink),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        value ?? placeholder,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.25,
+                          fontWeight: FontWeight.w600,
+                          color: value == null ? t.muted : AssistjeDesign.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (clear != null)
+                  IconButton(
+                    key: _clearKey,
+                    tooltip: clearLabel,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: clear,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      PhosphorIconsBold.x,
+                      size: 14,
+                      color: AssistjeDesign.ink,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        ScheduleFieldError(error),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (!AssistjeDesign.of(context).dark) return _board(t);
     final value = this.value;
     final clear = onClear;
     return Column(
@@ -178,11 +261,7 @@ class SchedulePickerField extends StatelessWidget {
                       ),
                       if (value != null && clear != null)
                         IconButton(
-                          key: key is ValueKey<String>
-                              ? ValueKey(
-                                  '${(key! as ValueKey<String>).value}-clear',
-                                )
-                              : null,
+                          key: _clearKey,
                           tooltip: clearLabel,
                           onPressed: clear,
                           // 44 pt: past binnen de 48 pt van het veld.
@@ -212,23 +291,21 @@ class SchedulePickerField extends StatelessWidget {
 
 /// Eén knop in een [ScheduleSegmented].
 class ScheduleSegment<T> {
-  const ScheduleSegment({
-    required this.value,
-    required this.label,
-    this.icon,
-    this.glyph,
-  });
+  const ScheduleSegment({required this.value, required this.label, this.glyph});
 
   final T value;
   final String label;
-  final IconData? icon;
 
-  /// De tekening in de nieuwe stijl (in plaats van [icon]).
+  /// De tekening voor het label.
   final GlyphName? glyph;
 }
 
 /// Knoppen naast elkaar waarvan er één aan staat (type, thuis/uit, soort).
 /// Sleutel per knop: `<keyPrefix>-<value>`.
+///
+/// Licht: stickers met schaduw 2, de gekozen zon-geel en plat. Even breed
+/// naast elkaar als elk label op één regel past, anders zo breed als hun
+/// label en doorlopend naar een volgende regel.
 class ScheduleSegmented<T> extends StatelessWidget {
   const ScheduleSegmented({
     super.key,
@@ -247,8 +324,56 @@ class ScheduleSegmented<T> extends StatelessWidget {
   /// Hoe een waarde in de sleutel komt (standaard `toString()`).
   final String Function(T value)? keyOf;
 
+  static const double _gap = 8;
+
+  Widget _board(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final equal =
+          (constraints.maxWidth - _gap * (segments.length - 1)) /
+          segments.length;
+      final fits = segments.every(
+        (s) => _BoardSegment.widthOf(context, s.label) <= equal,
+      );
+      Widget button(ScheduleSegment<T> segment) {
+        final selected = segment.value == this.selected;
+        return _BoardSegment(
+          key: ValueKey(
+            '$keyPrefix-${keyOf?.call(segment.value) ?? segment.value}',
+          ),
+          label: segment.label,
+          glyph: segment.glyph,
+          selected: selected,
+          tile: fits,
+          onTap: onChanged == null || selected
+              ? null
+              : () {
+                  Haptics.selection();
+                  onChanged!(segment.value);
+                },
+        );
+      }
+
+      if (!fits) {
+        return Wrap(
+          spacing: _gap,
+          runSpacing: _gap,
+          children: [for (final s in segments) button(s)],
+        );
+      }
+      return Row(
+        children: [
+          for (final (index, segment) in segments.indexed) ...[
+            if (index > 0) const SizedBox(width: _gap),
+            Expanded(child: button(segment)),
+          ],
+        ],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final t = AssistjeTokens.of(context);
     return Row(
       children: [
@@ -260,7 +385,6 @@ class ScheduleSegmented<T> extends StatelessWidget {
                 '$keyPrefix-${keyOf?.call(segment.value) ?? segment.value}',
               ),
               label: segment.label,
-              icon: segment.icon,
               glyph: segment.glyph,
               active: segment.value == selected,
               tokens: t,
@@ -279,11 +403,97 @@ class ScheduleSegmented<T> extends StatelessWidget {
   }
 }
 
+/// Eén keuze in licht: gekozen zon-geel en plat, anders wit met schaduw 2,
+/// minstens 44 hoog. Als [tile] staat de tekening boven het label.
+class _BoardSegment extends StatelessWidget {
+  const _BoardSegment({
+    super.key,
+    required this.label,
+    required this.glyph,
+    required this.selected,
+    required this.tile,
+    required this.onTap,
+  });
+
+  final String label;
+  final GlyphName? glyph;
+  final bool selected;
+  final bool tile;
+  final VoidCallback? onTap;
+
+  static const TextStyle _style = TextStyle(
+    fontSize: 14,
+    height: 1.25,
+    fontWeight: FontWeight.w700,
+    color: AssistjeDesign.ink,
+  );
+
+  static double _padding(bool tile) => tile ? 6 : 12;
+
+  /// De breedte die de tegel met [label] op één regel nodig heeft.
+  static double widthOf(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: DefaultTextStyle.of(context).style.merge(_style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    // Een pixel speling voor afronding.
+    return width + 2 * (_padding(true) + AssistjeDesign.stickerBorder) + 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glyph = this.glyph;
+    final text = Text(label, textAlign: TextAlign.center, style: _style);
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: EventChoiceSticker(
+        onTap: onTap,
+        fill: selected ? AssistjeDesign.sun : Colors.white,
+        lift: StickerLift.dot,
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: EdgeInsets.symmetric(horizontal: _padding(tile), vertical: 8),
+        // In het midden, en los zo smal als het label.
+        child: Align(
+          widthFactor: tile ? null : 1,
+          heightFactor: 1,
+          child: glyph == null
+              ? text
+              : tile
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Glyph(glyph, size: 26),
+                    const SizedBox(height: 4),
+                    text,
+                  ],
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Glyph(glyph, size: 22),
+                    const SizedBox(width: 6),
+                    Flexible(child: text),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SegmentButton extends StatelessWidget {
   const _SegmentButton({
     super.key,
     required this.label,
-    required this.icon,
     required this.glyph,
     required this.active,
     required this.tokens,
@@ -291,7 +501,6 @@ class _SegmentButton extends StatelessWidget {
   });
 
   final String label;
-  final IconData? icon;
   final GlyphName? glyph;
   final bool active;
   final AssistjeTokens tokens;
@@ -301,7 +510,6 @@ class _SegmentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tokens;
     final fg = active ? t.primaryContrast : t.inkSoft;
-    final glyph = AssistjeDesign.isNextOf(context) ? this.glyph : null;
     return Semantics(
       button: true,
       selected: active,
@@ -320,10 +528,7 @@ class _SegmentButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (glyph != null) ...[
-                  Glyph(glyph, size: 20),
-                  const SizedBox(width: 6),
-                ] else if (icon != null) ...[
-                  AppIcon(icon!, size: 18, color: fg),
+                  Glyph(glyph!, size: 20),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
@@ -349,6 +554,10 @@ class _SegmentButton extends StatelessWidget {
 
 /// Een omrande kaart met icoon, titel, uitleg en schakelaar (wekelijks
 /// herhalen, toeschouwers). [child] staat eronder als de schakelaar aan is.
+///
+/// Licht: een platte kaart met inkrand (alleen de schakelaar is tikbaar) en
+/// een [SettingsToggleRow]; [child] onder een stippellijn. Zonder tekening
+/// geen icoon, en bij grote tekst gaat de ruimte naar de woorden.
 class ScheduleToggleCard extends StatelessWidget {
   const ScheduleToggleCard({
     super.key,
@@ -365,7 +574,7 @@ class ScheduleToggleCard extends StatelessWidget {
   final Key switchKey;
   final IconData icon;
 
-  /// De tekening in de nieuwe stijl (in plaats van [icon]).
+  /// De tekening (gaat voor [icon]).
   final GlyphName? glyph;
   final String title;
   final String body;
@@ -373,8 +582,51 @@ class ScheduleToggleCard extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
   final Widget? child;
 
+  Widget _board(BuildContext context) {
+    final change = onChanged;
+    final glyph = this.glyph;
+    final child = this.child;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final row = SettingsToggleRow(
+      title: title,
+      subtitle: body,
+      value: value,
+      switchKey: switchKey,
+      onChanged: change == null
+          ? null
+          : (v) {
+              Haptics.selection();
+              change(v);
+            },
+    );
+    return AppCard(
+      lifted: false,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (glyph == null || large)
+            row
+          else
+            Row(
+              children: [
+                const SizedBox(width: 14),
+                Glyph(glyph, size: 26),
+                Expanded(child: row),
+              ],
+            ),
+          if (value && child != null) ...[
+            const StickerDivider(),
+            Padding(padding: const EdgeInsets.all(14), child: child),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final t = AssistjeTokens.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
@@ -387,7 +639,7 @@ class ScheduleToggleCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: glyph != null && AssistjeDesign.isNextOf(context)
+            child: glyph != null
                 ? Glyph(glyph!, size: 22)
                 : AppIcon(icon, color: t.muted),
           ),

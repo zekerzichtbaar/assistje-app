@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/wheel/presentation/widgets/wheel_painter.dart';
 import 'package:flutter/material.dart';
@@ -29,11 +28,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [_player],
     setup: (http) {
       http.on(_index, 200, overview ?? WheelFixtures.overview());
@@ -62,6 +59,13 @@ Future<void> _spinWheel(WidgetTester tester) async {
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pump();
   await _tap(tester, find.byKey(const ValueKey('wheel-spin')));
+  // Daans kaartje bij de winnaar ligt over de onderkant van het scherm
+  // (en dus over een bevestiging); wegtikken, zoals een gebruiker doet.
+  final note = find.byKey(const Key('presenter-note'));
+  if (note.evaluate().isNotEmpty) {
+    await tester.tap(note);
+    await tester.pumpAndSettle();
+  }
 }
 
 WheelPainter _painter(WidgetTester tester) =>
@@ -335,9 +339,9 @@ void main() {
     expect(find.text('Draai!'), findsOneWidget);
   });
 
-  testWidgets('nieuwe stijl: de winnaarsknop en "koppelen" zijn '
+  testWidgets('de winnaarsknop en "koppelen" zijn '
       'stickerknoppen', (tester) async {
-    await _open(tester, design: AppDesign.next, setup: _recordAs32);
+    await _open(tester, setup: _recordAs32);
 
     await _tap(tester, find.byKey(const ValueKey('wheel-fill-team')));
     await _spinWheel(tester);

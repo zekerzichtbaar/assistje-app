@@ -38,6 +38,79 @@ class WrappedAgendaCard extends ConsumerWidget {
   final AgendaWrapped card;
   final VoidCallback onOpen;
 
+  /// Licht: een tikbare sticker (rand 1,5, schaduw 4) in de kleur van de
+  /// soort: ijs voor de winterstop (kijken), zon voor "jouw seizoen" (jij).
+  /// Tekst in inkt; de knop is een witte stickerknop.
+  Widget _board(
+    BuildContext context,
+    AppLocalizations l10n,
+    VoidCallback open,
+  ) {
+    const ink = AssistjeDesign.ink;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('agenda-wrapped-card'),
+          behavior: HitTestBehavior.opaque,
+          onTap: open,
+          child: Container(
+            key: const ValueKey('agenda-wrapped-face'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: card.isWinter ? AssistjeDesign.ice : AssistjeDesign.sun,
+              borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
+              border: Border.all(
+                color: ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+              boxShadow: AssistjeDesign.of(context).shadow(StickerLift.card),
+            ),
+            child: Row(
+              children: [
+                _BoardEmoji(card: card),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.wrappedCardTitle(card.title),
+                        style: DesignType.wide(
+                          fontSize: 15,
+                          color: ink,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        card.isWinter
+                            ? l10n.wrappedCardWinter
+                            : l10n.wrappedCardSeason,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.3,
+                          color: ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SecondaryButton(
+                  label: l10n.wrappedCardOpen,
+                  size: AppButtonSize.sm,
+                  onPressed: open,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -51,6 +124,7 @@ class WrappedAgendaCard extends ConsumerWidget {
     }
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
+    if (!design.dark) return _board(context, l10n, open);
     final fg = t.primaryContrast;
     final border = design.dark ? Colors.black : AssistjeDesign.ink;
 
@@ -68,12 +142,9 @@ class WrappedAgendaCard extends ConsumerWidget {
               color: t.primary,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: border,
-                  offset: const Offset(0, AssistjeDesign.stickerDrop),
-                ),
-              ],
+              boxShadow: AssistjeDesign.of(
+                context,
+              ).shadow(StickerLift.card, darkColor: border),
             ),
             child: Row(
               children: [
@@ -103,18 +174,11 @@ class WrappedAgendaCard extends ConsumerWidget {
                     children: [
                       Text(
                         l10n.wrappedCardTitle(card.title),
-                        style: design.isNext
-                            ? DesignType.wide(
-                                fontSize: 15,
-                                color: fg,
-                                height: 1.2,
-                              )
-                            : TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: fg,
-                                height: 1.2,
-                              ),
+                        style: DesignType.wide(
+                          fontSize: 15,
+                          color: fg,
+                          height: 1.2,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -144,6 +208,36 @@ class WrappedAgendaCard extends ConsumerWidget {
   }
 }
 
+/// Het emoji-vlakje van de kaart (licht): wit met inkrand, recht (de agenda
+/// heeft zijn eigen scheve aftraptegels).
+class _BoardEmoji extends StatelessWidget {
+  const _BoardEmoji({required this.card, this.size = 44});
+
+  final AgendaWrapped card;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      ),
+    ),
+    child: ExcludeSemantics(
+      child: Text(
+        card.isWinter ? '❄️' : '🏁',
+        style: TextStyle(fontSize: size / 2),
+      ),
+    ),
+  );
+}
+
 /// Geopend: een rustige rij om terug te kijken, op het ritme van een agendarij.
 class _OpenedRow extends StatelessWidget {
   const _OpenedRow({required this.card, required this.onOpen});
@@ -155,7 +249,49 @@ class _OpenedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
+    if (!AssistjeDesign.of(context).dark) {
+      // Licht: een witte, tikbare stickerkaart (rand 1,5, schaduw 4).
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: AppCard(
+          key: const ValueKey('agenda-wrapped-card'),
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+          onTap: onOpen,
+          child: Row(
+            children: [
+              _BoardEmoji(card: card, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      card.title,
+                      style: DesignType.wide(
+                        fontSize: 14,
+                        color: AssistjeDesign.ink,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.wrappedCardAgain,
+                      style: TextStyle(fontSize: 13, color: t.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                PhosphorIconsBold.caretRight,
+                size: 16,
+                color: AssistjeDesign.ink,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: AppCard(
@@ -185,13 +321,7 @@ class _OpenedRow extends StatelessWidget {
                     children: [
                       Text(
                         card.title,
-                        style: next
-                            ? DesignType.wide(fontSize: 14, color: t.ink)
-                            : TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: t.ink,
-                              ),
+                        style: DesignType.wide(fontSize: 14, color: t.ink),
                       ),
                       const SizedBox(height: 2),
                       Text(

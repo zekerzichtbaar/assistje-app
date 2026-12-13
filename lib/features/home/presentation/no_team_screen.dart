@@ -1,38 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/presentation/widgets/door_scaffold.dart';
-import '../../join/presentation/widgets/join_door.dart';
+import '../../auth/presentation/widgets/door_board.dart';
 
 /// Ingelogd, maar geen lid van een team: uitloggen, of zelf een team
-/// aanmelden ([AppRoutes.signup]).
+/// aanmelden ([AppRoutes.signup]). Op de deur van het bord Inloggen
+/// (`door_board.dart`), ook in het donkere thema.
 class NoTeamScreen extends ConsumerWidget {
   const NoTeamScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return DoorScaffold(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return DoorBoardScaffold(
+      key: const Key('no-team-screen'),
+      hero: DoorBoardHero(tagline: l10n.loginTagline),
+      card: DoorBoardCard(
         children: [
-          DoorHeadline(l10n.noTeamTitle),
-          const SizedBox(height: 12),
-          Text(
-            l10n.noTeamBody,
-            style: const TextStyle(fontSize: 16, color: DoorColors.ink),
-          ),
-          const SizedBox(height: 24),
-          DoorButton(
+          DoorBoardHeading(title: l10n.noTeamTitle, text: l10n.noTeamBody),
+          DoorBoardButton(
+            key: const Key('no-team-logout'),
             label: l10n.logout,
+            icon: PhosphorIconsBold.signOut,
             onPressed: () => ref.read(authControllerProvider.notifier).logout(),
           ),
-          const SizedBox(height: 8),
-          DoorLinkButton(
+          DoorBoardLink(
             key: const Key('no-team-signup'),
             label: l10n.signupEntryNoTeam,
             onPressed: () => context.go(AppRoutes.signup),

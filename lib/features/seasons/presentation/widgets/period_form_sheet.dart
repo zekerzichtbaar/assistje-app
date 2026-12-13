@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/seasons_models.dart';
 import 'seasons_ui.dart';
 
@@ -188,6 +190,7 @@ class _PeriodFormState extends State<_PeriodForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final nameError = _nameError ?? seasonsFieldError(_error, ['name']);
     final fromError = seasonsFieldError(_error, ['starts_on']);
     final toError = seasonsFieldError(_error, ['ends_on']);
@@ -196,13 +199,22 @@ class _PeriodFormState extends State<_PeriodForm> {
     final formError = isSeasonsFormLevel(_error)
         ? seasonsErrorText(l10n, _error)
         : null;
+    final datesError = _datesError;
     final labelStyle = TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w500,
       color: t.inkSoft,
     );
+    // Licht: label in cond 12 (6 tot het veld); donker de oude regel.
+    List<Widget> label(String text) => dark
+        ? [Text(text, style: labelStyle), const SizedBox(height: 6)]
+        : [SettingsFieldLabel(text)];
+    final errorStyle = dark ? null : SettingsHint.boardErrorStyle;
+    // Licht: naam | datums | aantal, gescheiden door een stippellijn.
+    final gap = seasonsSheetGap(context);
 
     return Padding(
+      key: const ValueKey('period-form'),
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,8 +224,7 @@ class _PeriodFormState extends State<_PeriodForm> {
               formError,
               key: const ValueKey('period-form-error'),
             ),
-          Text(l10n.seasonsPeriodName, style: labelStyle),
-          const SizedBox(height: 6),
+          ...label(l10n.seasonsPeriodName),
           TextField(
             key: const ValueKey('period-name'),
             controller: _name,
@@ -225,9 +236,10 @@ class _PeriodFormState extends State<_PeriodForm> {
             decoration: InputDecoration(
               hintText: l10n.seasonsPeriodNameHint,
               errorText: nameError,
+              errorStyle: errorStyle,
             ),
           ),
-          const SizedBox(height: 16),
+          gap,
           SeasonDateField(
             key: const ValueKey('period-from'),
             label: l10n.seasonsPeriodFrom,
@@ -251,18 +263,26 @@ class _PeriodFormState extends State<_PeriodForm> {
                 ? () => setState(() => _to = null)
                 : null,
           ),
-          if (_datesError != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              _datesError!,
-              key: const ValueKey('period-dates-error'),
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-            ),
-          ],
+          if (datesError != null)
+            if (dark) ...[
+              const SizedBox(height: 6),
+              Text(
+                datesError,
+                key: const ValueKey('period-dates-error'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: StatusColors.red600,
+                ),
+              ),
+            ] else
+              SettingsHint(
+                datesError,
+                key: const ValueKey('period-dates-error'),
+                error: true,
+              ),
           if (_showTarget) ...[
-            const SizedBox(height: 16),
-            Text(l10n.seasonsPeriodTargetLabel, style: labelStyle),
-            const SizedBox(height: 6),
+            gap,
+            ...label(l10n.seasonsPeriodTargetLabel),
             TextField(
               key: const ValueKey('period-target'),
               controller: _target,
@@ -275,20 +295,29 @@ class _PeriodFormState extends State<_PeriodForm> {
               decoration: InputDecoration(
                 helperText: l10n.seasonsPeriodTargetHint,
                 errorText: targetError,
+                errorStyle: errorStyle,
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          PrimaryButton(
-            key: const ValueKey('period-save'),
-            label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
-            expand: true,
-            loading: _busy,
-            onPressed: _busy ? null : _submit,
-          ),
-          TextButton(
+          SizedBox(height: dark ? 16 : 20),
+          if (dark)
+            PrimaryButton(
+              key: const ValueKey('period-save'),
+              label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
+              expand: true,
+              loading: _busy,
+              onPressed: _busy ? null : _submit,
+            )
+          else
+            SettingsSaveButton(
+              key: const ValueKey('period-save'),
+              label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
+              loading: _busy,
+              onPressed: _busy ? null : _submit,
+            ),
+          SeasonsCancelButton(
+            key: const ValueKey('period-cancel'),
             onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            child: Text(l10n.seasonsCancel),
           ),
         ],
       ),

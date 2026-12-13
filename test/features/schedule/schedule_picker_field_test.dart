@@ -1,3 +1,4 @@
+import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
 import 'package:assistje/features/schedule/presentation/widgets/schedule_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +45,7 @@ void main() {
           find
               .descendant(
                 of: find.byKey(ValueKey(key)),
-                matching: find.byType(Material),
+                matching: find.byType(EventChoiceSticker),
               )
               .first,
         )

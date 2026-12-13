@@ -1,6 +1,5 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,11 +19,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   Map<String, dynamic>? data,
   void Function(FakeHttpAdapter http)? setup,
   String waitFor = 'seasons-current-card',
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership ?? SeasonsFixtures.trainerMembership()],
     setup: (http) {
       http.on(_index, 200, SeasonsFixtures.response(data));
@@ -344,10 +341,8 @@ void main() {
     await _settleToast(tester);
   });
 
-  testWidgets('nieuwe stijl: "Sluit seizoen af" is de hoofdknop', (
-    tester,
-  ) async {
-    await _open(tester, design: AppDesign.next);
+  testWidgets('"Sluit seizoen af" is de hoofdknop', (tester) async {
+    await _open(tester);
 
     await tester.ensureVisible(_key('seasons-close'));
     expect(tester.widget(_key('seasons-close')), isA<PrimaryButton>());

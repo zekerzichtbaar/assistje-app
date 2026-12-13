@@ -39,9 +39,6 @@ Map<String, dynamic> _membership(Map<String, dynamic> sport) => {
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
-String _text(WidgetTester tester, String key) =>
-    tester.widget<Text>(_key(key)).data!;
-
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -243,13 +240,8 @@ void main() {
         await pumpUntilFound(tester, _key('live-screen'));
         await tester.pumpAndSettle();
 
-        // Het deel heet zoals het profiel het noemt (helft/kwart/set). Een
-        // sport zonder deelgrenzen (geen live klok) blijft in deel 1.
-        final period = boundaries.isEmpty ? 1 : 2;
-        expect(
-          _text(tester, 'live-period'),
-          '${period}e ${(periods['label'] as String).toLowerCase()}',
-        );
+        // Het scorebord noemt het deel (helft/kwart/set) niet meer; de
+        // klokknoppen doen dat alleen voor wie bijhoudt.
         if (cards.isNotEmpty) {
           final first = (sport['card_types'] as List).first as Map;
           final label = first['label'] as String;
@@ -262,12 +254,12 @@ void main() {
         expect(
           find.descendant(
             of: sheet,
-            matching: find.text(terms['goal'] as String),
+            matching: find.text((terms['goal'] as String).toUpperCase()),
           ),
           sport['tracks_scorers'] == true ? findsOneWidget : findsNothing,
         );
         if (cards.isNotEmpty || moments.isNotEmpty) {
-          await _tap(tester, find.text('Overige'));
+          await _tap(tester, find.text('OVERIGE'));
           for (final card in cards) {
             expect(_key('live-card-type-$card'), findsOneWidget, reason: card);
           }
@@ -275,7 +267,7 @@ void main() {
             expect(_key('live-kind-$moment'), findsOneWidget, reason: moment);
           }
         } else {
-          expect(find.text('Overige'), findsNothing);
+          expect(find.text('OVERIGE'), findsNothing);
         }
 
         Navigator.of(tester.element(sheet)).pop();

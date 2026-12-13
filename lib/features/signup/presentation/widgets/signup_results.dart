@@ -7,13 +7,15 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/auth/auth_controller.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../auth/presentation/widgets/door_scaffold.dart';
-import '../../../join/presentation/widgets/join_door.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
+import '../../../join/presentation/widgets/join_board.dart';
 import '../../../player_management/application/share_service.dart';
 import '../../application/signup_controller.dart';
 import '../../data/models/signup_models.dart';
+import 'signup_board.dart';
 import 'signup_widgets.dart';
 
 /// "Check je mail" (PWA `Signup/Sent.tsx`): de omgeving staat er, de
@@ -58,45 +60,46 @@ class _SignupSentViewState extends ConsumerState<SignupSentView> {
     final sent = widget.sent;
     final signedIn = ref.watch(authControllerProvider) == AuthStatus.signedIn;
     final address = sent.team.url.replaceFirst(RegExp('^https?://'), '');
-    return Column(
+    final error = _error;
+    return DoorBoardCard(
       key: const ValueKey('signup-sent'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SignupHeading(
-          daan: sent.already ? null : l10n.signupDaanSent,
+        DoorBoardHeading(
           title: sent.already
               ? l10n.signupSentAlreadyTitle(sent.team.name)
               : l10n.signupSentTitle(sent.team.name),
-          subtitle: sent.already
-              ? l10n.signupSentAlreadySubtitle
-              : l10n.signupSentSubtitle,
         ),
-        DoorPanel(
+        // Daan zegt wat er nu gebeurt, en waar je kijkt als er niets komt.
+        DoorBoardNote(
+          key: const ValueKey('signup-daan'),
+          text:
+              '${sent.already ? l10n.signupSentAlreadySubtitle : l10n.signupDaanSent} '
+              '${l10n.signupSentFootnote}',
+        ),
+        // Alleen informerend: crème zonder schaduw.
+        JoinBoardPanel(
           key: const Key('signup-sent-email'),
           child: Text(sent.email, textAlign: TextAlign.center),
         ),
-        const SizedBox(height: 20),
-        if (_error != null) ...[DoorError(_error!), const SizedBox(height: 16)],
+        if (error != null) DoorBoardNote(text: error, error: true),
         if (!signedIn && sent.email.isNotEmpty)
-          DoorButton(
+          DoorBoardButton(
             key: const Key('signup-code-login'),
             label: l10n.signupSentCodeLogin,
             busy: _busy,
             onPressed: _codeLogin,
           )
         else
-          DoorButton(
+          DoorBoardButton(
             key: const Key('signup-to-app'),
             label: l10n.signupToApp,
             onPressed: () => context.go(AppRoutes.home),
           ),
         // Bijzaak: het team staat ook op het web, handig op de laptop.
-        if (address.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _WebAddress(address: address, url: sent.team.url),
-        ],
-        const SizedBox(height: 16),
-        DoorFootnote(l10n.signupSentFootnote),
+        if (address.isNotEmpty)
+          Center(
+            child: _WebAddress(address: address, url: sent.team.url),
+          ),
       ],
     );
   }
@@ -117,22 +120,19 @@ class SignupRequestedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
+    return DoorBoardCard(
       key: const ValueKey('signup-requested'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SignupHeading(
+        DoorBoardHeading(
           title: l10n.signupRequestedTitle,
-          subtitle: l10n.signupRequestedSubtitle(requested.sport),
+          text: l10n.signupRequestedSubtitle(requested.sport),
         ),
-        DoorPanel(
+        JoinBoardPanel(
           key: const Key('signup-requested-email'),
           child: Text(requested.email, textAlign: TextAlign.center),
         ),
-        const SizedBox(height: 20),
-        DoorFootnote(l10n.signupRequestedFootnote),
-        const SizedBox(height: 12),
-        DoorLinkButton(
+        DoorBoardNote(text: l10n.signupRequestedFootnote),
+        DoorBoardLink(
           key: const Key('signup-requested-close'),
           label: l10n.signupToApp,
           onPressed: onClose,
@@ -152,60 +152,57 @@ class _WebAddress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Semantics(
+    return SignupSticker(
       key: const Key('signup-sent-address'),
-      button: true,
       label: '${l10n.signupSentAddressLabel} $address',
       hint: l10n.signupSentAddressCopy,
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () async {
-          await ref.read(shareServiceProvider).copy(url);
-          unawaited(Haptics.light());
-          if (context.mounted) {
-            showAppToast(
-              context,
-              title: l10n.signupSentAddressCopied,
-              closeLabel: l10n.close,
-            );
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                PhosphorIconsBold.laptop,
-                size: 16,
-                color: DoorColors.ink,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: '${l10n.signupSentAddressLabel} '),
-                      TextSpan(
-                        text: address,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: DoorColors.ink),
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(
-                PhosphorIconsBold.copy,
-                size: 15,
-                color: DoorColors.ink,
-              ),
-            ],
+      lift: StickerLift.dot,
+      onTap: () async {
+        await ref.read(shareServiceProvider).copy(url);
+        unawaited(Haptics.light());
+        if (context.mounted) {
+          showAppToast(
+            context,
+            title: l10n.signupSentAddressCopied,
+            closeLabel: l10n.close,
+          );
+        }
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            PhosphorIconsBold.laptop,
+            size: 16,
+            color: AssistjeDesign.ink,
           ),
-        ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '${l10n.signupSentAddressLabel} '),
+                  TextSpan(
+                    text: address,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.35,
+                color: AssistjeDesign.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(
+            PhosphorIconsBold.copy,
+            size: 15,
+            color: AssistjeDesign.ink,
+          ),
+        ],
       ),
     );
   }

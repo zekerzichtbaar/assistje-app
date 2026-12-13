@@ -10,6 +10,7 @@ import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_buttons.dart';
 import 'app_sheet.dart';
+import 'app_toast.dart';
 import 'confetti_burst.dart';
 import 'haptics.dart';
 
@@ -241,7 +242,7 @@ OverlayEntry? _activeNote;
 /// vervangt een vorig.
 ///
 /// In de app praat altijd Daan (anders dan op het web, waar alleen een
-/// demoteam hem krijgt): zijn gezicht hoort bij de nieuwe stijl, het
+/// demoteam hem krijgt): zijn gezicht hoort bij de huisstijl, het
 /// robotje in een groen rondje oogde als een systeemmelding.
 void showPresenterNote(
   BuildContext context,
@@ -275,9 +276,9 @@ void hidePresenterNote() {
   if (entry != null && entry.mounted) entry.remove();
 }
 
-/// Het kaartje zelf: avatar, vette regel en een zachte tweede regel, in een
-/// vlak met ronding 20 en een rand (geen schaduw), schuift 12 px omhoog in
-/// beeld.
+/// Het kaartje zelf, schuift 12 px omhoog in beeld. In licht de toast van
+/// het stickervel ([DaanToast]); in donker avatar, vette regel en een zachte
+/// tweede regel in een vlak met een rand (geen schaduw).
 class PresenterNote extends StatefulWidget {
   const PresenterNote({
     super.key,
@@ -333,6 +334,7 @@ class _PresenterNoteState extends State<PresenterNote>
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final curved = CurvedAnimation(
       parent: _show,
@@ -368,52 +370,57 @@ class _PresenterNoteState extends State<PresenterNote>
                 onTap: _dismiss,
                 child: Material(
                   type: MaterialType.transparency,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-                    decoration: BoxDecoration(
-                      color: t.surface,
-                      borderRadius: BorderRadius.circular(
-                        AssistjeDesign.stickerRadius,
-                      ),
-                      // Geen schaduw: een rand is genoeg, ook boven de
-                      // inhoud.
-                      border: Border.all(color: t.line),
-                    ),
-                    child: Row(
-                      children: [
-                        PresenterAvatar(presenter: widget.presenter, size: 40),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                  child: !dark
+                      ? DaanToast(title: widget.title, message: body)
+                      : Container(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+                          decoration: BoxDecoration(
+                            color: t.surface,
+                            borderRadius: BorderRadius.circular(
+                              AssistjeDesign.of(context).fieldCorner,
+                            ),
+                            // Geen schaduw: een rand is genoeg, ook boven de
+                            // inhoud.
+                            border: Border.all(color: t.line),
+                          ),
+                          child: Row(
                             children: [
-                              Text(
-                                widget.title,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  height: 1.25,
-                                  fontWeight: FontWeight.w700,
-                                  color: t.ink,
+                              PresenterAvatar(
+                                presenter: widget.presenter,
+                                size: 40,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.title,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        height: 1.25,
+                                        fontWeight: FontWeight.w700,
+                                        color: t.ink,
+                                      ),
+                                    ),
+                                    if (body != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 2),
+                                        child: Text(
+                                          body,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: t.inkSoft,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              if (body != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    body,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: t.inkSoft,
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ),
@@ -464,6 +471,7 @@ class PresenterSays extends StatelessWidget {
                 painter: _BubblePainter(
                   fill: fill ?? t.surface,
                   border: dark ? t.line : AssistjeDesign.ink,
+                  radius: AssistjeDesign.of(context).fieldCorner,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -495,23 +503,27 @@ class PresenterSays extends StatelessWidget {
 
 /// Een afgeronde ballon met links onderin een puntje.
 class _BubblePainter extends CustomPainter {
-  const _BubblePainter({required this.fill, required this.border});
+  const _BubblePainter({
+    required this.fill,
+    required this.border,
+    required this.radius,
+  });
 
   final Color fill;
   final Color border;
+  final double radius;
 
   /// Hoe ver het puntje uitsteekt.
   static const tail = 10.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const r = AssistjeDesign.stickerRadius;
     final body = RRect.fromLTRBR(
       tail,
       0,
       size.width,
       size.height,
-      const Radius.circular(r),
+      Radius.circular(radius),
     );
     final tip = size.height - 14;
     final outline = Path.combine(
@@ -537,5 +549,7 @@ class _BubblePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BubblePainter oldDelegate) =>
-      oldDelegate.fill != fill || oldDelegate.border != border;
+      oldDelegate.fill != fill ||
+      oldDelegate.border != border ||
+      oldDelegate.radius != radius;
 }

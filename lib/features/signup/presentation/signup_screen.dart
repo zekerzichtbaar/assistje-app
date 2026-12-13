@@ -10,14 +10,15 @@ import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/legal_links.dart';
 import '../../../core/router/app_routes.dart';
-import '../../../core/widgets/sticker_choice_pill.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/presentation/widgets/door_scaffold.dart';
-import '../../join/presentation/widgets/join_door.dart';
+import '../../auth/presentation/widgets/door_board.dart';
+import '../../join/presentation/widgets/join_board.dart';
 import '../application/signup_controller.dart';
 import '../data/models/signup_models.dart';
 import '../data/signup_logo_picker.dart';
 import '../data/signup_repository.dart';
+import 'widgets/signup_board.dart';
 import 'widgets/signup_club_step.dart';
 import 'widgets/signup_other_sport.dart';
 import 'widgets/signup_results.dart';
@@ -276,9 +277,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       key: const ValueKey('signup-screen'),
       child: switch (options) {
         AsyncData(:final value) => _loaded(l10n, value),
-        AsyncError(:final error) => JoinDoor(
-          onClose: _close,
-          child: JoinMessage(
+        AsyncError(:final error) => _closable(
+          l10n,
+          JoinBoardMessage(
             key: const ValueKey('signup-load-error'),
             title: l10n.signupLoadTitle,
             message: signupErrorText(l10n, error),
@@ -289,10 +290,20 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             onSecondary: _close,
           ),
         ),
-        _ => JoinDoor(onClose: _close, child: const JoinLoading()),
+        _ => _closable(l10n, const JoinBoardLoading()),
       },
     );
   }
+
+  /// Laden, laadfout en de eindschermen: de deur met een sluitknop.
+  Widget _closable(AppLocalizations l10n, Widget card) => SignupBoard(
+    leading: SignupBoardButton(
+      tapKey: const Key('join-close'),
+      label: l10n.signupClose,
+      onTap: _close,
+    ),
+    card: card,
+  );
 
   Widget _loaded(AppLocalizations l10n, SignupOptions options) {
     if (!_sportApplied) {
@@ -300,17 +311,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _sport = options.sport;
     }
     final sent = _sent;
-    if (sent != null) {
-      return JoinDoor(
-        onClose: _close,
-        child: SignupSentView(sent: sent),
-      );
-    }
+    if (sent != null) return _closable(l10n, SignupSentView(sent: sent));
     final requested = _requested;
     if (requested != null) {
-      return JoinDoor(
-        onClose: _close,
-        child: SignupRequestedView(requested: requested, onClose: _close),
+      return _closable(
+        l10n,
+        SignupRequestedView(requested: requested, onClose: _close),
       );
     }
 
@@ -319,45 +325,37 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final index = steps.indexOf(step);
     final first = index == 0 && !_askingOther;
 
-    return DoorScaffold(
-      leading: IconButton(
-        key: Key(first ? 'signup-close' : 'signup-back'),
-        tooltip: first ? l10n.signupClose : l10n.signupBack,
-        color: DoorColors.ink,
-        icon: Icon(first ? Icons.close_rounded : Icons.arrow_back_rounded),
-        onPressed: () => _back(steps),
+    return SignupBoard(
+      leading: SignupBoardButton(
+        tapKey: Key(first ? 'signup-close' : 'signup-back'),
+        label: first ? l10n.signupClose : l10n.signupBack,
+        back: !first,
+        onTap: () => _back(steps),
       ),
-      child: _askingOther
+      // De stapkey staat op de kaart: bij een stapwissel herbouwt alleen de
+      // kaart, de grond en Daan blijven liggen.
+      card: _askingOther
           ? SignupOtherSport(
               sportLabels: [for (final s in options.sports) s.label],
               onRequested: (requested) =>
                   setState(() => _requested = requested),
             )
-          : Column(
+          : DoorBoardCard(
               key: ValueKey('signup-step-${step.name}'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SignupProgress(step: index + 1, total: steps.length),
-                _stepBody(l10n, options, steps, step),
-                if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  DoorError(_error!),
-                ],
-                const SizedBox(height: 20),
-                DoorFootnote(_footnote(l10n, step)),
+                ..._stepBody(l10n, options, steps, step),
               ],
             ),
     );
   }
 
-  String _footnote(AppLocalizations l10n, SignupStep step) => switch (step) {
-    SignupStep.sport => l10n.signupFootnoteSport,
-    SignupStep.club || SignupStep.team => l10n.signupFootnoteAddress,
-    SignupStep.programme => l10n.signupFootnoteProgramme,
-    _ => l10n.signupFootnoteLater,
-  };
+  /// Een fout van de server: Daan zegt het, zonder rood vlak (regel 6).
+  List<Widget> _errorNote() => [
+    if (_error case final error?) DoorBoardNote(text: error, error: true),
+  ];
 
-  Widget _stepBody(
+  List<Widget> _stepBody(
     AppLocalizations l10n,
     SignupOptions options,
     List<SignupStep> steps,
@@ -366,88 +364,88 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final chosen = options.sportFor(_sport);
     return switch (step) {
       SignupStep.sport => _sportStep(l10n, options),
-      SignupStep.club => SignupClubStep(
-        key: ValueKey('signup-club-$_sport'),
-        sport: _sport ?? '',
-        club: _club,
-        manual: _manualClub,
-        clubName: _clubName,
-        minChars: options.limits.clubSearchMinChars,
-        error: _fieldError('club_name') ?? _fieldError('club_id'),
-        logo: _logo,
-        logoError: _logoError ?? _fieldError('logo'),
-        onPick: (club) => setState(() {
-          _club = club;
-          _clubName.text = club?.name ?? '';
-          // Een club uit de lijst neemt zijn eigen wapen mee.
-          _logo = null;
-          _logoError = null;
-        }),
-        onManual: (manual, term) => setState(() {
-          _manualClub = manual;
-          _club = null;
-          _clubName.text = term;
-          if (!manual) _logo = null;
-        }),
-        onNext: () => _go(steps, 1),
-        onPickLogo: () => _pickLogo(options.limits),
-        onRemoveLogo: () => setState(() => _logo = null),
-      ),
+      SignupStep.club => [
+        SignupClubStep(
+          key: ValueKey('signup-club-$_sport'),
+          sport: _sport ?? '',
+          club: _club,
+          manual: _manualClub,
+          clubName: _clubName,
+          minChars: options.limits.clubSearchMinChars,
+          error: _fieldError('club_name') ?? _fieldError('club_id'),
+          logo: _logo,
+          logoError: _logoError ?? _fieldError('logo'),
+          onPick: (club) => setState(() {
+            _club = club;
+            _clubName.text = club?.name ?? '';
+            // Een club uit de lijst neemt zijn eigen wapen mee.
+            _logo = null;
+            _logoError = null;
+          }),
+          onManual: (manual, term) => setState(() {
+            _manualClub = manual;
+            _club = null;
+            _clubName.text = term;
+            if (!manual) _logo = null;
+          }),
+          onNext: () => _go(steps, 1),
+          onPickLogo: () => _pickLogo(options.limits),
+          onRemoveLogo: () => setState(() => _logo = null),
+        ),
+      ],
       SignupStep.team => _teamStep(l10n, chosen, steps),
-      SignupStep.you => _youStep(l10n, steps),
-      SignupStep.trainings => SignupTrainingStep(
-        trainings: _trainings,
-        maxTrainings: options.limits.trainingsMax,
-        onChanged: (slots) => setState(() => _trainings = slots),
-        error: _trainingsError,
-        busy: _busy,
-        buttonLabel: steps.contains(SignupStep.programme)
-            ? l10n.signupNext
-            : l10n.signupSubmit,
-        onContinue: steps.contains(SignupStep.programme)
-            ? () => _go(steps, 1)
-            : () => _submit(steps),
-      ),
+      SignupStep.you => [_youStep(l10n, steps)],
+      SignupStep.trainings => [
+        SignupTrainingStep(
+          trainings: _trainings,
+          maxTrainings: options.limits.trainingsMax,
+          onChanged: (slots) => setState(() => _trainings = slots),
+          error: _trainingsError ?? _error,
+          busy: _busy,
+          buttonLabel: steps.contains(SignupStep.programme)
+              ? l10n.signupNext
+              : l10n.signupSubmit,
+          onContinue: steps.contains(SignupStep.programme)
+              ? () => _go(steps, 1)
+              : () => _submit(steps),
+        ),
+      ],
       SignupStep.programme => _programmeStep(l10n, chosen, steps),
     };
   }
 
-  Widget _sportStep(AppLocalizations l10n, SignupOptions options) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SignupHeading(
-          daan: l10n.signupDaanSport,
-          title: l10n.signupSportTitle,
-          subtitle: l10n.signupSportSubtitle,
-        ),
-        for (final sport in options.sports) ...[
-          DoorPanel(
-            key: ValueKey('signup-sport-${sport.value}'),
-            onTap: () => _chooseSport(sport),
-            child: Text(
-              sport.label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17),
+  List<Widget> _sportStep(AppLocalizations l10n, SignupOptions options) {
+    final error = _fieldError('sport') ?? _error;
+    return [
+      SignupHeading(
+        title: l10n.signupSportTitle,
+        text: l10n.signupFootnoteSport,
+        daan: l10n.signupDaanSport,
+      ),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, sport) in options.sports.indexed) ...[
+            if (index > 0) const SizedBox(height: 10),
+            JoinBoardPanel(
+              key: ValueKey('signup-sport-${sport.value}'),
+              onTap: () => _chooseSport(sport),
+              child: Text(sport.label, textAlign: TextAlign.center),
             ),
-          ),
-          const SizedBox(height: 8),
+          ],
         ],
-        if (_fieldError('sport') != null) ...[
-          const SizedBox(height: 4),
-          DoorError(_fieldError('sport')!),
-        ],
-        const SizedBox(height: 4),
-        DoorLinkButton(
-          key: const Key('signup-other-sport-link'),
-          label: l10n.signupOtherSportLink,
-          onPressed: () => setState(() => _askingOther = true),
-        ),
-      ],
-    );
+      ),
+      if (error != null) DoorBoardNote(text: error, error: true),
+      DoorBoardLink(
+        key: const Key('signup-other-sport-link'),
+        label: l10n.signupOtherSportLink,
+        onPressed: () => setState(() => _askingOther = true),
+      ),
+    ];
   }
 
-  Widget _teamStep(
+  List<Widget> _teamStep(
     AppLocalizations l10n,
     SignupSport? chosen,
     List<SignupStep> steps,
@@ -456,78 +454,77 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final taken = _taken;
     final clubLabel = _club?.name ?? _clubName.text.trim();
     if ((taken != null || duplicate != null) && !_duplicateOk) {
-      return Column(
-        key: const ValueKey('signup-taken'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SignupHeading(
-            eyebrow: clubLabel,
-            title: taken != null
-                ? l10n.signupTakenTitle(taken.name)
-                : l10n.signupTakenFallbackTitle,
-            subtitle: taken != null ? l10n.signupTakenSubtitle : duplicate,
+      return [
+        SignupHeading(
+          key: const ValueKey('signup-taken'),
+          eyebrow: clubLabel,
+          title: taken != null
+              ? l10n.signupTakenTitle(taken.name)
+              : l10n.signupTakenFallbackTitle,
+          daan: taken != null ? l10n.signupTakenSubtitle : duplicate,
+        ),
+        if (taken != null)
+          DoorBoardButton(
+            key: const Key('signup-taken-login'),
+            label: l10n.signupTakenLogin(taken.name),
+            onPressed: () => context.go(AppRoutes.login),
           ),
-          if (taken != null) ...[
-            DoorButton(
-              key: const Key('signup-taken-login'),
-              label: l10n.signupTakenLogin(taken.name),
-              onPressed: () => context.go(AppRoutes.login),
+        JoinBoardLinks(
+          links: [
+            DoorBoardLink(
+              key: const Key('signup-taken-create'),
+              label: l10n.signupTakenCreate,
+              onPressed: () {
+                setState(() {
+                  _clearDuplicate();
+                  _duplicateOk = true;
+                });
+                _go(steps, 1);
+              },
             ),
-            const SizedBox(height: 8),
+            DoorBoardLink(
+              key: const Key('signup-taken-other'),
+              label: l10n.signupTakenOther,
+              onPressed: () => setState(_clearDuplicate),
+            ),
           ],
-          DoorLinkButton(
-            key: const Key('signup-taken-create'),
-            label: l10n.signupTakenCreate,
-            onPressed: () {
-              setState(() {
-                _clearDuplicate();
-                _duplicateOk = true;
-              });
-              _go(steps, 1);
-            },
-          ),
-          DoorLinkButton(
-            key: const Key('signup-taken-other'),
-            label: l10n.signupTakenOther,
-            onPressed: () => setState(_clearDuplicate),
-          ),
-        ],
-      );
+        ),
+      ];
     }
     final ready = _designation.text.trim().isNotEmpty;
     final designation = chosen?.designation;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SignupHeading(
-          daan: designation == null || designation.hint.isEmpty
-              ? l10n.signupDaanTeam
-              : l10n.signupDaanTeamHint(designation.hint),
-          eyebrow: clubLabel,
-          title: designation?.question ?? l10n.signupTeamFallbackTitle,
-          subtitle: designation?.hint,
-        ),
-        SignupField(
-          key: const Key('signup-designation'),
-          controller: _designation,
-          label: designation?.example ?? '',
-          autofocus: true,
-          maxLength: 40,
-          error: _fieldError('designation'),
-          onChanged: (_) => setState(() => _duplicateOk = false),
-          onSubmitted: (_) {
-            if (ready && !_checking) _afterTeam(steps);
-          },
-        ),
-        const SizedBox(height: 20),
-        DoorButton(
-          key: const Key('signup-next'),
-          label: l10n.signupNext,
-          busy: _checking,
-          onPressed: ready ? () => _afterTeam(steps) : null,
-        ),
-      ],
-    );
+    return [
+      SignupHeading(
+        eyebrow: clubLabel,
+        title: designation?.question ?? l10n.signupTeamFallbackTitle,
+        text: l10n.signupFootnoteAddress,
+        daan: designation == null || designation.hint.isEmpty
+            ? l10n.signupDaanTeam
+            : l10n.signupDaanTeamHint(designation.hint),
+      ),
+      SignupField(
+        fieldKey: const Key('signup-designation'),
+        controller: _designation,
+        label: designation == null || designation.word.isEmpty
+            ? l10n.signupDesignationLabel
+            : designation.word,
+        hint: designation?.example,
+        autofocus: true,
+        maxLength: 40,
+        error: _fieldError('designation'),
+        onChanged: (_) => setState(() => _duplicateOk = false),
+        onSubmitted: (_) {
+          if (ready && !_checking) _afterTeam(steps);
+        },
+      ),
+      ..._errorNote(),
+      DoorBoardButton(
+        key: const Key('signup-next'),
+        label: l10n.signupNext,
+        busy: _checking,
+        onPressed: ready ? () => _afterTeam(steps) : null,
+      ),
+    ];
   }
 
   /// De winkellink wint (die is gemeten); anders wat de aanmelder zelf koos.
@@ -556,18 +553,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         _termsAccepted &&
         _playersConsent;
     return AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SignupCardColumn(
         children: [
           SignupHeading(
-            daan: l10n.signupDaanYou,
             title: l10n.signupYouTitle,
-            subtitle: l10n.signupYouSubtitle,
+            text: l10n.signupFootnoteLater,
+            daan: l10n.signupDaanYou,
           ),
           SignupField(
-            key: const Key('signup-name'),
+            fieldKey: const Key('signup-name'),
             controller: _name,
-            label: l10n.signupNameHint,
+            label: l10n.signupNameLabel,
             autofocus: true,
             maxLength: 120,
             textCapitalization: TextCapitalization.words,
@@ -576,11 +572,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             error: _fieldError('name'),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 12),
           SignupField(
-            key: const Key('signup-email'),
+            fieldKey: const Key('signup-email'),
             controller: _email,
-            label: l10n.signupEmailHint,
+            label: l10n.signupEmailLabel,
+            hint: l10n.signupEmailPlaceholder,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             autocorrect: false,
@@ -597,72 +593,82 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               if (ready) _go(steps, 1);
             },
           ),
-          if (askSource) ...[
-            const SizedBox(height: 20),
-            Text(
-              l10n.signupSourceTitle,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: DoorColors.ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          if (askSource)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final source in SignupSource.values)
-                  StickerChoicePill(
-                    key: ValueKey('signup-source-${source.name}'),
-                    label: _sourceLabel(l10n, source),
-                    selected: _source == source,
-                    onTap: () => setState(
-                      () => _source = _source == source ? null : source,
-                    ),
+                Text(
+                  l10n.signupSourceTitle,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w700,
+                    color: AssistjeDesign.ink,
                   ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final source in SignupSource.values)
+                      _sourceChip(l10n, source),
+                  ],
+                ),
               ],
             ),
-          ],
-          const SizedBox(height: 16),
-          _agreement(
-            key: const Key('signup-consent'),
-            value: _playersConsent,
-            label: l10n.signupPlayersConsent,
-            onChanged: (v) => setState(() => _playersConsent = v),
-          ),
-          _agreement(
-            key: const Key('signup-terms'),
-            value: _termsAccepted,
-            label: l10n.signupTermsAccept,
-            onChanged: (v) => setState(() => _termsAccepted = v),
-          ),
-          Wrap(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DoorLinkButton(
-                key: const Key('signup-terms-link'),
-                label: l10n.signupTermsLink,
-                onPressed: () => unawaited(
-                  launchUrl(
-                    LegalLinks.terms,
-                    mode: LaunchMode.inAppBrowserView,
+              SignupCheck(
+                key: const Key('signup-consent'),
+                value: _playersConsent,
+                label: l10n.signupPlayersConsent,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => _playersConsent = v),
+              ),
+              SignupCheck(
+                key: const Key('signup-terms'),
+                value: _termsAccepted,
+                label: l10n.signupTermsAccept,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => _termsAccepted = v),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: DoorBoardLink(
+                  key: const Key('signup-terms-link'),
+                  label: l10n.signupTermsLink,
+                  onPressed: () => unawaited(
+                    launchUrl(
+                      LegalLinks.terms,
+                      mode: LaunchMode.inAppBrowserView,
+                    ),
                   ),
                 ),
               ),
-              DoorLinkButton(
-                key: const Key('signup-privacy-link'),
-                label: l10n.signupPrivacyLink,
-                onPressed: () => unawaited(
-                  launchUrl(
-                    LegalLinks.privacy,
-                    mode: LaunchMode.inAppBrowserView,
+              Expanded(
+                child: DoorBoardLink(
+                  key: const Key('signup-privacy-link'),
+                  label: l10n.signupPrivacyLink,
+                  onPressed: () => unawaited(
+                    launchUrl(
+                      LegalLinks.privacy,
+                      mode: LaunchMode.inAppBrowserView,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          DoorButton(
+          DoorBoardButton(
             key: const Key('signup-next'),
             label: l10n.signupNext,
             onPressed: ready ? () => _go(steps, 1) : null,
@@ -672,61 +678,66 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     );
   }
 
-  Widget _agreement({
-    required Key key,
-    required bool value,
-    required String label,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return CheckboxListTile.adaptive(
-      key: key,
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: value,
-      onChanged: _busy ? null : (v) => onChanged(v ?? false),
-      title: Text(
-        label,
-        style: const TextStyle(fontSize: 15, color: DoorColors.ink),
+  /// "Hoe ken je Assistje?": een witte sticker, gekozen zon-geel; nog eens
+  /// tikken haalt de keuze weg.
+  Widget _sourceChip(AppLocalizations l10n, SignupSource source) {
+    final label = _sourceLabel(l10n, source);
+    final selected = _source == source;
+    return SignupSticker(
+      key: ValueKey('signup-source-${source.name}'),
+      label: label,
+      selected: selected,
+      color: selected ? AssistjeDesign.sun : Colors.white,
+      lift: StickerLift.dot,
+      radius: 999,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      onTap: () => setState(() => _source = selected ? null : source),
+      child: Text(
+        label.toUpperCase(),
+        textAlign: TextAlign.center,
+        style: DesignType.cond(
+          fontSize: 14,
+          color: AssistjeDesign.ink,
+          letterSpacing: 14 * 0.04,
+        ),
       ),
     );
   }
 
-  Widget _programmeStep(
+  List<Widget> _programmeStep(
     AppLocalizations l10n,
     SignupSport? chosen,
     List<SignupStep> steps,
   ) {
     final source = chosen?.federationImport;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SignupHeading(
-          daan: source == null || source.hint.isEmpty
-              ? l10n.signupDaanProgramme
-              : l10n.signupDaanProgrammeHint(source.hint),
-          title: l10n.signupProgrammeTitle,
-          subtitle: source?.hint,
-        ),
-        SignupField(
-          key: const Key('signup-feed'),
-          controller: _feed,
-          label: source?.example ?? '',
-          autofocus: true,
-          autocorrect: false,
-          keyboardType: TextInputType.url,
-          error: _fieldError('schedule_feed_url'),
-          onSubmitted: (_) {
-            if (!_busy) _submit(steps);
-          },
-        ),
-        const SizedBox(height: 20),
-        DoorButton(
-          key: const Key('signup-submit'),
-          label: l10n.signupSubmit,
-          busy: _busy,
-          onPressed: () => _submit(steps),
-        ),
-      ],
-    );
+    return [
+      SignupHeading(
+        title: l10n.signupProgrammeTitle,
+        text: l10n.signupFootnoteProgramme,
+        daan: source == null || source.hint.isEmpty
+            ? l10n.signupDaanProgramme
+            : l10n.signupDaanProgrammeHint(source.hint),
+      ),
+      SignupField(
+        fieldKey: const Key('signup-feed'),
+        controller: _feed,
+        label: l10n.signupFeedLabel,
+        hint: source?.example,
+        autofocus: true,
+        autocorrect: false,
+        keyboardType: TextInputType.url,
+        error: _fieldError('schedule_feed_url'),
+        onSubmitted: (_) {
+          if (!_busy) _submit(steps);
+        },
+      ),
+      ..._errorNote(),
+      DoorBoardButton(
+        key: const Key('signup-submit'),
+        label: l10n.signupSubmit,
+        busy: _busy,
+        onPressed: () => _submit(steps),
+      ),
+    ];
   }
 }

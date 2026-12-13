@@ -1,5 +1,6 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
+import 'package:assistje/core/widgets/striped_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,8 +13,11 @@ void main() {
     expect(theme.colorScheme.primary, const Color(0xFFE30613));
     expect(theme.colorScheme.onPrimary, const Color(0xFFFFFFFF));
     expect(tokens.surface, const Color(0xFFFFFFFF));
-    expect(tokens.sunken, const Color.fromARGB(255, 243, 244, 246));
-    expect(theme.scaffoldBackgroundColor, tokens.sunken);
+    // Het stickervel: crème grond en inkt; de Scaffold is doorzichtig
+    // zodat de maaibanen eronder zichtbaar zijn.
+    expect(tokens.sunken, const Color(0xFFF6F1E1));
+    expect(tokens.ink, const Color(0xFF0C120D));
+    expect(theme.scaffoldBackgroundColor, Colors.transparent);
   });
 
   test('donker thema gebruikt de opgetilde clubkleur en donkere tokens', () {
@@ -23,14 +27,17 @@ void main() {
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.primary, const Color(0xFF13EC86));
     expect(theme.colorScheme.onPrimary, const Color(0xFF000000));
-    expect(tokens.surface, const Color.fromARGB(255, 21, 21, 28));
-    expect(tokens.ink, const Color(0xFFFFFFFF));
+    // Het groen-zwarte palet van board "B4 · Donkere modus".
+    expect(tokens.surface, const Color(0xFF1A211C));
+    expect(tokens.ink, const Color(0xFFEEF2EA));
   });
 
-  test('iOS krijgt Cupertino-paginaovergangen', () {
+  test('iOS krijgt Cupertino-paginaovergangen, met de maaibanen eronder', () {
     final theme = AppTheme.light(null);
+    final ios = theme.pageTransitionsTheme.builders[TargetPlatform.iOS];
+    expect(ios, isA<StripedPageTransitionsBuilder>());
     expect(
-      theme.pageTransitionsTheme.builders[TargetPlatform.iOS],
+      (ios! as StripedPageTransitionsBuilder).inner,
       isA<CupertinoPageTransitionsBuilder>(),
     );
   });

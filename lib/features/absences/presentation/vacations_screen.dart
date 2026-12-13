@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/session/session_providers.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../profile/data/models/profile_models.dart';
+import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/absences_controller.dart';
 import 'widgets/absences_ui.dart';
 import 'widgets/vacation_form_sheet.dart';
@@ -123,12 +125,19 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       ];
     }
 
+    // Licht: Daan legt het alleen uit boven een lijst; bij laden en fouten
+    // niet, en een lege lijst zegt hij zelf (hooguit één Daan per scherm).
+    final dark = AssistjeDesign.of(context).dark;
+    final showIntro = dark
+        ? featureOn && (state?.canUseVacations ?? true)
+        : featureOn &&
+              state != null &&
+              state.canUseVacations &&
+              state.vacations.isNotEmpty;
     return AbsencesScaffold(
       key: const ValueKey('vacations-screen'),
       title: l10n.screenVacations,
-      intro: featureOn && (state?.canUseVacations ?? true)
-          ? l10n.absencesVacationsIntro
-          : null,
+      intro: showIntro ? l10n.absencesVacationsIntro : null,
       onRefresh: () => _refresh(teamId),
       slivers: slivers,
     );
@@ -167,17 +176,72 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
     }
 
     final canAdd = featureOn && state.canUseVacations;
+    if (AssistjeDesign.of(context).dark) {
+      return [
+        if (!featureOn)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AppCard(
+                key: const ValueKey('vacations-feature-off-notice'),
+                child: Text(
+                  '${l10n.absencesVacationsFeatureOff} '
+                  '${l10n.absencesVacationsFeatureOffBody}',
+                ),
+              ),
+            ),
+          ),
+        if (vacations.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              key: const ValueKey('vacations-empty'),
+              icon: PhosphorIconsDuotone.island,
+              title: l10n.absencesVacationsEmpty,
+            ),
+          )
+        else
+          SliverList.separated(
+            itemCount: vacations.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final vacation = vacations[index];
+              return _VacationTile(
+                vacation: vacation,
+                removing: _removing.contains(vacation.id),
+                onRemove: () => _remove(teamId, vacation),
+              );
+            },
+          ),
+        if (canAdd)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: PrimaryButton(
+                key: const ValueKey('vacations-add'),
+                label: l10n.absencesVacationAdd,
+                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                expand: true,
+                onPressed: () => _add(teamId),
+              ),
+            ),
+          ),
+      ];
+    }
+
+    // Licht, in de stijl van de groep "Afwezig" op Profiel: de periodes in
+    // één platte kaart met stippellijnen (hij toont; de prullenbakjes zijn
+    // de knoppen), een lege lijst uit Daans ballon, toevoegen als de
+    // hoofdknop van 52.
+    final gap = absencesGap(context);
     return [
       if (!featureOn)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppCard(
-              key: const ValueKey('vacations-feature-off-notice'),
-              child: Text(
-                '${l10n.absencesVacationsFeatureOff} '
-                '${l10n.absencesVacationsFeatureOffBody}',
-              ),
+            key: const ValueKey('vacations-feature-off-notice'),
+            padding: EdgeInsets.only(bottom: gap),
+            child: SettingsNotice(
+              title: l10n.absencesVacationsFeatureOff,
+              text: l10n.absencesVacationsFeatureOffBody,
             ),
           ),
         ),
@@ -187,31 +251,43 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
             key: const ValueKey('vacations-empty'),
             icon: PhosphorIconsDuotone.island,
             title: l10n.absencesVacationsEmpty,
+            description: canAdd ? l10n.absencesVacationsIntro : null,
           ),
         )
       else
-        SliverList.separated(
-          itemCount: vacations.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 8),
-          itemBuilder: (context, index) {
-            final vacation = vacations[index];
-            return _VacationTile(
-              vacation: vacation,
-              removing: _removing.contains(vacation.id),
-              onRemove: () => _remove(teamId, vacation),
-            );
-          },
+        SliverToBoxAdapter(
+          child: AppCard(
+            key: const ValueKey('vacations-list'),
+            padding: EdgeInsets.zero,
+            lifted: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, vacation) in vacations.indexed) ...[
+                  if (index > 0) const StickerDivider(),
+                  _VacationLine(
+                    vacation: vacation,
+                    removing: _removing.contains(vacation.id),
+                    onRemove: () => _remove(teamId, vacation),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       if (canAdd)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: PrimaryButton(
-              key: const ValueKey('vacations-add'),
-              label: l10n.absencesVacationAdd,
-              icon: const Icon(PhosphorIconsBold.plus, size: 18),
-              expand: true,
-              onPressed: () => _add(teamId),
+            padding: EdgeInsets.only(top: vacations.isEmpty ? 0 : 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: PrimaryButton(
+                key: const ValueKey('vacations-add'),
+                label: l10n.absencesVacationAdd,
+                icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                expand: true,
+                onPressed: () => _add(teamId),
+              ),
             ),
           ),
         ),
@@ -273,6 +349,86 @@ class _VacationTile extends StatelessWidget {
                 PhosphorIconsRegular.trash,
                 color: StatusColors.red600,
               ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Eén vakantie in de lijst (licht): de tekening van 26, de periode in 700
+/// 15 met de notitie eronder (13 `muted`) en weghalen als icoonknop van 44
+/// met schaduw. 12/14, zoals de rijen op Profiel.
+class _VacationLine extends StatelessWidget {
+  const _VacationLine({
+    required this.vacation,
+    required this.removing,
+    required this.onRemove,
+  });
+
+  final ProfileVacation vacation;
+  final bool removing;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final note = vacation.note?.trim();
+    return Padding(
+      key: ValueKey('vacation-${vacation.id}'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: [
+          const Glyph(GlyphName.vacation, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.absencesVacationRange(
+                    formatAbsenceDate(vacation.startsOn),
+                    formatAbsenceDate(vacation.endsOn),
+                  ),
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                  ),
+                ),
+                if (note != null && note.isNotEmpty)
+                  Text(
+                    note,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: t.muted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (removing)
+            const SizedBox(
+              width: StickerIconButton.size,
+              height: StickerIconButton.size,
+              child: Center(child: AppSpinner()),
+            )
+          else
+            StickerIconButton(
+              tapKey: ValueKey('vacation-remove-${vacation.id}'),
+              label: l10n.absencesVacationRemoveLabel,
+              // `_remove` trilt zelf al.
+              haptic: false,
+              icon: const Icon(
+                PhosphorIconsBold.trash,
+                size: 20,
+                color: AssistjeDesign.ink,
+              ),
+              onTap: onRemove,
             ),
         ],
       ),

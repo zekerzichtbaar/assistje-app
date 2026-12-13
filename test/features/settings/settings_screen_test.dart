@@ -1,5 +1,6 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/seasons/presentation/seasons_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,7 +71,7 @@ Future<void> _settleToast(WidgetTester tester) async {
 }
 
 bool _switchValue(WidgetTester tester, String key) =>
-    tester.widget<Switch>(find.byKey(ValueKey(key))).value;
+    tester.widget<StickerSwitch>(find.byKey(ValueKey(key))).value;
 
 void main() {
   testWidgets('laadt: titel, tabs, team en agenda-links', (tester) async {
@@ -122,7 +123,7 @@ void main() {
     );
 
     await tester.enterText(_key('settings-team-name'), 'Vogels 4');
-    await _tap(tester, _key('settings-swatch-#C8102E'));
+    await tester.enterText(_key('settings-team-color'), '#C8102E');
     await _tap(tester, _key('settings-formation-4-4-2'));
     await _tap(tester, _key('settings-team-save'));
 
@@ -478,18 +479,18 @@ void main() {
     });
     expect(_key('settings-duty-form'), findsNothing);
     expect(_key('settings-duty-31'), findsOneWidget);
-    // Badge in de lijst: alleen uit.
+    // Badge in de lijst: alleen uit (licht: labeltjes in hoofdletters).
     expect(
       find.descendant(
         of: _key('settings-duty-31'),
-        matching: find.text('Bij uitwedstrijd'),
+        matching: find.text('BIJ UITWEDSTRIJD'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: _key('settings-duty-12'),
-        matching: find.text('Bij wedstrijd'),
+        matching: find.text('BIJ WEDSTRIJD'),
       ),
       findsOneWidget,
     );
@@ -511,6 +512,9 @@ void main() {
     await _openActions(tester);
     await tester.pumpAndSettle();
     await tester.enterText(_key('settings-duty-name'), 'Wassen');
+    // De sheet is in licht langer dan het scherm: eerst het veld laten
+    // scrollen, dan pas naar Opslaan.
+    await tester.pumpAndSettle();
     await _tap(tester, _key('settings-duty-submit'));
 
     expect(find.text('Deze naam bestaat al.'), findsOneWidget);
@@ -580,7 +584,9 @@ void main() {
 
     await _tab(tester, 'Functies');
     expect(
-      tester.widget<Switch>(_key('settings-feature-switch-fines')).onChanged,
+      tester
+          .widget<StickerSwitch>(_key('settings-feature-switch-fines'))
+          .onChanged,
       isNull,
     );
 
@@ -614,7 +620,9 @@ void main() {
     expect(_key('settings-read-only'), findsOneWidget);
     expect(_switchValue(tester, 'settings-feature-switch-fines'), isTrue);
     expect(
-      tester.widget<Switch>(_key('settings-feature-switch-fines')).onChanged,
+      tester
+          .widget<StickerSwitch>(_key('settings-feature-switch-fines'))
+          .onChanged,
       isNull,
     );
     await _settleToast(tester);

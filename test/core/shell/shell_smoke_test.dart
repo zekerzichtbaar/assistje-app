@@ -45,7 +45,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('menu-profile')));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/profile');
-    expect(find.byKey(const Key('profile-team-name')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-theme')), findsOneWidget);
     expect(find.byKey(const Key('tab-more')).hitTestable(), findsOneWidget);
     await tester.tap(find.byKey(const Key('shell-back')));
     await tester.pumpAndSettle();

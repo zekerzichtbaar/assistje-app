@@ -9,6 +9,10 @@
   "agreementsIntroAdd": "Introtekst toevoegen",
   "agreementsIntroEdit": "Introtekst wijzigen",
   "agreementsIntroTitle": "Introtekst",
+  "agreementsIntroDaan": "Deze tekst zet ik bovenaan de afspraken. Laat je hem leeg, dan haal ik hem weg.",
+  "@agreementsIntroDaan": {
+    "description": "Wat Daan bovenin de intro-sheet van de afspraken zegt (licht)"
+  },
   "agreementsIntroHint": "Bijv. Dit zijn onze afspraken voor dit seizoen. Niets ingewikkelds, gewoon zodat we het allemaal hetzelfde doen.",
   "agreementsFormTitleNew": "Afspraak toevoegen",
   "agreementsFormTitleEdit": "Afspraak wijzigen",

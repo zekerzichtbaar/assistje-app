@@ -4,9 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/presentation/widgets/door_scaffold.dart';
+import '../../auth/presentation/widgets/door_board.dart';
 import '../application/join_controller.dart';
 import '../data/models/join_models.dart';
+import 'widgets/join_board.dart';
 import 'widgets/join_door.dart';
 
 /// Een uitnodiging van de trainer accepteren (`/register/invite/{token}`),
@@ -59,9 +60,9 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     final invite = ref.watch(inviteInfoProvider(widget.token));
     return KeyedSubtree(
       key: const ValueKey('invite-screen'),
-      child: JoinDoor(
+      child: JoinBoard(
         onClose: _goHome,
-        child: _invalid != null
+        card: _invalid != null
             ? _expired(l10n, _invalid!)
             : switch (invite) {
                 AsyncData(:final value) =>
@@ -70,7 +71,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                       : _expired(l10n, l10n.inviteInvalidFallback),
                 AsyncError(:final error) when isInvalidLinkError(error) =>
                   _expired(l10n, joinErrorText(l10n, error)),
-                AsyncError(:final error) => JoinMessage(
+                AsyncError(:final error) => JoinBoardMessage(
                   key: const ValueKey('invite-load-error'),
                   title: l10n.inviteInvalidTitle,
                   message: joinErrorText(l10n, error),
@@ -78,14 +79,14 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                   onAction: () =>
                       ref.invalidate(inviteInfoProvider(widget.token)),
                 ),
-                _ => const JoinLoading(),
+                _ => const JoinBoardLoading(),
               },
       ),
     );
   }
 
   /// De app biedt dan het gewone inloggen met een code aan.
-  Widget _expired(AppLocalizations l10n, String message) => JoinMessage(
+  Widget _expired(AppLocalizations l10n, String message) => JoinBoardMessage(
     key: const ValueKey('invite-invalid'),
     title: l10n.inviteInvalidTitle,
     message: message,
@@ -93,25 +94,26 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     onAction: () => context.go(AppRoutes.login),
   );
 
-  Widget _welcome(AppLocalizations l10n, InviteInfo invite) => Column(
-    key: const ValueKey('invite-valid'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DoorHeadline(
-        invite.name.isEmpty
-            ? l10n.inviteHelloAnonymous
-            : l10n.inviteHello(invite.name),
-      ),
-      const SizedBox(height: 12),
-      DoorSubtitle(l10n.inviteSubtitle),
-      const SizedBox(height: 28),
-      if (_error != null) ...[DoorError(_error!), const SizedBox(height: 16)],
-      DoorButton(
-        key: const Key('invite-accept'),
-        label: l10n.inviteContinue,
-        busy: _busy,
-        onPressed: _accept,
-      ),
-    ],
-  );
+  Widget _welcome(AppLocalizations l10n, InviteInfo invite) {
+    final error = _error;
+    return DoorBoardCard(
+      key: const ValueKey('invite-valid'),
+      children: [
+        DoorBoardHeading(
+          title: invite.name.isEmpty
+              ? l10n.inviteHelloAnonymous
+              : l10n.inviteHello(invite.name),
+          text: l10n.inviteSubtitle,
+        ),
+        // Daan zegt wat er mis is, zonder rood vlak (regel 6).
+        if (error != null) DoorBoardNote(text: error, error: true),
+        DoorBoardButton(
+          key: const Key('invite-accept'),
+          label: l10n.inviteContinue,
+          busy: _busy,
+          onPressed: _accept,
+        ),
+      ],
+    );
+  }
 }

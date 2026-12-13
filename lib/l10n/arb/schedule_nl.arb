@@ -4,6 +4,8 @@
   "scheduleEditTitle": "Event bewerken",
   "scheduleLoadError": "Het formulier kon niet geladen worden",
   "scheduleEventNotFound": "Dit event bestaat niet (meer) of hoort bij een ander team.",
+  "scheduleNewDaan": "Kies wat het wordt en wanneer, dan zet ik het in de agenda.",
+  "scheduleEditDaan": "Pas aan wat er anders is, dan zet ik het goed in de agenda.",
   "scheduleTypeLabel": "Type",
   "scheduleDateLabel": "Datum",
   "schedulePickDate": "Kies een datum",

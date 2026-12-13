@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
@@ -9,40 +8,6 @@ import '../../../agenda/presentation/widgets/duty_icons.dart';
 import '../../data/models/settings_models.dart';
 import 'duty_glyphs.dart';
 import 'settings_ui.dart';
-
-/// De gecureerde iconen van de PWA (`DUTY_ICON_KEYS` in dutyIcons.ts), in
-/// grid-volgorde. De sleutel wordt op `duty_types.icon` opgeslagen.
-const List<String> dutyIconKeys = [
-  'BeerStein',
-  'Coffee',
-  'ForkKnife',
-  'Orange',
-  'Cookie',
-  'Flag',
-  'SoccerBall',
-  'CourtBasketball',
-  'Megaphone',
-  'TShirt',
-  'WashingMachine',
-  'Broom',
-  'Drop',
-  'Trash',
-  'Car',
-  'Bicycle',
-  'Wrench',
-  'Toolbox',
-  'Key',
-  'FirstAidKit',
-  'ClipboardText',
-  'Calendar',
-  'Money',
-  'Ticket',
-  'Camera',
-  'Gift',
-  'Cake',
-  'Confetti',
-  'UsersThree',
-];
 
 /// De vier standen van "wie kan deze dienst doen" (`DutyPoolField.tsx`).
 enum DutyPoolChoice {
@@ -221,7 +186,6 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
 
   @override
   Widget build(BuildContext context) {
-    final next = AssistjeDesign.isNextOf(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final choice = DutyPoolChoice.of(_pool);
@@ -250,12 +214,33 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
       _ => null,
     };
 
-    const gap = SizedBox(height: 16);
+    // Tussen de delen: licht een stippellijn (zoals de boete- en
+    // dienstsheets), donker 16 lucht.
+    final dark = AssistjeDesign.of(context).dark;
+    final gap = dark
+        ? const SizedBox(height: 16)
+        : const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: StickerDivider(),
+          );
+    final formError = _error != null && _nameError == null
+        ? settingsErrorText(l10n, _error)
+        : null;
 
     return Column(
       key: const ValueKey('settings-duty-form'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Licht: een fout die niet bij een veld hoort zegt Daan bovenin.
+        if (!dark && formError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SettingsDaan(
+              key: const ValueKey('settings-duty-form-error'),
+              text: formError,
+              inSheet: true,
+            ),
+          ),
         SettingsFieldLabel(l10n.settingsDutyName),
         TextField(
           key: const ValueKey('settings-duty-name'),
@@ -269,20 +254,21 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
             counterText: '',
             hintText: l10n.settingsDutyNameHint,
             errorText: _nameError,
+            errorStyle: dark ? null : SettingsHint.boardErrorStyle,
           ),
         ),
         gap,
         SettingsFieldLabel(l10n.settingsDutyIcon),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          // Licht: ruimte voor de schaduw van 2.
+          spacing: dark ? 6 : 8,
+          runSpacing: dark ? 6 : 8,
           children: [
-            for (final key in next ? nextDutyIconKeys : dutyIconKeys)
+            for (final key in dutyIconKeys)
               _IconChoice(
                 key: ValueKey('settings-duty-icon-$key'),
-                icon: dutyIconFor(key),
-                // Nieuwe stijl: hetzelfde getekende icoon als in de agenda.
-                glyph: next ? dutyGlyphFor(key) : null,
+                // Hetzelfde getekende icoon als in de agenda.
+                glyph: dutyGlyphFor(key),
                 selected: _icon == key,
                 label: key,
                 onTap: () => setState(() => _icon = _icon == key ? null : key),
@@ -355,15 +341,18 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
             onChanged: (v) => setState(() => _autoRotate = v),
           ),
           const SizedBox(height: 12),
-          Text(
-            l10n.settingsDutyOnUnavailable,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: t.inkSoft,
+          if (dark) ...[
+            Text(
+              l10n.settingsDutyOnUnavailable,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: t.inkSoft,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
+            const SizedBox(height: 6),
+          ] else
+            SettingsFieldLabel(l10n.settingsDutyOnUnavailable),
           SettingsOptionTile(
             key: const ValueKey('settings-duty-unavailable-reassign'),
             title: l10n.settingsDutyReassign,
@@ -432,13 +421,11 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
           value: _pool.contains(DutyPool.guests),
           onChanged: _toggleGuests,
         ),
-        if (_error != null && _nameError == null)
-          SettingsHint(settingsErrorText(l10n, _error), error: true),
+        if (dark && formError != null) SettingsHint(formError, error: true),
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('settings-duty-submit'),
           label: widget.isNew ? l10n.settingsDutyAdd : l10n.settingsSave,
-          expand: true,
           loading: _saving,
           onPressed: _submit,
         ),
@@ -448,31 +435,85 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
   }
 }
 
-class _IconChoice extends StatelessWidget {
+/// Eén icoon om te kiezen. Licht: een witte sticker van 44 (ronding 12,
+/// inkrand) met schaduw 2 die bij indrukken in zijn schaduw schuift; het
+/// gekozen icoon is zon-geel zonder schaduw. Donker: het vlak van altijd.
+class _IconChoice extends StatefulWidget {
   const _IconChoice({
     super.key,
-    required this.icon,
+    required this.glyph,
     required this.selected,
     required this.label,
     required this.onTap,
-    this.glyph,
   });
 
-  final IconData icon;
-
-  /// Nieuwe stijl: de getekende versie in plaats van [icon].
-  final GlyphName? glyph;
+  final GlyphName glyph;
   final bool selected;
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
+  State<_IconChoice> createState() => _IconChoiceState();
+}
+
+class _IconChoiceState extends State<_IconChoice> {
+  bool _pressed = false;
+
+  void _press(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  Widget _board(AssistjeDesign design) {
+    final selected = widget.selected;
+    final pressed = _pressed && !selected;
+    final offset = design.pressedOffset(StickerLift.dot);
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => _press(true),
+        onTapUp: (_) => _press(false),
+        onTapCancel: () => _press(false),
+        child: AnimatedContainer(
+          key: const ValueKey('settings-duty-icon-face'),
+          duration: Duration(milliseconds: pressed ? 90 : 160),
+          curve: Curves.easeOut,
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          transform: pressed
+              ? Matrix4.translationValues(offset.dx, offset.dy, 0)
+              : Matrix4.identity(),
+          decoration: BoxDecoration(
+            color: selected ? AssistjeDesign.sun : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
+            boxShadow: selected || pressed
+                ? const []
+                : design.shadow(StickerLift.dot),
+          ),
+          child: Glyph(widget.glyph, size: 22),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    if (!design.dark) return _board(design);
+    final selected = widget.selected;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: widget.label,
       child: Material(
         color: selected ? t.primary.withValues(alpha: 0.12) : t.raised,
         shape: RoundedRectangleBorder(
@@ -484,19 +525,11 @@ class _IconChoice extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Center(
-              child: glyph != null
-                  ? Glyph(glyph!, size: 22)
-                  : PhosphorIcon(
-                      icon,
-                      size: 22,
-                      color: selected ? t.primary : t.inkSoft,
-                    ),
-            ),
+            child: Center(child: Glyph(widget.glyph, size: 22)),
           ),
         ),
       ),

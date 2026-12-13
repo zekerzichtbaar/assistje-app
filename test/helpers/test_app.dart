@@ -1,8 +1,6 @@
 import 'package:assistje/core/api/api_client.dart';
 import 'package:assistje/core/auth/device_name.dart';
 import 'package:assistje/core/auth/token_store.dart';
-import 'package:assistje/core/session/session_providers.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -13,16 +11,9 @@ import 'in_memory_token_store.dart';
 
 /// Alles wat een test nodig heeft om de app tegen een nep-API te draaien.
 class TestBackend {
-  TestBackend({
-    String? token,
-    Map<String, Object>? prefs,
-    this.design = AppDesign.classic,
-  }) : tokens = InMemoryTokenStore(token),
-       _prefs = prefs ?? const {};
-
-  /// De app draait altijd in de nieuwe stijl; tests staan standaard op
-  /// klassiek en bewaken zo de schermen die nog niet zijn omgebouwd.
-  final AppDesign design;
+  TestBackend({String? token, Map<String, Object>? prefs})
+    : tokens = InMemoryTokenStore(token),
+      _prefs = prefs ?? const {};
 
   final FakeHttpAdapter http = FakeHttpAdapter();
   final InMemoryTokenStore tokens;
@@ -40,7 +31,6 @@ class TestBackend {
     tokenStoreProvider.overrideWithValue(tokens),
     apiHttpAdapterProvider.overrideWithValue(http),
     deviceNameProvider.overrideWithValue('iPhone'),
-    appDesignProvider.overrideWithValue(design),
   ];
 
   ProviderContainer container() =>

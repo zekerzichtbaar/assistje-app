@@ -8,6 +8,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -268,12 +269,14 @@ class _SeasonsScreenState extends ConsumerState<SeasonsScreen> {
     final membership = ref.watch(currentMembershipProvider);
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
-    final t = AssistjeTokens.of(context);
     final l10n = _l10n;
     final async = ref.watch(seasonsControllerProvider(teamId));
     final state = async.value;
     final readOnly =
         membership.team.isDemo || (state?.writesForbidden ?? false);
+    // Licht: 18 van de kant en 14 tussen de blokken; donker 12/12.
+    final side = settingsSide(context);
+    final gap = settingsGap(context);
 
     final List<Widget> content;
     if (state != null) {
@@ -286,20 +289,25 @@ class _SeasonsScreenState extends ConsumerState<SeasonsScreen> {
                 ? l10n.seasonsReadOnlyDemo
                 : l10n.seasonsReadOnlyForbidden,
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: gap),
         ],
         ..._cards(teamId, state.data, readOnly),
       ];
     } else if (async.hasError) {
       content = [_errorState(teamId, async.error)];
     } else {
-      content = const [
+      content = [
         Column(
-          key: ValueKey('seasons-loading'),
+          key: const ValueKey('seasons-loading'),
           children: [
-            Skeleton(height: 96, radius: AssistjeTokens.radius2xl),
-            SizedBox(height: 12),
-            SkeletonList(),
+            Skeleton(
+              height: 96,
+              radius: AssistjeDesign.of(context).dark
+                  ? AssistjeTokens.radius2xl
+                  : AssistjeDesign.cardRadius,
+            ),
+            SizedBox(height: gap),
+            const SkeletonList(),
           ],
         ),
       ];
@@ -312,13 +320,12 @@ class _SeasonsScreenState extends ConsumerState<SeasonsScreen> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('seasons-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
@@ -377,9 +384,10 @@ class _SeasonsScreenState extends ConsumerState<SeasonsScreen> {
             : () => _reopenSeason(teamId, closed),
       ),
     ];
+    final gap = settingsGap(context);
     return [
       for (var i = 0; i < cards.length; i++) ...[
-        if (i > 0) const SizedBox(height: 12),
+        if (i > 0) SizedBox(height: gap),
         cards[i],
       ],
     ];

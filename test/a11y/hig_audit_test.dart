@@ -71,13 +71,13 @@ final _screens = <AuditScreen>[
     '/poule',
     label: 'uitslagen',
     setup: (h) => h.on('GET /teams/3/poule', 200, PouleFixtures.poule()),
-    open: (t) => auditTap(t, find.text('Uitslagen')),
+    open: (t) => auditTap(t, find.text('UITSLAGEN')),
   ),
   AuditScreen(
     '/poule',
     label: 'programma',
     setup: (h) => h.on('GET /teams/3/poule', 200, PouleFixtures.poule()),
-    open: (t) => auditTap(t, find.text('Programma')),
+    open: (t) => auditTap(t, find.text('PROGRAMMA')),
   ),
   // Voorwaarden nog niet geaccepteerd: TermsGate over de agenda heen.
   AuditScreen(
@@ -100,8 +100,12 @@ final _screens = <AuditScreen>[
     '/profile',
     trainer: false,
     setup: (h) => h.on('GET /teams/3/profile', 200, ProfileFixtures.profile()),
+    // Het tikvlak van de link is 44 pt hoog en loopt tot de rand: de
+    // histogram-meting ziet vooral wit en pakt een randpixel als tekstkleur.
+    // De link zelf is `muted` op wit (5,3:1).
+    contrastFalsePositives: const ['Foto verwijderen'],
   ),
-  // Android: clublogo als app-icoon (AppIconCard).
+  // Android: clublogo als app-icoon (AppIconChoices).
   AuditScreen(
     '/profile',
     trainer: false,
@@ -110,7 +114,19 @@ final _screens = <AuditScreen>[
     // Na het scrollen naar de kaart schuiven de weekdagpillen erboven half
     // onder de vervagende kop; de meting pakt dan de vervaging, niet de pil
     // (die op /profile zonder scrollen wél gemeten wordt).
-    contrastFalsePositives: const ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'],
+    // Hetzelfde geldt voor de meldingenrijen die er dan onder liggen, en
+    // voor de groepskop die op se net onder de tabbalk valt.
+    contrastFalsePositives: const [
+      'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo', //
+      'Live wedstrijd', 'Uitleg bij Live wedstrijd.', 'Vervanging dienst',
+      'ASSISTJE',
+      // Na het scrollen staan deze voetregels op een halve pixel (y ,5): de
+      // 12 pt-tekst wordt wazig en de meting zakt naar 3,4. Echt: `muted` op
+      // de donkerste baan is 6,7:1, en ongescrold slagen ze.
+      'Uit betekent geen ping op je telefoon. In de app blijven berichten gewoon zichtbaar.',
+      'Systeem volgt je toestel: licht overdag, donker als je telefoon dat is.',
+      'Je geeft je aanwezigheid door en staat in de opstelling, de statistieken en de diensten.',
+    ],
     open: (t) async {
       final card = find.byKey(const ValueKey('profile-app-icon'));
       await t.scrollUntilVisible(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Ronde avatar (`Avatar.tsx`): initialen op `raised`, met de foto eroverheen
@@ -16,6 +17,8 @@ class AppAvatar extends StatelessWidget {
     this.ring,
     this.ringWidth = 2,
     this.statusColor,
+    this.background,
+    this.initialsStyle,
   });
 
   final String name;
@@ -26,6 +29,13 @@ class AppAvatar extends StatelessWidget {
   final Color? ring;
   final double ringWidth;
   final Color? statusColor;
+
+  /// Het vlak achter de initialen; standaard `raised` (licht: een
+  /// soortkleur, zoals de lila en ijsblauwe rondjes op het bord Stats).
+  final Color? background;
+
+  /// De letter van de initialen; standaard Figtree 500 in `inkSoft`.
+  final TextStyle? initialsStyle;
 
   /// Max. twee initialen uit de eerste twee woorden, in hoofdletters; `?` als
   /// er niets bruikbaars is.
@@ -46,14 +56,25 @@ class AppAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final url = imageUrl;
+    final initials = Text(
+      initialsOf(name),
+      style:
+          initialsStyle ??
+          TextStyle(
+            fontSize: _fontSize,
+            fontWeight: FontWeight.w500,
+            color: t.inkSoft,
+          ),
+    );
 
     final circle = Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: t.raised,
+        color: background ?? t.raised,
         shape: BoxShape.circle,
         boxShadow: AssistjeTokens.shadowSm,
         // ring-1 ring-ink/10, of de opgegeven ring.
@@ -67,14 +88,14 @@ class AppAvatar extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Center(
-            child: Text(
-              initialsOf(name),
-              style: TextStyle(
-                fontSize: _fontSize,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            ),
+            // Licht: bij grote tekst krimpen de initialen tot ze in het
+            // rondje passen; de marge houdt ze uit de ronding.
+            child: dark
+                ? initials
+                : Padding(
+                    padding: EdgeInsets.symmetric(horizontal: size * 0.1),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: initials),
+                  ),
           ),
           if (url != null && url.isNotEmpty)
             Image.network(

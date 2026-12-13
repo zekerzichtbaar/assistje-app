@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is,
 /// anders een algemene melding.
@@ -55,6 +57,10 @@ String formatMessageTime(DateTime time) =>
     ' · ${DateFormat('HH:mm', 'nl').format(time)}';
 
 /// Kaart met een kop in kleine hoofdletters (`CardTitle` in de PWA).
+///
+/// Licht: het label boven een kaart die alleen schaduw heeft als [lifted]
+/// (de rijen zijn tikbaar); [boardPadding] binnenin. Donker: de
+/// [SectionCard] met 16 binnenin, zoals het was.
 class MessagesSection extends StatelessWidget {
   const MessagesSection({
     super.key,
@@ -62,41 +68,70 @@ class MessagesSection extends StatelessWidget {
     required this.child,
     this.icon,
     this.glyph,
+    this.lifted = false,
+    this.boardPadding = const EdgeInsets.all(16),
   });
 
   final String title;
   final IconData? icon;
 
-  /// Nieuwe stijl: het getekende icoon in de kop (`<Glyph … size={18} />`).
+  /// Het getekende icoon in de kop (`<Glyph … size={18} />`).
   final GlyphName? glyph;
   final Widget child;
 
+  /// Licht: schaduw onder de kaart (alleen als er iets in te tikken valt).
+  final bool lifted;
+
+  /// Licht: de ruimte binnen de kaart.
+  final EdgeInsetsGeometry boardPadding;
+
   @override
-  Widget build(BuildContext context) => SectionCard(
-    title: title,
-    glyph: glyph,
-    icon: icon,
-    child: Padding(padding: const EdgeInsets.all(16), child: child),
-  );
+  Widget build(BuildContext context) {
+    if (AssistjeDesign.of(context).dark) {
+      return SectionCard(
+        title: title,
+        glyph: glyph,
+        icon: icon,
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(title, glyph: glyph, icon: icon),
+        AppCard(padding: boardPadding, lifted: lifted, child: child),
+      ],
+    );
+  }
 }
 
-/// Een foutmelding bovenin een formulier.
+/// Een foutmelding bovenin een formulier. Licht: Daan zegt hem (klein,
+/// links, stickervel regel 6); donker: rode tekst zoals altijd.
 class MessagesFormError extends StatelessWidget {
   const MessagesFormError(this.message, {super.key});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
-      message,
-      style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-    ),
-  );
+  Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: true),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        message,
+        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+      ),
+    );
+  }
 }
 
-/// Label boven een formulierveld.
+/// Label boven een formulierveld. Licht: de smalle hoofdletter van 12 in
+/// inkt ([SettingsFieldLabel]); donker: 12/600 `muted`.
 class MessagesFieldLabel extends StatelessWidget {
   const MessagesFieldLabel(this.text, {super.key});
 
@@ -104,6 +139,7 @@ class MessagesFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return SettingsFieldLabel(text);
     final t = AssistjeTokens.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -142,11 +143,8 @@ class _PotEntryFormState extends State<PotEntryForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final label = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.inkSoft,
-    );
+    final dark = AssistjeDesign.of(context).dark;
+    final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
 
     return Column(
@@ -171,9 +169,9 @@ class _PotEntryFormState extends State<PotEntryForm> {
             AppTabPill(value: true, label: l10n.finesPotOut),
           ],
         ),
-        const SizedBox(height: 16),
-        Text(l10n.finesFormAmount, style: label),
-        const SizedBox(height: 4),
+        const FinesSheetDivider(),
+        FinesFieldLabel(l10n.finesFormAmount),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('pot-form-amount'),
           controller: _amount,
@@ -186,9 +184,9 @@ class _PotEntryFormState extends State<PotEntryForm> {
                 (_tried && _cents == null ? l10n.finesPotAmountInvalid : null),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(l10n.finesPotDescription, style: label),
-        const SizedBox(height: 4),
+        SizedBox(height: dark ? 12 : 14),
+        FinesFieldLabel(l10n.finesPotDescription),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('pot-form-description'),
           controller: _description,
@@ -203,29 +201,30 @@ class _PotEntryFormState extends State<PotEntryForm> {
                     : null),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(l10n.finesPotDate, style: label),
-        const SizedBox(height: 4),
-        AppCard(
-          key: const ValueKey('pot-form-date'),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          color: t.raised,
-          radius: AssistjeTokens.radiusXl,
-          onTap: _busy ? null : _pickDate,
-          child: Text(
-            finesDate(_date),
-            style: TextStyle(fontSize: 15, color: t.ink),
-          ),
-        ),
-        if (finesFieldError(error, 'occurred_on') case final dateError?)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
+        SizedBox(height: dark ? 12 : 14),
+        FinesFieldLabel(l10n.finesPotDate),
+        SizedBox(height: fieldGap),
+        if (dark)
+          AppCard(
+            key: const ValueKey('pot-form-date'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            color: t.raised,
+            radius: AssistjeTokens.radiusXl,
+            onTap: _busy ? null : _pickDate,
             child: Text(
-              dateError,
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
+              finesDate(_date),
+              style: TextStyle(fontSize: 15, color: t.ink),
             ),
+          )
+        else
+          _DateField(
+            key: const ValueKey('pot-form-date'),
+            label: finesDate(_date),
+            onTap: _busy ? null : _pickDate,
           ),
-        const SizedBox(height: 16),
+        if (finesFieldError(error, 'occurred_on') case final dateError?)
+          FinesFieldError(dateError),
+        SizedBox(height: dark ? 16 : 20),
         PrimaryButton(
           key: const ValueKey('pot-form-save'),
           label: l10n.finesSave,
@@ -235,15 +234,77 @@ class _PotEntryFormState extends State<PotEntryForm> {
         ),
         if (widget.onDelete != null) ...[
           const SizedBox(height: 8),
-          SecondaryButton(
-            key: const ValueKey('pot-form-delete'),
-            label: l10n.finesDelete,
-            expand: true,
-            onPressed: _busy ? null : _delete,
-          ),
+          if (dark)
+            SecondaryButton(
+              key: const ValueKey('pot-form-delete'),
+              label: l10n.finesDelete,
+              expand: true,
+              onPressed: _busy ? null : _delete,
+            )
+          else
+            // Licht: de danger-sticker (wit, rode letters), zoals bij een
+            // boete.
+            DangerButton(
+              key: const ValueKey('pot-form-delete'),
+              label: l10n.finesDelete,
+              expand: true,
+              onPressed: _busy ? null : _delete,
+            ),
         ],
         const SizedBox(height: 8),
       ],
+    );
+  }
+}
+
+/// De datum als invoerveld (licht): het crème vlak met inkrand en ronding
+/// 14 van het thema-invoerveld, de agenda-tekening rechts. Tik opent de
+/// datumkiezer.
+class _DateField extends StatelessWidget {
+  const _DateField({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final radius = BorderRadius.circular(AssistjeDesign.buttonRadius);
+    return Material(
+      color: t.raised,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: const BorderSide(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Glyph(GlyphName.agenda, size: 22),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

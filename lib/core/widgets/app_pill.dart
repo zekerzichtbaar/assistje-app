@@ -95,14 +95,16 @@ class AppTabPill<T> {
   final String label;
   final IconData? icon;
 
-  /// De tekening in de nieuwe stijl, als die niet uit [icon] volgt.
+  /// De tekening, als die niet uit [icon] volgt.
   final GlyphName? glyph;
 }
 
-/// Segmented control als ronde baan met pills (`TabPills.tsx`).
+/// Segmenten (`.seg` op de borden Agenda en Stats).
 ///
-/// Baan `bg-track/60` (of vol met [darkTrack]), actieve knop `bg-control`
-/// met `shadow-sm` en tekst in de teamkleur. Bij wisselen glijdt die ene
+/// Licht: een witte plank met inkrand 2,5 en ronding 16; de actieve optie is
+/// een gele sticker (zon, inkrand, schaduw 2, ronding 11) van 40 hoog, labels
+/// in hoofdletters in de smalle Archivo, inkt. Donker: de ronde baan
+/// (`bg-track`) met de actieve knop in de clubkleur, zoals hij was. Bij wisselen glijdt die ene
 /// actieve pil naar de nieuwe tab (positie én breedte), in plaats van dat
 /// de knoppen hard van kleur verspringen.
 class AppTabPills<T> extends StatefulWidget {
@@ -113,6 +115,7 @@ class AppTabPills<T> extends StatefulWidget {
     required this.onChanged,
     this.fullWidth = false,
     this.darkTrack = false,
+    this.labelSize,
   });
 
   final List<AppTabPill<T>> tabs;
@@ -120,7 +123,12 @@ class AppTabPills<T> extends StatefulWidget {
   final ValueChanged<T> onChanged;
   final bool fullWidth;
 
-  /// Iets donkerdere baan, voor gebruik op een grijze achtergrond.
+  /// Lettergrootte van de labels in licht (standaard 14; de formatiekeuze
+  /// van het bord Opstelling heeft 15). Donker blijft 13.
+  final double? labelSize;
+
+  /// Doet niets meer (de baan is altijd wit); weghalen zodra geen aanroeper
+  /// hem nog meegeeft.
   final bool darkTrack;
 
   @override
@@ -189,46 +197,42 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
 
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    final next = design.isNext;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final radius = BorderRadius.circular(AssistjeTokens.radiusFull);
+    final dark = design.dark;
+    final radius = BorderRadius.circular(dark ? AssistjeTokens.radiusFull : 11);
     final measured = _pill != null;
 
-    // Nieuwe stijl: het gekozen segment als de actieve plusknop, in de
-    // clubkleur met de contrastletter, inkrand en harde schaduw.
-    final activeFill = next ? t.primary : t.control;
-    final activeFg = next ? t.primaryContrast : t.primary;
-    final activeShadow = next ? design.hardShadow : AssistjeTokens.shadowSm;
-    final activeBorder = next && !design.dark
+    // De actieve optie in de clubkleur met de contrastletter; in licht
+    // als sticker met inktrand en schaduw.
+    final activeFill = t.primary;
+    final activeFg = t.primaryContrast;
+    final idleFg = dark ? t.inkSoft : AssistjeDesign.ink;
+    final activeShadow = design.shadow(StickerLift.dot);
+    final activeBorder = !dark
         ? Border.all(
             color: AssistjeDesign.ink,
             width: AssistjeDesign.stickerBorder,
           )
         : null;
+    final labelSize = dark ? 13.0 : (widget.labelSize ?? 14.0);
 
     Widget item(int index) {
       final tab = widget.tabs[index];
       final active = tab.value == widget.selected;
       return TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: active ? activeFg : t.inkSoft),
+        tween: ColorTween(end: active ? activeFg : idleFg),
         duration: reduceMotion ? Duration.zero : _fade,
         curve: Curves.easeOut,
         builder: (context, fg, _) {
           final label = Text(
-            next ? tab.label.toUpperCase() : tab.label,
+            tab.label.toUpperCase(),
             maxLines: 1,
-            style: next
-                ? DesignType.cond(
-                    fontSize: 13,
-                    color: fg,
-                    height: 20 / 13,
-                    letterSpacing: 13 * 0.08,
-                  )
-                : TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: fg,
-                  ),
+            style: DesignType.cond(
+              fontSize: labelSize,
+              color: fg,
+              height: 20 / labelSize,
+              letterSpacing: labelSize * (dark ? 0.08 : 0.06),
+            ),
           );
           final pill = Semantics(
             button: true,
@@ -241,7 +245,8 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: _inset),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 36),
+                  // Licht 40 (`.seg button`), donker 36.
+                  constraints: BoxConstraints(minHeight: dark ? 36 : 40),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -262,8 +267,7 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (tab.icon case final icon?) ...[
-                        if (next ? tab.glyph ?? glyphForIcon(icon) : null
-                            case final drawn?)
+                        if (tab.glyph ?? glyphForIcon(icon) case final drawn?)
                           // De tekening heeft een inktlijn: op de zwarte
                           // actieve pil krijgt ze een wit rondje.
                           Container(
@@ -342,18 +346,18 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: next
-          ? BoxDecoration(
-              color: design.dark ? t.track : t.surface,
-              borderRadius: radius,
-              border: design.dark ? null : Border.all(color: t.line),
-            )
-          : BoxDecoration(
-              color: widget.darkTrack
-                  ? t.track
-                  : t.track.withValues(alpha: 0.6),
-              borderRadius: radius,
-            ),
+      decoration: BoxDecoration(
+        color: dark ? t.track : Colors.white,
+        borderRadius: BorderRadius.circular(
+          dark ? AssistjeTokens.radiusFull : 16,
+        ),
+        border: dark
+            ? null
+            : Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+      ),
       child: widget.fullWidth
           ? track
           : SingleChildScrollView(

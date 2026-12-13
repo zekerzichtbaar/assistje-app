@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -15,15 +13,12 @@ import 'nav_items.dart';
 import 'nav_presentation.dart';
 import 'shell_insets.dart';
 
-/// De zwevende glazen tabbalk (`BottomNav.tsx`): blur achter de balk, een
-/// glazen pil die met een veer naar de actieve tab schuift en kort uitrekt,
-/// duotone-iconen die `fill` worden als ze actief zijn.
-///
-/// Nieuwe stijl: een effen balk (`bg-surface border-line`, geen glas en geen
-/// schaduw), een vlakke pil (`bg-sunken`, donker `bg-raised` met een
-/// haarlijn) en de getekende iconen (`NavGlyph.tsx`): actief in kleur en 2 px
-/// groter, niet actief de stille variant; wordt een tab actief, dan maakt
-/// zijn icoon een sprongetje.
+/// De zwevende tabbalk (`BottomNav.tsx`): een effen balk (`bg-surface
+/// border-line`, geen glas en geen schaduw), een vlakke pil (`bg-sunken`,
+/// donker `bg-raised` met een haarlijn) die met een veer naar de actieve tab
+/// schuift en kort uitrekt, en de getekende iconen (`NavGlyph.tsx`): actief in
+/// kleur en 2 px groter, niet actief de stille variant; wordt een tab actief,
+/// dan maakt zijn icoon een sprongetje.
 class GlassTabBar extends StatefulWidget {
   const GlassTabBar({
     super.key,
@@ -84,129 +79,14 @@ class _GlassTabBarState extends State<GlassTabBar>
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AssistjeTokens.of(context);
-    final l10n = AppLocalizations.of(context);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final radius = BorderRadius.circular(AssistjeTokens.radiusFull);
-
-    if (AssistjeDesign.isNextOf(context)) return _flat(context);
-
-    // Vaste hoogte, net als de systeemtabbalk: de labels schalen niet mee met
-    // grote tekst (anders lopen ze over); VoiceOver leest label + status.
-    return MediaQuery.withNoTextScaling(
-      child: Semantics(
-        container: true,
-        label: l10n.shellTabBar,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: [
-              BoxShadow(
-                color: tokens.glassShadow,
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  color: tokens.glassFill,
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: radius,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [tokens.glassSheenTop, tokens.glassSheenBottom],
-                    ),
-                    border: Border.all(color: tokens.glassEdge),
-                  ),
-                  child: SizedBox(
-                    height: ShellInsets.tabBarHeight,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final slot =
-                            (constraints.maxWidth - 2 * _padding) /
-                            widget.items.length;
-                        return Stack(
-                          children: [
-                            if (widget.activeIndex >= 0)
-                              AnimatedPositioned(
-                                key: const Key('tab-pill'),
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 450),
-                                curve: _spring,
-                                left: _padding + widget.activeIndex * slot + 2,
-                                width: slot - 4,
-                                top: 7,
-                                bottom: 7,
-                                child: AnimatedBuilder(
-                                  animation: _stretch,
-                                  builder: (context, child) => Transform.scale(
-                                    scaleX: _stretch.value,
-                                    child: child,
-                                  ),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: radius,
-                                      color: tokens.control.withValues(
-                                        alpha: 0.85,
-                                      ),
-                                      border: Border.all(
-                                        color: tokens.glassRing,
-                                      ),
-                                      boxShadow: AssistjeTokens.shadowSm,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: _padding,
-                              ),
-                              child: Row(
-                                children: [
-                                  for (var i = 0; i < widget.items.length; i++)
-                                    Expanded(
-                                      child: _TabButton(
-                                        item: widget.items[i],
-                                        active: i == widget.activeIndex,
-                                        membership: widget.membership,
-                                        onTap: () => widget.onSelect(i),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// De effen balk van de nieuwe stijl (`BottomNav.tsx`).
-  Widget _flat(BuildContext context) {
-    final tokens = AssistjeTokens.of(context);
+    final tokens = tabBarTokens(context);
     final design = AssistjeDesign.of(context);
     final l10n = AppLocalizations.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final radius = BorderRadius.circular(AssistjeTokens.radiusFull);
 
+    // Vaste hoogte, net als de systeemtabbalk: de labels schalen niet mee met
+    // grote tekst (anders lopen ze over); VoiceOver leest label + status.
     return MediaQuery.withNoTextScaling(
       child: Semantics(
         container: true,
@@ -283,61 +163,6 @@ class _GlassTabBarState extends State<GlassTabBar>
   }
 }
 
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.item,
-    required this.active,
-    required this.membership,
-    required this.onTap,
-  });
-
-  final NavItem item;
-  final bool active;
-  final TeamMembership membership;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AssistjeTokens.of(context);
-    final label = tabLabel(AppLocalizations.of(context), item);
-
-    return Semantics(
-      button: true,
-      selected: active,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('tab-${item.name}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            PhosphorIcon(
-              tabIcon(membership, item, active: active),
-              size: 24,
-              color: tokens.primary,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.fade,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1,
-                color: active ? tokens.primary : tokens.inkSoft,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Het getekende icoon van een tab, of `null` als er geen tekening is (Meer:
 /// daar staat je eigen foto, zoals "Mij" op het web).
 GlyphName? tabGlyph(TeamMembership m, NavItem item) => switch (item) {
@@ -351,7 +176,7 @@ GlyphName? tabGlyph(TeamMembership m, NavItem item) => switch (item) {
   _ => null,
 };
 
-/// Een tab in de nieuwe stijl: getekend icoon boven een label van 10.5 px.
+/// Een tab: getekend icoon boven een label van 10.5 px.
 class _FlatTabButton extends StatelessWidget {
   const _FlatTabButton({
     required this.item,
@@ -370,14 +195,18 @@ class _FlatTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AssistjeTokens.of(context);
+    final tokens = tabBarTokens(context);
     final label = tabLabel(AppLocalizations.of(context), item);
     final glyph = tabGlyph(membership, item);
 
     return Semantics(
+      // `excludeSemantics` gooit de tikactie van de GestureDetector weg, dus
+      // die staat er hier bij voor VoiceOver en TalkBack.
+      container: true,
       button: true,
       selected: active,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         key: ValueKey('tab-${item.name}'),
@@ -451,7 +280,7 @@ class _ProfileBadge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = AssistjeTokens.of(context);
+    final t = tabBarTokens(context);
     final user = ref.watch(meProvider).value?.user;
     final initials = Container(
       key: const ValueKey('nav-profile-initials'),
@@ -587,5 +416,23 @@ class _TabHopState extends State<TabHop> with SingleTickerProviderStateMixin {
       );
     },
     child: widget.child,
+  );
+}
+
+/// De kleuren van de tabbalk. De tabbalk doet (nog) niet mee met de crème
+/// stickertaal van stijl-kern: in licht houdt hij de grijzen die hij had,
+/// los van de lichte tokens. In donker gewoon de tokens.
+AssistjeTokens tabBarTokens(BuildContext context) {
+  final t = AssistjeTokens.of(context);
+  if (Theme.of(context).brightness == Brightness.dark) return t;
+  return t.copyWith(
+    surface: const Color(0xFFFFFFFF),
+    sunken: const Color(0xFFF3F4F6),
+    raised: const Color(0xFFF9FAFB),
+    ink: const Color(0xFF111827),
+    inkSoft: const Color(0xFF374151),
+    muted: const Color(0xFF646B78),
+    line: const Color(0xFFE5E7EB),
+    control: const Color(0xFFFFFFFF),
   );
 }

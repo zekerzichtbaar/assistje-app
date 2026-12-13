@@ -1,18 +1,34 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
+import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/lineup_models.dart';
 import 'field_painters.dart';
 import 'lineup_ui.dart';
 
-/// Breedte van een spelerskaart op het veld.
+/// Breedte van een spelerskaart op het veld (donker).
 const double _tokenWidth = 84;
 
-/// Hoogte van een spelerskaart: avatar (48) + naamplaatje.
+/// Hoogte van een spelerskaart: avatar (48) + naamplaatje (donker).
 const double _tokenHeight = 72;
+
+/// Licht (bord Opstelling): een tegel van 90 breed met het stickerrondje
+/// ([PlayerDot], vak 58 hoog), 4 lucht en het naamplaatje.
+const double _stickerTokenWidth = 90;
+const double _stickerTokenHeight = 80;
+
+/// Waar een leeg rondje van [size] staat in een lichte tegel: op het midden
+/// van het spelersrondje, dat [PlayerDot.overhang] onder de bovenkant begint.
+Alignment _stickerSlotAlignment(double size) {
+  const center = PlayerDot.overhang + PlayerDot.size / 2;
+  final room = (_stickerTokenHeight - size) / 2;
+  return Alignment(0, (center - size / 2 - room) / room);
+}
 
 const double _avatarSize = 48;
 
@@ -64,6 +80,9 @@ class LineupField extends StatelessWidget {
     builder: (context, constraints) {
       final width = constraints.maxWidth;
       final height = constraints.maxHeight;
+      final dark = AssistjeDesign.of(context).dark;
+      final tokenWidth = dark ? _tokenWidth : _stickerTokenWidth;
+      final tokenHeight = dark ? _tokenHeight : _stickerTokenHeight;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onBackgroundTap,
@@ -83,16 +102,16 @@ class LineupField extends StatelessWidget {
             ),
             for (final slot in slots)
               Positioned(
-                left: (slot.x / 100 * width - _tokenWidth / 2).clamp(
+                left: (slot.x / 100 * width - tokenWidth / 2).clamp(
                   0,
-                  width - _tokenWidth,
+                  width - tokenWidth,
                 ),
-                top: (slot.y / 100 * height - _tokenHeight / 2).clamp(
+                top: (slot.y / 100 * height - tokenHeight / 2).clamp(
                   0,
-                  height - _tokenHeight,
+                  height - tokenHeight,
                 ),
-                width: _tokenWidth,
-                height: _tokenHeight,
+                width: tokenWidth,
+                height: tokenHeight,
                 child: _Slot(
                   slot: slot,
                   player: assignments[slot.code],
@@ -209,7 +228,10 @@ class _Slot extends StatelessWidget {
   }
 }
 
-/// Een lege plek: stippelrondje met de korte positienaam uit de API.
+/// Een lege plek: een licht stickerrondje met inkrand en de korte
+/// positienaam uit de API in inktletters (wit doorschijnend; geel als je een
+/// speler hebt opgepakt; vol wit met een dikkere rand als je er een boven
+/// sleept).
 class _EmptySlot extends StatelessWidget {
   const _EmptySlot({
     required this.label,
@@ -223,50 +245,7 @@ class _EmptySlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.isNextOf(context)) return _nextSlot();
-    final Color fill;
-    final Color border;
-    if (over) {
-      fill = const Color(0xB334D399); // emerald-400/70
-      border = Colors.white;
-    } else if (picking) {
-      fill = lineupAmber.withValues(alpha: 0.3);
-      border = StatusColors.amber300; // amber-300
-    } else {
-      fill = const Color(0x66064E3B); // emerald-900/40
-      border = Colors.white.withValues(alpha: 0.7);
-    }
-    return Align(
-      alignment: const Alignment(0, -0.75),
-      child: Container(
-        width: _avatarSize,
-        height: _avatarSize,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: fill,
-          shape: BoxShape.circle,
-          border: Border.all(color: border, width: 2),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.clip,
-        ),
-      ),
-    );
-  }
-}
-
-extension on _EmptySlot {
-  /// Nieuwe stijl: een licht stickerrondje met inkrand en inktletters
-  /// (wit doorschijnend; geel als je een speler hebt opgepakt; vol wit
-  /// met een dikkere rand als je er een boven sleept).
-  Widget _nextSlot() {
+    if (!AssistjeDesign.of(context).dark) return _sticker();
     final Color fill;
     final double width;
     if (over) {
@@ -304,6 +283,90 @@ extension on _EmptySlot {
       ),
     );
   }
+
+  /// Licht (bord Opstelling): een rondje van 46 met gestippelde inkrand,
+  /// wit op 50 %, de positie in smalle letters van 13. Opgepakt: zon-geel;
+  /// sleep je er een boven: vol wit met een doorgetrokken rand.
+  Widget _sticker() {
+    const size = 46.0;
+    final fill = over
+        ? Colors.white
+        : picking
+        ? AssistjeDesign.sun
+        : Colors.white.withValues(alpha: 0.5);
+    return Align(
+      alignment: _stickerSlotAlignment(size),
+      child: CustomPaint(
+        key: const ValueKey('lineup-empty-slot-ring'),
+        foregroundPainter: DashedCirclePainter(
+          dashed: !over,
+          width: over ? 2.5 : AssistjeDesign.stickerBorder,
+        ),
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+          child: Text(
+            label,
+            style: DesignType.cond(
+              fontSize: 13,
+              color: AssistjeDesign.ink,
+              height: 1,
+              letterSpacing: 13 * 0.06,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Een inkrand om een rondje, gestippeld (streepjes 6, gaten 4, gelijk
+/// verdeeld rond) of doorgetrokken. Binnen het vak getekend, zoals een
+/// CSS-rand.
+class DashedCirclePainter extends CustomPainter {
+  const DashedCirclePainter({
+    this.dashed = true,
+    this.width = AssistjeDesign.stickerBorder,
+    this.color = AssistjeDesign.ink,
+  });
+
+  final bool dashed;
+  final double width;
+  final Color color;
+
+  static const double dash = 6;
+  static const double gap = 4;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.shortestSide / 2 - width / 2;
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    if (!dashed) {
+      canvas.drawCircle(center, radius, paint);
+      return;
+    }
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final count = (2 * math.pi * radius / (dash + gap)).round().clamp(4, 400);
+    final step = 2 * math.pi / count;
+    final sweep = step * dash / (dash + gap);
+    for (var i = 0; i < count; i++) {
+      canvas.drawArc(rect, -math.pi / 2 + i * step, sweep, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedCirclePainter oldDelegate) =>
+      oldDelegate.dashed != dashed ||
+      oldDelegate.width != width ||
+      oldDelegate.color != color;
 }
 
 /// Een speler op het veld: avatar met rugnummer, C en naamplaatje.
@@ -336,9 +399,11 @@ class _FieldToken extends StatelessWidget {
     final number = player.shirtNumber;
     final toggle = onToggleCaptain;
     final remove = onRemove;
-    // Nieuwe stijl: inkt rond het rondje en een inktlabel, zoals de stickers
-    // op de wedstrijdkaart.
-    final next = AssistjeDesign.isNextOf(context);
+    if (!AssistjeDesign.of(context).dark) {
+      return _sticker(l10n, toggle: toggle, remove: remove);
+    }
+    // Inkt rond het rondje en een inktlabel, zoals de stickers op de
+    // wedstrijdkaart.
     return Column(
       key: ValueKey('lineup-player-${player.id}'),
       mainAxisSize: MainAxisSize.min,
@@ -354,11 +419,7 @@ class _FieldToken extends StatelessWidget {
                 name: player.name,
                 imageUrl: player.avatarUrl,
                 size: _avatarSize,
-                ring: selected
-                    ? lineupAmber
-                    : next
-                    ? AssistjeDesign.ink
-                    : Colors.white,
+                ring: selected ? lineupAmber : AssistjeDesign.ink,
                 ringWidth: over ? 4 : 2,
               ),
               if (number != null)
@@ -411,33 +472,95 @@ class _FieldToken extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(maxWidth: _tokenWidth),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          // Nieuwe stijl: een wit stickerlabel met inkrand, zoals het
-          // statuspilletje rechtsboven op het gras.
+          // Een wit stickerlabel met inkrand, zoals het statuspilletje
+          // rechtsboven op het gras.
           decoration: BoxDecoration(
-            color: next ? Colors.white : const Color(0x73000000),
-            borderRadius: BorderRadius.circular(next ? 6 : 4),
-            border: next
-                // Buiten het vak getekend: de rand maakt het label niet
-                // hoger (anders past het niet meer in het vaste token).
-                ? Border.all(
-                    color: AssistjeDesign.ink,
-                    width: 1.5,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                  )
-                : null,
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            // Buiten het vak getekend: de rand maakt het label niet hoger
+            // (anders past het niet meer in het vaste token).
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: 1.5,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            ),
           ),
           child: Text(
             player.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: next ? AssistjeDesign.ink : Colors.white,
+            style: const TextStyle(
+              color: AssistjeDesign.ink,
               fontSize: 11,
-              fontWeight: next ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: FontWeight.w700,
               height: 1.2,
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// Licht (bord Opstelling): het stickerrondje met rugnummer, de C
+  /// linksonder en het naamplaatje eronder. Aangetikt: een amber ring;
+  /// sleep je er een boven: een dikkere inkrand.
+  Widget _sticker(
+    AppLocalizations l10n, {
+    required VoidCallback? toggle,
+    required VoidCallback? remove,
+  }) {
+    return Column(
+      key: ValueKey('lineup-player-${player.id}'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PlayerDot(
+          player: player,
+          ring: selected ? lineupAmber : AssistjeDesign.ink,
+          ringWidth: selected || over ? 3 : AssistjeDesign.stickerBorder,
+          badges: [
+            if (toggle != null)
+              PlayerDot.badge(
+                Alignment.bottomLeft,
+                _CaptainButton(
+                  active: captain,
+                  label: captain
+                      ? l10n.lineupRemoveCaptain
+                      : l10n.lineupMakeCaptain,
+                  onTap: toggle,
+                ),
+              )
+            else if (captain)
+              PlayerDot.badge(
+                Alignment.bottomLeft,
+                Semantics(
+                  label: l10n.lineupCaptain,
+                  child: const _CaptainBadge(
+                    key: ValueKey('lineup-captain-badge'),
+                  ),
+                ),
+              ),
+            if (remove != null)
+              PlayerDot.badge(
+                Alignment.topRight,
+                _RoundButton(
+                  key: ValueKey('lineup-remove-${player.id}'),
+                  label: l10n.lineupRemoveFromField,
+                  color: const Color(0xFFEF4444),
+                  onTap: remove,
+                  child: const Icon(
+                    PhosphorIconsBold.x,
+                    size: 11,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            if (swappable)
+              PlayerDot.badge(Alignment.bottomRight, const _SwapBadge()),
+          ],
+        ),
+        const SizedBox(height: 4),
+        // De naam zit al in het rondje (voorlezer).
+        ExcludeSemantics(child: NamePill(player.name)),
       ],
     );
   }
@@ -447,25 +570,51 @@ class _CaptainBadge extends StatelessWidget {
   const _CaptainBadge({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 20,
-    height: 20,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: lineupAmber,
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white),
-    ),
-    child: const Text(
-      'C',
-      style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        color: Color(0xFF111827),
-        height: 1,
+  Widget build(BuildContext context) {
+    // Licht: de C van het bord, geel met inkrand en brede letter.
+    if (!AssistjeDesign.of(context).dark) {
+      return Container(
+        width: 20,
+        height: 20,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: lineupCaptainFill,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+        ),
+        child: Text(
+          'C',
+          style: DesignType.wide(
+            fontSize: 10,
+            color: AssistjeDesign.ink,
+            height: 1,
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: 20,
+      height: 20,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: lineupAmber,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white),
       ),
-    ),
-  );
+      child: const Text(
+        'C',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF111827),
+          height: 1,
+        ),
+      ),
+    );
+  }
 }
 
 /// De C-knop op een aangetikte kaart: vol = draagt de C, gestippeld = niet.
@@ -481,23 +630,45 @@ class _CaptainButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => _RoundButton(
-    key: const ValueKey('lineup-captain-toggle'),
-    label: label,
-    color: active ? lineupAmber : Colors.white,
-    borderColor: active ? Colors.white : lineupAmber,
-    onTap: onTap,
-    selected: active,
-    child: Text(
-      'C',
-      style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        height: 1,
-        color: active ? const Color(0xFF111827) : const Color(0xFF6B7280),
+  Widget build(BuildContext context) {
+    // Licht: vol = de gele C van het bord, anders wit; beide met inkrand.
+    if (!AssistjeDesign.of(context).dark) {
+      return _RoundButton(
+        key: const ValueKey('lineup-captain-toggle'),
+        label: label,
+        color: active ? lineupCaptainFill : Colors.white,
+        onTap: onTap,
+        selected: active,
+        child: Text(
+          'C',
+          style: DesignType.wide(
+            fontSize: 10,
+            color: active
+                ? AssistjeDesign.ink
+                : AssistjeTokens.of(context).muted,
+            height: 1,
+          ),
+        ),
+      );
+    }
+    return _RoundButton(
+      key: const ValueKey('lineup-captain-toggle'),
+      label: label,
+      color: active ? lineupAmber : Colors.white,
+      borderColor: active ? Colors.white : lineupAmber,
+      onTap: onTap,
+      selected: active,
+      child: Text(
+        'C',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          height: 1,
+          color: active ? const Color(0xFF111827) : const Color(0xFF6B7280),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SwapBadge extends StatelessWidget {
@@ -510,7 +681,7 @@ class _SwapBadge extends StatelessWidget {
     decoration: BoxDecoration(
       color: lineupAmber,
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white),
+      border: _badgeBorder(context),
     ),
     child: const Icon(
       PhosphorIconsBold.arrowsLeftRight,
@@ -519,6 +690,14 @@ class _SwapBadge extends StatelessWidget {
     ),
   );
 }
+
+/// De rand van een badge op een speler: wit in donker, inkt in licht.
+Border _badgeBorder(BuildContext context) => AssistjeDesign.of(context).dark
+    ? Border.all(color: Colors.white)
+    : Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      );
 
 /// Klein rond knopje op een kaart, met een ruimer tikvlak.
 class _RoundButton extends StatelessWidget {
@@ -557,7 +736,9 @@ class _RoundButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: borderColor ?? Colors.white),
+          border: borderColor == null
+              ? _badgeBorder(context)
+              : Border.all(color: borderColor!),
         ),
         child: child,
       ),
@@ -574,24 +755,32 @@ class _DragPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
-    child: DecoratedBox(
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
+    // Licht: het stickerrondje, opgetild (schaduw 3) met de amber ring.
+    child: !AssistjeDesign.of(context).dark
+        ? PlayerDot(
+            player: player,
+            ring: lineupAmber,
+            ringWidth: 3,
+            lift: StickerLift.button,
+          )
+        : DecoratedBox(
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: AppAvatar(
+              name: player.name,
+              imageUrl: player.avatarUrl,
+              size: 56,
+              ring: lineupAmber,
+            ),
           ),
-        ],
-      ),
-      child: AppAvatar(
-        name: player.name,
-        imageUrl: player.avatarUrl,
-        size: 56,
-        ring: lineupAmber,
-      ),
-    ),
   );
 }
 

@@ -1,3 +1,4 @@
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -89,7 +90,11 @@ void main() {
       dark: dark,
     );
     final t = AssistjeTokens.of(tester.element(find.text('Terug')));
-    expect(tester.widget<Text>(find.text('Terug')).style!.color, t.ink);
+    // Licht: inkt op wit (`text-[#0c120d]`); donker: de gewone inkt.
+    expect(
+      tester.widget<Text>(find.text('Terug')).style!.color,
+      dark ? t.ink : AssistjeDesign.ink,
+    );
     await tester.tap(find.text('Terug'));
     await tester.pumpAndSettle();
     expect(taps, 1);

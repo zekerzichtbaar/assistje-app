@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/money.dart';
@@ -94,12 +94,8 @@ class _FineTypeFormState extends State<FineTypeForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final labelStyle = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.inkSoft,
-    );
+    final dark = AssistjeDesign.of(context).dark;
+    final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
     final labelError = finesFieldError(error, 'label');
     final amountError = finesFieldError(error, 'amount_cents');
@@ -113,8 +109,8 @@ class _FineTypeFormState extends State<FineTypeForm> {
             finesErrorText(l10n, error),
             key: const ValueKey('fine-type-form-error'),
           ),
-        Text(l10n.finesTypeNameLabel, style: labelStyle),
-        const SizedBox(height: 4),
+        FinesFieldLabel(l10n.finesTypeNameLabel),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('fine-type-form-label'),
           controller: _label,
@@ -131,9 +127,9 @@ class _FineTypeFormState extends State<FineTypeForm> {
                     : null),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(l10n.finesFormAmount, style: labelStyle),
-        const SizedBox(height: 4),
+        SizedBox(height: dark ? 12 : 14),
+        FinesFieldLabel(l10n.finesFormAmount),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('fine-type-form-amount'),
           controller: _amount,
@@ -148,7 +144,7 @@ class _FineTypeFormState extends State<FineTypeForm> {
                     : null),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: dark ? 16 : 20),
         PrimaryButton(
           key: const ValueKey('fine-type-form-submit'),
           label: widget.type == null ? l10n.finesTypeAddSubmit : l10n.finesSave,

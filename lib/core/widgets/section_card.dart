@@ -6,7 +6,7 @@ import 'app_card.dart';
 import 'app_icon.dart';
 import 'glyph.dart';
 
-/// Een sectie in de nieuwe stijl: het label staat bóven een witte kaart, in
+/// Een sectie: het label staat bóven een witte kaart, in
 /// de smalle hoofdletter van de dagkop (Archivo Narrow, zwart), met rechts
 /// een telling of actie. Vervangt de oude kaartkop (grijze balk met grijze
 /// hoofdletters ín de kaart), zodat werkschermen en instellingen dezelfde

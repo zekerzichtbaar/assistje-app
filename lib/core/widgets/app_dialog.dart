@@ -1,28 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_buttons.dart';
 import 'app_sheet.dart';
 import 'haptics.dart';
-import 'status_colors.dart';
 
 /// Vraagt bevestiging; `true` als bevestigd.
 ///
-/// Native per platform: op iOS een [CupertinoAlertDialog] (Annuleren links,
-/// een destructieve knop in systeemrood), op Android een Material
-/// [AlertDialog]. Bij [destructive] is Annuleren de standaardknop (vet op
-/// iOS), zodat de veilige keuze de nadruk krijgt.
-///
-/// [cancelKey]/[confirmKey] staan op de knoppen op beide platformen.
-///
-/// Nieuwe stijl (`Confirm.tsx`): op beide platformen een sheet zoals elke
-/// andere, met de vraag, een stickerknop over de volle breedte (primary, of
-/// bij [destructive] danger: wit met rode letters, nooit vol rood) en
-/// daaronder Annuleren als kale tekstknop.
+/// Op beide platformen een sheet zoals elke andere (`Confirm.tsx`), met de
+/// vraag, een stickerknop over de volle breedte (primary, of bij
+/// [destructive] danger: wit met rode letters, nooit vol rood) en daaronder
+/// Annuleren als kale tekstknop. [cancelKey]/[confirmKey] staan op de knoppen.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String message,
@@ -33,85 +25,26 @@ Future<bool> showConfirmDialog(
   Key? cancelKey,
   Key? confirmKey,
 }) async {
-  if (AssistjeDesign.isNextOf(context)) {
-    final ok = await showAppSheet<bool>(
-      context: context,
-      title: title,
-      builder: (context) => _ConfirmSheetBody(
-        message: message,
-        confirmLabel: confirmLabel,
-        cancelLabel: cancelLabel,
-        destructive: destructive,
-        hasTitle: title != null,
-        cancelKey: cancelKey,
-        confirmKey: confirmKey,
-      ),
-    );
-    return ok ?? false;
-  }
-  final cupertino = _isCupertino(context);
-  final ok = await showAdaptiveDialog<bool>(
+  final ok = await showAppSheet<bool>(
     context: context,
-    builder: (context) {
-      void pop(bool value) => Navigator.of(context).pop(value);
-      final titleWidget = title == null ? null : Text(title);
-      if (cupertino) {
-        return CupertinoAlertDialog(
-          title: titleWidget,
-          content: Text(message),
-          actions: [
-            CupertinoDialogAction(
-              key: cancelKey,
-              isDefaultAction: destructive,
-              onPressed: () => pop(false),
-              child: Text(cancelLabel),
-            ),
-            CupertinoDialogAction(
-              key: confirmKey,
-              isDestructiveAction: destructive,
-              isDefaultAction: !destructive,
-              // Donkerder dan systemRed: het half doorzichtige dialoogvlak
-              // ligt over de gedimde achtergrond, en systemRed haalt daar
-              // geen 4.5:1.
-              textStyle: destructive
-                  ? const TextStyle(color: StatusColors.red700)
-                  : null,
-              onPressed: () => pop(true),
-              child: Text(confirmLabel),
-            ),
-          ],
-        );
-      }
-      return AlertDialog(
-        title: titleWidget,
-        content: Text(message),
-        actions: [
-          TextButton(
-            key: cancelKey,
-            onPressed: () => pop(false),
-            child: Text(cancelLabel),
-          ),
-          TextButton(
-            key: confirmKey,
-            onPressed: () => pop(true),
-            style: destructive
-                ? TextButton.styleFrom(foregroundColor: StatusColors.red600)
-                : null,
-            child: Text(confirmLabel),
-          ),
-        ],
-      );
-    },
+    title: title,
+    // Lange uitleg bij de grootste tekstmaat past niet altijd: dan scrolt
+    // de inhoud binnen de sheet.
+    scrollable: true,
+    builder: (context) => _ConfirmSheetBody(
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      destructive: destructive,
+      hasTitle: title != null,
+      cancelKey: cancelKey,
+      confirmKey: confirmKey,
+    ),
   );
   return ok ?? false;
 }
 
-bool _isCupertino(BuildContext context) {
-  final platform = Theme.of(context).platform;
-  return platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
-}
-
-/// De inhoud van de bevestigsheet in de nieuwe stijl.
+/// De inhoud van de bevestigsheet.
 class _ConfirmSheetBody extends StatelessWidget {
   const _ConfirmSheetBody({
     required this.message,
@@ -177,9 +110,13 @@ class _ConfirmSheetBody extends StatelessWidget {
             foregroundColor: t.muted,
             minimumSize: const Size.fromHeight(40),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              borderRadius: BorderRadius.circular(
+                AssistjeDesign.of(context).buttonCorner,
+              ),
             ),
             textStyle: const TextStyle(
+              // Een knopstijl erft het lettertype van het thema niet.
+              fontFamily: AppTheme.fontFamily,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),

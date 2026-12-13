@@ -6,8 +6,10 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/live_controller.dart';
 import '../../data/models/live_models.dart';
+import 'live_board.dart';
 import 'live_ui.dart';
 
 /// Hoeveel minuten voorbij het einde van een deel nog als blessuretijd leest;
@@ -28,6 +30,11 @@ typedef LiveRun =
 ///
 /// Tijdens de wedstrijd kan de klok gelijkgezet worden; na de eindfluit van
 /// een gelijke beker volgen verlenging en/of strafschoppen.
+///
+/// Licht (stickervel): correcties ("Klok gelijkzetten") zijn kleine witte
+/// stickers in plaats van onderstreepte tekst, een te lang doorgelopen rust
+/// is perzik, het volgende deel staat in een crème paneel en de bekerkeuze
+/// onder een stippellijn. Donker: de vorm van altijd.
 class LiveClockControls extends StatefulWidget {
   const LiveClockControls({
     super.key,
@@ -184,6 +191,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final minutes = await showAppSheet<int>(
       context: context,
       title: l10n.liveDurationTitle,
+      // Licht: met Daan erbij past hij bij grote tekst niet meer in beeld.
+      scrollable: !AssistjeDesign.of(context).dark,
       builder: (_) => _DurationSheet(
         current: _clock.minuteAt(widget.now),
         suggestion: _fullTime(names),
@@ -227,6 +236,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final picked = await showAppSheet<({int minute, int second})>(
       context: context,
       title: l10n.liveClockSet,
+      scrollable: !AssistjeDesign.of(context).dark,
       builder: (_) => _ClockSheet(
         seconds: _clock.secondsAt(widget.now),
         running: _clock.running,
@@ -278,11 +288,272 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     return l10n.liveStartNext(_clock.currentPeriod + 1, names.part);
   }
 
+  /// Op rust: vanaf welke minuut het volgende deel begint, met de knop.
+  Widget _nextPart(LivePeriodNames names) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    final label = names.part.isEmpty
+        ? l10n.liveFromMinute
+        : _inExtraTime(names)
+        ? l10n.liveExtraTimeFrom
+        : l10n.liveNextFrom(_clock.currentPeriod + 1, names.part);
+    final minute = LiveMinuteField(
+      key: const ValueKey('live-next-minute'),
+      value: _nextMinute ?? _defaultNext(names),
+      width: 64,
+      onChanged: (v) => setState(() => _nextMinute = v),
+    );
+    final button = LiveButton(
+      key: const ValueKey('live-next'),
+      label: _nextLabel(l10n, names),
+      icon: const Icon(PhosphorIconsFill.play, size: 16),
+      background: t.primary,
+      foreground: t.primaryContrast,
+      tone: LiveTone.primary,
+      small: dark,
+      onPressed: widget.busy ? null : () => _next(names),
+    );
+    // Wrap: bij grote tekst (of een lange knop als "Start 2e helft
+    // verlenging") zakt de knop onder het minuutveld.
+    if (!dark) {
+      return LivePanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(child: SettingsFieldLabel(label)),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                Semantics(label: label, textField: true, child: minute),
+                button,
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: t.raised,
+        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 12, color: t.muted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              minute,
+            ],
+          ),
+          button,
+        ],
+      ),
+    );
+  }
+
+  /// Afgelopen (licht): speelduur, heropenen en wissen (of herstellen) als
+  /// losse stickers. Heropenen en wissen blijven bij elkaar.
+  Widget _endedBoard(LivePeriodNames names) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final busy = widget.busy;
+    LiveButton button(
+      String key,
+      String label,
+      VoidCallback onPressed, {
+      IconData? icon,
+    }) => LiveButton(
+      key: ValueKey(key),
+      label: label,
+      icon: icon == null ? null : Icon(icon, size: 16),
+      background: t.surface,
+      foreground: AssistjeDesign.ink,
+      tone: LiveTone.secondary,
+      onPressed: busy ? null : onPressed,
+    );
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        button(
+          'live-duration',
+          l10n.liveEndedDuration(_clock.mmssAt(widget.now)),
+          () => _duration(names),
+        ),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            // Niet tijdens de strafschoppen: zie [_ended].
+            if (_clock.shootout == null)
+              button(
+                'live-reopen',
+                l10n.liveReopen,
+                () => _run(_c.reopen),
+                icon: PhosphorIconsBold.arrowCounterClockwise,
+              ),
+            if (_match.hasEntries)
+              StickerIconButton(
+                key: const ValueKey('live-reset'),
+                label: l10n.liveResetLabel,
+                icon: const Icon(
+                  PhosphorIconsBold.trash,
+                  size: 18,
+                  color: AssistjeDesign.dangerText,
+                ),
+                onTap: busy ? null : _resetReport,
+              )
+            else
+              button(
+                'live-restore',
+                l10n.liveRestoreLabel,
+                _restore,
+                icon: PhosphorIconsBold.arrowsClockwise,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Afgelopen (donker).
+  Widget _ended(LivePeriodNames names) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    // Wrap: bij grote tekst zakken de knoppen onder de speelduur in plaats
+    // van die tot "A…" in te drukken.
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton(
+          key: const ValueKey('live-duration'),
+          onPressed: widget.busy ? null : () => _duration(names),
+          style: OutlinedButton.styleFrom(
+            side: BorderSide(color: t.line),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
+            ),
+          ),
+          child: Text(
+            l10n.liveEndedDuration(_clock.mmssAt(widget.now)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: t.inkSoft,
+            ),
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Niet tijdens de strafschoppen: die horen bij een
+            // afgefloten wedstrijd (de server heropent dan ook niet).
+            // Eerst de serie wissen.
+            if (_clock.shootout == null) ...[
+              LiveButton(
+                key: const ValueKey('live-reopen'),
+                label: l10n.liveReopen,
+                icon: const Icon(
+                  PhosphorIconsBold.arrowCounterClockwise,
+                  size: 16,
+                ),
+                background: t.sunken,
+                foreground: t.inkSoft,
+                tone: LiveTone.secondary,
+                small: true,
+                onPressed: widget.busy ? null : () => _run(_c.reopen),
+              ),
+              const SizedBox(width: 8),
+            ],
+            if (_match.hasEntries)
+              // Eén knop voor VoiceOver: het label hoort bij de tikbare
+              // knop zelf (die heeft alleen een icoon).
+              MergeSemantics(
+                child: Semantics(
+                  label: l10n.liveResetLabel,
+                  button: true,
+                  child: LiveButton(
+                    key: const ValueKey('live-reset'),
+                    label: '',
+                    icon: const Icon(PhosphorIconsBold.trash, size: 16),
+                    background: t.surface,
+                    foreground: AssistjeDesign.dangerTextDark,
+                    tone: LiveTone.danger,
+                    small: true,
+                    onPressed: widget.busy ? null : _resetReport,
+                  ),
+                ),
+              )
+            else
+              LiveButton(
+                key: const ValueKey('live-restore'),
+                label: l10n.liveRestoreLabel,
+                icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 16),
+                background: t.sunken,
+                foreground: t.inkSoft,
+                tone: LiveTone.secondary,
+                small: true,
+                onPressed: widget.busy ? null : _restore,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Een correctie, geen handeling die bij elke wedstrijd hoort: geen volle
+  /// knop. Licht een kleine sticker, donker een onderstreepte tekstknop.
+  Widget _correction({
+    required Key key,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    final t = AssistjeTokens.of(context);
+    return Center(
+      child: !AssistjeDesign.of(context).dark
+          ? LiveQuietSticker(key: key, label: label, onTap: onTap)
+          : TextButton(
+              key: key,
+              onPressed: onTap,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: t.muted,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
+    final dark = AssistjeDesign.of(context).dark;
     final names = LivePeriodNames.of(l10n, _match.rules);
     final clock = _clock;
     final now = widget.now;
@@ -318,12 +589,31 @@ class _LiveClockControlsState extends State<LiveClockControls> {
               ? l10n.liveStartMatch
               : l10n.liveStartFirst(names.part),
           icon: PhosphorIconsFill.play,
-          background: StatusColors.emerald700,
-          foreground: Colors.white,
+          background: t.primary,
+          foreground: t.primaryContrast,
           tone: LiveTone.primary,
           onPressed: busy ? null : _start,
         ),
-        if (_lateStart)
+        if (_lateStart && !dark)
+          // Wrap: bij grote tekst zakt het veld onder het label.
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              Text(
+                l10n.liveFromMinute.toUpperCase(),
+                style: SettingsFieldLabel.boardStyle(),
+              ),
+              LiveMinuteField(
+                key: const ValueKey('live-start-minute'),
+                value: _startMinute,
+                onChanged: (v) => setState(() => _startMinute = v),
+              ),
+            ],
+          )
+        else if (_lateStart)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -340,19 +630,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             ],
           )
         else
-          Center(
-            child: TextButton(
-              key: const ValueKey('live-late-start'),
-              onPressed: () => setState(() => _lateStart = true),
-              child: Text(
-                l10n.liveLateStart,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: t.muted,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
+          _correction(
+            key: const ValueKey('live-late-start'),
+            label: l10n.liveLateStart,
+            onTap: () => setState(() => _lateStart = true),
           ),
       ]);
     } else if (!clock.isEnded) {
@@ -368,13 +649,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             key: const ValueKey('live-pause'),
             label: names.breakLabel,
             icon: PhosphorIconsFill.pause,
-            background: overdue
-                ? StatusColors.amber700
-                : overrun
-                ? StatusColors.emerald700
-                : t.sunken,
-            foreground: overdue || overrun ? Colors.white : t.inkSoft,
-            // Nieuwe stijl: te laat blijft amber, doorgelopen wordt primary.
+            // Te laat: perzik met inkt (licht) of amber (donker); doorgelopen
+            // wordt primary. De andere kleuren kiest [LiveTone].
+            background: dark ? StatusColors.amber700 : AssistjeDesign.peach,
+            foreground: dark ? Colors.white : AssistjeDesign.ink,
             tone: overdue
                 ? null
                 : overrun
@@ -392,60 +670,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             tone: LiveTone.secondary,
             onPressed: busy ? null : () => _run(_c.resume),
           ),
-        if (clock.isPaused && hasNextPart)
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-            decoration: BoxDecoration(
-              color: t.raised,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-            ),
-            // Wrap: bij grote tekst (of een lange knop als "Start 2e helft
-            // verlenging") zakt de knop onder het minuutveld.
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        names.part.isEmpty
-                            ? l10n.liveFromMinute
-                            : _inExtraTime(names)
-                            ? l10n.liveExtraTimeFrom
-                            : l10n.liveNextFrom(
-                                clock.currentPeriod + 1,
-                                names.part,
-                              ),
-                        style: TextStyle(fontSize: 12, color: t.muted),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    LiveMinuteField(
-                      key: const ValueKey('live-next-minute'),
-                      value: _nextMinute ?? _defaultNext(names),
-                      width: 64,
-                      onChanged: (v) => setState(() => _nextMinute = v),
-                    ),
-                  ],
-                ),
-                LiveButton(
-                  key: const ValueKey('live-next'),
-                  label: _nextLabel(l10n, names),
-                  icon: const Icon(PhosphorIconsFill.play, size: 16),
-                  background: StatusColors.emerald700,
-                  foreground: Colors.white,
-                  tone: LiveTone.primary,
-                  small: true,
-                  horizontalPadding: 12,
-                  onPressed: busy ? null : () => _next(names),
-                ),
-              ],
-            ),
-          ),
+        if (clock.isPaused && hasNextPart) _nextPart(names),
         if (overtime)
           LiveNotice(
             key: const ValueKey('live-overtime'),
@@ -455,152 +680,46 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           key: const ValueKey('live-stop'),
           label: l10n.liveStop,
           icon: PhosphorIconsFill.stop,
-          background: overtime ? StatusColors.red600 : StatusColors.red50,
-          foreground: overtime ? Colors.white : StatusColors.red700,
-          // Na een half uur te lang blijft hij vol rood: dan moet het nu.
-          // Nieuwe stijl: danger is nooit vol rood; de melding erboven
-          // draagt de urgentie.
-          tone: overtime && !AssistjeDesign.isNextOf(context)
-              ? null
-              : LiveTone.danger,
+          background: t.surface,
+          foreground: dark
+              ? AssistjeDesign.dangerTextDark
+              : AssistjeDesign.dangerText,
+          // Danger is nooit vol rood; na een half uur te lang draagt de
+          // melding erboven de urgentie.
+          tone: LiveTone.danger,
           onPressed: busy ? null : _stop,
         ),
-        // Een correctie, geen handeling die bij elke wedstrijd hoort: een
-        // tekstknop, geen volle knop.
-        Center(
-          child: TextButton(
-            key: const ValueKey('live-clock-set'),
-            onPressed: busy ? null : _setClock,
-            child: Text(
-              l10n.liveClockSet,
-              style: TextStyle(
-                fontSize: 12,
-                color: t.muted,
-                decoration: TextDecoration.underline,
-              ),
-            ),
-          ),
+        _correction(
+          key: const ValueKey('live-clock-set'),
+          label: l10n.liveClockSet,
+          onTap: busy ? null : _setClock,
         ),
         if (misfire)
-          Center(
-            child: TextButton(
-              key: const ValueKey('live-misfire'),
-              onPressed: busy ? null : _restore,
-              child: Text(
-                l10n.liveMisfire,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: t.muted,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
+          _correction(
+            key: const ValueKey('live-misfire'),
+            label: l10n.liveMisfire,
+            onTap: busy ? null : _restore,
           ),
       ]);
     } else {
-      sections.add(
-        // Wrap: bij grote tekst zakken de knoppen onder de speelduur in
-        // plaats van die tot "A…" in te drukken.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton(
-              key: const ValueKey('live-duration'),
-              onPressed: busy ? null : () => _duration(names),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: t.line),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-                ),
-              ),
-              child: Text(
-                l10n.liveEndedDuration(clock.mmssAt(now)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: t.inkSoft,
-                ),
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Niet tijdens de strafschoppen: die horen bij een
-                // afgefloten wedstrijd (de server heropent dan ook niet).
-                // Eerst de serie wissen.
-                if (clock.shootout == null) ...[
-                  LiveButton(
-                    key: const ValueKey('live-reopen'),
-                    label: l10n.liveReopen,
-                    icon: const Icon(
-                      PhosphorIconsBold.arrowCounterClockwise,
-                      size: 16,
-                    ),
-                    background: t.sunken,
-                    foreground: t.inkSoft,
-                    tone: LiveTone.secondary,
-                    small: true,
-                    horizontalPadding: 12,
-                    onPressed: busy ? null : () => _run(_c.reopen),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (_match.hasEntries)
-                  // Eén knop voor VoiceOver: het label hoort bij de tikbare
-                  // knop zelf (die heeft alleen een icoon).
-                  MergeSemantics(
-                    child: Semantics(
-                      label: l10n.liveResetLabel,
-                      button: true,
-                      child: LiveButton(
-                        key: const ValueKey('live-reset'),
-                        label: '',
-                        icon: const Icon(PhosphorIconsBold.trash, size: 16),
-                        background: StatusColors.red50,
-                        foreground: StatusColors.red700,
-                        tone: LiveTone.danger,
-                        small: true,
-                        horizontalPadding: 12,
-                        onPressed: busy ? null : _resetReport,
-                      ),
-                    ),
-                  )
-                else
-                  LiveButton(
-                    key: const ValueKey('live-restore'),
-                    label: l10n.liveRestoreLabel,
-                    icon: const Icon(
-                      PhosphorIconsBold.arrowsClockwise,
-                      size: 16,
-                    ),
-                    background: t.sunken,
-                    foreground: t.inkSoft,
-                    tone: LiveTone.secondary,
-                    small: true,
-                    horizontalPadding: 12,
-                    onPressed: busy ? null : _restore,
-                  ),
-              ],
-            ),
-          ],
-        ),
-      );
+      sections.add(dark ? _ended(names) : _endedBoard(names));
       if (_match.canDecide(isCup: widget.isCup)) {
         sections.add(
           Column(
             key: const ValueKey('live-decide'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!dark) ...[
+                const StickerDivider(),
+                const SizedBox(height: 12),
+              ],
               Text(
                 l10n.liveDecidePrompt,
-                style: TextStyle(fontSize: 12, color: t.muted),
+                style: dark
+                    ? TextStyle(fontSize: 12, color: t.muted)
+                    : TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: dark ? 8 : 10),
               // Wrap: bij grote tekst onder elkaar in plaats van afgekapt.
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -609,16 +728,11 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                       LiveButton(
                         key: const ValueKey('live-extra-time'),
                         label: l10n.liveExtraTime,
-                        icon: next
-                            ? const Glyph(GlyphName.timer, size: 18)
-                            : const AppIcon(
-                                PhosphorIconsDuotone.timer,
-                                size: 16,
-                              ),
+                        icon: const Glyph(GlyphName.timer, size: 18),
                         background: t.sunken,
                         foreground: t.inkSoft,
                         tone: LiveTone.secondary,
-                        small: true,
+                        small: dark,
                         expand: true,
                         onPressed: busy ? null : () => _extraTime(names),
                       ),
@@ -629,10 +743,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                         PhosphorIconsDuotone.soccerBall,
                         size: 16,
                       ),
-                      background: StatusColors.emerald700,
-                      foreground: Colors.white,
+                      background: t.primary,
+                      foreground: t.primaryContrast,
                       tone: LiveTone.primary,
-                      small: true,
+                      small: dark,
                       expand: true,
                       onPressed: busy ? null : _shootout,
                     ),
@@ -645,7 +759,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < buttons.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 8),
+                          if (i > 0) SizedBox(height: dark ? 8 : 10),
                           buttons[i],
                         ],
                       ],
@@ -654,7 +768,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                   return Row(
                     children: [
                       for (var i = 0; i < buttons.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
+                        if (i > 0) SizedBox(width: dark ? 8 : 10),
                         Expanded(child: buttons[i]),
                       ],
                     ],
@@ -674,7 +788,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < sections.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
+            if (i > 0) SizedBox(height: dark ? 8 : 12),
             sections[i],
           ],
         ],
@@ -701,7 +815,7 @@ class _MainButton extends StatelessWidget {
   final Color foreground;
   final VoidCallback? onPressed;
 
-  /// Vulling in de nieuwe stijl; zonder houdt hij [background].
+  /// Vulling van de stickerknop; zonder houdt hij [background].
   final LiveTone? tone;
 
   @override
@@ -712,7 +826,6 @@ class _MainButton extends StatelessWidget {
     foreground: foreground,
     tone: tone,
     expand: true,
-    height: 48,
     onPressed: onPressed,
   );
 }
@@ -724,6 +837,42 @@ class _OverrunChoice {
 
   final bool trim;
   final int? nextMinute;
+}
+
+/// Licht: Daan legt boven in een sheet uit wat er gebeurt (regel 6).
+class _SheetDaan extends StatelessWidget {
+  const _SheetDaan(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: SettingsDaan(
+      key: const ValueKey('live-sheet-daan'),
+      text: text,
+      inSheet: true,
+    ),
+  );
+}
+
+/// Licht: een getalveld onder een smal label; VoiceOver leest het label bij
+/// het veld.
+class _LabeledMinute extends StatelessWidget {
+  const _LabeledMinute({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ExcludeSemantics(child: SettingsFieldLabel(label)),
+      Semantics(label: label, textField: true, child: child),
+    ],
+  );
 }
 
 /// De klok is door de rust heen gelopen: begint de rust nu, of is die al
@@ -753,8 +902,116 @@ class _OverrunSheetState extends State<_OverrunSheet> {
   bool _trim = true;
   late int _resumeAt = widget.boundary;
 
+  void _break() => Navigator.of(context).pop(_OverrunChoice(trim: _trim));
+
+  void _next() => Navigator.of(
+    context,
+  ).pop(_OverrunChoice(trim: _trim, nextMinute: _resumeAt));
+
+  /// Licht: Daan vraagt wat er aan de hand is; de twee antwoorden elk in een
+  /// crème paneel, even zwaar (de app raadt niet).
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    Widget answer({
+      required Key key,
+      required String title,
+      required String body,
+      required Widget button,
+      Widget? field,
+    }) => LivePanel(
+      key: key,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: DesignType.wide(
+              fontSize: 16,
+              height: 1.2,
+              color: AssistjeDesign.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: TextStyle(fontSize: 13, height: 1.4, color: t.inkSoft),
+          ),
+          if (field != null) ...[const SizedBox(height: 12), field],
+          const SizedBox(height: 12),
+          button,
+        ],
+      ),
+    );
+
+    return Column(
+      key: const ValueKey('live-overrun-sheet'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetDaan(
+          l10n.liveOverrunBody(widget.clock, widget.part, widget.boundary),
+        ),
+        answer(
+          key: const ValueKey('live-overrun-panel-break'),
+          title: l10n.liveOverrunBreakTitle,
+          body: l10n.liveOverrunBreakBody(widget.boundary, widget.part),
+          button: SettingsSaveButton(
+            key: const ValueKey('live-overrun-break'),
+            label: l10n.liveOverrunBreakButton(
+              widget.breakLabel,
+              widget.boundary,
+            ),
+            onPressed: _break,
+          ),
+        ),
+        const SizedBox(height: 14),
+        answer(
+          key: const ValueKey('live-overrun-panel-next'),
+          title: l10n.liveOverrunNextTitle,
+          body: l10n.liveOverrunNextBody,
+          field: _LabeledMinute(
+            label: l10n.liveFromMinute,
+            child: LiveMinuteField(
+              key: const ValueKey('live-overrun-minute'),
+              value: _resumeAt,
+              onChanged: (v) => setState(() => _resumeAt = v),
+            ),
+          ),
+          button: SettingsSaveButton(
+            key: const ValueKey('live-overrun-next'),
+            label: widget.nextLabel,
+            onPressed: _next,
+          ),
+        ),
+        if (widget.trimCount > 0) ...[
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: StickerDivider(),
+          ),
+          StickerCheckTile(
+            key: const ValueKey('live-overrun-trim'),
+            value: _trim,
+            onChanged: (v) => setState(() => _trim = v),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              l10n.liveOverrunTrim(widget.trimCount, widget.boundary),
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: AssistjeDesign.ink,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     Widget block(List<Widget> children) => Container(
@@ -803,8 +1060,7 @@ class _OverrunSheetState extends State<_OverrunSheet> {
               widget.boundary,
             ),
             expand: true,
-            onPressed: () =>
-                Navigator.of(context).pop(_OverrunChoice(trim: _trim)),
+            onPressed: _break,
           ),
         ]),
         const SizedBox(height: 12),
@@ -826,13 +1082,11 @@ class _OverrunSheetState extends State<_OverrunSheet> {
           LiveButton(
             key: const ValueKey('live-overrun-next'),
             label: widget.nextLabel,
-            background: StatusColors.emerald700,
-            foreground: Colors.white,
+            background: t.primary,
+            foreground: t.primaryContrast,
             tone: LiveTone.primary,
             expand: true,
-            onPressed: () => Navigator.of(
-              context,
-            ).pop(_OverrunChoice(trim: _trim, nextMinute: _resumeAt)),
+            onPressed: _next,
           ),
         ]),
         if (widget.trimCount > 0) ...[
@@ -869,8 +1123,56 @@ class _DurationSheetState extends State<_DurationSheet> {
   late int _minutes = widget.current.clamp(1, 300);
   int _version = 0;
 
+  void _suggest(int minutes) => setState(() {
+    _minutes = minutes;
+    _version++;
+  });
+
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final suggestion = widget.suggestion;
+    return Column(
+      key: const ValueKey('live-duration-sheet'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetDaan(l10n.liveDurationBody),
+        _LabeledMinute(
+          label: l10n.liveDurationMinutes,
+          child: LiveMinuteField(
+            key: ValueKey('live-duration-minutes-$_version'),
+            value: _minutes,
+            min: 1,
+            max: 300,
+            width: 112,
+            onChanged: (v) => setState(() => _minutes = v),
+          ),
+        ),
+        if (suggestion != null && suggestion != _minutes) ...[
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LiveQuietSticker(
+              key: const ValueKey('live-duration-suggest'),
+              label: l10n.liveDurationSuggest(suggestion),
+              onTap: () => _suggest(suggestion),
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('live-duration-save'),
+          label: l10n.liveSave,
+          onPressed: () => Navigator.of(context).pop(_minutes),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final suggestion = widget.suggestion;
@@ -903,10 +1205,7 @@ class _DurationSheetState extends State<_DurationSheet> {
             child: SecondaryButton(
               key: const ValueKey('live-duration-suggest'),
               label: l10n.liveDurationSuggest(suggestion),
-              onPressed: () => setState(() {
-                _minutes = suggestion;
-                _version++;
-              }),
+              onPressed: () => _suggest(suggestion),
             ),
           ),
         ],
@@ -941,11 +1240,80 @@ class _ClockSheetState extends State<_ClockSheet> {
   late int _minute = (widget.seconds ~/ 60).clamp(0, 120);
   late int _second = widget.seconds % 60;
 
+  String get _time => '$_minute:${_second.toString().padLeft(2, '0')}';
+
+  void _save() => Navigator.of(context).pop((minute: _minute, second: _second));
+
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final minute = _LabeledMinute(
+      label: l10n.liveClockMinutes,
+      child: LiveMinuteField(
+        key: const ValueKey('live-clock-minute'),
+        value: _minute,
+        width: 96,
+        onChanged: (v) => setState(() => _minute = v),
+      ),
+    );
+    final second = _LabeledMinute(
+      label: l10n.liveClockSeconds,
+      child: LiveMinuteField(
+        key: const ValueKey('live-clock-second'),
+        value: _second,
+        max: 59,
+        width: 96,
+        onChanged: (v) => setState(() => _second = v),
+      ),
+    );
+    return Column(
+      key: const ValueKey('live-clock-sheet'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetDaan(
+          widget.running
+              ? l10n.liveClockSetBodyRunning
+              : l10n.liveClockSetBodyPaused,
+        ),
+        // Bij grote tekst onder elkaar: de labels passen niet naast elkaar.
+        if (liveStacked(context)) ...[
+          minute,
+          const SizedBox(height: 12),
+          second,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              minute,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                child: Text(
+                  ':',
+                  style: DesignType.wide(
+                    fontSize: 20,
+                    color: AssistjeDesign.ink,
+                  ),
+                ),
+              ),
+              second,
+            ],
+          ),
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('live-clock-save'),
+          label: l10n.liveClockSetTo(_time),
+          onPressed: _save,
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final time = '$_minute:${_second.toString().padLeft(2, '0')}';
     return Column(
       key: const ValueKey('live-clock-sheet'),
       mainAxisSize: MainAxisSize.min,
@@ -991,10 +1359,9 @@ class _ClockSheetState extends State<_ClockSheet> {
         const SizedBox(height: 16),
         PrimaryButton(
           key: const ValueKey('live-clock-save'),
-          label: l10n.liveClockSetTo(time),
+          label: l10n.liveClockSetTo(_time),
           expand: true,
-          onPressed: () =>
-              Navigator.of(context).pop((minute: _minute, second: _second)),
+          onPressed: _save,
         ),
         const SizedBox(height: 8),
       ],

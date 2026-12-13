@@ -8,9 +8,10 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../profile/application/profile_controller.dart';
 import '../../stats/application/sport_stats_profile.dart';
 import '../../stats/presentation/widgets/stats_ui.dart';
 import '../application/hall_of_fame_controller.dart';
@@ -67,9 +68,14 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final membership = ref.watch(currentMembershipProvider);
     final teamId = membership?.team.id;
+    // Jouw speler (uit je profiel), voor "Jij" op de ranglijsten. Zonder
+    // profiel (nog laden, fout, toeschouwer) staat er gewoon niemand geel.
+    final meId = teamId == null
+        ? null
+        : ref.watch(profileControllerProvider(teamId)).value?.player?.id;
 
     final List<Widget> content;
     if (membership == null || teamId == null) {
@@ -83,6 +89,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           state,
           SportStatsProfile.fromSport(membership.sport),
           _scorerGlyph(membership.sport),
+          meId,
         );
       } else if (async.hasError) {
         content = [
@@ -105,21 +112,26 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
 
     return Scaffold(
       key: const ValueKey('hof-screen'),
-      backgroundColor: t.sunken,
       body: AppRefresh(
         onRefresh: teamId == null ? () async {} : () => _refresh(teamId),
+        // Licht: 18 aan de zijkant, zoals het bord Ranglijst.
         padding: EdgeInsets.fromLTRB(
-          12,
+          dark ? 12 : 18,
           ShellInsets.top(context),
-          12,
+          dark ? 12 : 18,
           ShellInsets.bottom(context),
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: StatsScreenTitle(
-              l10n.navHallOfFame,
-              glyph: GlyphName.ranking,
-            ),
+            child: dark
+                ? StatsScreenTitle(l10n.navHallOfFame, glyph: GlyphName.ranking)
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: ScreenHeader(
+                      title: l10n.navHallOfFame,
+                      titleKey: const Key('placeholder-title'),
+                    ),
+                  ),
           ),
           ...content,
         ],
@@ -138,8 +150,10 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
     HallOfFameState state,
     SportStatsProfile profile,
     GlyphName scorerGlyph,
+    int? meId,
   ) {
     final l10n = AppLocalizations.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final hof = state.hallOfFame;
     final tabs = [
       HofTab.ranking,
@@ -149,7 +163,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
     final tab = tabs.contains(_tab) ? _tab : HofTab.ranking;
 
     final List<Widget> body = switch (tab) {
-      HofTab.ranking => _ranking(hof, profile, scorerGlyph),
+      HofTab.ranking => _ranking(hof, profile, scorerGlyph, meId),
       HofTab.milestones => _milestones(teamId, state),
       HofTab.training => [
         HofPodium(
@@ -161,6 +175,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           valueOf: (r) => r.points,
           unit: l10n.hallOfFameTrainingPointsUnit,
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
       ],
     };
@@ -182,7 +197,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         ),
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.only(bottom: dark ? 12 : 20),
           child: AppTabPills<HofTab>(
             key: const ValueKey('hof-tabs'),
             fullWidth: true,
@@ -219,7 +234,9 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
       SliverList.separated(
         itemCount: body.length,
         itemBuilder: (context, index) => body[index],
-        separatorBuilder: (context, index) => hofGap,
+        // Licht liggen de ranglijsten los op de grond: meer lucht ertussen.
+        separatorBuilder: (context, index) =>
+            dark || tab != HofTab.ranking ? hofGap : const SizedBox(height: 28),
       ),
     ];
   }
@@ -229,6 +246,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
     HallOfFame hof,
     SportStatsProfile profile,
     GlyphName scorerGlyph,
+    int? meId,
   ) {
     final l10n = AppLocalizations.of(context);
     final postMatch = hof.postMatchLeaderboards;
@@ -246,6 +264,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           valueOf: (r) => r.goals,
           unit: hofTerm(profile.goalsTerm, l10n.statsSortGoals),
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
       if (assisters != null)
         HofPodium(
@@ -259,6 +278,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           valueOf: (r) => r.assists,
           unit: hofTerm(profile.assistsTerm, l10n.statsSortAssists),
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
       if (postMatch != null) ...[
         HofPodium(
@@ -270,6 +290,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           valueOf: (r) => r.points,
           unit: l10n.hallOfFamePointsUnit,
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
         HofPodium(
           key: const ValueKey('hof-aces'),
@@ -280,6 +301,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           valueOf: (r) => r.aces,
           unit: l10n.hallOfFameAcesUnit,
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
         HofPodium(
           key: const ValueKey('hof-blocks'),
@@ -290,6 +312,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           valueOf: (r) => r.blocks,
           unit: l10n.hallOfFameBlocksUnit,
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
       ],
       if (flaggers != null)
@@ -303,6 +326,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           subvalueOf: (r) => l10n.hallOfFameFlagMinutes(r.minutes),
           unit: l10n.hallOfFameTimesUnit,
           onOpenPlayer: _openPlayer,
+          meId: meId,
         ),
       HofPodium(
         key: const ValueKey('hof-top-motm'),
@@ -313,6 +337,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         valueOf: (r) => r.wins,
         unit: l10n.hallOfFameTimesUnit,
         onOpenPlayer: _openPlayer,
+        meId: meId,
       ),
     ];
   }

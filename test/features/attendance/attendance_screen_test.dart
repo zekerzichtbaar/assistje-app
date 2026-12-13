@@ -66,22 +66,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('event-responses')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('attendance-group-present')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('attendance-group-absent')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('attendance-group-pending')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('attendance-group-nonplay')),
-      findsNothing,
-    );
+    // Iedereen in één lijst, in de volgorde van de server.
+    expect(find.byKey(const ValueKey('attendance-list')), findsOneWidget);
     expect(find.text('Kees Jansen'), findsOneWidget);
     // Positienaam uit het sportprofiel.
     expect(find.text('Keeper'), findsOneWidget);
@@ -94,10 +80,10 @@ void main() {
       findsOneWidget,
     );
     await tester.ensureVisible(
-      find.byKey(const ValueKey('attendance-group-guests')),
+      find.byKey(const ValueKey('attendance-row-player-88')),
     );
     expect(
-      find.byKey(const ValueKey('attendance-group-staff')),
+      find.byKey(const ValueKey('attendance-row-staff-51')),
       findsOneWidget,
     );
     expect(find.text('Trainer Tom'), findsOneWidget);
@@ -164,69 +150,6 @@ void main() {
     expect(find.text('Kees Jansen'), findsOneWidget);
   });
 
-  testWidgets('namens een speler afwezig zetten', (tester) async {
-    final (_, http) = await _open(
-      tester,
-      setup: (http) => http
-        ..on(_index, 200, AttendanceFixtures.attendance())
-        ..on(
-          'PATCH $_base/attendance/37',
-          200,
-          AttendanceFixtures.saved(status: 'absent'),
-        ),
-    );
-
-    await _tap(tester, find.byKey(const ValueKey('attendance-row-player-37')));
-    expect(find.text('Aanwezigheid van Kees Jansen'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('attendance-set-nonplay')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('attendance-set-pending')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const ValueKey('attendance-set-absent')));
-    await tester.pumpAndSettle();
-
-    expect(http.requestsTo('PATCH $_base/attendance/37').single.body, {
-      'status': 'absent',
-    });
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('attendance-group-absent')),
-        matching: find.text('Kees Jansen'),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('namens staf: mislukt → toast en terug', (tester) async {
-    await _open(
-      tester,
-      setup: (http) => http
-        ..on(_index, 200, AttendanceFixtures.attendance())
-        ..on('PATCH $_base/attendance/staff/51', 403, {
-          'message': 'De aanvang is geweest.',
-        }),
-    );
-
-    await _tap(tester, find.byKey(const ValueKey('attendance-row-staff-51')));
-    await tester.tap(find.byKey(const ValueKey('attendance-set-present')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Opslaan lukte niet'), findsOneWidget);
-    expect(find.text('De aanvang is geweest.'), findsOneWidget);
-    final pill = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const ValueKey('attendance-status-staff-51')),
-        matching: find.byType(Text),
-      ),
-    );
-    expect(pill.data, 'Open');
-  });
-
   testWidgets('afgelast: melding, niets te tikken, geen gast toevoegen', (
     tester,
   ) async {
@@ -244,9 +167,6 @@ void main() {
 
     expect(find.byKey(const ValueKey('attendance-locked')), findsOneWidget);
     expect(find.text('Afgelast. Aanwezigheid staat vast.'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('attendance-row-player-37')));
-    await tester.pumpAndSettle();
-    expect(find.text('Aanwezigheid van Kees Jansen'), findsNothing);
     expect(find.byKey(const ValueKey('attendance-add-guest')), findsNothing);
     expect(
       find.byKey(const ValueKey('attendance-remove-player-88')),
@@ -282,7 +202,7 @@ void main() {
       },
     );
 
-    expect(find.byKey(const ValueKey('attendance-no-guests')), findsOneWidget);
+    expect(find.text('Gijs Gast'), findsNothing);
     await _tap(tester, find.byKey(const ValueKey('attendance-add-guest')));
     expect(find.byKey(const ValueKey('guest-options')), findsOneWidget);
 
@@ -406,8 +326,8 @@ void main() {
       find.descendant(of: present, matching: find.text('3')),
       findsOneWidget,
     );
-    expect(find.text('1 staf'), findsOneWidget);
-    expect(find.text('1 gast'), findsOneWidget);
+    expect(find.text('1 STAF'), findsOneWidget);
+    expect(find.text('1 GAST'), findsOneWidget);
   });
 
   testWidgets('training: staf zit niet in het aanwezig-getal', (tester) async {
@@ -417,9 +337,6 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey('event-count-staff-chip')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('event-count-guests-chip')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('event-count-guests-chip')), findsWidgets);
   });
 }

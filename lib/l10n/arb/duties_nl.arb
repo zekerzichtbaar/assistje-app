@@ -126,6 +126,14 @@
   },
   "dutiesMultiHint": "Eén of meer personen per datum: vink aan wie er staat.",
   "dutiesMultiHintMatch": "Eén of meer personen per wedstrijd: vink aan wie er staat.",
+  "dutiesPlanDaanPeople": "Wie de minste beurten heeft, staat bovenaan.",
+  "@dutiesPlanDaanPeople": {
+    "description": "Daan boven de sheet om een beurt te plannen of te wijzigen (personen)"
+  },
+  "dutiesPlanDaanGroups": "Bij rotatie gaan de groepen om de beurt. Een vaste groep kies je zelf.",
+  "@dutiesPlanDaanGroups": {
+    "description": "Daan boven de sheet om groepsbeurten te plannen"
+  },
   "dutiesFormWhoMultiCount": "{count, plural, =0{Niemand gekozen} =1{1 gekozen} other{{count} gekozen}}",
   "@dutiesFormWhoMultiCount": {
     "placeholders": {

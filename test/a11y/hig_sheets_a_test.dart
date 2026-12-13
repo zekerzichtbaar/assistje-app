@@ -175,18 +175,6 @@ final _sheets = <AuditScreen>[
   // ── Aanwezigheid ────────────────────────────────────────────────────────
   AuditScreen(
     '/events/412/attendance',
-    label: 'status',
-    setup: (h) => h
-      ..on('GET /teams/3/events/412', 200, EventFixtures.eventDetail())
-      ..on(
-        'GET /teams/3/events/412/attendance',
-        200,
-        AttendanceFixtures.attendance(),
-      ),
-    open: _taps(['attendance-row-player-37']),
-  ),
-  AuditScreen(
-    '/events/412/attendance',
     label: 'gast',
     setup: (h) => h
       ..on('GET /teams/3/events/412', 200, EventFixtures.eventDetail())
@@ -245,7 +233,7 @@ final _sheets = <AuditScreen>[
       200,
       EventFixtures.eventDetail({'starts_at': _future, 'is_trainer': true}),
     ),
-    open: _taps(['event-trainer-delete']),
+    open: _taps(['shell-actions', 'event-trainer-delete']),
   ),
   // ── Opstelling ──────────────────────────────────────────────────────────
   AuditScreen(
@@ -287,7 +275,7 @@ final _sheets = <AuditScreen>[
       _me(h, _liveMember());
       h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
     },
-    open: _taps(['live-react-c1840']),
+    open: _taps(['live-row-c1840']),
   ),
   AuditScreen(
     '/events/412/live',
@@ -375,7 +363,17 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/events/412/live',
     label: 'strafschoppen',
-    contrastFalsePositives: ['🔥 4'],
+    // Op se vallen de twee tekstlinks onder het bord net boven de zwevende
+    // tabbalk; hun tikvlak loopt eronder door en de meting pakt de rand van
+    // de balk. Zichtbaar: `muted` op wit. De deelregel staat daar (licht,
+    // veld en kaart los) helemaal onder de balk: de meting pakt het grijs
+    // van de balk, na scrollen is het `inkSoft` op wit (13:1).
+    contrastFalsePositives: [
+      '🔥 4',
+      'Laatste schot terug',
+      'Strafschoppen wissen',
+      'Deel de uitslag met het team',
+    ],
     setup: (h) {
       _me(h, _liveMember());
       h.on(
@@ -446,7 +444,7 @@ final _sheets = <AuditScreen>[
         ),
       );
     },
-    open: (t) => _tapAll(t, [_key('live-add'), find.text('Overige')]),
+    open: (t) => _tapAll(t, [_key('live-add'), find.text('OVERIGE')]),
   ),
   // ── Verslag ─────────────────────────────────────────────────────────────
   AuditScreen(
@@ -509,7 +507,7 @@ final _sheets = <AuditScreen>[
     '/duties',
     label: 'groep',
     setup: (h) => h.routes['GET /teams/3/duties'] = _dutiesByType,
-    open: (t) => _tapAll(t, [find.text('Wassen'), _key('duties-group-add')]),
+    open: (t) => _tapAll(t, [find.text('WASSEN'), _key('duties-group-add')]),
   ),
   // ── Trainingsteams ──────────────────────────────────────────────────────
   AuditScreen(

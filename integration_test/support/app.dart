@@ -83,7 +83,7 @@ Future<void> openEvent(
   ProviderContainer container,
   int eventId,
 ) async {
-  final card = find.byKey(ValueKey('event-$eventId'));
+  final card = find.byKey(ValueKey('e-$eventId'));
   final found = await scrollTo(
     tester,
     card,

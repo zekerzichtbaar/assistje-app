@@ -1,3 +1,4 @@
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +32,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testBothThemes('tab-pills: actieve tab in teamkleur, wisselen', (
+  testBothThemes('tab-pills: actieve tab gemarkeerd, wisselen', (
     tester,
     dark,
   ) async {
@@ -50,13 +51,74 @@ void main() {
       ),
       dark: dark,
     );
-    final t = AssistjeTokens.of(tester.element(find.text('Komend')));
-    expect(tester.widget<Text>(find.text('Komend')).style!.color, t.primary);
-    await tester.tap(find.text('Geweest'));
+    // Labels in hoofdletters. Licht: inkt op de gele sticker en inkt
+    // ernaast; donker: de contrastletter op de clubkleur.
+    final t = AssistjeTokens.of(tester.element(find.text('KOMEND')));
+    final active = t.primaryContrast;
+    final idle = dark ? t.inkSoft : AssistjeDesign.ink;
+    expect(tester.widget<Text>(find.text('KOMEND')).style!.color, active);
+    await tester.tap(find.text('GEWEEST'));
     await tester.pumpAndSettle();
     expect(selected, 'b');
-    expect(tester.widget<Text>(find.text('Geweest')).style!.color, t.primary);
-    expect(tester.widget<Text>(find.text('Komend')).style!.color, t.inkSoft);
+    expect(tester.widget<Text>(find.text('GEWEEST')).style!.color, active);
+    expect(tester.widget<Text>(find.text('KOMEND')).style!.color, idle);
+  });
+
+  testWidgets('segmenten (licht): witte plank met inkrand, actieve optie een '
+      'gele sticker van 40 hoog', (tester) async {
+    await pumpThemed(
+      tester,
+      Column(
+        children: [
+          AppTabPills<String>(
+            fullWidth: true,
+            tabs: const [
+              AppTabPill(value: 'a', label: 'Komend'),
+              AppTabPill(value: 'b', label: 'Geweest'),
+            ],
+            selected: 'a',
+            onChanged: (_) {},
+          ),
+        ],
+      ),
+      dark: false,
+    );
+    await tester.pumpAndSettle();
+
+    final plank =
+        tester
+                .widget<Container>(
+                  find
+                      .descendant(
+                        of: find.byType(AppTabPills<String>),
+                        matching: find.byType(Container),
+                      )
+                      .first,
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(plank.color, Colors.white);
+    expect(plank.border!.top.color, AssistjeDesign.ink);
+    expect(plank.border!.top.width, AssistjeDesign.stickerBorder);
+    expect(plank.borderRadius, BorderRadius.circular(16));
+
+    final indicator = find.byKey(const ValueKey('pills-indicator'));
+    final sticker =
+        tester
+                .widget<DecoratedBox>(
+                  find.descendant(
+                    of: indicator,
+                    matching: find.byType(DecoratedBox),
+                  ),
+                )
+                .decoration
+            as BoxDecoration;
+    final t = AssistjeTokens.of(tester.element(indicator));
+    expect(sticker.color, t.primary);
+    expect(sticker.border!.top.color, AssistjeDesign.ink);
+    expect(sticker.boxShadow!.single.offset, const Offset(2, 2));
+    expect(sticker.borderRadius, BorderRadius.circular(11));
+    expect(tester.getSize(indicator).height, 40);
   });
 
   testWidgets('tab-pills: de actieve pil glijdt naar de nieuwe tab', (
@@ -84,7 +146,7 @@ void main() {
     double left() => tester.getTopLeft(indicator).dx;
     final start = left();
 
-    await tester.tap(find.text('Taken'));
+    await tester.tap(find.text('TAKEN'));
     // Eén frame om de nieuwe tab te meten, dan glijdt de pil.
     await tester.pump();
     await tester.pump();
@@ -97,7 +159,7 @@ void main() {
     expect(halfway, lessThan(end));
     expect(
       tester.getCenter(indicator).dx,
-      moreOrLessEquals(tester.getCenter(find.text('Taken')).dx, epsilon: 1),
+      moreOrLessEquals(tester.getCenter(find.text('TAKEN')).dx, epsilon: 1),
     );
   });
 }

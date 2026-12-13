@@ -47,6 +47,8 @@ class EventSavingsSection extends StatelessWidget {
       return EventSectionCard(
         key: const ValueKey('event-savings'),
         title: l10n.eventSavingsTitle,
+        // De knop is de sticker; de kaart informeert.
+        lifted: false,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Wrap(
@@ -62,9 +64,7 @@ class EventSavingsSection extends StatelessWidget {
               SecondaryButton(
                 key: const ValueKey('event-savings-start'),
                 label: l10n.eventSavingsStart,
-                icon: AssistjeDesign.isNextOf(context)
-                    ? const Glyph(GlyphName.piggy, size: 18)
-                    : const AppIcon(PhosphorIconsDuotone.piggyBank),
+                icon: const Glyph(GlyphName.piggy, size: 18),
                 onPressed: onStart,
               ),
             ],
@@ -124,26 +124,31 @@ class EventSavingsSection extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                // Nieuwe stijl: de tekening zelf, zonder groen rondje (zoals
-                // de diensten en de agenda).
-                decoration: AssistjeDesign.isNextOf(context) && !noMoney
+                // Spaarpot: de tekening zelf, zonder groen rondje (zoals de
+                // diensten en de agenda). Afvinklijst: in licht een
+                // veldgroen rondje met inkrand (aanwezig, regel 3).
+                decoration: !noMoney
                     ? null
                     : BoxDecoration(
                         shape: BoxShape.circle,
                         color: dark
                             ? StatusColors.emerald500.withValues(alpha: 0.1)
-                            : StatusColors.emerald50,
+                            : AssistjeDesign.grass,
+                        border: dark
+                            ? null
+                            : Border.all(
+                                color: AssistjeDesign.ink,
+                                width: AssistjeDesign.stickerBorder,
+                              ),
                       ),
-                child: !noMoney && AssistjeDesign.isNextOf(context)
+                child: !noMoney
                     ? const Glyph(GlyphName.piggy, size: 32)
                     : Icon(
-                        noMoney
-                            ? PhosphorIconsDuotone.checkSquare
-                            : PhosphorIconsDuotone.piggyBank,
+                        PhosphorIconsDuotone.checkSquare,
                         size: 22,
                         color: dark
                             ? StatusColors.emerald400
-                            : StatusColors.emerald700,
+                            : AssistjeDesign.ink,
                       ),
               ),
               const SizedBox(width: 12),
@@ -161,6 +166,7 @@ class EventSavingsSection extends StatelessWidget {
                         color: t.ink,
                       ),
                     ),
+                    // Afgelast: in licht inkt en vet, nooit rood.
                     if (cancelled)
                       Text(
                         noMoney
@@ -168,10 +174,8 @@ class EventSavingsSection extends StatelessWidget {
                             : l10n.eventSavingsCancelled,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: dark
-                              ? const Color(0xFFFCA5A5)
-                              : StatusColors.red700,
+                          fontWeight: dark ? FontWeight.w500 : FontWeight.w700,
+                          color: dark ? const Color(0xFFFCA5A5) : t.ink,
                         ),
                       )
                     else
@@ -182,12 +186,15 @@ class EventSavingsSection extends StatelessWidget {
                     if (mine != null)
                       Text(
                         mine,
+                        // Terugbetalen: in licht inkt en vet in plaats van
+                        // amber.
                         style: TextStyle(
                           fontSize: 14,
+                          fontWeight: pot.iRefund && !dark
+                              ? FontWeight.w700
+                              : null,
                           color: pot.iRefund
-                              ? (dark
-                                    ? StatusColors.amber300
-                                    : StatusColors.amber700)
+                              ? (dark ? StatusColors.amber300 : t.ink)
                               : t.inkSoft,
                         ),
                       ),

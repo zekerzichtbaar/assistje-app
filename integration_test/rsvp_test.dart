@@ -2,7 +2,8 @@
 //
 // Flow 2: een speler meldt zich aan en af voor de komende wedstrijd; na een
 // pull-to-refresh (verse data van de server) staat de keuze er nog.
-import 'package:assistje/features/agenda/presentation/widgets/event_card.dart';
+import 'package:assistje/features/agenda/data/models/agenda_models.dart';
+import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -20,10 +21,17 @@ void main() {
     await startSignedIn(tester, role: 'player');
     final id = E2eFixture.current.matchUpcoming;
     final agenda = find.byKey(const ValueKey('agenda-screen'));
-    final present = find.byKey(ValueKey('rsvp-$id-present'));
-    final absent = find.byKey(ValueKey('rsvp-$id-absent'));
+    final row = find.byKey(ValueKey('e-$id'));
+    Finder inRow(Finder f) => find.descendant(of: row, matching: f);
+    final present = inRow(find.byKey(const ValueKey('b4-rsvp-present')));
+    final absent = inRow(find.byKey(const ValueKey('b4-rsvp-absent')));
+    final dots = inRow(find.byType(B4RsvpDots));
+    AttendanceStatus? chosen() => dots.evaluate().isEmpty
+        ? null
+        : tester.widget<B4RsvpDots>(dots).selected;
     bool selected(Finder f) =>
-        f.evaluate().isNotEmpty && tester.widget<RsvpButton>(f).selected;
+        chosen() ==
+        (f == present ? AttendanceStatus.present : AttendanceStatus.absent);
 
     await scrollTo(tester, present, within: agenda);
     await tapOn(tester, present);
@@ -42,7 +50,9 @@ void main() {
     await pumpFor(tester, const Duration(seconds: 1));
     final reason = find.byKey(const ValueKey('reason-quick-Ziek'));
     if (reason.evaluate().isNotEmpty) {
+      // Kiezen, dan Afmelden.
       await tapOn(tester, reason);
+      await tapOn(tester, find.byKey(const ValueKey('reason-submit')));
     } else if (find
         .byKey(const ValueKey('reason-input'))
         .evaluate()

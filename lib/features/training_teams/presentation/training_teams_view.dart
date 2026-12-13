@@ -209,6 +209,8 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
       ];
     }
 
+    // Licht 18 van de kant, zoals de borden; donker 12.
+    final side = trainingSide(context);
     // Titel in de topbar; het event blijft als ondertitel boven de inhoud.
     return ShellBar(
       title: l10n.screenEventTrainingTeams,
@@ -217,13 +219,12 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('training-teams-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
@@ -339,7 +340,8 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
       SliverList.separated(
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) =>
+            SizedBox(height: trainingGap(context)),
       ),
     ];
   }

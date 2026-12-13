@@ -9,7 +9,7 @@ import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../team/application/sport_info.dart';
@@ -78,7 +78,6 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(playerDetailControllerProvider(_key(teamId)));
     final detail = async.value;
 
@@ -110,19 +109,20 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
     }
 
     // Titel in de topbar. Zelfde key als de placeholder: de shell-tests
-    // lezen de titel via `placeholder-title`.
+    // lezen de titel via `placeholder-title`. Opzij 18 in licht (zoals de
+    // borden), 12 in donker.
+    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
     return ShellBar(
       title: l10n.screenPlayer,
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('player-detail-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: content,
@@ -172,11 +172,13 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
       if (detail.duties.isNotEmpty) PlayerDutiesCard(duties: detail.duties),
     ];
 
+    // 14 tussen de blokken in licht, 12 in donker.
+    final gap = AssistjeDesign.of(context).dark ? 12.0 : 14.0;
     return [
       SliverList.separated(
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => SizedBox(height: gap),
       ),
     ];
   }

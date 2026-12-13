@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
-/// Vlakke kaart: `rounded-2xl bg-surface`, in donker een haarlijn als rand.
+/// Een kaart als sticker (stickervel, regel 2): in licht een inkrand van 2,5
+/// en ronding 18, met de harde schaduw van 4 naar rechtsonder. Een kaart die
+/// alleen informeert ([lifted] uit) houdt de rand maar krijgt geen schaduw.
+/// Een kaart-in-een-kaart ([color] gezet) blijft plat en zonder rand; een
+/// sticker in een andere kleur (jouw kaart in zon-geel) krijgt [tint].
 ///
-/// Klassiek plat (zoals de PWA-kaarten). Nieuwe stijl, licht: een hard
-/// randje van 2 px onder de kaart, zonder blur ([AppCard.lip]), zodat een
-/// witte kaart loskomt van de grijze achtergrond. Een kaart-in-een-kaart
-/// ([color] gezet) en het donker blijven plat. Met [onTap] wordt de hele kaart
-/// tikbaar en reageert hij direct op je vinger: hij deukt licht in en kleurt
-/// een tikje donkerder (iOS, waar geen ripple is) of rimpelt (Android).
+/// Met [onTap] is de hele kaart tikbaar: in licht schuift hij bij indrukken
+/// in zijn schaduw, in donker deukt hij licht in. Op iOS kleurt hij een
+/// tikje donkerder (geen ripple), op Android rimpelt hij. In donker: een
+/// haarlijn als rand en geen schaduw, zoals altijd.
 class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
@@ -18,7 +20,9 @@ class AppCard extends StatefulWidget {
     this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.color,
-    this.radius = AssistjeTokens.radius2xl,
+    this.tint,
+    this.radius,
+    this.lifted = true,
   });
 
   final Widget child;
@@ -27,16 +31,54 @@ class AppCard extends StatefulWidget {
 
   /// Overschrijft `surface` (bijv. `raised` voor een kaart in een kaart).
   final Color? color;
-  final double radius;
 
-  /// Het randje onder een witte kaart in de nieuwe stijl: inkt op 9%,
-  /// 2 px naar beneden, geen blur. Ingedrukt zakt de kaart erop.
-  static const List<BoxShadow> lip = [
-    BoxShadow(color: Color(0x170C120D), offset: Offset(0, 2)),
-  ];
+  /// De kleur van het stickervlak (licht), bijv. `AssistjeDesign.sun` voor
+  /// jouw kaart. Anders dan [color] houdt de kaart rand en schaduw. In het
+  /// donker telt hij niet.
+  final Color? tint;
 
-  /// Schaal terwijl de kaart ingedrukt is.
+  /// Standaard de kaartronding van het thema: 18 in licht, 16 in donker.
+  final double? radius;
+
+  /// Schaduw onder de kaart (licht). Uit voor een kaart die alleen
+  /// informeert: "wat je aanraakt heeft een schaduw".
+  final bool lifted;
+
+  /// Schaal terwijl de kaart ingedrukt is (donker).
   static const double pressedScale = 0.98;
+
+  /// De rand van een witte kaart: inkt in licht, een haarlijn in donker.
+  /// Voor kaarten die zichzelf tekenen (agenda-rijen, groepen); leg hem als
+  /// `foregroundDecoration`, dan kost hij geen ruimte.
+  static BoxBorder border(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    return AssistjeDesign.of(context).dark
+        ? Border.all(color: t.lineSoft)
+        : Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          );
+  }
+
+  /// De schaduw onder een witte kaart; ingedrukt of niet [lifted]: geen.
+  static List<BoxShadow> shadow(
+    BuildContext context, {
+    bool pressed = false,
+    bool lifted = true,
+  }) => pressed || !lifted
+      ? const []
+      : AssistjeDesign.of(context).shadow(StickerLift.card);
+
+  /// Hoe ver een ingedrukte kaart in zijn schaduw schuift (licht).
+  static Matrix4 pressedTransform(
+    BuildContext context, {
+    required bool pressed,
+  }) {
+    final offset = AssistjeDesign.of(context).pressedOffset(StickerLift.card);
+    return pressed
+        ? Matrix4.translationValues(offset.dx, offset.dy, 0)
+        : Matrix4.identity();
+  }
 
   @override
   State<AppCard> createState() => _AppCardState();
@@ -58,16 +100,24 @@ class _AppCardState extends State<AppCard> {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final sticker = !design.dark && widget.color == null;
+    final radius = BorderRadius.circular(widget.radius ?? design.cardCorner);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(widget.radius),
-      side: BorderSide(color: t.surfaceHairline),
+      borderRadius: radius,
+      side: sticker
+          ? const BorderSide(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            )
+          : BorderSide(color: t.surfaceHairline),
     );
     final platform = Theme.of(context).platform;
     final cupertino =
         platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
 
     final card = Material(
-      color: widget.color ?? t.surface,
+      color: widget.color ?? (sticker ? widget.tint : null) ?? t.surface,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: widget.onTap == null
@@ -81,17 +131,28 @@ class _AppCardState extends State<AppCard> {
               child: Padding(padding: widget.padding, child: widget.child),
             ),
     );
-    final design = AssistjeDesign.of(context);
-    final lifted = design.isNext && !design.dark && widget.color == null;
+    final duration = Duration(milliseconds: _pressed ? 90 : 160);
     // Altijd dezelfde boom, zodat aan/uit zetten van [onTap] geen state kost.
     return AnimatedScale(
-      scale: _pressed ? AppCard.pressedScale : 1,
-      duration: Duration(milliseconds: _pressed ? 90 : 160),
+      scale: _pressed && !sticker ? AppCard.pressedScale : 1,
+      duration: duration,
       curve: Curves.easeOut,
-      child: DecoratedBox(
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOut,
+        transform: AppCard.pressedTransform(
+          context,
+          pressed: _pressed && sticker,
+        ),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.radius),
-          boxShadow: lifted && !_pressed ? AppCard.lip : const [],
+          borderRadius: radius,
+          boxShadow: sticker
+              ? AppCard.shadow(
+                  context,
+                  pressed: _pressed,
+                  lifted: widget.lifted,
+                )
+              : const [],
         ),
         child: card,
       ),

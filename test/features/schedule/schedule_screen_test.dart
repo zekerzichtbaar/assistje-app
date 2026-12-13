@@ -130,7 +130,7 @@ void main() {
 
     await _tap(tester, 'schedule-type-activity');
     expect(find.byKey(const ValueKey('schedule-spectators')), findsOneWidget);
-    expect(find.text('Naam'), findsOneWidget);
+    expect(find.text('NAAM'), findsOneWidget);
   });
 
   testWidgets('bewerken: velden ingevuld, ook alle volgende → PATCH', (

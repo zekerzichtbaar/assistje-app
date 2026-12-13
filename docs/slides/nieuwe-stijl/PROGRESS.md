@@ -121,3 +121,7 @@ tests (sportbewaker, tablabel in hoofdletters, tikken onder de zwevende kop).
 
 **Bewust niet**: bewegingsjes per icoon (alleen het gedeelde sprongetje), eindeloze snippers bij
 een jarige (stoppen na ±12 s), de pushschakelaar uitzetten vanuit de app (kan het OS niet).
+
+## Opgegaan in stijl-kern (10 december 2026)
+De opruimslice (klassieke tak weg) is gebouwd als slice 1 van `docs/slides/_archive/stijl-kern`. Deze
+taak loopt daar verder; dit dossier kan naar `_archive/`.

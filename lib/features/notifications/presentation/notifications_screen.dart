@@ -11,6 +11,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -169,9 +170,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(notificationsControllerProvider(teamId));
     final state = async.value;
+    final dark = AssistjeDesign.of(context).dark;
 
     final List<Widget> content;
     if (state != null) {
@@ -226,7 +227,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ],
       child: Scaffold(
         key: const ValueKey('notifications-screen'),
-        backgroundColor: t.sunken,
         body: NotificationListener<ScrollNotification>(
           onNotification: (notification) {
             _onScroll(notification, teamId, state);
@@ -235,9 +235,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: AppRefresh(
             onRefresh: () => _refresh(teamId),
             padding: EdgeInsets.fromLTRB(
-              12,
+              dark ? 12 : 18,
               ShellInsets.top(context),
-              12,
+              dark ? 12 : 18,
               ShellInsets.bottom(context),
             ),
             slivers: [..._unreadLine(state), ...content],
@@ -248,17 +248,56 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   /// Onder de topbar: hoeveel er nog ongelezen zijn (alleen als dat er
-  /// zijn).
+  /// zijn). Licht: een geel labeltje (bord Meldingen).
   List<Widget> _unreadLine(NotificationsState? state) {
     final unread = state?.unreadCount ?? 0;
     if (unread == 0) return const [];
     final t = AssistjeTokens.of(context);
+    final text = AppLocalizations.of(context).notificationsUnreadCount(unread);
+    if (!AssistjeDesign.of(context).dark) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Container(
+                key: const ValueKey('notifications-unread-tag'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: AssistjeDesign.sun,
+                  borderRadius: BorderRadius.circular(
+                    AssistjeTokens.radiusFull,
+                  ),
+                  border: Border.all(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
+                  ),
+                ),
+                child: Text(
+                  text.toUpperCase(),
+                  key: const ValueKey('notifications-unread-count'),
+                  style: DesignType.cond(
+                    fontSize: 12,
+                    color: AssistjeDesign.ink,
+                    letterSpacing: 12 * 0.06,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
     return [
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(
-            AppLocalizations.of(context).notificationsUnreadCount(unread),
+            text,
             key: const ValueKey('notifications-unread-count'),
             style: TextStyle(fontSize: 14, color: t.muted),
           ),
@@ -303,6 +342,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
 
     final now = DateTime.now();
+    final dark = AssistjeDesign.of(context).dark;
     final slivers = <Widget>[
       SliverList.builder(
         itemCount: state.items.length,
@@ -310,7 +350,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final notification = state.items[index];
           return Padding(
             key: ValueKey('notification-${notification.id}'),
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: EdgeInsets.only(bottom: dark ? 6 : 12),
             child: Dismissible(
               key: ValueKey('dismiss-${notification.id}'),
               direction: DismissDirection.endToStart,
@@ -333,7 +373,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       slivers.add(
         const SliverToBoxAdapter(child: NotificationsSkeleton(count: 2)),
       );
-    } else if (state.hasMore) {
+    } else if (!state.hasMore) {
+      // Alles gezien: Daan sluit de lijst af (licht).
+      if (!dark) {
+        slivers.add(
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: DaanBubble(
+                key: const ValueKey('notifications-daan'),
+                title: l10n.notificationsAllCaughtUp,
+              ),
+            ),
+          ),
+        );
+      }
+    } else {
       final error = _loadMoreError;
       slivers.add(
         SliverToBoxAdapter(
@@ -386,7 +441,11 @@ class _DeleteBackground extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: StatusColors.red500,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
+        borderRadius: BorderRadius.circular(
+          AssistjeDesign.of(context).dark
+              ? AssistjeTokens.radius2xl
+              : AssistjeDesign.cardRadius,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

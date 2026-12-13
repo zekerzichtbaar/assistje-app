@@ -5,10 +5,14 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../event/presentation/widgets/event_sticker.dart';
 import '../../data/models/training_teams_models.dart';
 import 'training_teams_ui.dart';
 
 /// Nog geen indeling: uitleg plus "Teams indelen" en "Sterktes".
+///
+/// Licht: Daan zegt het (stickervel, regel 6), de knoppen eronder, zonder
+/// kaart, zoals een lege staat. Donker: de kaart met het schudicoon.
 class TrainingDrawPrompt extends StatelessWidget {
   const TrainingDrawPrompt({
     super.key,
@@ -27,48 +31,69 @@ class TrainingDrawPrompt extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final present = data.teams.players.length;
     final mayAssign = data.teams.mayAssign;
+    final message = !mayAssign
+        ? l10n.trainingTeamsNotDrawnYet
+        : present < 2
+        ? l10n.trainingTeamsTooFew
+        : l10n.trainingTeamsReadyToDraw(present);
+    final buttons = Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (present >= 2)
+          PrimaryButton(
+            key: const ValueKey('training-open-setup'),
+            label: l10n.trainingTeamsDraw,
+            icon: const AppIcon(PhosphorIconsBold.shuffle, size: 16),
+            onPressed: onDraw,
+          ),
+        SoftButton(
+          key: const ValueKey('training-open-strengths'),
+          label: l10n.trainingTeamsStrengths,
+          icon: PhosphorIconsBold.slidersHorizontal,
+          sticker: SoftSticker.secondary,
+          onPressed: onStrengths,
+        ),
+      ],
+    );
+    if (!AssistjeDesign.of(context).dark) {
+      return Padding(
+        key: const ValueKey('training-draw-prompt'),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: DaanBubble(
+                key: const ValueKey('training-draw-daan'),
+                text: message,
+                size: 88,
+              ),
+            ),
+            if (mayAssign && present > 0) ...[
+              const SizedBox(height: 16),
+              buttons,
+            ],
+          ],
+        ),
+      );
+    }
     return AppCard(
       key: const ValueKey('training-draw-prompt'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
       child: Column(
         children: [
-          if (AssistjeDesign.isNextOf(context))
-            const Glyph(GlyphName.shuffle, size: 40)
-          else
-            AppIcon(PhosphorIconsDuotone.shuffle, size: 32, color: t.muted),
+          const Glyph(GlyphName.shuffle, size: 40),
           const SizedBox(height: 12),
           Text(
-            !mayAssign
-                ? l10n.trainingTeamsNotDrawnYet
-                : present < 2
-                ? l10n.trainingTeamsTooFew
-                : l10n.trainingTeamsReadyToDraw(present),
+            message,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: t.muted),
           ),
           if (mayAssign && present > 0) ...[
             const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (present >= 2)
-                  PrimaryButton(
-                    key: const ValueKey('training-open-setup'),
-                    label: l10n.trainingTeamsDraw,
-                    icon: const AppIcon(PhosphorIconsBold.shuffle, size: 16),
-                    onPressed: onDraw,
-                  ),
-                SoftButton(
-                  key: const ValueKey('training-open-strengths'),
-                  label: l10n.trainingTeamsStrengths,
-                  icon: PhosphorIconsBold.slidersHorizontal,
-                  sticker: SoftSticker.secondary,
-                  onPressed: onStrengths,
-                ),
-              ],
-            ),
+            buttons,
           ],
         ],
       ),
@@ -114,6 +139,7 @@ class TrainingBoardCard extends StatelessWidget {
     final sides = data.usedSides;
     final bench = data.teams.bench;
     final canTap = mayAssign && !busy;
+    final dark = AssistjeDesign.of(context).dark;
 
     Widget header({
       required Key key,
@@ -123,6 +149,55 @@ class TrainingBoardCard extends StatelessWidget {
       required String? target,
     }) {
       final active = canTap && picked != null;
+      if (!dark) {
+        // Licht: het label in cond op de kaart van de ploeg; zodra er iemand
+        // opgelicht is wordt het een witte sticker met schaduw: hier tikken
+        // verplaatst hem. Even hoog, dus niets verspringt.
+        final row = Row(
+          children: [
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: trainingSmallHeading(context),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$count',
+              style: DesignType.cond(
+                fontSize: 12,
+                color: t.muted,
+                height: 1.2,
+              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ],
+        );
+        const padding = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+        if (!active) {
+          return ConstrainedBox(
+            key: key,
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: padding,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: row,
+              ),
+            ),
+          );
+        }
+        return TrainingSticker(
+          key: key,
+          onTap: () => onMoveTo(target),
+          radius: 10,
+          minHeight: 36,
+          padding: padding,
+          child: row,
+        );
+      }
       return Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(6),
@@ -145,7 +220,7 @@ class TrainingBoardCard extends StatelessWidget {
                     label.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _smallHeading(context),
+                    style: trainingSmallHeading(context),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -167,6 +242,26 @@ class TrainingBoardCard extends StatelessWidget {
 
     Widget chip(TrainingTeamPlayer p, {required bool onBench}) {
       final selected = picked == p.id;
+      if (!dark) {
+        // Licht: elke speler een witte sticker met schaduw (tikbaar); de
+        // opgelichte zon-geel. Wie niet mag indelen ziet ze plat.
+        return TrainingSticker(
+          key: ValueKey('training-player-${p.id}'),
+          onTap: canTap ? () => onTapPlayer(p) : null,
+          selected: selected,
+          fill: selected ? AssistjeDesign.sun : Colors.white,
+          child: Text(
+            p.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AssistjeDesign.ink,
+            ),
+          ),
+        );
+      }
       return Semantics(
         button: true,
         selected: selected,
@@ -204,6 +299,38 @@ class TrainingBoardCard extends StatelessWidget {
     Widget column(String side) {
       final style = SideStyle.of(data.sideNumber(side));
       final members = data.teams.playersOf(side);
+      if (!dark) {
+        // Licht: elke ploeg een eigen kaart in haar stickerkleur, met
+        // inkrand en zonder schaduw (de spelers erin zijn tikbaar).
+        return Container(
+          key: ValueKey('training-side-$side'),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: style.sticker,
+            borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header(
+                key: ValueKey('training-side-header-$side'),
+                dot: style.sticker,
+                label: sideLabel(l10n, data, side),
+                count: members.length,
+                target: side,
+              ),
+              for (final p in members) ...[
+                const SizedBox(height: 6),
+                chip(p, onBench: false),
+              ],
+            ],
+          ),
+        );
+      }
       return Container(
         key: ValueKey('training-side-$side'),
         color: t.surface,
@@ -225,7 +352,8 @@ class TrainingBoardCard extends StatelessWidget {
       );
     }
 
-    // Twee kolommen naast elkaar, net als `grid-cols-2` in de PWA.
+    // Twee kolommen naast elkaar, net als `grid-cols-2` in de PWA. Licht:
+    // losse ploegkaarten met 10 ertussen; donker: haarlijnen van 1.
     final rows = <Widget>[];
     for (var i = 0; i < sides.length; i += 2) {
       rows.add(
@@ -234,22 +362,49 @@ class TrainingBoardCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: column(sides[i])),
-              const SizedBox(width: 1),
+              SizedBox(width: dark ? 1 : 10),
               Expanded(
                 child: i + 1 < sides.length
                     ? column(sides[i + 1])
-                    : ColoredBox(color: t.surface),
+                    : dark
+                    ? ColoredBox(color: t.surface)
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
         ),
       );
     }
+    final Widget grid = dark
+        ? ColoredBox(
+            color: t.sunken,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Column(
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 1),
+                    rows[i],
+                  ],
+                ],
+              ),
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
+            child: Column(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  rows[i],
+                ],
+              ],
+            ),
+          );
 
     return TrainingCard(
       key: const ValueKey('training-board'),
       title: l10n.trainingTeamsLineup,
-      icon: PhosphorIconsDuotone.shuffle,
       glyph: GlyphName.shuffle,
       glyphSize: 24,
       children: [
@@ -264,21 +419,8 @@ class TrainingBoardCard extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: t.muted),
             ),
           ),
-        ColoredBox(
-          color: t.sunken,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Column(
-              children: [
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 1),
-                  rows[i],
-                ],
-              ],
-            ),
-          ),
-        ),
-        Divider(height: 1, color: t.lineSoft),
+        grid,
+        const StickerDivider(),
         Padding(
           key: const ValueKey('training-bench'),
           padding: const EdgeInsets.all(12),
@@ -287,12 +429,12 @@ class TrainingBoardCard extends StatelessWidget {
             children: [
               header(
                 key: const ValueKey('training-bench-header'),
-                dot: t.line,
+                dot: dark ? t.line : Colors.white,
                 label: l10n.trainingTeamsBench,
                 count: bench.length,
                 target: null,
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: dark ? 6 : 8),
               if (bench.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -305,14 +447,14 @@ class TrainingBoardCard extends StatelessWidget {
                 )
               else
                 Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
+                  spacing: dark ? 4 : 6,
+                  runSpacing: dark ? 4 : 6,
                   children: [for (final p in bench) chip(p, onBench: true)],
                 ),
             ],
           ),
         ),
-        Divider(height: 1, color: t.lineSoft),
+        const StickerDivider(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Wrap(
@@ -347,12 +489,19 @@ class TrainingBoardCard extends StatelessWidget {
                 key: const ValueKey('training-copy'),
                 label: l10n.trainingTeamsCopy,
                 icon: PhosphorIconsBold.copy,
-                background: StatusColors.emerald700,
-                foreground: Colors.white,
                 sticker: SoftSticker.primary,
                 onPressed: onCopy,
               ),
-              if (mayAssign)
+              // Licht: wat je aanraakt is een sticker, ook Wissen.
+              if (mayAssign && !dark)
+                SoftButton(
+                  key: const ValueKey('training-clear'),
+                  label: l10n.trainingTeamsClear,
+                  icon: PhosphorIconsBold.trash,
+                  sticker: SoftSticker.secondary,
+                  onPressed: busy ? null : onClear,
+                )
+              else if (mayAssign)
                 TextButton(
                   key: const ValueKey('training-clear'),
                   onPressed: busy ? null : onClear,
@@ -395,22 +544,28 @@ class TrainingResultCard extends StatelessWidget {
     return TrainingCard(
       key: const ValueKey('training-result'),
       title: l10n.trainingTeamsResult,
-      icon: PhosphorIconsDuotone.trophy,
-      iconColor: StatusColors.amber500,
       glyph: GlyphName.trophy,
-      titleTrailing: anyScored
+      titleTrailing: !anyScored
+          ? null
+          : dark
           ? Text(
               '· ${l10n.trainingTeamsResultSaved}',
               key: const ValueKey('training-result-saved'),
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: dark ? StatusColors.emerald400 : StatusColors.emerald600,
+                color: StatusColors.emerald400,
               ),
             )
-          : null,
+          // Licht: een labeltje in de tint van "aanwezig", zonder schaduw.
+          : EventStickerTag(
+              key: const ValueKey('training-result-saved'),
+              label: l10n.trainingTeamsResultSaved,
+              background: AssistjeDesign.chosenPresent,
+              small: true,
+            ),
       children: [
-        Divider(height: 1, color: t.lineSoft),
+        const StickerDivider(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Wrap(
@@ -437,28 +592,34 @@ class TrainingResultCard extends StatelessWidget {
             ],
           ),
         ),
-        Divider(height: 1, color: t.lineSoft),
+        const StickerDivider(),
         for (final side in sides) ...[
           Padding(
             key: ValueKey('training-score-$side'),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: SideStyle.of(data.sideNumber(side)).dot,
-                    shape: BoxShape.circle,
+                if (dark)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: SideStyle.of(data.sideNumber(side)).dot,
+                      shape: BoxShape.circle,
+                    ),
+                  )
+                else
+                  EventStickerDot(
+                    color: SideStyle.of(data.sideNumber(side)).sticker,
+                    size: 14,
                   ),
-                ),
-                const SizedBox(width: 12),
+                SizedBox(width: dark ? 12 : 10),
                 Expanded(
                   child: Text(
                     sideLabel(l10n, data, side),
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
+                      fontSize: dark ? 14 : 15,
+                      fontWeight: dark ? FontWeight.w500 : FontWeight.w700,
                       color: t.ink,
                     ),
                   ),
@@ -475,14 +636,17 @@ class TrainingResultCard extends StatelessWidget {
                 ),
                 SizedBox(
                   width: 32,
-                  child: Text(
+                  child: _Figure(
                     '${scores[side] ?? '–'}',
-                    key: ValueKey('training-score-$side-value'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
+                    textKey: ValueKey('training-score-$side-value'),
+                    darkStyle: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: t.ink,
+                    ),
+                    boardStyle: DesignType.wide(
+                      fontSize: 16,
+                      color: AssistjeDesign.ink,
                     ),
                   ),
                 ),
@@ -499,7 +663,7 @@ class TrainingResultCard extends StatelessWidget {
               ],
             ),
           ),
-          Divider(height: 1, color: t.lineSoft),
+          const StickerDivider(),
         ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
@@ -539,15 +703,15 @@ class TrainingScoringCard extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final scoring = data.scoring;
     final available = data.scoringAvailable;
+    final dark = AssistjeDesign.of(context).dark;
 
     return TrainingCard(
       key: const ValueKey('training-scoring'),
       title: l10n.trainingTeamsPoints,
-      icon: PhosphorIconsDuotone.chartBar,
       glyph: GlyphName.chart,
       children: [
         if (scoring.isNotEmpty) ...[
-          Divider(height: 1, color: t.lineSoft),
+          const StickerDivider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: Align(
@@ -563,7 +727,7 @@ class TrainingScoringCard extends StatelessWidget {
             ),
           ),
         ],
-        Divider(height: 1, color: t.lineSoft),
+        const StickerDivider(),
         if (scoring.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -576,7 +740,7 @@ class TrainingScoringCard extends StatelessWidget {
           )
         else
           for (var i = 0; i < scoring.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: t.lineSoft),
+            if (i > 0) const StickerDivider(),
             _ScoringTile(
               key: ValueKey('training-scoring-${scoring[i].id}'),
               row: scoring[i],
@@ -586,7 +750,7 @@ class TrainingScoringCard extends StatelessWidget {
             ),
           ],
         if (available.isNotEmpty) ...[
-          Divider(height: 1, color: t.lineSoft),
+          const StickerDivider(),
           Padding(
             key: const ValueKey('training-not-counted'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
@@ -595,7 +759,7 @@ class TrainingScoringCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.trainingTeamsNotCounted.toUpperCase(),
-                  style: _smallHeading(context),
+                  style: trainingSmallHeading(context),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -604,34 +768,49 @@ class TrainingScoringCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
+                  spacing: dark ? 4 : 6,
+                  runSpacing: dark ? 4 : 6,
                   children: [
                     for (final option in available)
-                      Material(
-                        color: t.raised,
-                        borderRadius: BorderRadius.circular(8),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
+                      if (!dark)
+                        // Licht: terugzetten is tikken, dus een sticker.
+                        TrainingSticker(
                           key: ValueKey('training-include-${option.id}'),
                           onTap: busy ? null : () => onInclude(option),
-                          child: minTapHeight(
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 6,
-                              ),
-                              child: Text(
-                                option.name,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: t.inkSoft,
+                          child: Text(
+                            option.name,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AssistjeDesign.ink,
+                            ),
+                          ),
+                        )
+                      else
+                        Material(
+                          color: t.raised,
+                          borderRadius: BorderRadius.circular(8),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            key: ValueKey('training-include-${option.id}'),
+                            onTap: busy ? null : () => onInclude(option),
+                            child: minTapHeight(
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                                child: Text(
+                                  option.name,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: t.inkSoft,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                   ],
                 ),
               ],
@@ -661,13 +840,16 @@ class _ScoringTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final scored = row.scored ?? 0;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: dark
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
+          : const EdgeInsets.fromLTRB(14, 10, 12, 10),
       child: Row(
         children: [
           AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 32),
-          const SizedBox(width: 12),
+          SizedBox(width: dark ? 12 : 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -677,8 +859,8 @@ class _ScoringTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: dark ? 14 : 15,
+                    fontWeight: dark ? FontWeight.w500 : FontWeight.w700,
                     color: t.ink,
                   ),
                 ),
@@ -686,7 +868,7 @@ class _ScoringTile extends StatelessWidget {
                   row.scored == null
                       ? l10n.trainingTeamsNoResultYet
                       : l10n.trainingTeamsScored(row.scored!),
-                  style: TextStyle(fontSize: 11, color: t.muted),
+                  style: TextStyle(fontSize: dark ? 11 : 12, color: t.muted),
                 ),
               ],
             ),
@@ -699,14 +881,18 @@ class _ScoringTile extends StatelessWidget {
           ),
           SizedBox(
             width: 44,
-            child: Text(
+            child: _Figure(
               l10n.trainingTeamsPointsShort(row.points),
-              key: ValueKey('training-scoring-${row.id}-points'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
+              textKey: ValueKey('training-scoring-${row.id}-points'),
+              darkStyle: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: t.ink,
+              ),
+              boardStyle: DesignType.cond(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: AssistjeDesign.ink,
               ),
             ),
           ),
@@ -717,37 +903,65 @@ class _ScoringTile extends StatelessWidget {
             onPressed: busy || scored >= maxTeamPoints ? null : () => onBump(1),
           ),
           const SizedBox(width: 4),
-          IconButton(
-            key: ValueKey('training-exclude-${row.id}'),
-            tooltip: l10n.trainingTeamsExclude(row.name),
-            onPressed: busy ? null : onExclude,
-            icon: PhosphorIcon(
-              PhosphorIconsDuotone.trash,
-              size: 18,
-              color: t.muted,
+          if (!dark)
+            StickerIconButton(
+              label: l10n.trainingTeamsExclude(row.name),
+              tapKey: ValueKey('training-exclude-${row.id}'),
+              haptic: false,
+              onTap: busy ? null : onExclude,
+              icon: const PhosphorIcon(
+                PhosphorIconsBold.trash,
+                size: 18,
+                color: AssistjeDesign.ink,
+              ),
+            )
+          else
+            IconButton(
+              key: ValueKey('training-exclude-${row.id}'),
+              tooltip: l10n.trainingTeamsExclude(row.name),
+              onPressed: busy ? null : onExclude,
+              icon: PhosphorIcon(
+                PhosphorIconsDuotone.trash,
+                size: 18,
+                color: t.muted,
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// Kleine kop in een kaart. Nieuwe stijl: de smalle zwarte letter van de
-/// agenda-sectiekoppen, klassiek: grijze hoofdletters.
-TextStyle _smallHeading(BuildContext context) {
-  final t = AssistjeTokens.of(context);
-  return AssistjeDesign.isNextOf(context)
-      ? DesignType.cond(
-          fontSize: 12,
-          color: t.ink,
-          height: 1.2,
-          letterSpacing: 12 * 0.08,
-        )
-      : TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-          color: t.muted,
-        );
+/// Een cijfer in een vaste breedte. Licht: [boardStyle] (Archivo) dat krimpt
+/// in plaats van breekt; donker de oude letter.
+class _Figure extends StatelessWidget {
+  const _Figure(
+    this.text, {
+    required this.textKey,
+    required this.darkStyle,
+    required this.boardStyle,
+  });
+
+  final String text;
+  final Key textKey;
+  final TextStyle darkStyle;
+  final TextStyle boardStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = AssistjeDesign.of(context).dark;
+    final label = Text(
+      text,
+      key: textKey,
+      textAlign: TextAlign.center,
+      maxLines: dark ? null : 1,
+      style: dark
+          ? darkStyle
+          : boardStyle.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+    );
+    if (dark) return label;
+    return FittedBox(fit: BoxFit.scaleDown, child: label);
+  }
 }

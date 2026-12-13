@@ -35,35 +35,6 @@ class TeamTabActions {
   final Future<Object?> Function() rotateIcal;
 }
 
-/// Clubkleuren om snel uit te kiezen (de hex-invoer blijft vrij).
-const List<String> settingsColorSwatches = [
-  '#006837',
-  '#C8102E',
-  '#E30613',
-  '#F18A00',
-  '#FFD200',
-  '#0055A4',
-  '#00A3E0',
-  '#6A1B9A',
-  '#000000',
-  '#5B6770',
-];
-
-/// De naam van een clubkleur voor VoiceOver (in plaats van de hexcode).
-String _swatchName(AppLocalizations l10n, String hex) => switch (hex) {
-  '#006837' => l10n.settingsSwatchGreen,
-  '#C8102E' => l10n.settingsSwatchRed,
-  '#E30613' => l10n.settingsSwatchBrightRed,
-  '#F18A00' => l10n.settingsSwatchOrange,
-  '#FFD200' => l10n.settingsSwatchYellow,
-  '#0055A4' => l10n.settingsSwatchBlue,
-  '#00A3E0' => l10n.settingsSwatchLightBlue,
-  '#6A1B9A' => l10n.settingsSwatchPurple,
-  '#000000' => l10n.settingsSwatchBlack,
-  '#5B6770' => l10n.settingsSwatchGrey,
-  _ => hex,
-};
-
 final RegExp _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
 /// `#RRGGBB` van een kleur (hoofdletters, zonder alfa).
@@ -235,13 +206,22 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final readOnly = widget.readOnly;
     final previewHex = _hex.hasMatch(_colorValue)
         ? _colorValue
         : _team.primaryColor;
     final formations = widget.settings.formations;
-    final next = AssistjeDesign.isNextOf(context);
-
+    // Tussen de delen van het formulier: licht een stippellijn (zoals in
+    // de sheets), donker 20 lucht.
+    final part = dark
+        ? const SizedBox(height: 20)
+        : const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: StickerDivider(),
+          );
+    // Licht: een veldfout klein onder het veld in `dangerText` 600.
+    final errorStyle = dark ? null : SettingsHint.boardErrorStyle;
     final form = SettingsSection(
       key: const ValueKey('settings-team-card'),
       title: l10n.settingsTabTeam,
@@ -259,7 +239,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ),
             SettingsHint(l10n.settingsLogoHint),
             if (_team.logoUrl != null) ...[
-              const SizedBox(height: 8),
+              SizedBox(height: dark ? 8 : 10),
               SettingsToggleRow(
                 switchKey: const ValueKey('settings-logo-fills'),
                 inset: true,
@@ -271,7 +251,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                     : (v) => setState(() => _logoFills = v),
               ),
             ],
-            const SizedBox(height: 20),
+            part,
             SettingsFieldLabel(l10n.settingsTeamName),
             TextField(
               key: const ValueKey('settings-team-name'),
@@ -284,36 +264,19 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                 isDense: true,
                 counterText: '',
                 errorText: _fieldError('name'),
+                errorStyle: errorStyle,
               ),
             ),
-            const SizedBox(height: 20),
+            part,
             SettingsFieldLabel(l10n.settingsColor),
-            // Nieuwe stijl: een echte kleurkiezer, beginnend bij de clubkleur
-            // van het team. Klassiek: de vaste bolletjes.
-            if (next)
-              TeamColorPicker(
-                key: const ValueKey('settings-color-picker'),
-                color: TeamColor.toColor(previewHex),
-                onChanged: readOnly
-                    ? null
-                    : (color) => setState(() => _color.text = _hexOf(color)),
-              )
-            else
-              // Geen extra spacing: het tikvlak (44 pt) rond elk bolletje geeft
-              // de ruimte al.
-              Wrap(
-                children: [
-                  for (final hex in settingsColorSwatches)
-                    _Swatch(
-                      key: ValueKey('settings-swatch-$hex'),
-                      hex: hex,
-                      selected: _colorValue.toUpperCase() == hex,
-                      onTap: readOnly
-                          ? null
-                          : () => setState(() => _color.text = hex),
-                    ),
-                ],
-              ),
+            // Een echte kleurkiezer, beginnend bij de clubkleur van het team.
+            TeamColorPicker(
+              key: const ValueKey('settings-color-picker'),
+              color: TeamColor.toColor(previewHex),
+              onChanged: readOnly
+                  ? null
+                  : (color) => setState(() => _color.text = _hexOf(color)),
+            ),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -339,32 +302,10 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: next
-                      ? _StickerPreview(
-                          hex: previewHex,
-                          label: l10n.settingsColorPreview,
-                        )
-                      : Container(
-                          key: const ValueKey('settings-color-preview'),
-                          height: 40,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: TeamColor.toColor(previewHex),
-                            borderRadius: BorderRadius.circular(
-                              AssistjeTokens.radiusLg,
-                            ),
-                          ),
-                          child: Text(
-                            l10n.settingsColorPreview,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: TeamColor.toColor(
-                                TeamColor.luminanceContrast(previewHex),
-                              ),
-                            ),
-                          ),
-                        ),
+                  child: _StickerPreview(
+                    hex: previewHex,
+                    label: l10n.settingsColorPreview,
+                  ),
                 ),
               ],
             ),
@@ -372,7 +313,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
               SettingsHint(error, error: true),
             SettingsHint(l10n.settingsColorHint),
             if (formations.isNotEmpty) ...[
-              const SizedBox(height: 20),
+              part,
               SettingsFieldLabel(l10n.settingsFormation),
               Wrap(
                 spacing: 8,
@@ -395,10 +336,9 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ],
             if (!readOnly) ...[
               const SizedBox(height: 20),
-              PrimaryButton(
+              SettingsSaveButton(
                 key: const ValueKey('settings-team-save'),
                 label: l10n.settingsSave,
-                expand: true,
                 loading: _saving,
                 onPressed: _save,
               ),
@@ -431,7 +371,13 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             if (links.isEmpty)
               SettingsHint(l10n.settingsIcalNone)
             else
-              for (final link in links)
+              for (final link in links) ...[
+                // Licht: een stippellijn boven elke link.
+                if (!dark)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: StickerDivider(),
+                  ),
                 _IcalRow(
                   key: ValueKey('settings-ical-${link.key}'),
                   keyName: link.key,
@@ -446,6 +392,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                   onShare: (origin) =>
                       widget.actions.shareLink(link.url, origin),
                 ),
+              ],
             if (!readOnly) ...[
               const SizedBox(height: 12),
               Align(
@@ -475,7 +422,9 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             key: const ValueKey('settings-web-card'),
             title: l10n.settingsWebTitle,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              padding: dark
+                  ? const EdgeInsets.fromLTRB(16, 4, 16, 16)
+                  : const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: _IcalRow(
                 key: const ValueKey('settings-web'),
                 keyName: 'web',
@@ -493,12 +442,13 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ),
           );
 
+    final gap = SizedBox(height: settingsGap(context));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         form,
-        if (webCard != null) ...[const SizedBox(height: 12), webCard],
-        const SizedBox(height: 12),
+        if (webCard != null) ...[gap, webCard],
+        gap,
         icalCard,
       ],
     );
@@ -530,7 +480,7 @@ class _LogoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
+    final dark = AssistjeDesign.of(context).dark;
     final url = logoUrl;
     return Row(
       children: [
@@ -540,18 +490,38 @@ class _LogoRow extends StatelessWidget {
           height: 64,
           alignment: Alignment.center,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: t.raised,
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-            border: Border.all(color: t.line),
-          ),
+          // Licht: een wit vak met inkrand (alleen kijken, dus geen
+          // schaduw); donker het grijze vak van altijd.
+          decoration: dark
+              ? BoxDecoration(
+                  color: t.raised,
+                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+                  border: Border.all(color: t.line),
+                )
+              : BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(
+                    AssistjeDesign.buttonRadius,
+                  ),
+                  border: Border.all(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
+                  ),
+                ),
           child: busy
               ? const AppSpinner()
               : url == null
               ? Text(
                   l10n.settingsLogoNone,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, color: t.muted),
+                  style: dark
+                      ? TextStyle(fontSize: 11, color: t.muted)
+                      : TextStyle(
+                          fontSize: 12,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: t.muted,
+                        ),
                 )
               : NetworkLogo(
                   url,
@@ -566,57 +536,27 @@ class _LogoRow extends StatelessWidget {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: next
-                ? [
-                    // Nieuwe stijl: `btn('secondary', 'sm')` en
-                    // `btn('danger', 'sm')` (TeamTab.tsx).
-                    if (onUpload != null)
-                      SettingsButton(
-                        key: const ValueKey('settings-logo-upload'),
-                        label: l10n.settingsLogoUpload,
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.uploadSimple,
-                          size: 16,
-                        ),
-                        onPressed: busy ? null : onUpload,
-                      ),
-                    if (onRemove != null)
-                      SettingsButton(
-                        key: const ValueKey('settings-logo-remove'),
-                        label: l10n.settingsRemove,
-                        variant: SettingsButtonVariant.danger,
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.trash,
-                          size: 16,
-                        ),
-                        onPressed: busy ? null : onRemove,
-                      ),
-                  ]
-                : [
-                    if (onUpload != null)
-                      SecondaryButton(
-                        key: const ValueKey('settings-logo-upload'),
-                        label: l10n.settingsLogoUpload,
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.uploadSimple,
-                          size: 16,
-                        ),
-                        onPressed: busy ? null : onUpload,
-                      ),
-                    if (onRemove != null)
-                      TextButton.icon(
-                        key: const ValueKey('settings-logo-remove'),
-                        onPressed: busy ? null : onRemove,
-                        style: TextButton.styleFrom(
-                          foregroundColor: StatusColors.red600,
-                        ),
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.trash,
-                          size: 16,
-                        ),
-                        label: Text(l10n.settingsRemove),
-                      ),
-                  ],
+            children: [
+              // `btn('secondary', 'sm')` en `btn('danger', 'sm')` (TeamTab.tsx).
+              if (onUpload != null)
+                SettingsButton(
+                  key: const ValueKey('settings-logo-upload'),
+                  label: l10n.settingsLogoUpload,
+                  icon: const PhosphorIcon(
+                    PhosphorIconsBold.uploadSimple,
+                    size: 16,
+                  ),
+                  onPressed: busy ? null : onUpload,
+                ),
+              if (onRemove != null)
+                SettingsButton(
+                  key: const ValueKey('settings-logo-remove'),
+                  label: l10n.settingsRemove,
+                  variant: SettingsButtonVariant.danger,
+                  icon: const PhosphorIcon(PhosphorIconsBold.trash, size: 16),
+                  onPressed: busy ? null : onRemove,
+                ),
+            ],
           ),
         ),
       ],
@@ -624,8 +564,9 @@ class _LogoRow extends StatelessWidget {
   }
 }
 
-/// Nieuwe stijl: het voorbeeld als stickerknop in de gekozen kleur (inkrand,
-/// harde schaduw, contrastletter), zoals een primaire knop er straks uitziet.
+/// Het voorbeeld als stickerknop in de gekozen kleur (inkrand,
+/// contrastletter), zoals een primaire knop er straks uitziet. Je kunt er
+/// niet op tikken, dus in licht zonder schaduw (stickervel, regel 2).
 class _StickerPreview extends StatelessWidget {
   const _StickerPreview({required this.hex, required this.label});
 
@@ -642,12 +583,12 @@ class _StickerPreview extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: TeamColor.toColor(hex),
-        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        borderRadius: BorderRadius.circular(design.buttonCorner),
         border: Border.all(
           color: design.stickerBorderColor(t.line),
           width: AssistjeDesign.stickerBorder,
         ),
-        boxShadow: design.hardShadow,
+        boxShadow: design.dark ? design.shadow(StickerLift.button) : null,
       ),
       child: Text(
         label,
@@ -655,51 +596,6 @@ class _StickerPreview extends StatelessWidget {
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: TeamColor.toColor(TeamColor.luminanceContrast(hex)),
-        ),
-      ),
-    );
-  }
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    super.key,
-    required this.hex,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String hex;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: _swatchName(AppLocalizations.of(context), hex),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        // Bolletje van 32 pt in een tikvlak van 44×44 pt.
-        child: SizedBox.square(
-          dimension: 44,
-          child: Center(
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: TeamColor.toColor(hex),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? t.ink : t.line,
-                  width: selected ? 3 : 1,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );
@@ -724,10 +620,79 @@ class _IcalRow extends StatelessWidget {
   final VoidCallback onCopy;
   final void Function(Rect? origin) onShare;
 
+  /// Licht: icoon in inkt, label 700 15, adres 13 `muted`, en kopiëren en
+  /// delen als witte stickerknoppen van 44 met schaduw.
+  Widget _board(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
+    const ink = AssistjeDesign.ink;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          AppIcon(icon, size: 22, color: ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+                Text(
+                  url,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          StickerIconButton(
+            tapKey: ValueKey('settings-ical-copy-$keyName'),
+            label: l10n.settingsIcalCopy,
+            icon: const PhosphorIcon(
+              PhosphorIconsBold.copy,
+              size: 18,
+              color: ink,
+            ),
+            onTap: onCopy,
+          ),
+          const SizedBox(width: 8),
+          Builder(
+            builder: (buttonContext) => StickerIconButton(
+              tapKey: ValueKey('settings-ical-share-$keyName'),
+              label: l10n.settingsIcalShare,
+              icon: const PhosphorIcon(
+                PhosphorIconsBold.shareNetwork,
+                size: 18,
+                color: ink,
+              ),
+              onTap: () {
+                final box = buttonContext.findRenderObject() as RenderBox?;
+                onShare(
+                  box == null
+                      ? null
+                      : box.localToGlobal(Offset.zero) & box.size,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    if (!AssistjeDesign.of(context).dark) return _board(context, l10n, t);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(

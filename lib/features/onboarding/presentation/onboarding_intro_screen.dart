@@ -164,8 +164,9 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
         key: const ValueKey('intro-step-lineup'),
         icon: PhosphorIconsDuotone.strategy,
         glyph: GlyphName.tactics,
+        // Opstelling en live horen bij de wedstrijd: veldgroen (regel 3,
+        // de standaard).
         daan: l10n.introDaanLineup,
-        tint: IntroTint.ice,
         title: l10n.introLineupTitle,
         body: l10n.introLineupBody,
         points: [

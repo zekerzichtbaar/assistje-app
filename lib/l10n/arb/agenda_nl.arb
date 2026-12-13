@@ -146,6 +146,10 @@
   "reasonOwnLabel": "Of typ het zelf",
   "reasonOwnHint": "Bijvoorbeeld: bruiloft van m'n zus",
   "reasonSubmit": "Afmelden",
+  "reasonDaanSays": "Balen! Wat is er?",
+  "@reasonDaanSays": {
+    "description": "Daans ballon boven de afmeld-sheet"
+  },
   "agendaCalendarButton": "Zet in agenda",
   "agendaCalendarButtonLabel": "In je agenda zetten",
   "agendaCalendarTitle": "Zet in agenda",
@@ -183,6 +187,15 @@
   "agendaB4Present": "{count} aanwezig",
   "@agendaB4Present": {
     "description": "Nieuwe stijl: aanwezigen in de agendarij",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4There": "{count} er",
+  "@agendaB4There": {
+    "description": "Bord Agenda: het groene labeltje achter de tijd (\"11 er\"); VoiceOver leest agendaB4Present",
     "placeholders": {
       "count": {
         "type": "int"
@@ -303,6 +316,21 @@
       }
     }
   },
+  "agendaB4CarpoolYouAnd": "{count, plural, =1{Jij en 1 ander rijden} other{Jij en {count} anderen rijden}}",
+  "@agendaB4CarpoolYouAnd": {
+    "description": "Bord Agenda: de meerijregel onder de wedstrijdkaart als jij rijdt en anderen ook",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaB4League": "Competitie",
+  "@agendaB4League": {
+    "description": "Bord Agenda: het witte label op het veld (\"Competitie · uit\")"
+  },
+  "agendaB4Home": "Thuis",
+  "agendaB4Away": "Uit",
   "agendaB4DutyUntil": "Tot {time}",
   "@agendaB4DutyUntil": {
     "placeholders": {

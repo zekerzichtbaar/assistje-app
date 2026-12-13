@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -190,7 +191,6 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(dutiesControllerProvider(teamId));
     final overview = async.value;
 
@@ -219,19 +219,20 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     }
 
     // Titel in de topbar. Zelfde key als de placeholder: de shell-tests
-    // lezen de schermtitel via `placeholder-title`.
+    // lezen de schermtitel via `placeholder-title`. Licht (bord Diensten):
+    // 18 van de kant.
+    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
     return ShellBar(
       title: l10n.navDuties,
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('duties-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: content,
@@ -275,6 +276,9 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
   }
 
   List<Widget> _content(int teamId, DutiesOverview overview) {
+    if (!AssistjeDesign.of(context).dark) {
+      return _boardContent(teamId, overview);
+    }
     final cards = overview.assignsPeople
         ? _individualCards(teamId, overview)
         : _groupCards(teamId, overview);
@@ -342,7 +346,6 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
 
   List<Widget> _groupCards(int teamId, DutiesOverview overview) {
     final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
     final groups = overview.groups;
     final hasGroups = groups.isNotEmpty;
     return [
@@ -364,12 +367,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                 children: [
                   for (final (index, group) in groups.indexed) ...[
                     if (index > 0)
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: t.lineSoft,
-                      ),
+                      const StickerDivider(indent: 16, endIndent: 16),
                     _GroupRow(
                       number: index + 1,
                       names: dutiesShortNames(groups),
@@ -476,14 +474,12 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     DutiesOverview overview,
     String emptyText,
   ) {
-    final t = AssistjeTokens.of(context);
     final rows = overview.assignments;
     if (rows.isEmpty) return _quiet(emptyText, 'duties-assignments-empty');
     return Column(
       children: [
         for (final (index, a) in rows.indexed) ...[
-          if (index > 0)
-            Divider(height: 1, indent: 16, endIndent: 16, color: t.lineSoft),
+          if (index > 0) const StickerDivider(indent: 16, endIndent: 16),
           _AssignmentRow(
             assignment: a,
             overview: overview,
@@ -505,6 +501,240 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
       style: TextStyle(fontSize: 14, color: AssistjeTokens.of(context).muted),
     ),
   );
+
+  // ── Licht: het bord Diensten (`ontwerp/Diensten.dc.html`) ─────────────
+
+  /// Soortsegmenten over de breedte, dan per blok een kop met het aantal
+  /// als zwart pilletje en stickerknoppen, elke beurt een eigen sticker en
+  /// de tellers van dit seizoen; 14 tussen alles.
+  List<Widget> _boardContent(int teamId, DutiesOverview overview) {
+    final people = overview.assignsPeople;
+    final counted = people
+        ? [for (final p in overview.allPeople) (p.name, p.count)]
+        : [for (final g in overview.groups) (g.name, g.count)];
+    final blocks = [
+      if (!people) _boardGroups(teamId, overview),
+      _boardAssignments(teamId, overview),
+      if (counted.isNotEmpty)
+        _BoardSeasonCounts(
+          rows: counted,
+          glyph: dutyGlyphFor(overview.currentType?.icon),
+        ),
+    ];
+    return [
+      if (overview.dutyTypes.length > 1)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            // Tot vier soorten delen de tabs de breedte, daarboven schuift
+            // de plank (zoals de formaties bij Opstelling).
+            child: AppTabPills<String>(
+              key: const ValueKey('duties-types'),
+              fullWidth: overview.dutyTypes.length <= 4,
+              selected: overview.type,
+              onChanged: _switching
+                  ? (_) {}
+                  : (slug) => _switchType(teamId, slug),
+              tabs: [
+                for (final type in overview.dutyTypes)
+                  AppTabPill(
+                    value: type.slug,
+                    label: type.name,
+                    icon: dutyIconFor(type.icon),
+                    glyph: dutyGlyphFor(type.icon),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      if (_switching)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: 14),
+            child: LinearProgressIndicator(
+              key: ValueKey('duties-switching'),
+              minHeight: 2,
+            ),
+          ),
+        ),
+      SliverList.separated(
+        itemCount: blocks.length,
+        itemBuilder: (context, index) => blocks[index],
+        separatorBuilder: (context, index) => const SizedBox(height: 14),
+      ),
+    ];
+  }
+
+  /// Een vierkante stickerknop van 44 met een icoon, voor in een blokkop.
+  Widget _boardButton({
+    required String key,
+    required String label,
+    required IconData icon,
+    required double iconSize,
+    required VoidCallback? onTap,
+    Color fill = Colors.white,
+  }) => DutiesStickerButton(
+    key: ValueKey(key),
+    label: label,
+    fill: fill,
+    width: DutiesStickerButton.minTap,
+    onTap: onTap,
+    child: Icon(icon, size: iconSize, color: AssistjeDesign.ink),
+  );
+
+  /// De groepen (niet op het bord): kop met toevoegknop, dan één sticker
+  /// met een rij per groep en stippellijnen ertussen.
+  Widget _boardGroups(int teamId, DutiesOverview overview) {
+    final l10n = _l10n;
+    final groups = overview.groups;
+    return Column(
+      key: const ValueKey('duties-groups'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DutiesSectionTitle(
+          l10n.dutiesGroupsTitle,
+          count: groups.length,
+          actions: [
+            _boardButton(
+              key: 'duties-group-add',
+              label: l10n.dutiesGroupAdd,
+              icon: PhosphorIconsBold.plus,
+              iconSize: 18,
+              fill: AssistjeDesign.grass,
+              onTap: () => _openGroup(teamId, overview),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        AppCard(
+          padding: EdgeInsets.zero,
+          // Zonder groepen valt er niets aan te raken: rand zonder schaduw.
+          lifted: groups.isNotEmpty,
+          child: groups.isEmpty
+              ? _quiet(l10n.dutiesGroupsEmpty, 'duties-groups-empty')
+              : Column(
+                  children: [
+                    for (final (index, group) in groups.indexed) ...[
+                      if (index > 0)
+                        const StickerDivider(indent: 14, endIndent: 14),
+                      _GroupRow(
+                        number: index + 1,
+                        names: dutiesShortNames(groups),
+                        group: group,
+                        onEdit: () =>
+                            _openGroup(teamId, overview, group: group),
+                        onUp: index == 0
+                            ? null
+                            : () => _move(teamId, group, -1),
+                        onDown: index == groups.length - 1
+                            ? null
+                            : () => _move(teamId, group, 1),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// De geplande beurten: kop met "eerlijk verdelen" (wit) en "toevoegen"
+  /// (veldgroen), bij personen de uitleg eronder (buiten de kaart), dan
+  /// een sticker per beurt.
+  Widget _boardAssignments(int teamId, DutiesOverview overview) {
+    final l10n = _l10n;
+    final t = AssistjeTokens.of(context);
+    final people = overview.assignsPeople;
+    final ready = people
+        ? overview.allPeople.isNotEmpty
+        : overview.groups.isNotEmpty;
+    // Bij "Eén of meer" kies je zelf wie er per wedstrijd staat; de server
+    // weigert verdelen dan (422).
+    final canAutoAssign = people
+        ? overview.canAutoAssign
+        : overview.isMatchBound;
+    final rows = overview.assignments;
+    final hint = people
+        ? switch ((overview.isMulti, overview.isMatchBound)) {
+            (true, true) => l10n.dutiesMultiHintMatch,
+            (true, false) => l10n.dutiesMultiHint,
+            (false, true) => l10n.dutiesIndividualHintMatch,
+            (false, false) => l10n.dutiesIndividualHint,
+          }
+        : null;
+    return Column(
+      key: const ValueKey('duties-assignments'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DutiesSectionTitle(
+          people
+              ? l10n.dutiesPlannedTurns
+              : overview.isMatchBound
+              ? l10n.dutiesPlannedMatches
+              : l10n.dutiesPlannedDates,
+          count: rows.length,
+          actions: [
+            if (canAutoAssign)
+              _boardButton(
+                key: 'duties-auto-assign',
+                label: l10n.dutiesAutoAssign,
+                icon: PhosphorIconsBold.shuffle,
+                iconSize: 20,
+                onTap: ready ? () => _autoAssign(teamId, overview) : null,
+              ),
+            _boardButton(
+              key: 'duties-plan',
+              label: people
+                  ? l10n.dutiesAddTurn
+                  : overview.isMatchBound
+                  ? l10n.dutiesAddMatches
+                  : l10n.dutiesAddDates,
+              icon: PhosphorIconsBold.plus,
+              iconSize: 18,
+              fill: AssistjeDesign.grass,
+              onTap: ready ? () => _plan(teamId, overview) : null,
+            ),
+          ],
+        ),
+        if (hint != null)
+          Padding(
+            // Het bord: −4 boven, 4 opzij (14 − 4 = 10 onder de kop).
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: Text(
+              hint,
+              key: const ValueKey('duties-hint'),
+              style: TextStyle(fontSize: 13, color: t.muted, height: 1.3),
+            ),
+          ),
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              lifted: false,
+              child: _quiet(
+                people
+                    ? l10n.dutiesAssignmentsEmptyIndividual
+                    : l10n.dutiesAssignmentsEmptyGroups,
+                'duties-assignments-empty',
+              ),
+            ),
+          )
+        else
+          for (final a in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: _AssignmentSticker(
+                assignment: a,
+                overview: overview,
+                onToggleDone: () => _toggleDone(teamId, a),
+                onEdit: () => _edit(teamId, overview, a),
+                onDelete: () => _delete(teamId, a),
+              ),
+            ),
+      ],
+    );
+  }
 }
 
 /// Korte namen voor in een groepsrij: de voornaam, en bij twee dezelfde
@@ -541,6 +771,8 @@ const _groupTints = [
   AssistjeDesign.chosenPresent,
 ];
 
+/// Een groep: een gekleurd nummerrondje met inkrand, de naam, de voornamen
+/// eronder, en omhoog/omlaag samen in één stickerpilletje.
 class _GroupRow extends StatelessWidget {
   const _GroupRow({
     required this.number,
@@ -565,77 +797,16 @@ class _GroupRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.isNextOf(context)) return _buildNext(context, l10n, t);
-    return InkWell(
-      key: ValueKey('duties-group-${group.id}'),
-      onTap: onEdit,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    group.name,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: t.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    group.members.isEmpty
-                        ? l10n.dutiesGroupNoMembers
-                        : group.members.map((m) => m.name).join(', '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: t.muted),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              key: ValueKey('duties-group-${group.id}-up'),
-              tooltip: l10n.dutiesGroupMoveUp,
-              color: t.muted,
-              disabledColor: t.lineSoft,
-              icon: const Icon(PhosphorIconsBold.caretUp, size: 16),
-              onPressed: onUp,
-            ),
-            IconButton(
-              key: ValueKey('duties-group-${group.id}-down'),
-              tooltip: l10n.dutiesGroupMoveDown,
-              color: t.muted,
-              disabledColor: t.lineSoft,
-              icon: const Icon(PhosphorIconsBold.caretDown, size: 16),
-              onPressed: onDown,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-extension on _GroupRow {
-  /// Nieuwe stijl: een gekleurd nummerrondje met inkrand, de naam, de
-  /// voornamen eronder, en omhoog/omlaag samen in één stickerpilletje.
-  Widget _buildNext(
-    BuildContext context,
-    AppLocalizations l10n,
-    AssistjeTokens t,
-  ) {
     final dark = AssistjeDesign.of(context).dark;
     final ink = dark ? t.line : AssistjeDesign.ink;
     final tint = _groupTints[(number - 1) % _groupTints.length];
     Widget arrow(String key, String tip, IconData icon, VoidCallback? onTap) =>
         Semantics(
+          container: true,
           button: true,
           enabled: onTap != null,
           label: tip,
+          onTap: onTap,
           excludeSemantics: true,
           child: Tooltip(
             message: tip,
@@ -654,11 +825,75 @@ extension on _GroupRow {
             ),
           ),
         );
+    // Licht (bord Diensten): omhoog en omlaag als twee stickertjes van 40
+    // (ronding 12, schaduw 2), elk met een tikvlak van 44.
+    Widget boardArrow(
+      String key,
+      String tip,
+      IconData icon,
+      VoidCallback? on,
+    ) => DutiesStickerButton(
+      key: ValueKey(key),
+      label: tip,
+      width: 40,
+      height: 40,
+      radius: 12,
+      lift: StickerLift.dot,
+      onTap: on,
+      child: Icon(icon, size: 16, color: AssistjeDesign.ink),
+    );
+    final arrows = dark
+        ? Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: t.line, width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                arrow(
+                  'duties-group-${group.id}-up',
+                  l10n.dutiesGroupMoveUp,
+                  PhosphorIconsBold.caretUp,
+                  onUp,
+                ),
+                Container(width: 1, height: 18, color: t.lineSoft),
+                arrow(
+                  'duties-group-${group.id}-down',
+                  l10n.dutiesGroupMoveDown,
+                  PhosphorIconsBold.caretDown,
+                  onDown,
+                ),
+              ],
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              boardArrow(
+                'duties-group-${group.id}-up',
+                l10n.dutiesGroupMoveUp,
+                PhosphorIconsBold.caretUp,
+                onUp,
+              ),
+              const SizedBox(width: 4),
+              boardArrow(
+                'duties-group-${group.id}-down',
+                l10n.dutiesGroupMoveDown,
+                PhosphorIconsBold.caretDown,
+                onDown,
+              ),
+            ],
+          );
     return InkWell(
       key: ValueKey('duties-group-${group.id}'),
       onTap: onEdit,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: dark
+            ? const EdgeInsets.fromLTRB(16, 12, 12, 12)
+            : const EdgeInsets.fromLTRB(14, 8, 10, 8),
         child: Row(
           children: [
             ExcludeSemantics(
@@ -706,41 +941,15 @@ extension on _GroupRow {
                     semanticsLabel: group.members.isEmpty
                         ? null
                         : group.members.map((m) => m.name).join(', '),
-                    style: TextStyle(fontSize: 13, color: t.muted),
+                    style: dark
+                        ? TextStyle(fontSize: 13, color: t.muted)
+                        : TextStyle(fontSize: 14, color: t.inkSoft),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: t.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: dark ? t.line : t.lineSoft,
-                  width: 1.5,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  arrow(
-                    'duties-group-${group.id}-up',
-                    l10n.dutiesGroupMoveUp,
-                    PhosphorIconsBold.caretUp,
-                    onUp,
-                  ),
-                  Container(width: 1, height: 18, color: t.lineSoft),
-                  arrow(
-                    'duties-group-${group.id}-down',
-                    l10n.dutiesGroupMoveDown,
-                    PhosphorIconsBold.caretDown,
-                    onDown,
-                  ),
-                ],
-              ),
-            ),
+            arrows,
           ],
         ),
       ),
@@ -748,7 +957,7 @@ extension on _GroupRow {
   }
 }
 
-/// Nieuwe stijl: een klein kalenderblaadje met inkrand — weekdag in de
+/// Een klein kalenderblaadje met inkrand — weekdag in de
 /// smalle hoofdletter, het dagcijfer groot, de maand eronder.
 class _DateSticker extends StatelessWidget {
   const _DateSticker({required this.date});
@@ -820,6 +1029,304 @@ class _DateSticker extends StatelessWidget {
   }
 }
 
+/// De titel en de regel eronder van een beurt. De datum staat in het
+/// blaadje, dus niet nog eens in de regel eronder (en zonder wedstrijd is
+/// hij de titel niet meer).
+(String, String) _assignmentLines(
+  AppLocalizations l10n,
+  DutiesOverview overview,
+  DutyAssignment a,
+) {
+  final who = overview.assignsPeople
+      ? (a.playerName ?? l10n.dutiesNoPerson)
+      : a.groupName;
+  final time = a.startsAt == null
+      ? null
+      : [
+          dutiesTimeLabel(a.startsAt!),
+          if (a.endsAt != null) dutiesTimeLabel(a.endsAt!),
+        ].join(' – ');
+  final primary = overview.isMatchBound
+      ? (a.eventLabel ?? l10n.dutiesNoMatchLinked)
+      : dutiesDateLabel(a.scheduledFor);
+  final sticker = a.date != null;
+  final title = sticker && !overview.isMatchBound ? (who ?? primary) : primary;
+  final detail = [
+    if (!sticker && overview.isMatchBound) dutiesDateLabel(a.scheduledFor),
+    if (overview.isMatchBound || !sticker) ?who,
+    ?time,
+    if ((a.notes ?? '').trim().isNotEmpty) a.notes!,
+  ].join(' · ');
+  return (title, detail);
+}
+
+/// Licht (bord Diensten): een beurt als eigen sticker. Datumblok van 52,
+/// titel en wie eronder, rechtsonder "Gedaan" (veldgroen als hij gedaan
+/// is, anders wit), wijzigen (zon-geel) en verwijderen (wit, rode
+/// prullenbak), elk 40 hoog met een tikvlak van 44.
+class _AssignmentSticker extends StatelessWidget {
+  const _AssignmentSticker({
+    required this.assignment,
+    required this.overview,
+    required this.onToggleDone,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final DutyAssignment assignment;
+  final DutiesOverview overview;
+  final VoidCallback onToggleDone;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  /// "gedaan" → "Gedaan" (de knop op het bord).
+  static String _sentence(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final a = assignment;
+    final date = a.date;
+    final (title, detail) = _assignmentLines(l10n, overview, a);
+    Widget square(
+      String key,
+      String label,
+      Color fill,
+      Widget icon,
+      VoidCallback on,
+    ) => DutiesStickerButton(
+      key: ValueKey(key),
+      label: label,
+      fill: fill,
+      width: 40,
+      height: 40,
+      radius: 12,
+      lift: StickerLift.dot,
+      onTap: on,
+      child: icon,
+    );
+
+    return AppCard(
+      key: ValueKey('duties-assignment-${a.id}'),
+      // Het bord: 12/14 rondom en 10 tussen de regels. De tikvlakken (44)
+      // steken 2 buiten de knoppen (40): rechts, onder en erboven 2 minder.
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (date != null) ...[
+                // VoiceOver leest de datum uit het blok, behalve als de
+                // titel hem al noemt (een beurt zonder wie).
+                ExcludeSemantics(
+                  excluding: title == dutiesDateLabel(a.scheduledFor),
+                  child: DutiesDateBlock(date: date),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AssistjeDesign.ink,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (detail.isNotEmpty)
+                      Text(
+                        detail,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: t.inkSoft,
+                          height: 1.3,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Flexible(
+                child: DutiesStickerButton(
+                  key: ValueKey('duties-assignment-${a.id}-done'),
+                  label: a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
+                  fill: a.isDone ? AssistjeDesign.grass : Colors.white,
+                  height: 40,
+                  radius: 12,
+                  lift: StickerLift.dot,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  tooltip: false,
+                  onTap: onToggleDone,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        PhosphorIconsBold.check,
+                        size: 16,
+                        color: AssistjeDesign.ink,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          _sentence(l10n.dutiesDone),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AssistjeDesign.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // 8 tussen de stickers: "Gedaan" is breder dan 44 (zijn
+              // tikvlak steekt niet uit), het potlood wel 2.
+              const SizedBox(width: 6),
+              square(
+                'duties-assignment-${a.id}-edit',
+                l10n.dutiesEdit,
+                AssistjeDesign.sun,
+                const Icon(
+                  PhosphorIconsBold.pencilSimple,
+                  size: 18,
+                  color: AssistjeDesign.ink,
+                ),
+                onEdit,
+              ),
+              const SizedBox(width: 4),
+              // Rood alleen in de letter (de prullenbak), nooit als vlak.
+              square(
+                'duties-assignment-${a.id}-delete',
+                l10n.dutiesDelete,
+                Colors.white,
+                const Icon(
+                  PhosphorIconsBold.trash,
+                  size: 18,
+                  color: AssistjeDesign.dangerText,
+                ),
+                onDelete,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Licht: "Beurten dit seizoen" als één sticker. Rijen van minstens 46 met
+/// stippellijnen ertussen: de naam, per beurt het getekende icoon van de
+/// dienst (hooguit [maxGlyphs]) en het aantal in Archivo Black.
+class _BoardSeasonCounts extends StatelessWidget {
+  const _BoardSeasonCounts({required this.rows, required this.glyph});
+
+  final List<(String, int)> rows;
+  final GlyphName glyph;
+
+  /// Meer tekeningen passen niet naast een naam; het cijfer telt verder.
+  static const int maxGlyphs = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      key: const ValueKey('duties-season-counts'),
+      // Het bord: 4 extra boven het label, 8 (14 − 6) tot de kaart.
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DutiesSectionTitle(l10n.dutiesSeasonCounts),
+          const SizedBox(height: 8),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (index, (name, count)) in rows.indexed) ...[
+                  if (index > 0) const StickerDivider(),
+                  MergeSemantics(
+                    child: ConstrainedBox(
+                      key: ValueKey('duties-season-row-$index'),
+                      constraints: const BoxConstraints(minHeight: 46),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: AssistjeDesign.ink,
+                                ),
+                              ),
+                            ),
+                            if (count > 0) ...[
+                              const SizedBox(width: 10),
+                              ExcludeSemantics(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (
+                                      var i = 0;
+                                      i < math.min(count, maxGlyphs);
+                                      i++
+                                    ) ...[
+                                      if (i > 0) const SizedBox(width: 2),
+                                      Glyph(glyph, size: 20),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const SizedBox(width: 10),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 22),
+                              child: Text(
+                                '$count',
+                                textAlign: TextAlign.right,
+                                style: DesignType.wide(
+                                  fontSize: 16,
+                                  color: AssistjeDesign.ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AssignmentRow extends StatelessWidget {
   const _AssignmentRow({
     required this.assignment,
@@ -840,42 +1347,13 @@ class _AssignmentRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final a = assignment;
-    final who = overview.assignsPeople
-        ? (a.playerName ?? l10n.dutiesNoPerson)
-        : a.groupName;
-    final time = a.startsAt == null
-        ? null
-        : [
-            dutiesTimeLabel(a.startsAt!),
-            if (a.endsAt != null) dutiesTimeLabel(a.endsAt!),
-          ].join(' – ');
-    final detail = [
-      if (overview.isMatchBound) dutiesDateLabel(a.scheduledFor),
-      ?who,
-      ?time,
-      if ((a.notes ?? '').trim().isNotEmpty) a.notes!,
-    ].join(' · ');
-    final primary = overview.isMatchBound
-        ? (a.eventLabel ?? l10n.dutiesNoMatchLinked)
-        : dutiesDateLabel(a.scheduledFor);
-    final next = AssistjeDesign.isNextOf(context);
     final date = a.date;
-    // Nieuwe stijl: de datum staat in het blaadje, dus niet nog eens in de
-    // regel eronder (en zonder wedstrijd is hij de titel niet meer).
-    final sticker = next && date != null;
-    final nextPrimary = sticker && !overview.isMatchBound
-        ? (who ?? primary)
-        : primary;
-    final nextDetail = [
-      if (!sticker && overview.isMatchBound) dutiesDateLabel(a.scheduledFor),
-      if (overview.isMatchBound || !sticker) ?who,
-      ?time,
-      if ((a.notes ?? '').trim().isNotEmpty) a.notes!,
-    ].join(' · ');
+    final sticker = date != null;
+    final (title, detail) = _assignmentLines(l10n, overview, a);
 
     return Padding(
       key: ValueKey('duties-assignment-${a.id}'),
-      padding: EdgeInsets.fromLTRB(16, next ? 10 : 8, 4, next ? 10 : 8),
+      padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
       child: Row(
         children: [
           if (sticker) ...[_DateSticker(date: date), const SizedBox(width: 12)],
@@ -887,7 +1365,7 @@ class _AssignmentRow extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        next ? nextPrimary : primary,
+                        title,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 15,
@@ -911,10 +1389,10 @@ class _AssignmentRow extends StatelessWidget {
                     ],
                   ],
                 ),
-                if ((next ? nextDetail : detail).isNotEmpty) ...[
+                if (detail.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    next ? nextDetail : detail,
+                    detail,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, color: t.muted),
@@ -927,14 +1405,7 @@ class _AssignmentRow extends StatelessWidget {
             key: ValueKey('duties-assignment-${a.id}-done'),
             tooltip: a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
             color: a.isDone ? StatusColors.emerald600 : t.muted,
-            icon: AssistjeDesign.isNextOf(context)
-                ? _DoneDot(done: a.isDone)
-                : Icon(
-                    a.isDone
-                        ? PhosphorIconsFill.checkCircle
-                        : PhosphorIconsBold.checkCircle,
-                    size: 18,
-                  ),
+            icon: _DoneDot(done: a.isDone),
             onPressed: onToggleDone,
           ),
           IconButton(
@@ -947,11 +1418,9 @@ class _AssignmentRow extends StatelessWidget {
           IconButton(
             key: ValueKey('duties-assignment-${a.id}-delete'),
             tooltip: l10n.dutiesDelete,
-            // Nieuwe stijl: stil grijs, zoals het potlood; het rood staat
-            // pas in de bevestiging. Een rij vol rode prullenbakken schreeuwt.
-            color: AssistjeDesign.isNextOf(context)
-                ? t.muted
-                : StatusColors.red500,
+            // Stil grijs, zoals het potlood; het rood staat pas in de
+            // bevestiging. Een rij vol rode prullenbakken schreeuwt.
+            color: t.muted,
             icon: const Icon(PhosphorIconsBold.trash, size: 18),
             onPressed: onDelete,
           ),
@@ -961,7 +1430,7 @@ class _AssignmentRow extends StatelessWidget {
   }
 }
 
-/// Nieuwe stijl: het vinkje van de agenda. Gedaan is de "aanwezig"-sticker
+/// Het vinkje van de agenda. Gedaan is de "aanwezig"-sticker
 /// (lichtgroen, inkrand, donkergroene vink), open een stil wit rondje.
 class _DoneDot extends StatelessWidget {
   const _DoneDot({required this.done});
@@ -993,7 +1462,7 @@ class _DoneDot extends StatelessWidget {
         PhosphorIconsBold.check,
         size: 15,
         color: done
-            ? (dark ? const Color(0xFF7EE3A8) : const Color(0xFF0D5C34))
+            ? (dark ? const Color(0xFF7EE3A8) : AssistjeDesign.gainInk)
             : t.muted.withValues(alpha: 0.7),
       ),
     );

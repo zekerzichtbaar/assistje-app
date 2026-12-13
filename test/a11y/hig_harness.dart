@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
+import 'package:assistje/core/widgets/striped_background.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/notifications/notification_fixtures.dart';
 import '../helpers/api_fixtures.dart';
 import '../helpers/fake_http_adapter.dart';
 import '../helpers/test_app.dart';
@@ -64,6 +66,13 @@ class AuditScreen {
   final TargetPlatform platform;
 }
 
+/// Contrast-vals-alarm op elk scherm: het tablabel "Meer" staat op promax op
+/// een gebroken x-positie (320,4). Bij 10,5 pt op 1× dekt dan geen letterpixel
+/// volledig en de histogram-heuristiek pakt een half gedekte randpixel
+/// (`muted` voor 40% over wit) als tekstkleur. Echt: `muted` op `surface` is
+/// 5,36:1.
+const _globalContrastFalsePositives = ['Meer'];
+
 /// Haalt contrastbevindingen voor [labels] uit [reason] (één blok per
 /// `SemanticsNode`); `null` als er niets overblijft.
 String? _withoutContrastFor(String reason, List<String> labels) {
@@ -78,6 +87,37 @@ String? _withoutContrastFor(String reason, List<String> labels) {
       .where((node) => node.contains('SemanticsNode#'))
       .toList();
   return kept.isEmpty ? null : kept.join();
+}
+
+/// Knoppen en links die een schermlezer wel voorleest, maar niet kan
+/// bedienen: geen tikactie en ook niet als uitgeschakeld gemeld. Dat gebeurt
+/// als `Semantics(excludeSemantics: true)` de actie van zijn kind weggooit;
+/// de richtlijnen van Flutter kijken alleen naar knopen mét een tikactie.
+String? _unreachableButtons(WidgetTester tester) {
+  final found = <String>{};
+  bool visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    final flags = data.flagsCollection;
+    if (!node.isMergedIntoParent &&
+        !node.isInvisible &&
+        !flags.isHidden &&
+        (flags.isButton || flags.isLink) &&
+        flags.isEnabled != ui.Tristate.isFalse &&
+        flags.isSelected != ui.Tristate.isTrue &&
+        !data.hasAction(ui.SemanticsAction.tap)) {
+      found.add(data.label);
+    }
+    node.visitChildren(visit);
+    return true;
+  }
+
+  for (final view in tester.binding.renderViews) {
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root != null) visit(root);
+  }
+  return found.isEmpty
+      ? null
+      : 'Knop zonder tikactie voor schermlezers: ${found.join(' | ')}';
 }
 
 const auditFeatures = {
@@ -167,6 +207,11 @@ void registerAudit(List<AuditScreen> screens) {
             tester.platformDispatcher.clearTextScaleFactorTestValue();
           });
 
+          // Effen grond in de donkerste maaibaan: de contrastmeting kent maar
+          // één achtergrondkleur en zou anders de twee banen verwarren.
+          StripedBackground.debugSolidGround = true;
+          addTearDown(() => StripedBackground.debugSolidGround = false);
+
           // Layoutfouten verzamelen in plaats van meteen te falen.
           final layoutErrors = <String>[];
           final previous = FlutterError.onError;
@@ -186,7 +231,13 @@ void registerAudit(List<AuditScreen> screens) {
           await backend.init();
           backend.http
             ..on('GET /me', 200, ApiFixtures.meResponse(teams: [membership]))
-            ..on('GET /teams/3/agenda', 200, ApiFixtures.emptyAgendaResponse());
+            ..on('GET /teams/3/agenda', 200, ApiFixtures.emptyAgendaResponse())
+            // Profiel toont de pushvoorkeuren inline.
+            ..on(
+              'GET /notification-preferences',
+              200,
+              NotificationFixtures.preferences(),
+            );
           screen.setup?.call(backend.http);
           final container = backend.container();
 
@@ -218,12 +269,15 @@ void registerAudit(List<AuditScreen> screens) {
               final result = await guideline.evaluate(tester);
               if (result.passed) continue;
               final reason = guideline == textContrastGuideline
-                  ? _withoutContrastFor(
-                      result.reason!,
-                      screen.contrastFalsePositives,
-                    )
+                  ? _withoutContrastFor(result.reason!, [
+                      ...screen.contrastFalsePositives,
+                      ..._globalContrastFalsePositives,
+                    ])
                   : result.reason;
               if (reason != null) findings.add(reason);
+            }
+            if (_unreachableButtons(tester) case final reason?) {
+              findings.add(reason);
             }
           } finally {
             // Altijd opruimen, ook als `open` faalt: anders blijft de

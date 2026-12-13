@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../event/presentation/widgets/event_sticker.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is,
 /// anders een algemene melding.
@@ -64,19 +66,7 @@ Future<bool> confirmAgreementsDelete(
   );
 }
 
-/// Het icoon per categorie, zoals `CATEGORY_ICON` in de PWA.
-IconData agreementCategoryIcon(String key) => switch (key) {
-  'training' => PhosphorIconsBold.barbell,
-  'match' => PhosphorIconsBold.soccerBall,
-  'attendance' => PhosphorIconsBold.calendarCheck,
-  'locker' => PhosphorIconsBold.door,
-  'gear' => PhosphorIconsBold.tShirt,
-  'money' => PhosphorIconsBold.coins,
-  'conduct' => PhosphorIconsBold.handshake,
-  _ => PhosphorIconsBold.note,
-};
-
-/// De getekende tegenhanger van [agreementCategoryIcon] (nieuwe stijl).
+/// De tekening per categorie (`CATEGORY_ICON` in de PWA).
 GlyphName agreementCategoryGlyph(String key) => switch (key) {
   'training' => GlyphName.muscle,
   'match' => GlyphName.football,
@@ -88,18 +78,72 @@ GlyphName agreementCategoryGlyph(String key) => switch (key) {
   _ => GlyphName.scroll,
 };
 
-/// Een foutmelding bovenin een formulier.
+/// Een foutmelding bovenin een formulier. Licht: Daan zegt hem (klein,
+/// links, stickervel regel 6); donker: rode tekst zoals altijd.
 class AgreementsFormError extends StatelessWidget {
   const AgreementsFormError(this.message, {super.key});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
-      message,
-      style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+  Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: true),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        message,
+        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+      ),
+    );
+  }
+}
+
+/// Een keuze als sticker (licht): wit met schaduw 2, gekozen zon-geel en
+/// plat (het is al gekozen, zoals `SettingsOptionTile`). Minstens 44 hoog:
+/// het tikvlak.
+class AgreementsChoiceChip extends StatelessWidget {
+  const AgreementsChoiceChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: EventChoiceSticker(
+      onTap: selected ? null : onTap,
+      fill: selected ? AssistjeDesign.sun : Colors.white,
+      radius: 22,
+      lift: StickerLift.dot,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 44),
+      // Verticaal in het midden, maar zo smal als het label.
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            height: 1.25,
+            color: AssistjeDesign.ink,
+          ),
+        ),
+      ),
     ),
   );
 }

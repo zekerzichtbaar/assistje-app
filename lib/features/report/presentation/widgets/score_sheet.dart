@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/report_models.dart';
 import '../../data/report_repository.dart';
 import 'report_ui.dart';
@@ -79,8 +81,90 @@ class _ScoreFormState extends State<ScoreForm> {
     reportSheetFailure(context, error);
   }
 
+  /// Licht: een eventuele formulierfout zegt Daan bovenin; de ploegen als
+  /// labels boven twee grote cijfervakken; Opslaan 52 hoog.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final event = widget.report.event;
+    final error = _error;
+    final home = event.homeTeam ?? l10n.reportHome;
+    final away = event.awayTeam ?? l10n.reportAway;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null &&
+            reportFieldError(error, 'home_score') == null &&
+            reportFieldError(error, 'away_score') == null)
+          ReportFormError(
+            reportErrorText(l10n, error),
+            key: const ValueKey('report-score-error'),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            // Het veld draagt de ploeg al voor VoiceOver.
+            Expanded(child: ExcludeSemantics(child: SettingsFieldLabel(home))),
+            const SizedBox(width: 32),
+            Expanded(child: ExcludeSemantics(child: SettingsFieldLabel(away))),
+          ],
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: ReportNumberField(
+                key: const ValueKey('report-score-home'),
+                controller: _home,
+                width: double.infinity,
+                fontSize: 26,
+                semanticLabel: home,
+                errorText: reportFieldError(error, 'home_score'),
+              ),
+            ),
+            SizedBox(
+              width: 32,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ExcludeSemantics(
+                  child: Text(
+                    '–',
+                    textAlign: TextAlign.center,
+                    style: DesignType.wide(
+                      fontSize: 22,
+                      color: AssistjeDesign.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ReportNumberField(
+                key: const ValueKey('report-score-away'),
+                controller: _away,
+                width: double.infinity,
+                fontSize: 26,
+                textInputAction: TextInputAction.done,
+                semanticLabel: away,
+                errorText: reportFieldError(error, 'away_score'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('report-score-save'),
+          label: l10n.reportSave,
+          loading: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final event = widget.report.event;
@@ -256,8 +340,102 @@ class _SetsFormState extends State<SetsForm> {
     reportSheetFailure(context, error);
   }
 
+  /// Licht: een eventuele formulierfout zegt Daan bovenin; de ploegen als
+  /// labels boven de kolommen, per set een smal label en twee cijfervakken;
+  /// Opslaan 52 hoog.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final event = widget.report.event;
+    final error = _error;
+    final home = event.homeTeam ?? l10n.reportHome;
+    final away = event.awayTeam ?? l10n.reportAway;
+    const label = 72.0;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null)
+          ReportFormError(
+            reportFieldError(error, 'sets') ?? reportErrorText(l10n, error),
+            key: const ValueKey('report-sets-error'),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const SizedBox(width: label),
+            Expanded(child: ExcludeSemantics(child: SettingsFieldLabel(home))),
+            const SizedBox(width: 24),
+            Expanded(child: ExcludeSemantics(child: SettingsFieldLabel(away))),
+          ],
+        ),
+        for (final (i, (homeField, awayField)) in _rows.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: label,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      l10n.reportSetLabel(i + 1).toUpperCase(),
+                      style: SettingsFieldLabel.boardStyle(),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ReportNumberField(
+                    key: ValueKey('report-set-${i + 1}-home'),
+                    controller: homeField,
+                    width: double.infinity,
+                    semanticLabel: '${l10n.reportSetLabel(i + 1)} $home',
+                  ),
+                ),
+                SizedBox(
+                  width: 24,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      '–',
+                      textAlign: TextAlign.center,
+                      style: DesignType.wide(
+                        fontSize: 16,
+                        color: AssistjeDesign.ink,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ReportNumberField(
+                    key: ValueKey('report-set-${i + 1}-away'),
+                    controller: awayField,
+                    width: double.infinity,
+                    semanticLabel: '${l10n.reportSetLabel(i + 1)} $away',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 2),
+        Text(
+          l10n.reportSetsFilled(_filled),
+          key: const ValueKey('report-sets-filled'),
+          style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
+        ),
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('report-sets-save'),
+          label: l10n.reportSave,
+          loading: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final event = widget.report.event;

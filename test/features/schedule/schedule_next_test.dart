@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +23,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-/// Het event-formulier in de nieuwe stijl (`EventFormSheet.tsx`):
+/// Het event-formulier (`EventFormSheet.tsx`):
 /// getekende iconen op de typeknoppen en bij de schakelaars, en de
 /// schakelaar van het huis.
 void main() {
@@ -33,7 +32,6 @@ void main() {
   ) async {
     final (container, _) = await pumpSignedIn(
       tester,
-      design: AppDesign.next,
       teams: [ApiFixtures.membership(role: 'trainer')],
       setup: (http) => http.on(
         'GET /teams/3/schedule/options',

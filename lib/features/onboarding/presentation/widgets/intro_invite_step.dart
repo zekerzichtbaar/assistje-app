@@ -5,22 +5,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
 import '../../../player_management/application/share_service.dart';
 import '../../../player_management/application/teamlink_controller.dart';
 import '../../../player_management/data/models/player_management_models.dart';
 import '../../../player_management/presentation/widgets/pm_ui.dart';
 import '../../../teamlink/presentation/widgets/teamlink_qr_sheet.dart';
+import 'intro_board.dart';
 import 'intro_highlight.dart';
 
 /// Stap 1 van de trainer-intro: het team uitnodigen met de teamlink. Delen
 /// (het deelmenu, met WhatsApp bovenaan bij de meeste trainers), kopiëren
 /// en de QR-code; met uitleg hoe het werkt.
 ///
-/// Geen werkende link (nog nooit gemaakt, verlopen of ingetrokken)? Dan een
-/// knop om er een te maken. Laden mislukt → foutmelding met opnieuw.
+/// Geen werkende link (nog nooit gemaakt, verlopen of ingetrokken)? Dan legt
+/// Daan dat uit, met een knop om er een te maken. Laden mislukt → Daan zegt
+/// het, met opnieuw proberen.
 class IntroInviteStep extends ConsumerStatefulWidget {
   const IntroInviteStep({
     super.key,
@@ -101,100 +103,110 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(teamLinkControllerProvider(widget.teamId));
     final overview = async.value;
+    final daan = widget.daan;
 
     final Widget action;
     if (overview != null) {
       action = _actions(overview);
     } else if (async.hasError) {
-      action = AppCard(
+      // Daan zegt wat er misging (regel 6), zonder rood vlak.
+      action = Column(
         key: const ValueKey('intro-invite-error'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.pmTlLoadError,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: t.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              pmErrorText(l10n, async.error),
-              style: TextStyle(fontSize: 14, color: t.muted),
-            ),
-            const SizedBox(height: 12),
-            SecondaryButton(
-              key: const ValueKey('intro-invite-retry'),
-              label: l10n.retry,
-              expand: true,
-              onPressed: _retry,
-            ),
-          ],
-        ),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DoorBoardNote(
+            text: '${l10n.pmTlLoadError} ${pmErrorText(l10n, async.error)}',
+            error: true,
+          ),
+          const SizedBox(height: 14),
+          SecondaryButton(
+            key: const ValueKey('intro-invite-retry'),
+            label: l10n.retry,
+            expand: true,
+            onPressed: _retry,
+          ),
+        ],
       );
     } else {
       action = const Skeleton(
         key: ValueKey('intro-invite-loading'),
-        height: 112,
-        radius: AssistjeTokens.radius2xl,
+        height: _actionsHeight,
+        radius: AssistjeDesign.buttonRadius,
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+      padding: introStepPadding,
       children: [
         IntroBadge(
           icon: PhosphorIconsDuotone.usersThree,
           glyph: GlyphName.team,
-          daan: widget.daan,
+          daan: daan,
         ),
-        const SizedBox(height: 22),
-        IntroHeading(
-          title: l10n.introInviteTitle,
-          body: l10n.introInviteBody,
-          withDaan: widget.daan != null,
-        ),
-        const SizedBox(height: 22),
-        action,
-        const SizedBox(height: 16),
-        _HowItWorks(
-          steps: [
-            l10n.introInviteHow1,
-            l10n.introInviteHow2,
-            l10n.introInviteHow3,
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(
-          l10n.introInviteLater,
-          style: TextStyle(fontSize: 13, color: t.muted),
+        const SizedBox(height: 18),
+        // Eén kaart: kop, de knoppen, hoe het werkt en de geruststelling.
+        // Alleen informerend (geen schaduw); de knoppen erin wel.
+        IntroStickerCard(
+          key: const ValueKey('intro-invite-card'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DoorBoardHeading(
+                title: l10n.introInviteTitle,
+                text: daan == null ? l10n.introInviteBody : null,
+              ),
+              const SizedBox(height: 16),
+              action,
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 18),
+                child: StickerDivider(),
+              ),
+              _HowItWorks(
+                steps: [
+                  l10n.introInviteHow1,
+                  l10n.introInviteHow2,
+                  l10n.introInviteHow3,
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: StickerDivider(),
+              ),
+              Text(
+                l10n.introInviteLater,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: DoorBoardColors.inkSoft,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
+  /// Ongeveer de hoogte van de knoppen, voor het laadblok.
+  static const double _actionsHeight = 112;
+
   Widget _actions(TeamLinkOverview overview) {
     final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
     final link = overview.link;
 
     if (link == null) {
       final revoked = overview.linkState == TeamLinkState.revoked;
-      return AppCard(
+      return Column(
         key: ValueKey('intro-invite-${revoked ? 'revoked' : 'no-link'}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              revoked ? l10n.introInviteRevoked : l10n.introInviteNoLink,
-              style: TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
-            ),
-            const SizedBox(height: 12),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DoorBoardNote(
+            text: revoked ? l10n.introInviteRevoked : l10n.introInviteNoLink,
+          ),
+          const SizedBox(height: 14),
+          _tall(
             PrimaryButton(
               key: const ValueKey('intro-invite-create'),
               label: l10n.introInviteCreate,
@@ -203,8 +215,8 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
               icon: const PhosphorIcon(PhosphorIconsBold.linkSimple, size: 18),
               onPressed: _busy ? null : _create,
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
@@ -216,15 +228,20 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
         // De knop zelf is het anker van het deelmenu op de iPad.
         KeyedSubtree(
           key: _shareKey,
-          child: PrimaryButton(
-            key: const ValueKey('intro-invite-share'),
-            label: l10n.introInviteShare,
-            expand: true,
-            icon: const PhosphorIcon(PhosphorIconsBold.whatsappLogo, size: 20),
-            onPressed: () => _share(message),
+          child: _tall(
+            PrimaryButton(
+              key: const ValueKey('intro-invite-share'),
+              label: l10n.introInviteShare,
+              expand: true,
+              icon: const PhosphorIcon(
+                PhosphorIconsBold.whatsappLogo,
+                size: 20,
+              ),
+              onPressed: () => _share(message),
+            ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -236,7 +253,7 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
                 onPressed: () => _copy(message),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: SecondaryButton(
                 key: const ValueKey('intro-invite-qr'),
@@ -255,9 +272,16 @@ class _IntroInviteStepState extends ConsumerState<IntroInviteStep>
       ],
     );
   }
+
+  /// De hoofdactie van de stap: 52 hoog, zoals de hoofdknop van een sheet.
+  static Widget _tall(Widget button) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 52),
+    child: button,
+  );
 }
 
-/// "Zo werkt het": drie genummerde regels.
+/// "Zo werkt het": drie genummerde regels, als deel van de kaart. De kop in
+/// de smalle letter, de cijfers in gele rondjes met een inkring.
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks({required this.steps});
 
@@ -265,117 +289,58 @@ class _HowItWorks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    if (AssistjeDesign.isNextOf(context)) return _next(context, t, l10n);
-    return AppCard(
+    return Column(
       key: const ValueKey('intro-invite-how'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.introInviteHowTitle,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: t.ink,
-            ),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.introInviteHowTitle.toUpperCase(),
+          semanticsLabel: l10n.introInviteHowTitle,
+          style: DesignType.cond(
+            fontSize: 13,
+            color: AssistjeDesign.ink,
+            height: 1,
+            letterSpacing: 13 * 0.06,
           ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: t.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
+        ),
+        const SizedBox(height: 14),
+        for (var i = 0; i < steps.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Row(
+            children: [
+              IntroDisc(
+                color: AssistjeDesign.sun,
+                size: 28,
+                // Een cijfer in een vast rondje: groeit niet mee met grote
+                // tekst (de zin ernaast wel).
+                child: MediaQuery.withNoTextScaling(
                   child: Text(
                     '${i + 1}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: t.primaryContrast,
+                    style: DesignType.cond(
+                      fontSize: 15,
+                      color: AssistjeDesign.ink,
+                      height: 1,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      steps[i],
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.35,
-                        color: t.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Nieuwe stijl: een stickerkaart, de cijfers in gele rondjes met een
-  /// inkring en de kop in de smalle letter.
-  Widget _next(BuildContext context, AssistjeTokens t, AppLocalizations l10n) =>
-      IntroStickerCard(
-        key: const ValueKey('intro-invite-how'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.introInviteHowTitle.toUpperCase(),
-              style: DesignType.cond(
-                fontSize: 13,
-                color: t.ink,
-                height: 1,
-                letterSpacing: 13 * 0.1,
               ),
-            ),
-            const SizedBox(height: 14),
-            for (var i = 0; i < steps.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
-              Row(
-                children: [
-                  IntroDisc(
-                    color: AssistjeDesign.sun,
-                    size: 28,
-                    child: Text(
-                      '${i + 1}',
-                      style: DesignType.cond(
-                        fontSize: 15,
-                        color: AssistjeDesign.ink,
-                        height: 1,
-                      ),
-                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  steps[i],
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    color: AssistjeDesign.ink,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      steps[i],
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.35,
-                        fontWeight: FontWeight.w500,
-                        color: t.ink,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
-          ],
-        ),
-      );
+          ),
+        ],
+      ],
+    );
+  }
 }

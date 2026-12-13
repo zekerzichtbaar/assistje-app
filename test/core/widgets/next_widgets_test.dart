@@ -8,7 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'widget_harness.dart';
 
-/// De gedeelde widgets in de nieuwe stijl: knoppen (`lib/buttonStyles.ts`),
+/// De gedeelde widgets: knoppen (`lib/buttonStyles.ts`),
 /// bevestigsheet (`Confirm.tsx`), lege staat (`EmptyState.tsx`) en de
 /// presentator (`Presenter.tsx`).
 void main() {
@@ -33,12 +33,11 @@ void main() {
           child: DangerButton(label: 'Verwijderen', onPressed: () => taps++),
         ),
         dark: false,
-        design: AppDesign.next,
       );
       final box = boxOf(tester, 'Verwijderen');
       expect(box.color, Colors.white);
       expect((box.border! as Border).top.color, AssistjeDesign.ink);
-      expect((box.border! as Border).top.width, 2);
+      expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
       expect(box.boxShadow, isNotEmpty);
       final text = tester.widget<Text>(find.text('Verwijderen'));
       expect(text.style!.color, AssistjeDesign.dangerText);
@@ -58,7 +57,6 @@ void main() {
           child: DangerButton(label: 'Weg', onPressed: () {}),
         ),
         dark: true,
-        design: AppDesign.next,
       );
       final t = AssistjeTokens.of(tester.element(find.text('Weg')));
       final box = boxOf(tester, 'Weg');
@@ -86,7 +84,6 @@ void main() {
           ),
         ),
         dark: false,
-        design: AppDesign.next,
       );
       // Zichtbaar h-9; het tikvlak eromheen blijft 44 pt.
       expect(
@@ -110,7 +107,7 @@ void main() {
         moreOrLessEquals(44),
       );
       expect(tester.widget<Text>(find.text('Groot')).style!.fontSize, 15);
-      // Secondary is wit met inkt in de nieuwe stijl.
+      // Secondary is wit met inkt.
       expect(boxOf(tester, 'Groot').color, Colors.white);
       expect(
         tester.widget<Text>(find.text('Groot')).style!.color,
@@ -127,25 +124,10 @@ void main() {
           child: GhostButton(label: 'Later', onPressed: () {}),
         ),
         dark: false,
-        design: AppDesign.next,
       );
       final box = boxOf(tester, 'Later');
       expect(box.border, isNull);
       expect(box.boxShadow, isEmpty);
-    });
-
-    testWidgets('danger klassiek: witte pill met rode letters', (tester) async {
-      await pumpThemed(
-        tester,
-        Center(
-          child: DangerButton(label: 'Weg', onPressed: () {}),
-        ),
-        dark: false,
-      );
-      expect(
-        tester.widget<Text>(find.text('Weg')).style!.color,
-        StatusColors.red700,
-      );
     });
   });
 
@@ -177,7 +159,6 @@ void main() {
           ),
         ),
         dark: false,
-        design: AppDesign.next,
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -222,10 +203,9 @@ void main() {
     });
   });
 
-  group('lege staat', () {
-    testWidgets('nieuwe stijl: de getekende versie wint van het icoon', (
-      tester,
-    ) async {
+  // In licht praat Daan (`empty_state_test`); het icoon is donker-only.
+  group('lege staat (donker)', () {
+    testWidgets('de getekende versie wint van het icoon', (tester) async {
       await pumpThemed(
         tester,
         const EmptyState(
@@ -233,8 +213,7 @@ void main() {
           glyph: GlyphName.agenda,
           title: 'Nog niets gepland',
         ),
-        dark: false,
-        design: AppDesign.next,
+        dark: true,
       );
       final glyph = tester.widget<Glyph>(
         find.byKey(const ValueKey('empty-state-glyph')),
@@ -244,15 +223,16 @@ void main() {
       expect(find.byType(PhosphorIcon), findsNothing);
     });
 
-    testWidgets('klassiek of zonder glyph: het Phosphor-icoon', (tester) async {
+    testWidgets('zonder glyph en zonder tekening bij het icoon: Phosphor', (
+      tester,
+    ) async {
       await pumpThemed(
         tester,
         const EmptyState(
-          icon: PhosphorIconsDuotone.calendarBlank,
-          glyph: GlyphName.agenda,
+          icon: PhosphorIconsDuotone.pencilSimple,
           title: 'Nog niets gepland',
         ),
-        dark: false,
+        dark: true,
       );
       expect(find.byType(Glyph), findsNothing);
       expect(find.byType(PhosphorIcon), findsOneWidget);
@@ -276,7 +256,6 @@ void main() {
           ),
         ),
         dark: false,
-        design: AppDesign.next,
       );
       await tester.tap(find.text('rsvp'));
       await tester.pumpAndSettle();
@@ -284,11 +263,15 @@ void main() {
       expect(find.byKey(const Key('presenter-note')), findsOneWidget);
       expect(find.text('Top, jij bent nummer 5.'), findsOneWidget);
       expect(find.text('Het begint ergens op te lijken.'), findsOneWidget);
-      final avatar = tester.widget<PresenterAvatar>(
-        find.byType(PresenterAvatar),
+      // Licht: de toast van het stickervel, Daan in het groene vakje.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('presenter-note')),
+          matching: find.byType(DaanToast),
+        ),
+        findsOneWidget,
       );
-      expect(avatar.presenter, Presenter.daan);
-      expect(avatar.size, 40);
+      expect(find.byKey(const ValueKey('daan-toast-face')), findsOneWidget);
 
       await tester.pump(PresenterNote.visibleFor);
       await tester.pumpAndSettle();
@@ -312,7 +295,6 @@ void main() {
           ),
         ),
         dark: false,
-        design: AppDesign.next,
       );
       await tester.tap(find.text('rsvp'));
       await tester.pumpAndSettle();

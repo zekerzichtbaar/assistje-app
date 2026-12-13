@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -29,6 +30,9 @@ const int maxFineCents = 100000;
 /// "Boete uitdelen": wie (hele team of een selectie), soort, bedrag en
 /// omschrijving. [onSubmit] doet het verzoek en geeft de fout terug (of
 /// `null`); bij succes sluit de sheet met `true`.
+///
+/// In licht staat Daan boven de sheet met de uitleg dat nieuwe boetes in de
+/// lopende periode komen; de secties zijn gescheiden door stippellijnen.
 Future<bool?> showFineFormSheet(
   BuildContext context, {
   required List<FineRow> people,
@@ -41,6 +45,18 @@ Future<bool?> showFineFormSheet(
     context: context,
     title: l10n.finesFormTitle,
     scrollable: true,
+    // Alleen licht (de sheet laat hem in donker weg); zonder soorten zegt
+    // Daan in de sheet zelf wat er moet gebeuren.
+    above: types.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            child: DaanBubble(
+              key: const ValueKey('fine-form-daan'),
+              title: l10n.finesFormCurrentPeriodNote,
+              alignment: MainAxisAlignment.end,
+            ),
+          ),
     builder: (context) => FineForm(
       people: people,
       types: types,
@@ -157,11 +173,7 @@ class _FineFormState extends State<FineForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final label = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.inkSoft,
-    );
+    final dark = AssistjeDesign.of(context).dark;
     final error = _error;
     final amountError =
         finesFieldError(error, 'amount_cents') ??
@@ -170,13 +182,22 @@ class _FineFormState extends State<FineForm> {
     if (widget.types.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: Text(
-          l10n.finesNoTypes,
-          key: const ValueKey('fine-form-no-types'),
-          style: TextStyle(fontSize: 14, color: t.muted),
-        ),
+        child: dark
+            ? Text(
+                l10n.finesNoTypes,
+                key: const ValueKey('fine-form-no-types'),
+                style: TextStyle(fontSize: 14, color: t.muted),
+              )
+            : FinesDaan(
+                l10n.finesNoTypes,
+                key: const ValueKey('fine-form-no-types'),
+              ),
       );
     }
+
+    // Licht: 6 tussen label en keuzes (de pillen hebben zelf 4 tikruimte).
+    final choiceGap = dark ? 8.0 : 6.0;
+    final fieldGap = FinesFieldLabel.gapOf(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -187,13 +208,16 @@ class _FineFormState extends State<FineForm> {
             finesErrorText(l10n, error),
             key: const ValueKey('fine-form-error'),
           ),
-        Text(
-          l10n.finesFormCurrentPeriodNote,
-          style: TextStyle(fontSize: 13, color: t.muted),
-        ),
-        const SizedBox(height: 12),
-        Text(l10n.finesFormWho, style: label),
-        const SizedBox(height: 8),
+        // Licht zegt Daan dit boven de sheet.
+        if (dark) ...[
+          Text(
+            l10n.finesFormCurrentPeriodNote,
+            style: TextStyle(fontSize: 13, color: t.muted),
+          ),
+          const SizedBox(height: 12),
+        ],
+        FinesFieldLabel(l10n.finesFormWho),
+        SizedBox(height: choiceGap),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -220,17 +244,13 @@ class _FineFormState extends State<FineForm> {
           ],
         ),
         if (_tried && !_hasPeople)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              l10n.finesFormNoPerson,
-              key: const ValueKey('fine-form-no-person'),
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-            ),
+          FinesFieldError(
+            l10n.finesFormNoPerson,
+            key: const ValueKey('fine-form-no-person'),
           ),
-        const SizedBox(height: 16),
-        Text(l10n.finesFormType, style: label),
-        const SizedBox(height: 8),
+        const FinesSheetDivider(),
+        FinesFieldLabel(l10n.finesFormType),
+        SizedBox(height: choiceGap),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -245,17 +265,13 @@ class _FineFormState extends State<FineForm> {
           ],
         ),
         if (_tried && _type == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              l10n.finesFormNoType,
-              key: const ValueKey('fine-form-no-type'),
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-            ),
+          FinesFieldError(
+            l10n.finesFormNoType,
+            key: const ValueKey('fine-form-no-type'),
           ),
-        const SizedBox(height: 16),
-        Text(l10n.finesFormAmount, style: label),
-        const SizedBox(height: 4),
+        const FinesSheetDivider(),
+        FinesFieldLabel(l10n.finesFormAmount),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('fine-form-amount'),
           controller: _amount,
@@ -266,9 +282,9 @@ class _FineFormState extends State<FineForm> {
             errorText: amountError,
           ),
         ),
-        const SizedBox(height: 12),
-        Text(l10n.finesFormDescription, style: label),
-        const SizedBox(height: 4),
+        SizedBox(height: dark ? 12 : 14),
+        FinesFieldLabel(l10n.finesFormDescription),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('fine-form-description'),
           controller: _description,
@@ -278,7 +294,7 @@ class _FineFormState extends State<FineForm> {
             errorText: finesFieldError(error, 'description'),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: dark ? 16 : 20),
         PrimaryButton(
           key: const ValueKey('fine-form-submit'),
           label: l10n.finesFormSubmit,

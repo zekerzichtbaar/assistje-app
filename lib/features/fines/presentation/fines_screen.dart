@@ -224,7 +224,6 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(finesControllerProvider(teamId));
     final state = async.value;
 
@@ -267,6 +266,9 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       ];
     }
 
+    // Licht: 18 van de kant (bord Boetepot); donker 12 zoals het was.
+    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
+
     // Titel in de topbar (zelfde key als de placeholder: de shell-tests
     // lezen de schermtitel via `placeholder-title`); "Beheer" onder de ⋯.
     return ShellBar(
@@ -283,13 +285,12 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       ],
       child: Scaffold(
         key: const ValueKey('fines-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: content,
@@ -300,32 +301,62 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
 
   List<Widget> _content(int teamId, FinesState state) {
     final l10n = AppLocalizations.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final overview = state.overview;
     final canManage = overview.canManage;
+    final showPeriods = overview.periods.length > 1;
+
+    void openPerson(FineRow row) {
+      unawaited(Haptics.light());
+      unawaited(
+        showPersonFinesSheet(
+          context,
+          teamId: teamId,
+          row: row,
+          overview: overview,
+        ),
+      );
+    }
 
     return [
-      if (overview.periods.length > 1)
+      if (showPeriods)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            // Licht: 14 tot de samenvatting, min het tikvlak onder de sticker.
+            padding: EdgeInsets.only(
+              bottom: dark ? 12 : 14 - _PeriodChip.tapInset,
+            ),
             child: SingleChildScrollView(
               key: const ValueKey('fines-periods'),
               scrollDirection: Axis.horizontal,
+              // Licht: de schaduw van de laatste sticker niet afknippen.
+              clipBehavior: dark ? Clip.hardEdge : Clip.none,
               child: Row(
                 children: [
                   for (final period in overview.periods)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: StickerChoicePill(
-                        key: ValueKey('fines-period-${period.id}'),
-                        label: period.isClosed
-                            ? l10n.finesPeriodClosed(period.name)
-                            : period.name,
-                        selected: period.id == overview.period.id,
-                        onTap: state.switching
-                            ? null
-                            : () => _selectPeriod(teamId, period.id),
-                      ),
+                      child: dark
+                          ? StickerChoicePill(
+                              key: ValueKey('fines-period-${period.id}'),
+                              label: period.isClosed
+                                  ? l10n.finesPeriodClosed(period.name)
+                                  : period.name,
+                              selected: period.id == overview.period.id,
+                              onTap: state.switching
+                                  ? null
+                                  : () => _selectPeriod(teamId, period.id),
+                            )
+                          : _PeriodChip(
+                              key: ValueKey('fines-period-${period.id}'),
+                              label: period.isClosed
+                                  ? l10n.finesPeriodClosed(period.name)
+                                  : period.name,
+                              selected: period.id == overview.period.id,
+                              onTap: state.switching
+                                  ? null
+                                  : () => _selectPeriod(teamId, period.id),
+                            ),
                     ),
                 ],
               ),
@@ -335,6 +366,8 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       SliverToBoxAdapter(
         child: _SummaryCard(
           overview: overview,
+          // Zonder periodekiezer staat de naam in de samenvatting.
+          named: !showPeriods,
           onClosePeriod: canManage && !overview.period.isClosed
               ? () => _closePeriod(teamId, overview.period)
               : null,
@@ -343,7 +376,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       if (canManage)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: EdgeInsets.only(top: dark ? 12 : 14),
             child: Row(
               children: [
                 Expanded(
@@ -368,7 +401,9 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
             ),
           ),
         ),
-      SliverToBoxAdapter(child: FinesSectionTitle(l10n.finesPeopleTitle)),
+      SliverToBoxAdapter(
+        child: FinesSectionTitle(l10n.finesPeopleTitle, board: true),
+      ),
       if (overview.rows.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
@@ -378,31 +413,24 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
             description: l10n.finesEmptyDescription,
           ),
         )
-      else
+      else if (dark)
         SliverList.builder(
           itemCount: overview.rows.length,
           itemBuilder: (context, index) {
             final row = overview.rows[index];
             return Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: _PersonTile(
-                row: row,
-                onTap: () {
-                  unawaited(Haptics.light());
-                  unawaited(
-                    showPersonFinesSheet(
-                      context,
-                      teamId: teamId,
-                      row: row,
-                      overview: overview,
-                    ),
-                  );
-                },
-              ),
+              child: _PersonTile(row: row, onTap: () => openPerson(row)),
             );
           },
+        )
+      else
+        SliverToBoxAdapter(
+          child: _PeopleCard(rows: overview.rows, onTap: openPerson),
         ),
-      SliverToBoxAdapter(child: FinesSectionTitle(l10n.finesPotTitle)),
+      SliverToBoxAdapter(
+        child: FinesSectionTitle(l10n.finesPotTitle, board: true),
+      ),
       SliverToBoxAdapter(
         child: _PotCard(
           pot: overview.pot,
@@ -428,13 +456,17 @@ class _ManageTile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// Nieuwe stijl: de getekende variant van [icon] (`SheetAction` met
+  /// De getekende variant van [icon] (`SheetAction` met
   /// `<Glyph … size={20} />` op het web), als die er is.
   final GlyphName? glyph;
+
+  /// Licht: de ruimte onder elke rij (de schaduw valt erin).
+  static const double gap = 10;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (!AssistjeDesign.of(context).dark) return _sticker(context);
     return InkWell(
       borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
       onTap: onTap,
@@ -442,7 +474,7 @@ class _ManageTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         child: Row(
           children: [
-            if (glyph case final glyph? when AssistjeDesign.isNextOf(context))
+            if (glyph case final glyph?)
               Glyph(glyph, size: 20)
             else
               AppIcon(icon, color: t.inkSoft),
@@ -462,17 +494,246 @@ class _ManageTile extends StatelessWidget {
       ),
     );
   }
+
+  /// Licht: een tikbare sticker (wit, inkrand, ronding 14, schaduw; hij
+  /// schuift ingedrukt in zijn schaduw), de tekening links in een vak van
+  /// 26, Figtree 700 16 en een inkt-pijltje. Minstens 52 hoog.
+  Widget _sticker(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: gap),
+    child: AppCard(
+      radius: AssistjeDesign.buttonRadius,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 28),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 26,
+              child: Center(
+                child: glyph != null
+                    ? Glyph(glyph!, size: 26)
+                    : AppIcon(icon, size: 21, color: AssistjeDesign.ink),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AssistjeDesign.ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              PhosphorIconsBold.caretRight,
+              size: 14,
+              color: AssistjeDesign.ink,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.overview, this.onClosePeriod});
+  const _SummaryCard({
+    required this.overview,
+    this.named = false,
+    this.onClosePeriod,
+  });
 
   final FinesOverview overview;
+
+  /// Licht: de naam van de periode in de perioderegel (als er geen
+  /// periodekiezer boven staat die hem al toont).
+  final bool named;
 
   /// Alleen voor de penningmeester bij een lopende periode.
   final VoidCallback? onClosePeriod;
 
   FinePeriod get period => overview.period;
+
+  /// Onder de totalen: "Afgesloten" bij een afgesloten periode, anders voor
+  /// de penningmeester de knop om af te sluiten.
+  Widget? _periodAction(AppLocalizations l10n) {
+    const ink = AssistjeDesign.ink;
+    if (period.isClosed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Container(
+          key: const ValueKey('fines-period-closed'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: ink,
+              width: 1.5,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            ),
+          ),
+          child: Text(
+            l10n.finesPeriodClosedBadge.toUpperCase(),
+            style: DesignType.cond(
+              fontSize: 12,
+              color: ink,
+              height: 1.1,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+      );
+    }
+    if (onClosePeriod != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: SecondaryButton(
+          key: const ValueKey('fines-close-period'),
+          label: l10n.finesClosePeriod,
+          icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
+          size: AppButtonSize.sm,
+          onPressed: onClosePeriod,
+        ),
+      );
+    }
+    return null;
+  }
+
+  /// Licht, het bord Boetepot: een witte sticker met bovenin een perzik band
+  /// (spaarvarken "In de pot", munten "Nog te innen", bedragen in Archivo
+  /// Black, open in donkerrood) en eronder de periode in cond en de totalen.
+  Widget _sticker(BuildContext context, AppLocalizations l10n) {
+    final t = AssistjeTokens.of(context);
+    const ink = AssistjeDesign.ink;
+    Widget figure(
+      GlyphName glyph,
+      String label,
+      String value,
+      Key key, {
+      Color? color,
+    }) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Glyph(glyph, size: 30),
+        const SizedBox(height: 4),
+        Text(
+          label.toUpperCase(),
+          style: DesignType.cond(
+            fontSize: 12,
+            color: ink,
+            height: 1.2,
+            letterSpacing: 12 * 0.06,
+          ),
+        ),
+        const SizedBox(height: 4),
+        // Een bedrag breekt nooit af (grote tekst): dan krimpt het.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            key: key,
+            maxLines: 1,
+            softWrap: false,
+            style: DesignType.wide(
+              fontSize: 28,
+              color: color ?? ink,
+              height: 1,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final line = [
+      l10n.finesPeriodTotal,
+      if (named) period.name,
+      ?_periodLine(l10n),
+    ].join(' · ');
+
+    return AppCard(
+      key: const ValueKey('fines-summary'),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            key: const ValueKey('fines-summary-band'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: const BoxDecoration(
+              color: AssistjeDesign.peach,
+              border: Border(
+                bottom: BorderSide(
+                  color: ink,
+                  width: AssistjeDesign.stickerBorder,
+                ),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: figure(
+                    GlyphName.piggy,
+                    l10n.finesPotBalance,
+                    formatCents(overview.pot.balanceCents),
+                    const ValueKey('fines-balance'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: figure(
+                    GlyphName.coins,
+                    l10n.finesPotOpen,
+                    formatCents(overview.pot.openCents),
+                    const ValueKey('fines-open'),
+                    color: overview.pot.openCents > 0 ? finesOwedInk : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  line.toUpperCase(),
+                  key: const ValueKey('fines-period-dates'),
+                  style: DesignType.cond(
+                    fontSize: 12,
+                    color: t.muted,
+                    height: 1.2,
+                    letterSpacing: 12 * 0.06,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.finesPeriodTotalValue(
+                    formatCents(overview.totals.allCents),
+                    formatCents(overview.totals.openCents),
+                  ),
+                  key: const ValueKey('fines-period-totals'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: t.ink,
+                  ),
+                ),
+                ?_periodAction(l10n),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// `loopt sinds 1 okt 2026` of `1 jul 2026 t/m 30 sep 2026`.
   String? _periodLine(AppLocalizations l10n) {
@@ -485,132 +746,13 @@ class _SummaryCard extends StatelessWidget {
     return l10n.finesPeriodRunningSince(finesDate(starts));
   }
 
+  /// Een stickerkaart met de pot in een geel vlak (zoals de winnaarskaart
+  /// van het rad), de bedragen in Archivo Black, en eronder de periode.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (!AssistjeDesign.of(context).dark) return _sticker(context, l10n);
     final t = AssistjeTokens.of(context);
-    Widget figure(String label, String value, Key key, {Color? color}) =>
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 13, color: t.muted)),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              key: key,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: color ?? t.ink,
-              ),
-            ),
-          ],
-        );
-
-    if (AssistjeDesign.isNextOf(context)) return _next(context, l10n, t);
-
-    return AppCard(
-      key: const ValueKey('fines-summary'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: figure(
-                  l10n.finesPotBalance,
-                  formatCents(overview.pot.balanceCents),
-                  const ValueKey('fines-balance'),
-                  color: t.primary,
-                ),
-              ),
-              Expanded(
-                child: figure(
-                  l10n.finesPotOpen,
-                  formatCents(overview.pot.openCents),
-                  const ValueKey('fines-open'),
-                  color: overview.pot.openCents > 0
-                      ? StatusColors.red600
-                      : null,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Divider(height: 1, color: t.lineSoft),
-          const SizedBox(height: 12),
-          Text(
-            '${l10n.finesPeriodTotal} · ${overview.period.name}',
-            style: TextStyle(fontSize: 13, color: t.muted),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            l10n.finesPeriodTotalValue(
-              formatCents(overview.totals.allCents),
-              formatCents(overview.totals.openCents),
-            ),
-            key: const ValueKey('fines-period-totals'),
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: t.inkSoft,
-            ),
-          ),
-          if (_periodLine(l10n) case final line?) ...[
-            const SizedBox(height: 2),
-            Text(
-              line,
-              key: const ValueKey('fines-period-dates'),
-              style: TextStyle(fontSize: 13, color: t.muted),
-            ),
-          ],
-          if (period.isClosed || onClosePeriod != null) ...[
-            const SizedBox(height: 10),
-            if (period.isClosed)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  key: const ValueKey('fines-period-closed'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: t.raised,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    l10n.finesPeriodClosedBadge,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: t.inkSoft,
-                    ),
-                  ),
-                ),
-              )
-            else
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SecondaryButton(
-                  key: const ValueKey('fines-close-period'),
-                  label: l10n.finesClosePeriod,
-                  icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
-                  onPressed: onClosePeriod,
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-extension on _SummaryCard {
-  /// Nieuwe stijl: een stickerkaart met de pot in een geel vlak (zoals de
-  /// winnaarskaart van het rad), de bedragen in Archivo Black, en eronder de
-  /// periode.
-  Widget _next(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
     const ink = AssistjeDesign.ink;
     Widget figure(String label, String value, Key key, {Color? color}) =>
         Column(
@@ -701,46 +843,7 @@ extension on _SummaryCard {
                     style: TextStyle(fontSize: 13, color: t.muted),
                   ),
                 ],
-                if (period.isClosed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Container(
-                      key: const ValueKey('fines-period-closed'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: ink,
-                          width: 1.5,
-                          strokeAlign: BorderSide.strokeAlignOutside,
-                        ),
-                      ),
-                      child: Text(
-                        l10n.finesPeriodClosedBadge.toUpperCase(),
-                        style: DesignType.cond(
-                          fontSize: 12,
-                          color: ink,
-                          height: 1.1,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                  )
-                else if (onClosePeriod != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: SecondaryButton(
-                      key: const ValueKey('fines-close-period'),
-                      label: l10n.finesClosePeriod,
-                      icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
-                      size: AppButtonSize.sm,
-                      onPressed: onClosePeriod,
-                    ),
-                  ),
+                ?_periodAction(l10n),
               ],
             ),
           ),
@@ -836,6 +939,81 @@ class _PotCard extends StatelessWidget {
   /// Alleen voor de penningmeester: tik op een handmatige boeking.
   final void Function(PotLine line)? onEdit;
 
+  /// Licht, het bord Boetepot: één sticker, per regel een tekening van 30
+  /// (munten, spaarvarken of bier), titel en datum, en het bedrag in Archivo
+  /// Black (erin groen, eruit donkerrood); stippellijnen ertussen. Alleen de
+  /// penningmeester kan regels openen, dus alleen dan een schaduw.
+  Widget _sticker(BuildContext context, AppLocalizations l10n) {
+    final t = AssistjeTokens.of(context);
+    final onEdit = this.onEdit;
+    return AppCard(
+      key: const ValueKey('fines-pot'),
+      padding: EdgeInsets.zero,
+      lifted: onEdit != null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, line) in pot.lines.indexed) ...[
+            if (index > 0) const StickerDivider(),
+            InkWell(
+              key: ValueKey('pot-line-${line.key}'),
+              onTap: onEdit != null && line.isEditable
+                  ? () => onEdit(line)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Glyph(
+                      _potGlyph(line),
+                      key: ValueKey('pot-line-glyph-${line.key}'),
+                      size: 30,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            line.description,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: t.ink,
+                            ),
+                          ),
+                          if (_potLineDetail(l10n, line) case final detail?)
+                            Text(
+                              detail,
+                              style: TextStyle(fontSize: 13, color: t.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      formatSignedCents(line.amountCents),
+                      key: ValueKey('pot-line-amount-${line.key}'),
+                      style: DesignType.wide(
+                        fontSize: 16,
+                        color: line.amountCents < 0
+                            ? finesOwedInk
+                            : finesGainInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -851,6 +1029,7 @@ class _PotCard extends StatelessWidget {
         ),
       );
     }
+    if (!AssistjeDesign.of(context).dark) return _sticker(context, l10n);
     final onEdit = this.onEdit;
     return AppCard(
       key: const ValueKey('fines-pot'),
@@ -858,8 +1037,7 @@ class _PotCard extends StatelessWidget {
       child: Column(
         children: [
           for (final (index, line) in pot.lines.indexed) ...[
-            if (index > 0)
-              Divider(height: 1, indent: 16, endIndent: 16, color: t.lineSoft),
+            if (index > 0) const StickerDivider(indent: 16, endIndent: 16),
             InkWell(
               key: ValueKey('pot-line-${line.key}'),
               onTap: onEdit != null && line.isEditable
@@ -913,6 +1091,269 @@ class _PotCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// De tekening bij een potregel: betaalde boetes munten, een afrekening het
+/// spaarvarken, een uitgave bier; geld dat met de hand in de pot ging munten.
+GlyphName _potGlyph(PotLine line) => switch (line.kind) {
+  PotLineKind.settlement => GlyphName.piggy,
+  PotLineKind.entry when line.amountCents < 0 => GlyphName.beer,
+  PotLineKind.fines ||
+  PotLineKind.entry ||
+  PotLineKind.unknown => GlyphName.coins,
+};
+
+/// `9 okt. 2026 · door Coach Ronald`, of `null` als er niets te zeggen is.
+String? _potLineDetail(AppLocalizations l10n, PotLine line) {
+  final parts = [
+    if (line.occurredOn case final date?) finesDate(date),
+    if (line.createdBy case final by?) l10n.finesPotBy(by),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// Het vlak achter de initialen (bord Boetepot): om en om lila en ijsblauw,
+/// te beginnen bij de eerste rij (de kleur zegt niets over de persoon).
+Color _avatarFill(int index) =>
+    index.isEven ? AssistjeDesign.lilac : AssistjeDesign.ice;
+
+/// Een periode als sticker (licht, bord Boetepot): 40 hoog, ronding 12,
+/// inkrand, cond 14 in hoofdletters. Gekozen in de clubkleur met schaduw 2,
+/// de rest wit zonder schaduw. Het tikvlak is 44 hoog.
+class _PeriodChip extends StatelessWidget {
+  const _PeriodChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  /// Boven en onder de sticker: samen met de 40 een tikvlak van 44.
+  static const double tapInset = 2;
+
+  final String label;
+  final bool selected;
+
+  /// `null` terwijl er gewisseld wordt.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    const border = AssistjeDesign.stickerBorder;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: tapInset),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            constraints: const BoxConstraints(minHeight: 40),
+            // `padding: 0 14px` binnen de rand; 20 regel in 40 hoog.
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: (40 - 20 - 2 * border) / 2,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? t.primary : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AssistjeDesign.ink, width: border),
+              boxShadow: selected
+                  ? AssistjeDesign.of(context).shadow(StickerLift.dot)
+                  : null,
+            ),
+            child: Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              style: DesignType.cond(
+                fontSize: 14,
+                color: selected ? t.primaryContrast : AssistjeDesign.ink,
+                height: 20 / 14,
+                letterSpacing: 14 * 0.06,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Per persoon (licht, bord Boetepot): één sticker met de rijen onder
+/// elkaar, gescheiden door stippellijnen. Jouw rij is een zon-gele sticker
+/// in de kaart, zonder stippellijn erboven.
+class _PeopleCard extends StatelessWidget {
+  const _PeopleCard({required this.rows, required this.onTap});
+
+  final List<FineRow> rows;
+  final ValueChanged<FineRow> onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    key: const ValueKey('fines-people'),
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, row) in rows.indexed) ...[
+          if (index > 0 && !row.isMe) const StickerDivider(),
+          _PersonRow(
+            row: row,
+            fill: _avatarFill(index),
+            onTap: () => onTap(row),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Eén rij in [_PeopleCard]: avatar 40 met inkrand, naam en aantal, rechts
+/// het totaal in Archivo Black met een roze "open"-pil eronder. Tik opent de
+/// boetes van die persoon.
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({
+    required this.row,
+    required this.fill,
+    required this.onTap,
+  });
+
+  final FineRow row;
+  final Color fill;
+  final VoidCallback onTap;
+
+  /// De rij: `padding: 10px 14px`.
+  static const double _padH = 14;
+  static const double _padV = 10;
+
+  /// Jouw rij: de marge rond de gele sticker (6 opzij, 2 boven en onder).
+  static const double _marginH = 6;
+  static const double _marginV = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    const ink = AssistjeDesign.ink;
+    const border = AssistjeDesign.stickerBorder;
+    final subtitle = [
+      l10n.finesCount(row.count),
+      if (row.isStaff) l10n.finesStaff,
+      if (!row.counting) l10n.finesNotCounting,
+    ].join(' · ');
+
+    final content = Row(
+      children: [
+        AppAvatar(
+          name: row.name,
+          imageUrl: row.avatarUrl,
+          ring: ink,
+          ringWidth: border,
+          background: fill,
+          initialsStyle: DesignType.wide(fontSize: 12, color: ink),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                row.shirtNumber == null
+                    ? row.name
+                    : '${row.name} #${row.shirtNumber}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: row.counting ? t.ink : t.muted,
+                ),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: t.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              formatCents(row.totalCents),
+              key: ValueKey('fines-row-total-${row.key}'),
+              style: DesignType.wide(fontSize: 17, color: ink, height: 1.2),
+            ),
+            if (row.openCents > 0) ...[
+              const SizedBox(height: 3),
+              FinesPill(
+                key: ValueKey('fines-row-open-${row.key}'),
+                label: l10n.finesOpenAmount(formatCents(row.openCents)),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+
+    if (!row.isMe) {
+      return InkWell(
+        key: ValueKey('fines-row-${row.key}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: _padH,
+            vertical: _padV,
+          ),
+          child: content,
+        ),
+      );
+    }
+
+    // Jouw rij: een zon-gele sticker (ronding 12, schaduw 2) in de kaart.
+    // Marge en binnenruimte samen zijn die van een gewone rij, zodat avatars
+    // en bedragen recht onder elkaar staan en de rij even hoog is.
+    const radius = BorderRadius.all(Radius.circular(12));
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: _marginH,
+        vertical: _marginV,
+      ),
+      child: DecoratedBox(
+        key: const ValueKey('fines-row-mine'),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: AssistjeDesign.of(context).shadow(StickerLift.dot),
+        ),
+        child: Material(
+          color: AssistjeDesign.sun,
+          clipBehavior: Clip.antiAlias,
+          shape: const RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: ink, width: border),
+          ),
+          child: InkWell(
+            key: ValueKey('fines-row-${row.key}'),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: _padH - _marginH,
+                vertical: _padV - _marginV,
+              ),
+              child: content,
+            ),
+          ),
+        ),
       ),
     );
   }

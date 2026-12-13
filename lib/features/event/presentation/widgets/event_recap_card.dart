@@ -200,12 +200,12 @@ class _RecapSticker extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
       ),
       // De rand bóven de inhoud, anders schildert de gekleurde strook over
       // de inkrand heen.
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
         border: Border.all(color: _ink, width: AssistjeDesign.stickerBorder),
       ),
       child: Column(
@@ -367,7 +367,7 @@ class _RecapFrame extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+          borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
           boxShadow: const [
             BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
           ],

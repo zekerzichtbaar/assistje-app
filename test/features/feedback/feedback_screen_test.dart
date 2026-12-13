@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/feedback/data/feedback_image_picker.dart';
 import 'package:flutter/material.dart';
@@ -40,13 +39,12 @@ Future<(FakeHttpAdapter, FakeFeedbackImagePicker)> _open(
   Map<String, dynamic>? list,
   String role = 'player',
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   tester.view
     ..physicalSize = const Size(1800, 4200)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: '12|abc', design: design);
+  final backend = TestBackend(token: '12|abc');
   await backend.init();
   backend.http
     ..on(
@@ -110,8 +108,8 @@ void main() {
       find.text("De knop 'Aanwezig' doet niks op mijn telefoon"),
       findsOneWidget,
     );
-    expect(find.text('Opgepakt'), findsOneWidget);
-    expect(find.text('Opgelost'), findsOneWidget);
+    expect(find.text('OPGEPAKT'), findsOneWidget);
+    expect(find.text('OPGELOST'), findsOneWidget);
     expect(find.text('Donkere modus graag!'), findsOneWidget);
     expect(find.text('Welke telefoon heb je?'), findsOneWidget);
     expect(find.text('Een Pixel 8.'), findsOneWidget);
@@ -305,41 +303,36 @@ void main() {
     );
   });
 
-  testWidgets(
-    'nieuwe stijl: een open melding krijgt de tekening van haar soort',
-    (tester) async {
-      await _open(
-        tester,
-        design: AppDesign.next,
-        list: {
-          'data': [
-            FeedbackFixtures.item(),
-            FeedbackFixtures.item(
-              id: 90,
-              kind: 'idea',
-              body: 'Een knop voor de kantinedienst',
-              imageUrl: null,
-              messages: const [],
-            ),
-            FeedbackFixtures.resolvedIdea(),
-          ],
-        },
-      );
+  testWidgets('een open melding krijgt de tekening van haar soort', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      list: {
+        'data': [
+          FeedbackFixtures.item(),
+          FeedbackFixtures.item(
+            id: 90,
+            kind: 'idea',
+            body: 'Een knop voor de kantinedienst',
+            imageUrl: null,
+            messages: const [],
+          ),
+          FeedbackFixtures.resolvedIdea(),
+        ],
+      },
+    );
 
-      final idea = tester.widget<Glyph>(
-        find.byKey(const ValueKey('feedback-item-90-glyph')),
-      );
-      expect(idea.name, GlyphName.lightbulb);
-      // Een open melding krijgt het geschrokken gezichtje.
-      final issue = tester.widget<Glyph>(
-        find.byKey(const ValueKey('feedback-item-88-glyph')),
-      );
-      expect(issue.name, GlyphName.oops);
-      // Opgelost houdt het groene vinkje.
-      expect(
-        find.byKey(const ValueKey('feedback-item-87-glyph')),
-        findsNothing,
-      );
-    },
-  );
+    final idea = tester.widget<Glyph>(
+      find.byKey(const ValueKey('feedback-item-90-glyph')),
+    );
+    expect(idea.name, GlyphName.lightbulb);
+    // Een open melding krijgt het geschrokken gezichtje.
+    final issue = tester.widget<Glyph>(
+      find.byKey(const ValueKey('feedback-item-88-glyph')),
+    );
+    expect(issue.name, GlyphName.oops);
+    // Opgelost houdt het groene vinkje.
+    expect(find.byKey(const ValueKey('feedback-item-87-glyph')), findsNothing);
+  });
 }

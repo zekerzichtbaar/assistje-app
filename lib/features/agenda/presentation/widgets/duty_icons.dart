@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/glyph.dart';
 
 /// Het icoon van een diensttype (`duty_types.icon`), als duotone.
@@ -59,7 +58,7 @@ final Map<String, IconData> _icons = {
   'calendar': PhosphorIconsDuotone.calendar,
 };
 
-/// Het getekende icoon van een diensttype in de nieuwe stijl (`DUTY_GLYPHS`
+/// Het getekende icoon van een diensttype (`DUTY_GLYPHS`
 /// in vogels3 `resources/js/lib/dutyIcons.tsx`). Elke sleutel uit de picker
 /// heeft er een, ook de oude emoji-sleutels; een onbekende sleutel valt op
 /// het getekende klembord. Zonder icoon beslist het oude `duty_type`
@@ -117,30 +116,21 @@ const Map<String, GlyphName> _glyphs = {
   'goal': GlyphName.goal,
 };
 
-/// Het icoon van een dienst, per vormgeving: in de nieuwe stijl de getekende
-/// [Glyph] (`dutyIconFor` op het web tekent hem 2 px groter dan gevraagd),
-/// klassiek het Phosphor-duotone-icoon in [color].
+/// Het icoon van een dienst: de getekende [Glyph] (`dutyIconFor` op het web
+/// tekent hem 2 px groter dan gevraagd).
 class DutyIcon extends StatelessWidget {
   const DutyIcon({
     super.key,
     required this.icon,
     this.dutyType,
     this.size = 16,
-    this.color,
   });
 
   final String? icon;
   final String? dutyType;
   final double size;
 
-  /// Alleen klassiek; de tekening heeft haar eigen kleuren.
-  final Color? color;
-
   @override
-  Widget build(BuildContext context) {
-    if (AssistjeDesign.isNextOf(context)) {
-      return Glyph(dutyGlyphFor(icon, dutyType), size: size + 2);
-    }
-    return PhosphorIcon(dutyIconFor(icon, dutyType), size: size, color: color);
-  }
+  Widget build(BuildContext context) =>
+      Glyph(dutyGlyphFor(icon, dutyType), size: size + 2);
 }

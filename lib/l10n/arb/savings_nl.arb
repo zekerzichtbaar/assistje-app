@@ -424,5 +424,6 @@
       }
     }
   },
-  "savingsSettleWithoutAmount": "Een lijst zonder bedrag reken je niet af."
+  "savingsSettleWithoutAmount": "Een lijst zonder bedrag reken je niet af.",
+  "savingsFormCustomInfo": "Tik hieronder aan wie er meedoet."
 }

@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import 'absences_ui.dart';
 
 /// Wat het vakantieformulier oplevert (datums `YYYY-MM-DD`).
@@ -134,8 +136,107 @@ class _VacationFormState extends State<_VacationForm> {
       absencesFieldError(error, 'note') != null ||
       isFormLevelValidation(error);
 
+  /// Licht, in de stijl van de vakantiesheet op Profiel: een formulierfout
+  /// uit Daans ballon bovenin, labels in de smalle hoofdletter, crème
+  /// datumvelden met inkrand, veldfouten klein onder het veld, een
+  /// stippellijn tussen de datums en de notitie, Opslaan als de hoofdknop
+  /// van 52 en Annuleren als witte stickerknop eronder.
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final fromError = absencesFieldError(_error, 'starts_on');
+    final toError = absencesFieldError(_error, 'ends_on');
+    final noteError = absencesFieldError(_error, 'note');
+    final formError = isFormLevelValidation(_error)
+        ? absencesErrorText(l10n, _error)
+        : null;
+    final datesError = _datesError;
+
+    return Padding(
+      key: const ValueKey('vacation-form'),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (formError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: SettingsDaan(
+                key: const ValueKey('vacation-form-error'),
+                text: formError,
+                inSheet: true,
+              ),
+            ),
+          _DateField(
+            key: const ValueKey('vacation-from'),
+            label: l10n.absencesVacationFrom,
+            value: _from,
+            placeholder: l10n.absencesVacationPickDate,
+            error: fromError,
+            onTap: _busy ? null : () => _pick(from: true),
+          ),
+          const SizedBox(height: 12),
+          _DateField(
+            key: const ValueKey('vacation-to'),
+            label: l10n.absencesVacationTo,
+            value: _to,
+            placeholder: l10n.absencesVacationPickDate,
+            error: toError,
+            onTap: _busy ? null : () => _pick(from: false),
+          ),
+          if (datesError != null)
+            SettingsHint(
+              datesError,
+              key: const ValueKey('vacation-dates-error'),
+              error: true,
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: StickerDivider(),
+          ),
+          SettingsFieldLabel(l10n.absencesVacationNote),
+          TextField(
+            key: const ValueKey('vacation-note'),
+            controller: _note,
+            enabled: !_busy,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(vacationNoteMaxLength),
+            ],
+            decoration: InputDecoration(
+              hintText: l10n.absencesVacationNoteHint,
+              errorText: noteError,
+              errorStyle: SettingsHint.boardErrorStyle,
+              errorMaxLines: 3,
+            ),
+          ),
+          const SizedBox(height: 20),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: PrimaryButton(
+              key: const ValueKey('vacation-save'),
+              label: l10n.absencesSave,
+              expand: true,
+              loading: _busy,
+              onPressed: _busy ? null : _submit,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: SecondaryButton(
+              key: const ValueKey('vacation-cancel'),
+              label: l10n.absencesCancel,
+              expand: true,
+              onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final fromError = absencesFieldError(_error, 'starts_on');
@@ -245,6 +346,70 @@ class _DateField extends StatelessWidget {
   final VoidCallback? onTap;
   final String? error;
 
+  /// Licht: het label in de smalle hoofdletter, een crème vlak met inkrand
+  /// (ronding 14, minstens 48 hoog) met de agenda-tekening van 22 en de
+  /// datum in 15/600; een fout klein onder het veld, de rand blijft inkt.
+  Widget _board(AssistjeTokens t, String text) {
+    final error = this.error;
+    final radius = BorderRadius.circular(AssistjeDesign.buttonRadius);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsFieldLabel(label),
+        Semantics(
+          button: true,
+          label: label,
+          value: value == null ? null : text,
+          child: Material(
+            key: const ValueKey('vacation-date-face'),
+            color: t.raised,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: const BorderSide(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      const Glyph(GlyphName.agenda, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: ExcludeSemantics(
+                            child: Text(
+                              text,
+                              style: value == null
+                                  ? TextStyle(fontSize: 15, color: t.muted)
+                                  : TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: t.ink,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (error != null) SettingsHint(error, error: true),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
@@ -252,6 +417,7 @@ class _DateField extends StatelessWidget {
     final text = value == null
         ? placeholder
         : DateFormat('EEEE d MMMM y', 'nl').format(value);
+    if (!AssistjeDesign.of(context).dark) return _board(t, text);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

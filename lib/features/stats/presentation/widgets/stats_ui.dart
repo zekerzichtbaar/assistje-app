@@ -37,7 +37,7 @@ void showStatsError(BuildContext context, String title, Object? error) {
 /// De schermtitel. Draagt `Key('placeholder-title')` in elke staat: de
 /// shell-tests lezen de schermtitel daarmee.
 ///
-/// [glyph]: in de nieuwe stijl de tekening vóór de titel (de Ranking:
+/// [glyph]: de tekening vóór de titel (de Ranking:
 /// `<Glyph name="ranking" />` in de `PageHeader`).
 class StatsScreenTitle extends StatelessWidget {
   const StatsScreenTitle(this.text, {super.key, this.glyph});
@@ -54,7 +54,7 @@ class StatsScreenTitle extends StatelessWidget {
       style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: t.ink),
     );
     final glyph = this.glyph;
-    if (glyph != null && AssistjeDesign.isNextOf(context)) {
+    if (glyph != null) {
       title = Row(
         children: [
           Glyph(glyph, size: 30),
@@ -142,12 +142,17 @@ class SeasonPickerButton extends StatelessWidget {
     required this.onSelected,
     this.enabled = true,
     this.keyPrefix = 'stats',
+    this.compact = false,
   });
 
   final List<SeasonOption> seasons;
   final int? selectedId;
   final ValueChanged<int> onSelected;
   final bool enabled;
+
+  /// In licht een filterknop met alleen het seizoen (bord Stats); anders de
+  /// brede kaartknop.
+  final bool compact;
 
   /// Voorvoegsel van de widget-keys (`<prefix>-season-picker`,
   /// `<prefix>-season-<id>`).
@@ -168,6 +173,7 @@ class SeasonPickerButton extends StatelessWidget {
       key: ValueKey('$keyPrefix-season-picker'),
       icon: PhosphorIconsDuotone.calendarBlank,
       buttonLabel: l10n.statsSeasonButton(label),
+      chipLabel: compact ? label : null,
       sheetTitle: l10n.statsSeasonPickerTitle,
       enabled: enabled,
       selected: selectedId,
@@ -192,16 +198,17 @@ String? podiumMedal(int rank) => switch (rank) {
   _ => null,
 };
 
-/// Kleur van een aanwezigheidsbalk, als `attendanceColor` in de PWA
-/// (`TeamStats.tsx`): groen vanaf 80%, amber vanaf 60%, daaronder rood.
-Color attendanceColor(num pct) {
-  if (pct >= 80) return StatusColors.green500;
-  if (pct >= 60) return StatusColors.amber500;
-  return StatusColors.red500;
+/// De vulling van een opkomstbalk in licht (bord Stats): de soortkleur van
+/// het stickervel. Training lila; een wedstrijd veldgroen, onder de 60% (de
+/// grens van [attendanceStickerColor]) perzik.
+Color attendanceKindColor(num pct, {required bool training}) {
+  if (training) return AssistjeDesign.lilac;
+  return pct < 60 ? AssistjeDesign.peach : AssistjeDesign.grass;
 }
 
-/// Nieuwe stijl: de vulling van een opkomstbalk in de stickerkleuren van
-/// assistje.nl in plaats van verkeerslicht (vol rood botst met rode clubs).
+/// De vulling van een opkomstbalk in de stickerkleuren van assistje.nl:
+/// gras vanaf 80%, geel vanaf 60%, daaronder perzik (geen verkeerslicht:
+/// vol rood botst met rode clubs).
 Color attendanceStickerColor(num pct) {
   if (pct >= 80) return AssistjeDesign.grass;
   if (pct >= 60) return AssistjeDesign.sun;

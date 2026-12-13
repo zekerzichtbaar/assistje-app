@@ -4,6 +4,7 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/shell/nav_items.dart';
+import 'package:assistje/core/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,7 +105,9 @@ const _routeMatrix = <String, String>{
   AppRoutes.poule: 'tab + menu, alleen met poulekoppeling',
   AppRoutes.more: 'tab, iedereen',
   AppRoutes.profile: 'Meer-tab → profielrij bovenaan, iedereen',
-  AppRoutes.notificationPreferences: 'Profiel → kaart pushvoorkeuren',
+  // De pushvoorkeuren staan inline op Profiel (groep Meldingen); het
+  // losse scherm is er nog voor de deeplink.
+  AppRoutes.notificationPreferences: 'deeplink; inline op Profiel',
   AppRoutes.notifications: 'bel in de shell, iedereen',
   AppRoutes.onboarding: 'menu, trainer zolang de checklist openstaat',
   AppRoutes.team: 'menu, speler/toeschouwer (niet penningmeester/trainer)',
@@ -128,8 +131,11 @@ const _routeMatrix = <String, String>{
   // test/features/settings/settings_screen_test.dart ('seizoen: alleen-lezen
   // en door naar /seasons'); Instellingen zelf is trainer-only (hieronder).
   AppRoutes.seasons: 'menu Instellingen → Seizoen, trainer',
-  AppRoutes.vacations: 'Profiel → kaart vakanties [vacations]',
-  AppRoutes.standingAbsences: 'Profiel → kaart vaste dagen [standing_absences]',
+  // Vakanties en vaste dagen: op Profiel een sheet en een inline rij
+  // (hieronder); de losse schermen zijn er nog voor de deeplink.
+  AppRoutes.vacations: 'deeplink; Profiel → sheet vakanties [vacations]',
+  AppRoutes.standingAbsences:
+      'deeplink; Profiel → rij vaste dagen [standing_absences]',
   // Teamlink: Spelers → kaart teamlink — bewezen in
   // test/features/player_management/players_screen_test.dart ('de
   // teamlink-kaart opent /teamlink'); Spelers is trainer-only (hieronder).
@@ -489,13 +495,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('menu-profile')));
       await pumpUntilFound(
         tester,
-        find.byKey(const ValueKey('profile-notifications')),
+        find.byKey(const ValueKey('profile-group-notifications')),
       );
       return container;
     }
 
     for (final role in _Role.values) {
-      testWidgets('${role.name}: pushvoorkeuren openen vanaf Profiel', (
+      testWidgets('${role.name}: pushvoorkeuren staan op Profiel', (
         tester,
       ) async {
         final container = await openProfile(
@@ -505,30 +511,30 @@ void main() {
           withPlayer: role != _Role.toeschouwer,
           canUseVacations: role != _Role.toeschouwer,
         );
-        await _tap(tester, find.byKey(const ValueKey('profile-notifications')));
-        expect(_path(container), AppRoutes.notificationPreferences);
+        // Inline: de groep Meldingen.
+        expect(_path(container), AppRoutes.profile);
+        expect(
+          find.byKey(const ValueKey('profile-group-notifications')),
+          findsOne,
+        );
       });
     }
 
     for (final role in [_Role.speler, _Role.trainer, _Role.penningmeester]) {
-      testWidgets(
-        '${role.name}: vakanties en vaste dagen met de flags aan, en open',
-        (tester) async {
-          final container = await openProfile(
-            tester,
-            role,
-            features: _allFeatures,
-          );
-          await _tap(tester, find.byKey(const ValueKey('profile-vacations')));
-          expect(_path(container), AppRoutes.vacations);
-
-          await tester.tap(find.byKey(const Key('shell-back')));
-          await tester.pumpAndSettle();
-          expect(_path(container), AppRoutes.profile);
-          await _tap(tester, find.byKey(const ValueKey('profile-standing')));
-          expect(_path(container), AppRoutes.standingAbsences);
-        },
-      );
+      testWidgets('${role.name}: vakanties en vaste dagen met de flags aan', (
+        tester,
+      ) async {
+        final container = await openProfile(
+          tester,
+          role,
+          features: _allFeatures,
+        );
+        // Vaste dagen staan inline; vakanties openen een sheet.
+        expect(find.byKey(const ValueKey('profile-standing')), findsOne);
+        await _tap(tester, find.byKey(const ValueKey('profile-vacations')));
+        expect(_path(container), AppRoutes.profile);
+        expect(find.byType(AppSheet), findsOne);
+      });
     }
 
     testWidgets('speler: vacations/standing_absences uit verbergt de kaarten', (
@@ -545,7 +551,10 @@ void main() {
       );
       expect(find.byKey(const ValueKey('profile-vacations')), findsNothing);
       expect(find.byKey(const ValueKey('profile-standing')), findsNothing);
-      expect(find.byKey(const ValueKey('profile-notifications')), findsOne);
+      expect(
+        find.byKey(const ValueKey('profile-group-notifications')),
+        findsOne,
+      );
       // Apple 5.1.1 / Google Play: privacybeleid vindbaar in de app.
       expect(find.byKey(const ValueKey('profile-privacy')), findsOne);
     });
@@ -584,7 +593,7 @@ void main() {
             }),
           ),
         );
-        await pumpUntilFound(tester, find.byKey(const ValueKey('event-412')));
+        await pumpUntilFound(tester, find.byKey(const ValueKey('e-412')));
 
         final newEvent = find.byKey(const ValueKey('agenda-new-event'));
         if (role == _Role.trainer) {
@@ -596,7 +605,7 @@ void main() {
           expect(newEvent, findsNothing);
         }
 
-        await _tap(tester, find.byKey(const ValueKey('event-412')));
+        await _tap(tester, find.byKey(const ValueKey('e-412')));
         expect(_path(container), AppRoutes.event(412));
       });
     }

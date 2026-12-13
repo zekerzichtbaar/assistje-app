@@ -11,5 +11,9 @@
   "pushPromptTitle": "Meldingen aanzetten?",
   "pushPromptBody": "Dan hoor je het meteen als er een training of wedstrijd bijkomt of verandert, of als je team je een bericht stuurt. Je telefoon vraagt daarna om toestemming.",
   "pushPromptEnable": "Meldingen aanzetten",
-  "pushPromptNotNow": "Niet nu"
+  "pushPromptNotNow": "Niet nu",
+  "pushPromptDaan": "Zal ik je een seintje geven?",
+  "@pushPromptDaan": {
+    "description": "Wat Daan boven de meldingen-sheet zegt (na de eerste aan- of afmelding); kort, de uitleg staat in de sheet"
+  }
 }

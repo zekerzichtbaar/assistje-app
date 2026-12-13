@@ -1,6 +1,11 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/notifications/presentation/widgets/notification_tile.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
@@ -70,7 +75,8 @@ void main() {
       expect(find.text('Meldingen'), findsOneWidget);
       expect(find.text('📋 De opstelling is bekend'), findsOneWidget);
       expect(find.text('Oude melding'), findsOneWidget);
-      expect(find.text('1 ongelezen'), findsOneWidget);
+      // Licht: een geel labeltje in hoofdletters (bord Meldingen).
+      expect(find.text('1 ONGELEZEN'), findsOneWidget);
       expect(find.byKey(const ValueKey('notification-unread-$_id')), findsOne);
       expect(
         find.byKey(const ValueKey('notification-unread-old')),
@@ -292,11 +298,20 @@ void main() {
         },
       );
 
+      // Er komt nog meer: Daan sluit de lijst nog niet af.
+      expect(find.byKey(const ValueKey('notifications-daan')), findsNothing);
+
       await tester.tap(find.byKey(const ValueKey('notifications-more')));
       await tester.pumpAndSettle();
       expect(api.requestsTo(_list), hasLength(2));
       expect(find.text('Melding 3'), findsOneWidget);
       expect(find.byKey(const ValueKey('notifications-more')), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('notifications-daan')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const ValueKey('notifications-daan')), findsOneWidget);
     });
 
     testWidgets('leeg', (tester) async {
@@ -329,6 +344,112 @@ void main() {
     });
   });
 
+  group('bord Meldingen (licht)', () {
+    Finder inTile(String id, Finder matching) => find.descendant(
+      of: find.byKey(ValueKey('notification-$id')),
+      matching: matching,
+    );
+
+    Future<ProviderContainer> openTwo(WidgetTester tester) async {
+      final (container, _) = await pumpSignedIn(
+        tester,
+        teams: [ApiFixtures.membership(unread: 1)],
+        setup: (http) => http.on(
+          _list,
+          200,
+          NotificationFixtures.page(
+            items: [
+              NotificationFixtures.notification(),
+              NotificationFixtures.notification(
+                id: 'old',
+                title: 'Oude melding',
+                read: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      container.read(routerProvider).go(AppRoutes.notifications);
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('ongelezen: sticker met schaduw en groen stipje; '
+        'gelezen: plat, halfdoorzichtig, zachte rand', (tester) async {
+      await openTwo(tester);
+
+      // Ongelezen: een stickerkaart met schaduw 4.
+      final card = inTile(_id, find.byType(AppCard));
+      expect(card, findsOneWidget);
+      final lift = tester.widget<AnimatedContainer>(
+        find.descendant(of: card, matching: find.byType(AnimatedContainer)),
+      );
+      expect((lift.decoration! as BoxDecoration).boxShadow, [
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+      ]);
+      final dot = tester.widget<Container>(
+        find.byKey(const ValueKey('notification-unread-$_id')),
+      );
+      final dotDecoration = dot.decoration! as BoxDecoration;
+      expect(dotDecoration.color, AssistjeDesign.grass);
+      expect(dotDecoration.shape, BoxShape.circle);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('notification-unread-$_id'))),
+        const Size(12, 12),
+      );
+
+      // Gelezen: geen stickerkaart, geen stip, wit op 55 % met inkt op 45 %.
+      expect(inTile('old', find.byType(AppCard)), findsNothing);
+      final face = tester.widget<Material>(
+        inTile('old', find.byKey(const ValueKey('notification-read-face'))),
+      );
+      expect(face.color, NotificationTile.readFill);
+      expect(
+        (face.shape! as RoundedRectangleBorder).side.color,
+        NotificationTile.readBorder,
+      );
+
+      // Het gele labeltje boven de lijst.
+      final tag = tester.widget<Container>(
+        find.byKey(const ValueKey('notifications-unread-tag')),
+      );
+      expect((tag.decoration! as BoxDecoration).color, AssistjeDesign.sun);
+    });
+
+    testWidgets('Daan sluit de lijst af; donker niet', (tester) async {
+      final container = await openTwo(tester);
+
+      final daan = find.byKey(const ValueKey('notifications-daan'));
+      expect(daan, findsOneWidget);
+      expect(find.text('Dat was alles. Je bent bij!'), findsOneWidget);
+      // Onder de laatste melding.
+      expect(
+        tester.getTopLeft(daan).dy,
+        greaterThan(
+          tester
+              .getBottomLeft(find.byKey(const ValueKey('notification-old')))
+              .dy,
+        ),
+      );
+
+      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await tester.pumpAndSettle();
+      expect(daan, findsNothing);
+      expect(
+        find.byKey(const ValueKey('notifications-unread-tag')),
+        findsNothing,
+      );
+      expect(find.text('1 ongelezen'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('notification-read-face')),
+        findsNothing,
+      );
+
+      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('Pushvoorkeuren', () {
     testWidgets('catalogus op volgorde; poule verborgen zonder poule', (
       tester,
@@ -349,7 +470,7 @@ void main() {
       expect(find.byKey(const ValueKey('pref-poule_results')), findsNothing);
       expect(
         find.byWidgetPredicate(
-          (w) => w is Switch && w.key.toString().contains('pref-'),
+          (w) => w is StickerSwitch && w.key.toString().contains('pref-'),
         ),
         findsNWidgets(16),
       );
@@ -381,8 +502,9 @@ void main() {
           );
         },
       );
-      Switch lineup() =>
-          tester.widget<Switch>(find.byKey(const ValueKey('pref-lineup')));
+      StickerSwitch lineup() => tester.widget<StickerSwitch>(
+        find.byKey(const ValueKey('pref-lineup')),
+      );
       expect(lineup().value, isTrue);
 
       await tester.tap(find.byKey(const ValueKey('pref-lineup')));

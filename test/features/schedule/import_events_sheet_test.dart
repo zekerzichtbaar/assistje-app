@@ -60,7 +60,10 @@ void main() {
     );
     // Importeer staat uit tot er een bestand is.
     final submit = tester.widget<PrimaryButton>(
-      find.byKey(const ValueKey('schedule-import-submit')),
+      find.descendant(
+        of: find.byKey(const ValueKey('schedule-import-submit')),
+        matching: find.byType(PrimaryButton),
+      ),
     );
     expect(submit.onPressed, isNull);
   });

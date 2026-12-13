@@ -1,8 +1,10 @@
 import 'package:assistje/core/theme/app_theme.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/event/data/models/event_detail_models.dart';
 import 'package:assistje/features/event/presentation/widgets/event_players_section.dart';
 import 'package:assistje/features/event/presentation/widgets/event_responses_card.dart';
+import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +57,7 @@ EventPlayer _p(
 
 void main() {
   group('EventResponsesCard', () {
-    testWidgets('de balk is zichtbaar: segmenten vullen de hoogte', (
+    testWidgets('de balk is zichtbaar: één stickerbalk over de breedte', (
       tester,
     ) async {
       await _pump(
@@ -64,16 +66,52 @@ void main() {
           counts: AttendanceCounts(present: 16, absent: 11, nonplay: 2),
         ),
       );
-      final segments = find.descendant(
-        of: _key('event-responses'),
-        matching: find.byWidgetPredicate(
-          (w) => w is DecoratedBox && w.decoration is ShapeDecoration,
+      final bar = _key('event-responses-bar');
+      expect(bar, findsOneWidget);
+      expect(tester.getSize(bar).height, 14);
+      expect(tester.getSize(bar).width, greaterThan(100));
+      // Aanwezig, afwezig en niet-spelend als vlakken; nog-niet-gereageerd
+      // blijft de lege ondergrond.
+      final parts = tester.widget<EventStickerBar>(bar).parts;
+      expect(parts.map((p) => p.$1), [16, 11, 2]);
+    });
+
+    testWidgets('te smal voor één regel: licht zakken de chipjes onder het '
+        'label, donker blijft een rij', (tester) async {
+      Widget card(BuildContext _) => const SizedBox(
+        width: 260,
+        child: EventResponsesCard(
+          counts: AttendanceCounts(present: 13),
+          guestsPresent: 1,
+          staffPresent: 2,
         ),
       );
-      expect(segments, findsNWidgets(3));
-      for (final element in segments.evaluate()) {
-        expect(tester.getSize(find.byWidget(element.widget)).height, 10);
-      }
+      final legend = _key('event-count-present');
+      final chip = _key('event-count-guests-chip');
+      await _pump(tester, card);
+      expect(tester.takeException(), isNull);
+      final label = find.descendant(of: legend, matching: find.byType(Text));
+      expect(
+        tester.getTopLeft(chip).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(label.first).dy),
+      );
+      expect(
+        find.descendant(of: legend, matching: find.byType(Wrap)),
+        findsOneWidget,
+      );
+
+      await _pump(
+        tester,
+        (_) => const EventResponsesCard(
+          counts: AttendanceCounts(present: 13),
+          guestsPresent: 1,
+        ),
+        dark: true,
+      );
+      expect(
+        find.descendant(of: legend, matching: find.byType(Wrap)),
+        findsNothing,
+      );
     });
 
     testWidgets('staf en gasten tellen op in Aanwezig, met chipjes', (
@@ -95,14 +133,14 @@ void main() {
       expect(
         find.descendant(
           of: _key('event-count-staff-chip'),
-          matching: find.text('2 staf'),
+          matching: find.text('2 STAF'),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: _key('event-count-guests-chip'),
-          matching: find.text('1 gast'),
+          matching: find.text('1 GAST'),
         ),
         findsOneWidget,
       );
@@ -133,10 +171,10 @@ void main() {
       // Niemand uit de selectie, wél gasten: Aanwezig blijft staan.
       expect(_legendCount(tester, AttendanceStatus.present), '2');
       expect(_key('event-count-staff-chip'), findsNothing);
-      expect(find.text('2 gasten'), findsOneWidget);
+      expect(find.text('2 GASTEN'), findsOneWidget);
     });
 
-    testWidgets('chipjes: minstens 11 pt, ook in donker', (tester) async {
+    testWidgets('chipjes: leesbaar in donker (lichte letters)', (tester) async {
       await _pump(
         tester,
         (_) => const EventResponsesCard(
@@ -153,7 +191,10 @@ void main() {
         final text = tester.widget<Text>(
           find.descendant(of: _key(chip), matching: find.byType(Text)),
         );
-        expect(text.style!.fontSize, greaterThanOrEqualTo(11));
+        // In het donker niet de zwarte inkt van licht, maar de lichte inkt
+        // van het thema.
+        expect(text.style!.color, isNot(AssistjeDesign.ink));
+        expect(text.style!.color!.computeLuminance(), greaterThan(0.5));
       }
     });
   });
@@ -190,7 +231,10 @@ void main() {
       );
       // Teller van Aanwezig telt de gast mee.
       expect(
-        find.descendant(of: present, matching: find.text('2')),
+        find.descendant(
+          of: present,
+          matching: find.text('AANWEZIG  2', findRichText: true),
+        ),
         findsOneWidget,
       );
 
@@ -205,7 +249,10 @@ void main() {
       );
       // Alleen het aantal, geen breuk.
       expect(
-        find.descendant(of: guests, matching: find.text('1')),
+        find.descendant(
+          of: guests,
+          matching: find.text('GASTEN  1', findRichText: true),
+        ),
         findsOneWidget,
       );
       // Staf staat nog altijd in zijn eigen blok.

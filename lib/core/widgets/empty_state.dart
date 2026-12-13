@@ -4,18 +4,21 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_icon.dart';
+import 'daan_bubble.dart';
 import 'glyph.dart';
 import 'status_colors.dart';
 
-/// Standaard "leeg"-blok (`EmptyState.tsx`): duotone-icoon in een zacht
-/// afgerond vlak met decoratieve stipjes, titel, toelichting en een
-/// optionele actie.
+/// Standaard "leeg"-blok. In licht praat Daan (regel 6 van het stickervel):
+/// titel en toelichting staan in zijn tekstballon, de actie eronder; het
+/// [icon]/[glyph] doet dan niet mee. In donker de oude vorm
+/// (`EmptyState.tsx`): duotone-icoon in een zacht afgerond vlak met
+/// decoratieve stipjes, titel, toelichting en een optionele actie.
 ///
 /// Geef een Phosphor-duotone-icoon mee, bijv. `PhosphorIconsDuotone.calendarBlank`.
 ///
-/// Nieuwe stijl: met een [glyph] staat de getekende versie (46 px, in kleur)
-/// in het vlak in plaats van het Phosphor-icoon, net als `glyph` in
-/// `EmptyState.tsx`; zonder [glyph] blijft het [icon].
+/// Met een [glyph] (of een tekening die bij [icon] hoort, [glyphForIcon])
+/// staat de getekende versie (46 px, in kleur) in het vlak in plaats van het
+/// Phosphor-icoon, net als `glyph` in `EmptyState.tsx`; anders het [icon].
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -28,7 +31,7 @@ class EmptyState extends StatelessWidget {
 
   final IconData icon;
 
-  /// Getekend icoon voor de nieuwe stijl; wint daar van [icon].
+  /// Getekend icoon; wint van [icon].
   final GlyphName? glyph;
   final String title;
   final String? description;
@@ -37,12 +40,31 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = AssistjeDesign.of(context).dark;
+    if (!dark) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: DaanBubble(
+                key: const ValueKey('empty-state-daan'),
+                title: title,
+                text: description,
+                size: 96,
+              ),
+            ),
+            if (action != null)
+              Padding(padding: const EdgeInsets.only(top: 20), child: action),
+          ],
+        ),
+      );
+    }
     // Zonder eigen glyph de getekende tegenhanger van [icon] (bijv. het
     // geschrokken gezichtje bij een fout).
-    final drawn = AssistjeDesign.isNextOf(context)
-        ? glyph ?? glyphForIcon(icon)
-        : null;
+    final drawn = glyph ?? glyphForIcon(icon);
 
     Widget dot(double size, Color color) => Container(
       width: size,
@@ -66,9 +88,7 @@ class EmptyState extends StatelessWidget {
                   top: 8,
                   child: dot(
                     12,
-                    dark
-                        ? StatusColors.emerald500.withValues(alpha: 0.2)
-                        : StatusColors.emerald100,
+                    StatusColors.emerald500.withValues(alpha: 0.2),
                   ),
                 ),
                 Positioned(
@@ -84,12 +104,7 @@ class EmptyState extends StatelessWidget {
                 Positioned(
                   right: 8,
                   bottom: -12,
-                  child: dot(
-                    10,
-                    dark
-                        ? StatusColors.rose500.withValues(alpha: 0.2)
-                        : StatusColors.rose100,
-                  ),
+                  child: dot(10, StatusColors.rose500.withValues(alpha: 0.2)),
                 ),
                 Container(
                   width: 80,

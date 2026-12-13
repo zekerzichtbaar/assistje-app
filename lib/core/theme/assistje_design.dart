@@ -1,40 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Welke vormgeving het actieve team heeft: `Team.design` uit `/api/v1/me`,
-/// per team gezet in de console van vogels3 (`teams.design`).
-///
-/// - [classic]: de vormgeving zoals de app hem altijd had.
-/// - [next]: de stickertaal van de webapp (vogels3-commit `6c4c70f0` e.v.):
-///   inkranden, harde schaduw, Archivo, de agendarijen van ontwerp B4.
-enum AppDesign {
-  classic,
-  next;
-
-  /// Onbekende of lege waarde = klassiek, net als `TeamResource` in vogels3.
-  static AppDesign parse(String? value) =>
-      value == 'next' ? AppDesign.next : AppDesign.classic;
-}
-
 /// De stickertokens als [ThemeExtension], naast `AssistjeTokens`.
 ///
-/// Widgets die per vormgeving verschillen lezen `AssistjeDesign.of(context)`
-/// en vertakken op [isNext]; een teamwissel bouwt het thema opnieuw en zet de
-/// hele boom om zonder herstart.
+/// Widgets lezen `AssistjeDesign.of(context)` voor inkt, harde schaduw en het
+/// veld; in het donker vallen inkt en schaduw weg.
 ///
 /// Bron: `resources/js/lib/buttonStyles.ts`, `tailwind.config.js` en
 /// `resources/css/app.css` in vogels3.
 @immutable
 class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
-  const AssistjeDesign({required this.design, required this.dark});
-
-  final AppDesign design;
+  const AssistjeDesign({required this.dark});
 
   /// Donker thema. In het donker vallen inkt en harde schaduw weg (board
   /// "B4 · Donkere modus"): dan een dunne lichte rand, of bij primary alleen
   /// de clubkleur.
   final bool dark;
-
-  bool get isNext => design == AppDesign.next;
 
   /// De inkt van de stickertaal (`#0c120d`): randen, harde schaduw, cijfers.
   static const Color ink = Color(0xFF0C120D);
@@ -59,6 +39,14 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const Color iceDark = Color(0xFF4FC9CF);
   static const Color iceDarkStripe = Color(0xFF48BEC4);
 
+  /// Koraal van de ongelezen-badge op de bel (borden Agenda, Boetepot):
+  /// met inkt erop, dus geen alarmrood.
+  static const Color badge = Color(0xFFFF6B5E);
+
+  /// De stippellijn tussen rijen in een groep (`.fld` op het bord Profiel):
+  /// inkt op 35 %.
+  static const Color dashedLine = Color(0x590C120D);
+
   /// De gekozen tinten van de drie RSVP-rondjes (licht).
   static const Color chosenPresent = Color(0xFFD3F8E2);
   static const Color chosenAbsent = Color(0xFFFFE1DE);
@@ -68,23 +56,49 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const Color dangerText = Color(0xFFB91C1C); // red-700
   static const Color dangerTextDark = Color(0xFFFF9D94);
 
-  /// Ronding van knoppen met een label (`rounded-xl`).
-  static const double buttonRadius = 12;
+  /// Groene letters in licht (bord Boetepot): aanwezig, gedaan, betaald of
+  /// de pot in. Leesbaar op [chosenPresent] en wit.
+  static const Color gainInk = Color(0xFF0D5C34);
 
-  /// Ronding en randdikte van een stickerkaart (wedstrijdveld).
-  static const double stickerRadius = 20;
-  static const double stickerBorder = 2;
+  /// Rode letters in licht (bord Boetepot): afwezig, staat nog open of de
+  /// pot uit. Donkerder dan [dangerText], leesbaar op [chosenAbsent] en wit.
+  static const Color owedInk = Color(0xFF8F1010);
 
-  /// Hoe ver de harde inkschaduw onder een sticker uitsteekt (onder de rand).
-  static const double stickerDrop = 1;
+  /// De maten van het stickervel (`ontwerp/Main.dc.html`, "De sticker"):
+  /// rand 1,5 inkt (het bord zegt 2,5; dunner op verzoek), ronding 18 voor
+  /// een kaart en 14 voor een knop.
+  static const double stickerBorder = 1.5;
+  static const double cardRadius = 18;
+  static const double buttonRadius = 14;
+
+  /// De ronding in deze modus, voor alles wat ook in het donker tekent: daar
+  /// blijven een kaart (16), een knop (12) en een veldkaart (20) zoals ze
+  /// waren. De vaste maten hierboven zijn die van het stickervel (licht).
+  double get cardCorner => dark ? 16 : cardRadius;
+  double get buttonCorner => dark ? 12 : buttonRadius;
+
+  /// Een kaart met een veld of een vlak in kleur erin (wedstrijd, winnaar).
+  double get fieldCorner => dark ? 20 : cardRadius;
 
   /// De rand van een stickerknop in deze modus.
   Color stickerBorderColor(Color darkLine) => dark ? darkLine : ink;
 
-  /// De harde schaduw `0 2px 0 #0c120d`; in het donker geen schaduw.
-  List<BoxShadow> get hardShadow => dark
-      ? const []
-      : const [BoxShadow(color: ink, offset: Offset(0, stickerDrop))];
+  /// De harde schaduw naar rechtsonder, zonder blur: 4 onder een kaart,
+  /// 3 onder een knop, 2 onder een rondje. In het donker geen schaduw, of
+  /// met [darkColor] het smalle randje van 1 recht omlaag dat daar al stond.
+  List<BoxShadow> shadow(StickerLift lift, {Color? darkColor}) {
+    if (dark) {
+      return darkColor == null
+          ? const []
+          : [BoxShadow(color: darkColor, offset: const Offset(0, 1))];
+    }
+    return [BoxShadow(color: ink, offset: Offset(lift.depth, lift.depth))];
+  }
+
+  /// Ingedrukt schuift de sticker in zijn schaduw; in het donker blijft hij
+  /// staan.
+  Offset pressedOffset(StickerLift lift) =>
+      dark ? Offset.zero : Offset(lift.depth, lift.depth);
 
   Color get field => dark ? grassDark : grass;
   Color get fieldStripe => dark ? grassDarkStripe : grassStripe;
@@ -93,18 +107,26 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
 
   static AssistjeDesign of(BuildContext context) =>
       Theme.of(context).extension<AssistjeDesign>() ??
-      const AssistjeDesign(design: AppDesign.classic, dark: false);
-
-  /// Kort: is de nieuwe stijl actief?
-  static bool isNextOf(BuildContext context) => of(context).isNext;
+      const AssistjeDesign(dark: false);
 
   @override
-  AssistjeDesign copyWith({AppDesign? design, bool? dark}) =>
-      AssistjeDesign(design: design ?? this.design, dark: dark ?? this.dark);
+  AssistjeDesign copyWith({bool? dark}) =>
+      AssistjeDesign(dark: dark ?? this.dark);
 
   @override
   AssistjeDesign lerp(covariant AssistjeDesign? other, double t) =>
       t < 0.5 || other == null ? this : other;
+}
+
+/// Hoe hoog een sticker boven de grond ligt: de diepte van zijn schaduw.
+enum StickerLift {
+  card(4),
+  button(3),
+  dot(2);
+
+  const StickerLift(this.depth);
+
+  final double depth;
 }
 
 /// De twee sportletters van de nieuwe stijl (`font-wide`, `font-cond`).

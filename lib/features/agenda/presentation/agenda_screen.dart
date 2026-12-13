@@ -29,10 +29,8 @@ import 'widgets/agenda_add_event_button.dart';
 import 'widgets/agenda_b4.dart';
 import 'widgets/agenda_schedule_import.dart';
 import 'widgets/agenda_skeleton.dart';
-import 'widgets/birthday_card.dart';
 import 'widgets/calendar_subscribe_sheet.dart';
 import 'widgets/duty_card.dart';
-import 'widgets/event_card.dart';
 import 'widgets/winter_break_card.dart';
 
 /// Tabbladen van de agenda.
@@ -162,8 +160,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         // Net "Ik ben er" getikt: de presentator zegt kort iets
         // (`showPresenterNote(cheerForRsvp(…))` op het web).
         if (option == AttendanceStatus.present &&
-            event.myStatus != AttendanceStatus.present &&
-            AssistjeDesign.isNextOf(context)) {
+            event.myStatus != AttendanceStatus.present) {
           final cheer = presenterCheerForRsvp(
             l10n,
             _comingWithYou(event),
@@ -178,6 +175,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           context,
           status: status,
           error: message,
+          subtitle: absenceReasonSubtitle(
+            l10n,
+            type: event.type,
+            competition: event.competition,
+            startsAt: event.startsAt,
+          ),
         );
         if (given == null || !mounted) return;
         await _rsvp(membership, event, option, reason: given);
@@ -219,7 +222,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     }
 
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final async = ref.watch(agendaControllerProvider(teamId));
     final state = async.value;
     _syncLiveTimer(teamId, state?.data.upcoming.any((e) => e.isLive) ?? false);
@@ -254,7 +257,6 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
     return Scaffold(
       key: const ValueKey('agenda-screen'),
-      backgroundColor: t.sunken,
       body: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           _onScroll(notification, teamId, state);
@@ -262,16 +264,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         },
         child: AppRefresh(
           onRefresh: () => _refresh(teamId),
+          // Licht: 18 aan de zijkant, zoals het bord Agenda.
           padding: EdgeInsets.fromLTRB(
-            12,
+            dark ? 12 : 18,
             ShellInsets.top(context),
-            12,
+            dark ? 12 : 18,
             ShellInsets.bottom(context),
           ),
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                padding: EdgeInsets.fromLTRB(dark ? 4 : 0, 0, dark ? 4 : 0, 12),
                 child: ScreenHeader(
                   title: l10n.navAgenda,
                   titleKey: const ValueKey('agenda-title'),
@@ -379,6 +382,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   List<Widget> _content(TeamMembership membership, AgendaState state) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final teamId = membership.team.id;
     final data = state.data;
     final meInjured =
@@ -411,14 +415,27 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           itemBuilder: (context, index) {
             final duty = data.myTasks[index];
             final eventId = duty.eventId;
-            return spaced(
-              DutyCard(
-                key: ValueKey('task-${duty.key}'),
-                duty: duty,
-                onTap: eventId == null
-                    ? null
-                    : () => context.push(AppRoutes.event(eventId)),
+            final card = DutyCard(
+              key: ValueKey('task-${duty.key}'),
+              duty: duty,
+              onTap: eventId == null
+                  ? null
+                  : () => context.push(AppRoutes.event(eventId)),
+            );
+            if (dark) return spaced(card);
+            // Licht: de datum in een dagkop, net als in Aankomend (de
+            // perzik sticker toont hem niet).
+            final day = parseDay(duty.dayKey);
+            final newDay =
+                index == 0 || parseDay(data.myTasks[index - 1].dayKey) != day;
+            return _lightItem(
+              newDay: newDay,
+              header: AgendaDayHeader(
+                key: ValueKey('task-day-${day.toIso8601String()}'),
+                day: day,
+                first: index == 0,
               ),
+              child: card,
             );
           },
         ),
@@ -485,9 +502,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       );
     }
 
-    // Nieuwe stijl (B4): de datum staat in een dagkop boven elke nieuwe dag,
-    // en een event is een B4-rij of de wedstrijdkaart met het veld.
-    final next = AssistjeDesign.isNextOf(context);
+    // De datum staat in een dagkop boven elke nieuwe dag, en een event is een
+    // B4-rij of de wedstrijdkaart met het veld.
     DateTime dayOf(AgendaItem item) =>
         b4Day(DateTime.fromMillisecondsSinceEpoch(item.sortKey));
 
@@ -496,73 +512,32 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
-          if (next) {
-            final day = dayOf(item);
-            final newDay = index == 0 || dayOf(items[index - 1]) != day;
-            final team = membership.team;
-            final body = switch (item) {
-              AgendaEventItem(:final event, :final dutyChips) => B4EventRow(
-                key: ValueKey(item.key),
-                event: event,
-                ownTeamName: team.name,
-                ownLogoUrl: team.logoUrl,
-                ownLogoFills: team.logoFills,
-                showRsvp: _tab == AgendaTab.upcoming,
-                canRsvpFallback: data.canRsvp,
-                meInjured: meInjured,
-                dutyChips: dutyChips,
-                carpoolOn: membership.hasFeature('carpool'),
-                onRoute: (venue) => unawaited(
-                  ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
-                ),
-                onTap: () => context.push(AppRoutes.event(event.id)),
-                onRsvp: (option) => _rsvp(membership, event, option),
-              ),
-              AgendaDutyItem(:final duty) => B4DutyRow(
-                key: ValueKey(item.key),
-                duty: duty,
-              ),
-              AgendaBirthdayItem(:final birthday) => B4BirthdayRow(
-                key: ValueKey(item.key),
-                birthday: birthday,
-              ),
-              AgendaBreakItem() => WinterBreakCard(
-                key: ValueKey(item.key),
-                item: item,
-              ),
-            };
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (newDay)
-                    AgendaDayHeader(
-                      key: ValueKey('day-${day.toIso8601String()}'),
-                      day: day,
-                      first: index == 0,
-                    ),
-                  body,
-                ],
-              ),
-            );
-          }
-          return spaced(switch (item) {
-            AgendaEventItem(:final event, :final dutyChips) => EventCard(
+          final day = dayOf(item);
+          final newDay = index == 0 || dayOf(items[index - 1]) != day;
+          final team = membership.team;
+          final body = switch (item) {
+            AgendaEventItem(:final event, :final dutyChips) => B4EventRow(
               key: ValueKey(item.key),
               event: event,
-              dutyChips: dutyChips,
+              ownTeamName: team.name,
+              ownLogoUrl: team.logoUrl,
+              ownLogoFills: team.logoFills,
               showRsvp: _tab == AgendaTab.upcoming,
               canRsvpFallback: data.canRsvp,
               meInjured: meInjured,
+              dutyChips: dutyChips,
+              carpoolOn: membership.hasFeature('carpool'),
+              onRoute: (venue) => unawaited(
+                ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
+              ),
               onTap: () => context.push(AppRoutes.event(event.id)),
               onRsvp: (option) => _rsvp(membership, event, option),
             ),
-            AgendaDutyItem(:final duty) => DutyCard(
+            AgendaDutyItem(:final duty) => B4DutyRow(
               key: ValueKey(item.key),
               duty: duty,
             ),
-            AgendaBirthdayItem(:final birthday) => BirthdayCard(
+            AgendaBirthdayItem(:final birthday) => B4BirthdayRow(
               key: ValueKey(item.key),
               birthday: birthday,
             ),
@@ -570,46 +545,80 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               key: ValueKey(item.key),
               item: item,
             ),
-          });
+          };
+          final header = AgendaDayHeader(
+            key: ValueKey('day-${day.toIso8601String()}'),
+            day: day,
+            first: index == 0,
+          );
+          if (!dark) {
+            return _lightItem(newDay: newDay, header: header, child: body);
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [if (newDay) header, body],
+            ),
+          );
         },
       ),
     );
 
     if (remaining > 0) {
       slivers.add(
-        SliverToBoxAdapter(
-          child: state.loadingMore
-              ? AgendaSkeleton(withRsvp: _tab == AgendaTab.upcoming)
-              : AppCard(
-                  key: const ValueKey('agenda-more'),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  onTap: () => _showMore(teamId, state),
-                  child: Column(
-                    children: [
-                      Text(
-                        l10n.agendaShowMore(
-                          remaining < _pageSize ? remaining : _pageSize,
-                        ),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: t.inkSoft,
-                        ),
-                      ),
-                      if (remaining > _pageSize)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            l10n.agendaRemaining(remaining),
-                            style: TextStyle(fontSize: 12, color: t.muted),
+        SliverPadding(
+          // Licht: de rijen houden zelf geen ruimte onder zich.
+          padding: EdgeInsets.only(top: dark ? 0 : 12),
+          sliver: SliverToBoxAdapter(
+            child: state.loadingMore
+                ? AgendaSkeleton(withRsvp: _tab == AgendaTab.upcoming)
+                : AppCard(
+                    key: const ValueKey('agenda-more'),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    onTap: () => _showMore(teamId, state),
+                    child: Column(
+                      children: [
+                        Text(
+                          l10n.agendaShowMore(
+                            remaining < _pageSize ? remaining : _pageSize,
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: t.inkSoft,
                           ),
                         ),
-                    ],
+                        if (remaining > _pageSize)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              l10n.agendaRemaining(remaining),
+                              style: TextStyle(fontSize: 12, color: t.muted),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       );
     }
     return slivers;
   }
+
+  /// Eén item in een lijst (licht, bord Agenda): de dagkop erboven als er een
+  /// nieuwe dag begint (`.day`: 18 erboven), anders 12 tot het item ervoor
+  /// (`margin-top: 12px`).
+  Widget _lightItem({
+    required bool newDay,
+    required Widget header,
+    required Widget child,
+  }) => Padding(
+    padding: EdgeInsets.only(top: newDay ? 0 : 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [if (newDay) header, child],
+    ),
+  );
 }

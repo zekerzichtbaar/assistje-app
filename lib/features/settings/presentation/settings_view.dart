@@ -10,6 +10,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -112,12 +113,16 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     final membership = ref.watch(currentMembershipProvider);
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
-    final t = AssistjeTokens.of(context);
     final l10n = _l10n;
     final async = ref.watch(settingsControllerProvider(teamId));
     final state = async.value;
     final readOnly =
         membership.team.isDemo || (state?.writesForbidden ?? false);
+    // Licht: 18 van de kant en 14 tussen de blokken, zoals de borden.
+    // Donker: 12 en 12.
+    final dark = AssistjeDesign.of(context).dark;
+    final side = settingsSide(context);
+    final gap = settingsGap(context);
 
     final List<Widget> content;
     if (state != null) {
@@ -130,7 +135,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                 ? l10n.settingsReadOnlyDemo
                 : l10n.settingsReadOnlyForbidden,
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: gap),
         ],
         KeyedSubtree(
           key: ValueKey('settings-tab-${_tab.name}'),
@@ -145,13 +150,18 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     } else if (async.hasError) {
       content = [_errorState(teamId, async.error)];
     } else {
-      content = const [
+      content = [
         Column(
-          key: ValueKey('settings-loading'),
+          key: const ValueKey('settings-loading'),
           children: [
-            Skeleton(height: 72, radius: AssistjeTokens.radius2xl),
-            SizedBox(height: 12),
-            SkeletonList(count: 6),
+            Skeleton(
+              height: 72,
+              radius: dark
+                  ? AssistjeTokens.radius2xl
+                  : AssistjeDesign.cardRadius,
+            ),
+            SizedBox(height: gap),
+            const SkeletonList(count: 6),
           ],
         ),
       ];
@@ -174,20 +184,19 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
       ],
       child: Scaffold(
         key: const ValueKey('settings-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
             if (state != null)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: EdgeInsets.only(bottom: gap),
                   child: AppOptionPicker<SettingsTab>(
                     key: const ValueKey('settings-tabs'),
                     icon: _tabIcon(_tab),

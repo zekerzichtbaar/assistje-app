@@ -16,6 +16,10 @@ Zet daarna `/tmp/glyphs.json` om naar `glyph_data.dart` (vier maps `_color`, `_c
 `_quiet`, `_quietSmall`, sleutel `GlyphName.<naam>`, waarde de SVG zonder `class`,
 `aria-hidden`, `width` en `height`) en houd de enum in `glyph.dart` gelijk aan de namen.
 
+`thermometer` ("Ziek" op de afmeld-sheet) staat niet in vogels3: die komt van het bord
+`docs/slides/stijl-kern/ontwerp/Afmelden.dc.html` en is met de hand toegevoegd. Neem hem
+over na het genereren.
+
 ## Bewegingsjes (`glyph_motion_data.dart`)
 
 De tabbalk-tekeningen bewegen per onderdeel (`playing` in `Glyph.tsx`). Opnieuw genereren:

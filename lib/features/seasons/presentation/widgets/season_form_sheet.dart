@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/seasons_models.dart';
 import 'seasons_ui.dart';
 
@@ -124,14 +126,19 @@ class _SeasonFormState extends State<_SeasonForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final labelError = _labelError ?? seasonsFieldError(_error, ['label']);
     final fromError = seasonsFieldError(_error, ['starts_on']);
     final toError = seasonsFieldError(_error, ['ends_on']);
     final formError = isSeasonsFormLevel(_error)
         ? seasonsErrorText(l10n, _error)
         : null;
+    final datesError = _datesError;
+    // Licht: naam | datums | uitleg, gescheiden door een stippellijn.
+    final gap = seasonsSheetGap(context);
 
     return Padding(
+      key: const ValueKey('season-form'),
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,15 +148,18 @@ class _SeasonFormState extends State<_SeasonForm> {
               formError,
               key: const ValueKey('season-form-error'),
             ),
-          Text(
-            l10n.seasonsLabel,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: t.inkSoft,
+          if (dark) ...[
+            Text(
+              l10n.seasonsLabel,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: t.inkSoft,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
+            const SizedBox(height: 6),
+          ] else
+            SettingsFieldLabel(l10n.seasonsLabel),
           TextField(
             key: const ValueKey('season-label'),
             controller: _label,
@@ -160,9 +170,10 @@ class _SeasonFormState extends State<_SeasonForm> {
             decoration: InputDecoration(
               hintText: l10n.seasonsLabelHint,
               errorText: labelError,
+              errorStyle: dark ? null : SettingsHint.boardErrorStyle,
             ),
           ),
-          const SizedBox(height: 16),
+          gap,
           SeasonDateField(
             key: const ValueKey('season-from'),
             label: l10n.seasonsStartsOn,
@@ -180,37 +191,62 @@ class _SeasonFormState extends State<_SeasonForm> {
             error: toError,
             onTap: _busy ? null : () => _pick(from: false),
           ),
-          if (_datesError != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              _datesError!,
-              key: const ValueKey('season-dates-error'),
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
+          if (datesError != null)
+            if (dark) ...[
+              const SizedBox(height: 6),
+              Text(
+                datesError,
+                key: const ValueKey('season-dates-error'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: StatusColors.red600,
+                ),
+              ),
+            ] else
+              SettingsHint(
+                datesError,
+                key: const ValueKey('season-dates-error'),
+                error: true,
+              ),
+          gap,
+          // Licht: een crème paneel met inkrand zonder schaduw (het
+          // informeert alleen).
+          if (dark)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: t.raised,
+                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+              ),
+              child: Text(
+                l10n.seasonsSeasonFormNote,
+                style: TextStyle(fontSize: 13, color: t.inkSoft),
+              ),
+            )
+          else
+            SettingsNotice(
+              key: const ValueKey('season-form-note'),
+              text: l10n.seasonsSeasonFormNote,
             ),
-          ],
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: t.raised,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+          SizedBox(height: dark ? 16 : 20),
+          if (dark)
+            PrimaryButton(
+              key: const ValueKey('season-save'),
+              label: l10n.seasonsSave,
+              expand: true,
+              loading: _busy,
+              onPressed: _busy ? null : _submit,
+            )
+          else
+            SettingsSaveButton(
+              key: const ValueKey('season-save'),
+              label: l10n.seasonsSave,
+              loading: _busy,
+              onPressed: _busy ? null : _submit,
             ),
-            child: Text(
-              l10n.seasonsSeasonFormNote,
-              style: TextStyle(fontSize: 13, color: t.inkSoft),
-            ),
-          ),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            key: const ValueKey('season-save'),
-            label: l10n.seasonsSave,
-            expand: true,
-            loading: _busy,
-            onPressed: _busy ? null : _submit,
-          ),
-          TextButton(
+          SeasonsCancelButton(
+            key: const ValueKey('season-cancel'),
             onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            child: Text(l10n.seasonsCancel),
           ),
         ],
       ),

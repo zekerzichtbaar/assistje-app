@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/agenda/presentation/widgets/rsvp_fx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +24,7 @@ Map<String, dynamic> _trainer() => {
   },
 };
 
-/// Opent de aanwezigheid in de nieuwe stijl.
+/// Opent de aanwezigheid.
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   void Function(FakeHttpAdapter http)? setup,
@@ -34,7 +33,6 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     tester,
     teams: [_trainer()],
     setup: setup,
-    design: AppDesign.next,
   );
   unawaited(
     container.read(routerProvider).push('${AppRoutes.event(412)}/attendance'),
@@ -93,7 +91,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('event-responses')), findsOneWidget);
     expect(find.byKey(const ValueKey('attendance-list')), findsOneWidget);
-    // Geen groepen per antwoord en geen tik-uitleg zoals in klassiek.
+    // Geen groepen per antwoord en geen tik-uitleg.
     expect(
       find.byKey(const ValueKey('attendance-group-present')),
       findsNothing,

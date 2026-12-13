@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,11 +27,9 @@ Future<FakeHttpAdapter> _open(
   required Map<String, dynamic> membership,
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership],
     setup: (http) {
       http.on(_overview, 200, overview ?? FinesFixtures.treasurerOverview());
@@ -74,10 +71,11 @@ void main() {
     expect(find.byKey(const ValueKey('fines-summary')), findsOneWidget);
     expect(find.byKey(const Key('shell-actions')), findsNothing);
     expect(find.byKey(const ValueKey('fines-close-period')), findsNothing);
+    // Licht: één regel in cond, de naam staat al in de periodekiezer.
     final dates = tester.widget<Text>(
       find.byKey(const ValueKey('fines-period-dates')),
     );
-    expect(dates.data, startsWith('loopt sinds 1 okt'));
+    expect(dates.data, startsWith('DEZE PERIODE · LOOPT SINDS 1 OKT'));
   });
 
   group('penningmeester', () {
@@ -108,6 +106,14 @@ void main() {
             'starts_on': '2027-01-01',
             'closed_at': null,
           },
+          'periods': [
+            {'id': 9, 'name': 'Q1 2027', 'closed_at': null},
+            {
+              'id': 7,
+              'name': 'Q4 2026',
+              'closed_at': '2026-12-31T20:03:11+01:00',
+            },
+          ],
         }),
       );
       await _tap(tester, find.byKey(const ValueKey('fines-close-period')));
@@ -118,7 +124,15 @@ void main() {
         hasLength(1),
       );
       expect(find.text('Periode afgesloten'), findsOneWidget);
-      expect(find.text('Deze periode · Q1 2027'), findsOneWidget);
+      // De nieuwe periode staat gekozen in de kiezer, de oude afgesloten.
+      expect(find.text('Q1 2027'), findsOneWidget);
+      expect(find.text('Q4 2026 · AFGESLOTEN'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('fines-period-dates')))
+            .data,
+        'DEZE PERIODE · LOOPT SINDS 1 JAN. 2027',
+      );
     });
 
     testWidgets('nieuwe periode: leeg, 422 in de sheet, dan gelukt', (
@@ -153,7 +167,13 @@ void main() {
         ..on(
           _overview,
           200,
-          FinesFixtures.treasurerOverview({'period': FinesFixtures.period8()}),
+          FinesFixtures.treasurerOverview({
+            'period': FinesFixtures.period8(),
+            // Alleen nog deze periode: dan staat de naam in de samenvatting.
+            'periods': [
+              {'id': 8, 'name': 'Voorjaar 2027', 'closed_at': null},
+            ],
+          }),
         );
       await _tap(tester, find.byKey(const ValueKey('period-form-submit')));
 
@@ -162,7 +182,13 @@ void main() {
       });
       expect(find.byKey(const ValueKey('period-form-submit')), findsNothing);
       expect(find.text('Nieuwe periode gestart'), findsOneWidget);
-      expect(find.text('Deze periode · Voorjaar 2027'), findsOneWidget);
+      expect(find.byKey(const ValueKey('fines-periods')), findsNothing);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('fines-period-dates')))
+            .data,
+        'DEZE PERIODE · VOORJAAR 2027 · LOOPT SINDS 11 OKT. 2026',
+      );
     });
 
     testWidgets('periode hernoemen: voorgevuld, PATCH', (tester) async {
@@ -297,10 +323,8 @@ void main() {
     });
   });
 
-  testWidgets('nieuwe stijl: "Boetes beheren" met de getekende munten', (
-    tester,
-  ) async {
-    await _open(tester, membership: _treasurer, design: AppDesign.next);
+  testWidgets('"Boetes beheren" met de getekende munten', (tester) async {
+    await _open(tester, membership: _treasurer);
     await _openActions(tester);
 
     final tile = find.byKey(const ValueKey('fines-manage-types'));

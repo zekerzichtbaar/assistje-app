@@ -141,36 +141,26 @@ class _LiveViewState extends ConsumerState<LiveView> {
     for (final r in match.reactions[item.itemKey] ?? const <LiveReaction>[]) {
       if (r.mine) mine = r.emoji;
     }
-    if (AssistjeDesign.isNextOf(context)) {
-      // Nieuwe stijl: de hele regel opent de sheet over die gebeurtenis —
-      // reageren, en voor wie bijhoudt weghalen.
-      final choice = await showAppSheet<LiveItemChoice>(
-        context: context,
-        builder: (sheetContext) => LiveItemSheet(
-          label: liveFeedLabel(l10n, item),
-          icon: liveFeedNode(sheetContext, item, sportVariant: sportVariant),
-          emoji: match.reactionEmoji,
-          mine: mine,
-          canReact: match.canReact,
-          canDelete: match.canManage,
-        ),
-      );
-      if (choice == null || !mounted) return;
-      final picked = choice.emoji;
-      if (choice.delete) {
-        await _delete(controller, item);
-      } else if (picked != null) {
-        await _toggleReaction(controller, item.itemKey, picked);
-      }
-      return;
-    }
-    final emoji = await showAppSheet<String>(
+    // De hele regel opent de sheet over die gebeurtenis —
+    // reageren, en voor wie bijhoudt weghalen.
+    final choice = await showAppSheet<LiveItemChoice>(
       context: context,
-      title: l10n.liveReact,
-      builder: (_) => LiveEmojiPicker(emoji: match.reactionEmoji, mine: mine),
+      builder: (sheetContext) => LiveItemSheet(
+        label: liveFeedLabel(l10n, item),
+        icon: liveFeedNode(sheetContext, item, sportVariant: sportVariant),
+        emoji: match.reactionEmoji,
+        mine: mine,
+        canReact: match.canReact,
+        canDelete: match.canManage,
+      ),
     );
-    if (emoji == null || !mounted) return;
-    await _toggleReaction(controller, item.itemKey, emoji);
+    if (choice == null || !mounted) return;
+    final picked = choice.emoji;
+    if (choice.delete) {
+      await _delete(controller, item);
+    } else if (picked != null) {
+      await _toggleReaction(controller, item.itemKey, picked);
+    }
   }
 
   Future<void> _delete(LiveController controller, LiveFeedItem item) async {
@@ -248,7 +238,6 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final async = ref.watch(provider);
     final match = async.value;
     _syncTicker(match);
-    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
 
     final List<Widget> slivers;
@@ -284,6 +273,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
       ];
     }
 
+    // Licht: de zijmarge van het bord Wedstrijd (18).
+    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
+
     // Titel in de topbar; zelfde key als de placeholder (de shell-tests
     // lezen hem).
     return ShellBar(
@@ -291,16 +283,15 @@ class _LiveViewState extends ConsumerState<LiveView> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('live-screen'),
-        backgroundColor: t.sunken,
         body: Semantics(
           label: l10n.screenEventLive,
           explicitChildNodes: true,
           child: AppRefresh(
             onRefresh: () => _retry(controller),
             padding: EdgeInsets.fromLTRB(
-              12,
+              side,
               ShellInsets.top(context),
-              12,
+              side,
               ShellInsets.bottom(context),
             ),
             slivers: slivers,
@@ -357,12 +348,44 @@ class _LiveViewState extends ConsumerState<LiveView> {
   }) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final feed = buildLiveFeed(match);
     final title = match.event.title;
     final variant = membership.sport['field_variant'];
     final sportVariant = variant is String ? variant : null;
+    final event = match.event;
+    final inPlay = match.clock.inPlay;
     return [
-      if (title.isNotEmpty)
+      // Licht (bord Wedstrijd): de wedstrijd in hoofdletters met het zwarte
+      // LIVE-label erachter zolang er gespeeld wordt.
+      if (!dark && (title.isNotEmpty || inPlay))
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: title.isEmpty
+                      ? const SizedBox.shrink()
+                      : Text(
+                          title.toUpperCase(),
+                          key: const ValueKey('live-event-title'),
+                          style: DesignType.cond(
+                            fontSize: 15,
+                            color: AssistjeDesign.ink,
+                            letterSpacing: 0.9,
+                          ),
+                        ),
+                ),
+                if (inPlay) ...[
+                  const SizedBox(width: 10),
+                  LiveChip(label: l10n.liveBadge),
+                ],
+              ],
+            ),
+          ),
+        )
+      else if (title.isNotEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
@@ -432,7 +455,6 @@ class _LiveViewState extends ConsumerState<LiveView> {
                   foreground: t.primary,
                   tone: LiveTone.primary,
                   expand: true,
-                  height: 48,
                   onPressed: _busy
                       ? null
                       : () => _add(controller, match, membership),
@@ -442,7 +464,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
           ],
         ),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+      SliverToBoxAdapter(child: SizedBox(height: dark ? 12 : 14)),
       SliverToBoxAdapter(
         child: LiveTimeline(
           match: match,
@@ -451,8 +473,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
               _toggleReaction(controller, itemKey, emoji),
           onOpenPicker: (item) =>
               _openPicker(controller, match, item, sportVariant: sportVariant),
-          onDelete: (item) => _delete(controller, item),
           sportVariant: sportVariant,
+          opponentName: event.weAreHome ? event.awayTeam : event.homeTeam,
         ),
       ),
     ];

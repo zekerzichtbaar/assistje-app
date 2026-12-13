@@ -49,17 +49,18 @@ void main() {
     expect(find.text('Meer'), findsOneWidget);
 
     await openProfile(tester);
-    expect(find.text('Vogels 3'), findsOneWidget);
-    expect(find.text('Speler'), findsOneWidget);
+    final themeGroup = find.byKey(const ValueKey('profile-theme'));
+    expect(themeGroup, findsOneWidget);
 
-    final context = tester.element(find.text('Vogels 3'));
+    final context = tester.element(themeGroup);
     expect(Theme.of(context).extension<AssistjeTokens>(), isNotNull);
     expect(Theme.of(context).colorScheme.primary, const Color(0xFF006837));
 
-    await tester.tap(find.text('Donker'));
+    // De themakeuze: segmenten in hoofdletters.
+    await tester.tap(find.text('DONKER'));
     await tester.pumpAndSettle();
 
-    final darkContext = tester.element(find.text('Vogels 3'));
+    final darkContext = tester.element(themeGroup);
     expect(Theme.of(darkContext).brightness, Brightness.dark);
     expect(Theme.of(darkContext).colorScheme.primary, const Color(0xFF13EC86));
     expect(backend.prefs.getString(ThemeModeNotifier.storageKey), 'dark');

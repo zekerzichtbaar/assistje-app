@@ -9,6 +9,8 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/application/event_detail_controller.dart';
+import '../../../event/presentation/widgets/event_sticker.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/attendance_controller.dart';
 import '../../data/models/attendance_models.dart';
 import 'attendance_ui.dart';
@@ -16,6 +18,11 @@ import 'attendance_ui.dart';
 /// "Gast toevoegen" (`GuestModal.tsx`): kies een bestaande gast van het team
 /// of maak een nieuwe aan (naam, rugnummer, positie uit het sportprofiel).
 /// Geeft `true` terug als er een gast is toegevoegd.
+///
+/// Licht, in de taal van de sheets: een formulierfout zegt Daan bovenin,
+/// veldfouten staan klein onder het veld; koppen en labels in cond, de twee
+/// delen gescheiden door een stippellijn, bestaande gasten als tikbare
+/// stickers en Toevoegen van 52.
 Future<bool?> showGuestSheet(
   BuildContext context, {
   required EventKey eventKey,
@@ -119,11 +126,177 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
     );
   }
 
+  /// Licht: zie [showGuestSheet].
+  Widget _board(BuildContext context, AsyncValue<List<GuestOption>> options) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    const errorStyle = SettingsHint.boardErrorStyle;
+    final error = _error;
+    final positionError = _fieldErrors['position'];
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text.toUpperCase(),
+          style: SettingsSection.boardTitleStyle(),
+        ),
+      ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: SettingsDaan(
+              key: const ValueKey('guest-error'),
+              text: error,
+              inSheet: true,
+            ),
+          ),
+        heading(l10n.attendanceExistingGuests),
+        options.when(
+          data: (list) => list.isEmpty
+              ? Text(
+                  l10n.attendanceExistingGuestsEmpty,
+                  key: const ValueKey('guest-options-empty'),
+                  style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
+                )
+              : Reveal(
+                  child: Column(
+                    key: const ValueKey('guest-options'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < list.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        _OptionTile(
+                          option: list[i],
+                          enabled: !_busy,
+                          onTap: () =>
+                              _run(() => widget.onAddExisting(list[i].id)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 4),
+            child: SkeletonList(count: 2),
+          ),
+          error: (error, _) => Text(
+            l10n.attendanceOptionsError,
+            key: const ValueKey('guest-options-error'),
+            style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
+          ),
+        ),
+        const SizedBox(height: 18),
+        const StickerDivider(),
+        const SizedBox(height: 16),
+        heading(l10n.attendanceNewGuest),
+        SettingsFieldLabel(l10n.attendanceGuestName),
+        TextField(
+          key: const ValueKey('guest-name'),
+          controller: _name,
+          maxLength: 120,
+          textCapitalization: TextCapitalization.words,
+          autocorrect: false,
+          enabled: !_busy,
+          decoration: InputDecoration(
+            counterText: '',
+            errorText: _fieldErrors['name'],
+            errorStyle: errorStyle,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SettingsFieldLabel(l10n.attendanceGuestShirt),
+                  TextField(
+                    key: const ValueKey('guest-shirt'),
+                    controller: _shirt,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
+                    ],
+                    decoration: InputDecoration(
+                      hintText: l10n.attendanceOptional,
+                      errorText: _fieldErrors['shirt_number'],
+                      errorStyle: errorStyle,
+                      errorMaxLines: 3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.positions.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SettingsFieldLabel(l10n.attendanceGuestPosition),
+                    AppSelectField<String?>(
+                      key: const ValueKey('guest-position'),
+                      value: _position,
+                      sheetTitle: l10n.attendanceGuestPosition,
+                      options: [
+                        AppSelectOption(
+                          value: null,
+                          label: l10n.attendanceGuestPositionNone,
+                        ),
+                        for (final entry in widget.positions.entries)
+                          AppSelectOption(
+                            value: entry.key,
+                            label: '${entry.key} · ${entry.value}',
+                          ),
+                      ],
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _position = value),
+                    ),
+                    // De veldfout klein eronder, in dangerText (nooit het
+                    // rood van het thema).
+                    if (positionError != null)
+                      SettingsHint(
+                        positionError,
+                        key: const ValueKey('guest-position-error'),
+                        error: true,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('guest-submit'),
+          label: l10n.attendanceAdd,
+          loading: _busy,
+          onPressed: _name.text.trim().isEmpty || _busy ? null : _create,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final options = ref.watch(guestOptionsProvider(widget.eventKey));
+    final dark = AssistjeDesign.of(context).dark;
+    if (!dark) return _board(context, options);
 
     Widget label(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -185,20 +358,13 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
         const SizedBox(height: 20),
         Text(
           l10n.attendanceNewGuest.toUpperCase(),
-          // Nieuwe stijl: de smalle sectiekop van de agenda.
-          style: AssistjeDesign.isNextOf(context)
-              ? DesignType.cond(
-                  fontSize: 13,
-                  color: t.ink,
-                  height: 1.2,
-                  letterSpacing: 13 * 0.1,
-                )
-              : TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  color: t.muted,
-                ),
+          // De smalle sectiekop van de agenda.
+          style: DesignType.cond(
+            fontSize: 13,
+            color: t.ink,
+            height: 1.2,
+            letterSpacing: 13 * 0.1,
+          ),
         ),
         const SizedBox(height: 8),
         label(l10n.attendanceGuestName),
@@ -305,6 +471,51 @@ class _OptionTile extends StatelessWidget {
       if (option.shirtNumber != null) '#${option.shirtNumber}',
       if (position.isNotEmpty) position,
     ].join(' · ');
+    if (!AssistjeDesign.of(context).dark) {
+      // Licht: een bestaande gast kies je met één tik, dus een sticker.
+      return Semantics(
+        button: true,
+        child: EventChoiceSticker(
+          key: ValueKey('guest-option-${option.id}'),
+          onTap: enabled ? onTap : null,
+          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+          child: Row(
+            children: [
+              AppAvatar(name: option.name, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      option.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AssistjeDesign.ink,
+                      ),
+                    ),
+                    if (details.isNotEmpty)
+                      Text(
+                        details,
+                        style: TextStyle(fontSize: 12, color: t.muted),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const PhosphorIcon(
+                PhosphorIconsBold.plusCircle,
+                size: 22,
+                color: AssistjeDesign.ink,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return InkWell(
       key: ValueKey('guest-option-${option.id}'),
       onTap: enabled ? onTap : null,

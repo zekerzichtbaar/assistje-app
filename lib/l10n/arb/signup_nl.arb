@@ -33,11 +33,13 @@
   "signupFootnoteProgramme": "Laat je dit leeg, dan staat je omgeving er ook.",
   "signupFootnoteLater": "Dit pas je later zelf aan.",
   "signupSportTitle": "Welke sport?",
-  "signupSportSubtitle": "Dan richten we de app in voor jouw sport: opstelling, posities en uitslagen.",
   "signupOtherSportLink": "Wij doen een andere sport",
   "signupClubTitle": "Welke club?",
-  "signupClubSubtitle": "Typ de naam van je vereniging",
   "signupClubSearchHint": "Clubnaam of plaats",
+  "signupClubSearchLabel": "Zoek je club",
+  "@signupClubSearchLabel": {
+    "description": "Label boven het zoekveld; de placeholder is signupClubSearchHint"
+  },
   "signupClubNone": "Geen club gevonden voor “{term}”. Typ de naam hieronder zelf, dan maken we hem aan.",
   "@signupClubNone": {
     "placeholders": {
@@ -58,8 +60,7 @@
   "signupClubChosenTitle": "Je club",
   "signupClubOther": "Andere club kiezen",
   "signupClubManualTitle": "Hoe heet je club?",
-  "signupClubManualSubtitle": "Voluit, zoals de vereniging heet",
-  "signupClubNameHint": "Clubnaam",
+  "signupClubNameLabel": "Clubnaam",
   "signupClubSearchList": "Toch in de lijst zoeken",
   "signupLogoAdd": "Clublogo toevoegen",
   "signupLogoLater": "Mag ook later",
@@ -75,6 +76,10 @@
     }
   },
   "signupTeamFallbackTitle": "Welk team?",
+  "signupDesignationLabel": "Team",
+  "@signupDesignationLabel": {
+    "description": "Label boven het teamveld als de sport geen eigen woord heeft (elftal, team)"
+  },
   "signupTakenTitle": "{team} staat er al",
   "@signupTakenTitle": {
     "placeholders": {
@@ -96,9 +101,9 @@
   "signupTakenCreate": "Toch een nieuwe omgeving maken",
   "signupTakenOther": "Ander team kiezen",
   "signupYouTitle": "Wie ben jij?",
-  "signupYouSubtitle": "Je naam staat straks bij je team. Met je e-mailadres kom je in je omgeving. Een wachtwoord heb je niet nodig.",
-  "signupNameHint": "Je naam",
-  "signupEmailHint": "E-mailadres",
+  "signupNameLabel": "Je naam",
+  "signupEmailLabel": "E-mailadres",
+  "signupEmailPlaceholder": "naam@voorbeeld.nl",
   "signupEmailInvalid": "Vul een geldig e-mailadres in.",
   "signupPlayersConsent": "Ik heb toestemming van mijn spelers, of van hun ouders als ze jonger zijn dan 16",
   "@signupPlayersConsent": {
@@ -108,8 +113,7 @@
   "signupTermsLink": "Voorwaarden",
   "signupPrivacyLink": "Privacyverklaring",
   "signupTrainingsTitle": "Wanneer trainen jullie?",
-  "signupTrainingsSubtitle": "We zetten het hele seizoen alvast in de agenda",
-  "signupVenueHint": "Veld (optioneel)",
+  "signupVenueLabel": "Veld (optioneel)",
   "signupTrainingBackwards": "Op {day} eindigt de training vóór hij begint.",
   "@signupTrainingBackwards": {
     "placeholders": {
@@ -150,6 +154,7 @@
   "signupDaySun": "zondag",
   "signupSubmit": "Maak mijn omgeving",
   "signupProgrammeTitle": "Waar staat jullie programma?",
+  "signupFeedLabel": "Link naar het programma",
   "signupOtherTitle": "Welke sport doen jullie?",
   "signupOtherSubtitle": "Assistje doet {sports}. Laat weten wat jullie spelen, dan weten wij waar de vraag zit.",
   "@signupOtherSubtitle": {
@@ -160,7 +165,7 @@
     }
   },
   "signupOtherSubtitleGeneric": "Laat weten wat jullie spelen, dan weten wij waar de vraag zit.",
-  "signupOtherSportHint": "Je sport",
+  "signupOtherSportLabel": "Je sport",
   "signupOtherSubmit": "Laat het ons weten",
   "signupOtherFootnote": "Er komt nu geen omgeving. We nemen contact op zodra jouw sport erbij komt.",
   "signupAnd": "en",

@@ -1,7 +1,7 @@
 {
   "@@locale": "nl",
   "finesLoadError": "Boetepot laden mislukt",
-  "finesPeriodClosed": "{name} (afgesloten)",
+  "finesPeriodClosed": "{name} · afgesloten",
   "@finesPeriodClosed": {
     "description": "Periodekiezer: een afgesloten periode",
     "placeholders": {
@@ -46,8 +46,8 @@
       }
     }
   },
-  "finesNotCounting": "Telt niet mee",
-  "finesStaff": "Staf",
+  "finesNotCounting": "telt niet mee",
+  "finesStaff": "staf",
   "finesPotEmpty": "Nog geen boekingen.",
   "finesPotBy": "door {name}",
   "@finesPotBy": {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -139,6 +140,7 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final readOnly = widget.readOnly;
     final consequence = widget.finesEnabled
         ? l10n.settingsRsvpConsequenceFines
@@ -159,38 +161,41 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
         );
 
     final isRelative = _mode == RsvpMode.relative;
+    final relative = SettingsOptionTile(
+      key: const ValueKey('settings-rsvp-relative'),
+      title: l10n.settingsRsvpRelative,
+      description: l10n.settingsRsvpRelativeHint,
+      selected: isRelative,
+      onTap: readOnly ? null : () => setState(() => _mode = RsvpMode.relative),
+    );
+    final weekly = SettingsOptionTile(
+      key: const ValueKey('settings-rsvp-weekly'),
+      title: l10n.settingsRsvpWeekly,
+      description: l10n.settingsRsvpWeeklyHint,
+      selected: !isRelative,
+      onTap: readOnly ? null : () => setState(() => _mode = RsvpMode.weekly),
+    );
+    // Licht, met grote tekst: de twee keuzes onder elkaar, anders breken
+    // de woorden midden door.
+    final stacked = !dark && MediaQuery.textScalerOf(context).scale(10) >= 16;
     final cards = <Widget>[
       card('settings-rsvp-mode', l10n.settingsRsvpModeTitle, [
         Text(l10n.settingsRsvpModeIntro, style: body),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: SettingsOptionTile(
-                key: const ValueKey('settings-rsvp-relative'),
-                title: l10n.settingsRsvpRelative,
-                description: l10n.settingsRsvpRelativeHint,
-                selected: isRelative,
-                onTap: readOnly
-                    ? null
-                    : () => setState(() => _mode = RsvpMode.relative),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: SettingsOptionTile(
-                key: const ValueKey('settings-rsvp-weekly'),
-                title: l10n.settingsRsvpWeekly,
-                description: l10n.settingsRsvpWeeklyHint,
-                selected: !isRelative,
-                onTap: readOnly
-                    ? null
-                    : () => setState(() => _mode = RsvpMode.weekly),
-              ),
-            ),
-          ],
-        ),
+        if (stacked)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [relative, const SizedBox(height: 8), weekly],
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: relative),
+              const SizedBox(width: 8),
+              Expanded(child: weekly),
+            ],
+          ),
       ]),
       if (isRelative) ...[
         card('settings-rsvp-matches', l10n.settingsRsvpMatches, [
@@ -280,25 +285,35 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
               case final e?)
             SettingsHint(e, error: true),
         ]),
-      card('settings-rsvp-after', l10n.settingsRsvpAfterTitle, [
-        Text(l10n.settingsRsvpAfterBody, style: body),
-        SettingsHint(l10n.settingsRsvpAfterHint),
-      ]),
+      // Licht: de uitleg van deze tab komt uit Daans mond (stickervel,
+      // regel 6); de enige Daan op de tab.
+      if (dark)
+        card('settings-rsvp-after', l10n.settingsRsvpAfterTitle, [
+          Text(l10n.settingsRsvpAfterBody, style: body),
+          SettingsHint(l10n.settingsRsvpAfterHint),
+        ])
+      else
+        SettingsDaan(
+          key: const ValueKey('settings-rsvp-after'),
+          title: l10n.settingsRsvpAfterTitle,
+          text:
+              '${l10n.settingsRsvpAfterBody}\n\n${l10n.settingsRsvpAfterHint}',
+        ),
       if (!readOnly)
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('settings-rsvp-save'),
           label: l10n.settingsSave,
-          expand: true,
           loading: _saving,
           onPressed: _save,
         ),
     ];
 
+    final gap = settingsGap(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
+          if (i > 0) SizedBox(height: gap),
           cards[i],
         ],
       ],

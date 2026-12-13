@@ -86,6 +86,15 @@
       }
     }
   },
+  "statsTileMinutesLong": "minuten · {matches, plural, =1{1 wedstrijd} other{{matches} wedstrijden}}",
+  "@statsTileMinutesLong": {
+    "description": "Bord Stats: naast het grote minutencijfer, als het de enige tegel is",
+    "placeholders": {
+      "matches": {
+        "type": "int"
+      }
+    }
+  },
   "statsTileMatches": "wedstrijden",
   "statsTileFlag": "vlag",
   "statsTileFlagShifts": "vlag · {count}×",
@@ -229,6 +238,15 @@
   "hallOfFameTrainingPoints": "Trainingspunten",
   "hallOfFameTrainingPointsUnit": "pt",
   "hallOfFameLeaderboardEmpty": "Nog niemand op dit podium.",
+  "hallOfFamePlace": "{rank}e",
+  "@hallOfFamePlace": {
+    "description": "Plaats op het podium, kort: 1e, 2e, 3e.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
   "hallOfFameNoHolderFrom": "Nog niemand · vanaf {minimum} {caption}",
   "@hallOfFameNoHolderFrom": {
     "description": "Titel zonder houder met een drempel (zoals de PWA)",

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -81,15 +83,14 @@ Color liveCardColor(String type) => switch (type) {
   _ => const Color(0xFF9CA3AF),
 };
 
-/// De vulling van een stickerknop in de nieuwe stijl (`BTN_VARIANT` in
+/// De vulling van een stickerknop (`BTN_VARIANT` in
 /// `lib/buttonStyles.ts`): primary in de clubkleur, secondary wit, danger
 /// wit met rode letters (nooit vol rood).
 enum LiveTone { primary, secondary, danger }
 
-/// Een knop op het live-scherm. Klassiek precies de [AppButtonBase] met
-/// [background]/[foreground] zoals hij was; in de nieuwe stijl een
-/// stickerknop met de vulling van [tone] (zonder [tone] houdt hij zijn
-/// eigen kleuren, zoals de amber rustknop) in de maat `sm` (36) of `md` (44).
+/// Een knop op het live-scherm: een stickerknop met de vulling van [tone]
+/// (zonder [tone] houdt hij [background]/[foreground], zoals de amber
+/// rustknop) in de maat `sm` (36) of `md` (44).
 class LiveButton extends StatelessWidget {
   const LiveButton({
     super.key,
@@ -100,8 +101,6 @@ class LiveButton extends StatelessWidget {
     this.tone,
     this.icon,
     this.expand = false,
-    this.height = 44,
-    this.horizontalPadding = 20,
     this.small = false,
   });
 
@@ -112,26 +111,12 @@ class LiveButton extends StatelessWidget {
   final LiveTone? tone;
   final Widget? icon;
   final bool expand;
-  final double height;
-  final double horizontalPadding;
 
-  /// Nieuwe stijl: `BTN_SIZE.sm` in plaats van `md`.
+  /// `BTN_SIZE.sm` in plaats van `md`.
   final bool small;
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.isNextOf(context)) {
-      return AppButtonBase(
-        label: label,
-        onPressed: onPressed,
-        background: background,
-        foreground: foreground,
-        icon: icon,
-        expand: expand,
-        height: height,
-        horizontalPadding: horizontalPadding,
-      );
-    }
     final t = AssistjeTokens.of(context);
     final dark = AssistjeDesign.of(context).dark;
     final (Color bg, Color fg) = switch (tone) {
@@ -224,6 +209,9 @@ class LiveMinuteField extends StatefulWidget {
   final ValueChanged<int> onChanged;
   final int max;
   final int min;
+
+  /// De breedte bij gewone tekst; in licht groeit het veld mee met grotere
+  /// tekst, tot de ruimte op is.
   final double width;
   final String? label;
 
@@ -232,6 +220,8 @@ class LiveMinuteField extends StatefulWidget {
 }
 
 class _LiveMinuteFieldState extends State<LiveMinuteField> {
+  static const double _fontSize = 17;
+
   late final TextEditingController _controller = TextEditingController(
     text: '${widget.value}',
   );
@@ -254,8 +244,13 @@ class _LiveMinuteFieldState extends State<LiveMinuteField> {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    // Wat drie cijfers (samen zo'n twee letterhoogtes breed) erbij nodig
+    // hebben door de grotere tekst. Kleinere tekst maakt het veld niet smaller.
+    final scaled = MediaQuery.textScalerOf(context).scale(_fontSize);
+    final grow = dark ? 0.0 : math.max(0.0, 2 * (scaled - _fontSize));
     return SizedBox(
-      width: widget.width,
+      width: widget.width + grow,
       child: TextField(
         controller: _controller,
         keyboardType: TextInputType.number,
@@ -264,14 +259,23 @@ class _LiveMinuteFieldState extends State<LiveMinuteField> {
           FilteringTextInputFormatter.digitsOnly,
           LengthLimitingTextInputFormatter(3),
         ],
-        style: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: t.ink,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
+        // Cijfers in Archivo Black (regel 4); donker Figtree 600.
+        style:
+            (dark
+                    ? TextStyle(
+                        fontSize: _fontSize,
+                        fontWeight: FontWeight.w600,
+                        color: t.ink,
+                      )
+                    : DesignType.wide(fontSize: _fontSize, color: t.ink))
+                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         decoration: InputDecoration(
           isDense: true,
+          // Licht: zijmarge 8 in plaats van 14, anders past "105" (verlenging)
+          // niet in het smalste veld. De hoogte blijft die van het thema.
+          contentPadding: dark
+              ? null
+              : const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
           labelText: widget.label,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
@@ -286,7 +290,49 @@ class _LiveMinuteFieldState extends State<LiveMinuteField> {
   }
 }
 
-/// Een amber meldingsvlak (aftrap voorbij, klok doorgelopen).
+/// Het zwarte "LIVE"-label naast de wedstrijd (bord Wedstrijd): cond 13
+/// wit met een koraal stipje.
+class LiveChip extends StatelessWidget {
+  const LiveChip({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('live-chip'),
+    padding: const EdgeInsets.fromLTRB(9, 5, 11, 5),
+    decoration: BoxDecoration(
+      color: AssistjeDesign.ink,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: const BoxDecoration(
+            color: AssistjeDesign.badge,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label.toUpperCase(),
+          style: DesignType.cond(
+            fontSize: 13,
+            color: Colors.white,
+            height: 1.2,
+            letterSpacing: 0.78,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Een meldingsvlak (aftrap voorbij, klok doorgelopen). Licht: perzik met
+/// inkrand, met schaduw als je erop kunt tikken. Donker: amber.
 class LiveNotice extends StatelessWidget {
   const LiveNotice({super.key, required this.text, this.onTap});
 
@@ -295,7 +341,51 @@ class LiveNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final design = AssistjeDesign.of(context);
+    if (!design.dark) {
+      final box = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: AssistjeDesign.peach,
+          borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+          boxShadow: onTap == null
+              ? const []
+              : design.shadow(StickerLift.button),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Glyph(GlyphName.timer, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                  color: AssistjeDesign.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (onTap == null) return box;
+      return Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: box,
+        ),
+      );
+    }
+    final dark = design.dark;
     final fg = dark ? StatusColors.amber300 : StatusColors.amber800;
     final bg = dark ? const Color(0x26F59E0B) : StatusColors.amber50;
     return Material(
@@ -309,10 +399,7 @@ class LiveNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (AssistjeDesign.isNextOf(context))
-                const Glyph(GlyphName.timer, size: 18)
-              else
-                Icon(Icons.timer_outlined, size: 16, color: fg),
+              const Glyph(GlyphName.timer, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

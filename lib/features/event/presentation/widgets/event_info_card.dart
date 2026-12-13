@@ -44,6 +44,11 @@ String eventDetailFullDate(DateTime date) =>
 /// De wedstrijdinfo-kaart (`Wedstrijdinfo` in de PWA): type, datum en tijden,
 /// locatie, notities, afgelast en de bond-info. RSVP en knoppen komen eronder
 /// als [children].
+///
+/// Licht: een platte sticker (rand zonder schaduw; de knoppen erin zijn de
+/// stickers), datum en tijden in de smalle hoofdletter (stickervel, regel 4:
+/// labels en tijd), "Afgelast" als roze label naast het type (nooit rood)
+/// en de bond-labels in smalle hoofdletters.
 class EventInfoCard extends StatelessWidget {
   const EventInfoCard({
     super.key,
@@ -60,44 +65,54 @@ class EventInfoCard extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final e = event;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final soft = TextStyle(fontSize: 14, color: t.inkSoft);
+    final soft = dark
+        ? TextStyle(fontSize: 14, color: t.inkSoft)
+        : DesignType.cond(
+            fontSize: 14,
+            color: t.ink,
+            height: 1.3,
+            letterSpacing: 14 * 0.06,
+          );
     final strong = TextStyle(
       fontWeight: FontWeight.w600,
       color: t.ink,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     String time(DateTime d) => DateTile.timeLabel(d.toLocal());
+    // Licht: labels in hoofdletters (de tijden blijven cijfers), vast aan
+    // hun tijd, zodat bij grote tekst "EIND" niet los van "16:15" staat.
+    String label(String text) => dark ? text : text.toUpperCase();
+    final gap = dark ? ' ' : '\u00A0';
 
-    // Nieuwe stijl: bij een wedstrijd staat het veld erboven (stand, datum en
+    // Bij een wedstrijd staat het veld erboven (stand, datum en
     // verzameltijd); hier alleen nog start en eind.
-    final heroOnTop = e.isMatch && AssistjeDesign.isNextOf(context);
-    final hasScore =
-        e.isMatch && !heroOnTop && (e.homeScore != null || e.awayScore != null);
+    final heroOnTop = e.isMatch;
     final sportlink = e.sportlink;
 
     final times = <InlineSpan>[
       if (e.meetAt != null && !heroOnTop) ...[
-        TextSpan(text: '${l10n.eventDetailMeetAt} '),
-        TextSpan(text: time(e.meetAt!), style: strong),
+        TextSpan(text: '${label(l10n.eventDetailMeetAt)}$gap'),
+        TextSpan(text: time(e.meetAt!), style: dark ? strong : null),
         TextSpan(
           text: '  ·  ',
           style: TextStyle(color: t.muted),
         ),
       ],
-      TextSpan(text: '${l10n.eventDetailStartsAt} '),
-      TextSpan(text: time(e.startsAt), style: strong),
+      TextSpan(text: '${label(l10n.eventDetailStartsAt)}$gap'),
+      TextSpan(text: time(e.startsAt), style: dark ? strong : null),
       if (e.endsAt != null) ...[
         TextSpan(
           text: '  ·  ',
           style: TextStyle(color: t.muted),
         ),
-        TextSpan(text: '${l10n.eventDetailEndsAt} '),
-        TextSpan(text: time(e.endsAt!), style: strong),
+        TextSpan(text: '${label(l10n.eventDetailEndsAt)}$gap'),
+        TextSpan(text: time(e.endsAt!), style: dark ? strong : null),
       ],
     ];
 
     return AppCard(
       key: const ValueKey('event-info'),
+      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -116,26 +131,18 @@ class EventInfoCard extends StatelessWidget {
                       ? l10n.eventDetailHome
                       : l10n.eventDetailAway,
                 ),
-              if (hasScore)
-                Text(
-                  // Na verlenging of strafschoppen hoort "n.v." / "4–3 n.s."
-                  // achter de uitslag.
-                  '${e.homeScore ?? 0} - ${e.awayScore ?? 0}'
-                  '${!e.isLive && e.live?.resultSuffix != null ? ' ${e.live!.resultSuffix}' : ''}',
-                  key: const ValueKey('event-score'),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: t.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+              if (e.isCancelled && !dark)
+                EventStickerTag(
+                  key: const ValueKey('event-cancelled'),
+                  label: l10n.eventDetailCancelled,
+                  background: AssistjeDesign.chosenAbsent,
                 ),
             ],
           ),
           const SizedBox(height: 10),
           if (!heroOnTop) ...[
             Text(
-              eventDetailFullDate(e.startsAt),
+              label(eventDetailFullDate(e.startsAt)),
               key: const ValueKey('event-date'),
               style: soft,
             ),
@@ -170,21 +177,21 @@ class EventInfoCard extends StatelessWidget {
               ],
             ),
           ],
-          if (e.isCancelled) ...[
+          if (e.isCancelled && dark) ...[
             const SizedBox(height: 8),
             Text(
               l10n.eventDetailCancelled,
               key: const ValueKey('event-cancelled'),
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: dark ? StatusColors.red400 : StatusColors.red700,
+                color: StatusColors.red400,
               ),
             ),
           ],
           if (e.notes != null && e.notes!.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
-            Divider(height: 1, color: t.lineSoft),
+            const StickerDivider(),
             const SizedBox(height: 12),
             Text(
               e.notes!,
@@ -194,13 +201,13 @@ class EventInfoCard extends StatelessWidget {
           ],
           if (sportlink != null && !sportlink.isEmpty) ...[
             const SizedBox(height: 12),
-            Divider(height: 1, color: t.lineSoft),
+            const StickerDivider(),
             const SizedBox(height: 12),
             _SportlinkRows(info: sportlink),
           ],
           for (final child in children) ...[
             const SizedBox(height: 12),
-            Divider(height: 1, color: t.lineSoft),
+            const StickerDivider(),
             const SizedBox(height: 12),
             child,
           ],
@@ -219,6 +226,11 @@ class _SportlinkRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    // Licht: het label in de smalle hoofdletter van 12, in inkt.
+    final labelStyle = dark
+        ? TextStyle(fontSize: 14, color: t.muted)
+        : DesignType.cond(fontSize: 12, color: t.ink, letterSpacing: 12 * 0.06);
     final rows = <(String, String?)>[
       (l10n.eventDetailSportlinkField, info.field),
       (l10n.eventDetailSportlinkDressingRoom, info.dressingRoom),
@@ -233,13 +245,17 @@ class _SportlinkRows extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                // Licht: het smalle label op de lijn van de waarde.
+                crossAxisAlignment: dark
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   SizedBox(
                     width: 96,
                     child: Text(
-                      label,
-                      style: TextStyle(fontSize: 14, color: t.muted),
+                      dark ? label : label.toUpperCase(),
+                      style: labelStyle,
                     ),
                   ),
                   Expanded(
@@ -264,58 +280,17 @@ class _TypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final match = event.isMatch;
-    final icon = switch (event.type) {
-      EventType.training => PhosphorIconsDuotone.strategy,
-      EventType.activity => PhosphorIconsDuotone.confetti,
-      _ => PhosphorIconsDuotone.trophy,
-    };
     final glyph = switch (event.type) {
       EventType.training => GlyphName.tactics,
       EventType.activity => GlyphName.party,
       _ => GlyphName.trophy,
     };
-    // Nieuwe stijl: een wit stickerlabel met het getekende icoon, zoals het
+    // Een wit stickerlabel met het getekende icoon, zoals het
     // WINTERSTOP-pilletje (geen roze vlak in de clubkleur).
-    if (AssistjeDesign.isNextOf(context)) {
-      return EventStickerTag(
-        key: const ValueKey('event-type-badge'),
-        label: eventDetailTypeLabel(l10n, event),
-        leading: Glyph(glyph, size: 16),
-      );
-    }
-    final fg = match ? t.primary : t.inkSoft;
-    final bg = match
-        ? Color.alphaBlend(t.primary.withValues(alpha: 0.12), t.surface)
-        : t.sunken;
-    return Container(
+    return EventStickerTag(
       key: const ValueKey('event-type-badge'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Nieuwe stijl (`EventTypeBadge`): het getekende icoon.
-          if (AssistjeDesign.isNextOf(context))
-            Glyph(glyph, size: 16)
-          else
-            PhosphorIcon(icon, size: 14, color: fg),
-          const SizedBox(width: 6),
-          Text(
-            eventDetailTypeLabel(l10n, event).toUpperCase(),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.4,
-              color: fg,
-            ),
-          ),
-        ],
-      ),
+      label: eventDetailTypeLabel(l10n, event),
+      leading: Glyph(glyph, size: 16),
     );
   }
 }
@@ -327,24 +302,6 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.isNextOf(context)) {
-      return EventStickerTag(label: label);
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: t.sunken,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: t.inkSoft,
-        ),
-      ),
-    );
+    return EventStickerTag(label: label);
   }
 }

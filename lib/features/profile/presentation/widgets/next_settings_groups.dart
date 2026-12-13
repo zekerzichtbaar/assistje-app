@@ -87,11 +87,15 @@ class NextNotificationsGroup extends ConsumerWidget {
               key: ValueKey('profile-pref-${type.key}'),
               title: type.label,
               detail: type.description,
-              trailing: appSwitch(
-                context,
-                key: ValueKey('pref-${type.key}'),
-                value: type.enabled,
-                onChanged: (value) => _toggle(context, ref, type.key, value),
+              // VoiceOver noemt de schakelaar bij de soort melding.
+              trailing: Semantics(
+                label: type.label,
+                child: appSwitch(
+                  context,
+                  key: ValueKey('pref-${type.key}'),
+                  value: type.enabled,
+                  onChanged: (value) => _toggle(context, ref, type.key, value),
+                ),
               ),
             ),
       ];
@@ -223,7 +227,10 @@ class _NextPushRowState extends ConsumerState<NextPushRow> {
               child: Text(
                 blocked ? l10n.profileNextPushBlockedHint : feedback!,
                 key: const ValueKey('profile-push-hint'),
-                style: TextStyle(fontSize: 12, color: t.muted),
+                style: TextStyle(
+                  fontSize: AssistjeDesign.of(context).dark ? 12 : 13,
+                  color: t.muted,
+                ),
               ),
             )
           : null,
@@ -396,6 +403,8 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
     final t = AssistjeTokens.of(context);
     final teams = ref.watch(meProvider).value?.teams ?? const [];
     final current = ref.watch(currentMembershipProvider);
+    // Licht: de rij van het bord (12/14, Figtree 700 16, 13 `muted`).
+    final dark = AssistjeDesign.of(context).dark;
 
     return SettingsGroup(
       key: const ValueKey('profile-teams'),
@@ -405,7 +414,9 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
         for (final membership in teams)
           Padding(
             key: ValueKey('profile-teams-${membership.team.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: dark
+                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
+                : SettingsRow.boardPadding,
             child: Row(
               children: [
                 _TeamLogo(team: membership.team),
@@ -419,7 +430,7 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
                           TextSpan(
                             text: '  ${l10n.profileTeamsCurrent}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: dark ? 12 : 13,
                               fontWeight: FontWeight.w400,
                               color: t.muted,
                             ),
@@ -428,11 +439,13 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: t.ink,
-                    ),
+                    style: dark
+                        ? TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: t.ink,
+                          )
+                        : SettingsRow.boardTitleStyle(t),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -461,6 +474,7 @@ class _TeamLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final url = team.logoUrl;
     final placeholder = DecoratedBox(
       decoration: BoxDecoration(
@@ -468,7 +482,7 @@ class _TeamLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(AssistjeTokens.radiusMd),
       ),
     );
-    return SizedBox(
+    final logo = SizedBox(
       width: 32,
       height: 32,
       child: url == null
@@ -477,6 +491,19 @@ class _TeamLogo extends StatelessWidget {
               borderRadius: BorderRadius.circular(AssistjeTokens.radiusMd),
               child: NetworkLogo(url, fallback: placeholder),
             ),
+    );
+    if (dark) return logo;
+    // Licht: een inkrand eromheen, zoals de avatars.
+    return Container(
+      key: const ValueKey('profile-team-logo'),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AssistjeTokens.radiusMd),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+      ),
+      child: logo,
     );
   }
 }
@@ -647,20 +674,26 @@ class _NextAccountActionsGroupState
                   ? const SizedBox(width: double.infinity)
                   : Padding(
                       padding: const EdgeInsets.only(top: 12),
+                      // Licht: een roze vlak met inkrand, geen schaduw (het
+                      // informeert; de knoppen erin zijn de stickers).
                       child: Container(
+                        key: const ValueKey('profile-delete-box'),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: dark
                               ? const Color(0x26EF4444)
-                              : StatusColors.red50,
+                              : AssistjeDesign.chosenAbsent,
                           borderRadius: BorderRadius.circular(
-                            AssistjeTokens.radiusXl,
+                            dark
+                                ? AssistjeTokens.radiusXl
+                                : AssistjeDesign.buttonRadius,
                           ),
-                          border: Border.all(
-                            color: dark
-                                ? const Color(0x4DEF4444)
-                                : const Color(0xFFFECACA),
-                          ),
+                          border: dark
+                              ? Border.all(color: const Color(0x4DEF4444))
+                              : Border.all(
+                                  color: AssistjeDesign.ink,
+                                  width: AssistjeDesign.stickerBorder,
+                                ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -671,9 +704,10 @@ class _NextAccountActionsGroupState
                               ),
                               style: TextStyle(
                                 fontSize: 14,
+                                fontWeight: dark ? null : FontWeight.w600,
                                 color: dark
                                     ? const Color(0xFFFCA5A5)
-                                    : const Color(0xFF991B1B),
+                                    : AssistjeDesign.dangerText,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -684,11 +718,13 @@ class _NextAccountActionsGroupState
                               autocorrect: false,
                               enableSuggestions: false,
                               textCapitalization: TextCapitalization.characters,
+                              // Licht: het invoerveld van het thema (crème,
+                              // inkrand); donker het oppervlak.
                               decoration: InputDecoration(
                                 hintText: deleteAccountConfirmWord,
                                 errorText: profileFieldError(_error, 'confirm'),
                                 filled: true,
-                                fillColor: t.surface,
+                                fillColor: dark ? t.surface : null,
                               ),
                             ),
                             const SizedBox(height: 12),

@@ -12,10 +12,6 @@ import '../../data/models/event_detail_models.dart';
 import 'event_section_card.dart';
 import 'event_sticker.dart';
 
-const Color _amber400 = StatusColors.amber400;
-const Color _amber500 = StatusColors.amber500;
-const Color _amber600 = StatusColors.amber600;
-
 /// Speler van de wedstrijd (`MotmSection` in de PWA): stemmen zolang het
 /// open is (uitslag verborgen), daarna de winnaar en de stand.
 class EventMotmSection extends StatelessWidget {
@@ -52,9 +48,9 @@ class EventMotmSection extends StatelessWidget {
       title: l10n.eventDetailMotmTitle,
       icon: PhosphorIconsDuotone.trophy,
       glyph: GlyphName.trophy,
-      // Nieuwe stijl: een zwarte kop zoals elke sectie; het icoon zegt al
-      // "prijs".
-      titleColor: AssistjeDesign.isNextOf(context) ? null : _amber600,
+      // De kandidaten zijn zelf stickers; de kaart (en de uitslag) ligt
+      // plat.
+      lifted: false,
       trailing: motm.isOpen && closes != null
           ? Text(
               l10n.eventDetailMotmCloses(
@@ -145,8 +141,6 @@ class EventMotmSection extends StatelessWidget {
     final total = motm.tally.fold<int>(0, (sum, r) => sum + r.votes);
     final top = motm.tally.first.votes;
     final winners = motm.tally.where((r) => r.votes == top).toList();
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final next = AssistjeDesign.isNextOf(context);
     final ink = eventStickerInk(context);
 
     return Padding(
@@ -160,9 +154,9 @@ class EventMotmSection extends StatelessWidget {
             text: winners.length > 1
                 ? l10n.eventDetailMotmDaanShared
                 : l10n.eventDetailMotmDaanOne,
-            fill: next ? AssistjeDesign.sun : t.sunken,
-            border: next ? ink : null,
-            foreground: next ? AssistjeDesign.ink : t.ink,
+            fill: AssistjeDesign.sun,
+            border: ink,
+            foreground: AssistjeDesign.ink,
           ),
           const SizedBox(height: 8),
           Center(
@@ -178,35 +172,22 @@ class EventMotmSection extends StatelessWidget {
             winners.map((w) => byId[w.playerId]?.name ?? '—').join(', '),
             key: const ValueKey('motm-winner'),
             textAlign: TextAlign.center,
-            style: next
-                ? DesignType.cond(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: t.ink,
-                    height: 1.15,
-                  )
-                : TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
+            style: DesignType.cond(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: t.ink,
+              height: 1.15,
+            ),
           ),
           const SizedBox(height: 4),
-          if (next)
-            Center(
-              child: EventStickerTag(
-                label: l10n.eventDetailMotmVotes(top),
-                small: true,
-                background: AssistjeDesign.sun,
-                foreground: AssistjeDesign.ink,
-              ),
-            )
-          else
-            Text(
-              l10n.eventDetailMotmVotes(top),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: t.muted),
+          Center(
+            child: EventStickerTag(
+              label: l10n.eventDetailMotmVotes(top),
+              small: true,
+              background: AssistjeDesign.sun,
+              foreground: AssistjeDesign.ink,
             ),
+          ),
           const SizedBox(height: 16),
           for (final r in motm.tally)
             Padding(
@@ -223,51 +204,25 @@ class EventMotmSection extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: next
-                        ? EventStickerBar(
-                            total: total,
-                            parts: [(r.votes, AssistjeDesign.sun)],
-                          )
-                        : ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              AssistjeTokens.radiusFull,
-                            ),
-                            child: LinearProgressIndicator(
-                              value: total > 0 ? r.votes / total : 0,
-                              minHeight: 8,
-                              color: _amber500,
-                              backgroundColor: dark
-                                  ? _amber500.withValues(alpha: 0.2)
-                                  : StatusColors.amber100,
-                            ),
-                          ),
+                    child: EventStickerBar(
+                      total: total,
+                      parts: [(r.votes, AssistjeDesign.sun)],
+                    ),
                   ),
                   SizedBox(
                     width: 32,
                     child: Text(
                       '${r.votes}',
                       textAlign: TextAlign.right,
-                      style: next
-                          ? DesignType.cond(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: t.ink,
-                              height: 1.1,
-                            ).copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            )
-                          : TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: dark
-                                  ? StatusColors.amber300
-                                  : StatusColors.amber800,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                      style:
+                          DesignType.cond(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: t.ink,
+                            height: 1.1,
+                          ).copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                     ),
                   ),
                 ],
@@ -447,10 +402,8 @@ class _WinnerFaces extends StatelessWidget {
                   name: winners[i].name,
                   imageUrl: winners[i].avatarUrl,
                   size: _size - 4,
-                  // Nieuwe stijl: een inkring zoals de spelers op het veld.
-                  ring: AssistjeDesign.isNextOf(context)
-                      ? eventStickerInk(context)
-                      : _amber400,
+                  // Een inkring zoals de spelers op het veld.
+                  ring: eventStickerInk(context),
                 ),
               ),
             ),
@@ -474,13 +427,14 @@ class _Candidate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final next = AssistjeDesign.isNextOf(context);
     final ink = eventStickerInk(context);
+    if (!AssistjeDesign.of(context).dark) return _sticker(context);
     return Semantics(
       button: true,
       selected: mine,
       label: candidate.name,
+      container: true,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         key: ValueKey('motm-candidate-${candidate.id}'),
@@ -489,31 +443,18 @@ class _Candidate extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.all(8),
-          // Nieuwe stijl: je stem is een gele sticker met inkrand en harde
-          // schaduw; de rest een rustig vlak met haarlijn.
-          decoration: next
-              ? BoxDecoration(
-                  color: mine ? AssistjeDesign.sun : t.surface,
-                  border: Border.all(
-                    color: mine ? ink : t.line,
-                    width: mine ? 2 : 1,
-                  ),
-                  borderRadius: BorderRadius.circular(
-                    AssistjeDesign.stickerRadius - 4,
-                  ),
-                  boxShadow: mine
-                      ? AssistjeDesign.of(context).hardShadow
-                      : const [],
-                )
-              : BoxDecoration(
-                  color: mine
-                      ? (dark
-                            ? _amber500.withValues(alpha: 0.15)
-                            : StatusColors.amber50)
-                      : null,
-                  border: Border.all(color: mine ? _amber400 : t.line),
-                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-                ),
+          // Je stem is een gele sticker met inkrand en harde schaduw; de rest
+          // een rustig vlak met haarlijn.
+          decoration: BoxDecoration(
+            color: mine ? AssistjeDesign.sun : t.surface,
+            border: Border.all(color: mine ? ink : t.line, width: mine ? 2 : 1),
+            borderRadius: BorderRadius.circular(
+              AssistjeDesign.of(context).fieldCorner - 4,
+            ),
+            boxShadow: mine
+                ? AssistjeDesign.of(context).shadow(StickerLift.button)
+                : const [],
+          ),
           child: Column(
             children: [
               Stack(
@@ -522,7 +463,7 @@ class _Candidate extends StatelessWidget {
                   AppAvatar(
                     name: candidate.name,
                     imageUrl: candidate.avatarUrl,
-                    ring: mine ? (next ? ink : _amber400) : null,
+                    ring: mine ? ink : null,
                   ),
                   if (mine)
                     Positioned(
@@ -530,21 +471,17 @@ class _Candidate extends StatelessWidget {
                       top: -4,
                       child: Container(
                         key: const ValueKey('motm-my-vote'),
-                        width: next ? 18 : 16,
-                        height: next ? 18 : 16,
+                        width: 18,
+                        height: 18,
                         decoration: BoxDecoration(
-                          color: next ? AssistjeDesign.grass : _amber400,
+                          color: AssistjeDesign.grass,
                           shape: BoxShape.circle,
-                          border: next
-                              ? Border.all(color: ink, width: 1.5)
-                              : null,
+                          border: Border.all(color: ink, width: 1.5),
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.check,
                           size: 11,
-                          color: next
-                              ? AssistjeDesign.ink
-                              : const Color(0xFFFFFFFF),
+                          color: AssistjeDesign.ink,
                         ),
                       ),
                     ),
@@ -558,8 +495,77 @@ class _Candidate extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: mine && next ? FontWeight.w700 : FontWeight.w500,
-                  color: mine && next ? AssistjeDesign.ink : t.inkSoft,
+                  fontWeight: mine ? FontWeight.w700 : FontWeight.w500,
+                  color: mine ? AssistjeDesign.ink : t.inkSoft,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Licht: elke kandidaat is een witte sticker met inkrand en schaduw 3
+  /// (tikbaar, regel 2); je stem is plat en zon-geel (jij) met het groene
+  /// vinkje.
+  Widget _sticker(BuildContext context) {
+    const ink = AssistjeDesign.ink;
+    return Semantics(
+      button: true,
+      selected: mine,
+      label: candidate.name,
+      container: true,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: KeyedSubtree(
+        key: ValueKey('motm-candidate-${candidate.id}'),
+        child: EventChoiceSticker(
+          onTap: onTap,
+          chosen: mine,
+          fill: mine ? AssistjeDesign.sun : Colors.white,
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AppAvatar(
+                    name: candidate.name,
+                    imageUrl: candidate.avatarUrl,
+                    ring: mine ? ink : null,
+                  ),
+                  if (mine)
+                    Positioned(
+                      right: -4,
+                      top: -4,
+                      child: Container(
+                        key: const ValueKey('motm-my-vote'),
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: AssistjeDesign.grass,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: ink,
+                            width: AssistjeDesign.stickerBorder,
+                          ),
+                        ),
+                        child: const Icon(Icons.check, size: 11, color: ink),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                candidate.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: mine ? FontWeight.w800 : FontWeight.w600,
+                  color: ink,
                 ),
               ),
             ],

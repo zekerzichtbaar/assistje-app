@@ -4,6 +4,8 @@ import 'package:assistje/features/wheel/presentation/widgets/wheel_painter.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _colors = WheelColors(primary: Color(0xFF1D4ED8));
+
 void main() {
   void paint(WheelPainter painter, {Size size = const Size(300, 300)}) {
     final recorder = ui.PictureRecorder();
@@ -17,6 +19,7 @@ void main() {
         WheelPainter(
           names: [for (var i = 0; i < count; i++) 'Speler met lange naam $i'],
           rotation: 123.4 * count,
+          colors: _colors,
           pointerTilt: -12,
           bulbPhase: 0.3,
           spinning: count.isEven,
@@ -25,23 +28,43 @@ void main() {
     }
     // Niet-vierkant canvas.
     paint(
-      WheelPainter(names: const ['A', 'B'], rotation: 0),
+      WheelPainter(names: const ['A', 'B'], rotation: 0, colors: _colors),
       size: const Size(400, 200),
     );
   });
 
   test('shouldRepaint alleen bij een verandering', () {
-    final a = WheelPainter(names: const ['A', 'B'], rotation: 10);
+    final a = WheelPainter(
+      names: const ['A', 'B'],
+      rotation: 10,
+      colors: _colors,
+    );
     expect(
-      a.shouldRepaint(WheelPainter(names: const ['A', 'B'], rotation: 10)),
+      a.shouldRepaint(
+        WheelPainter(names: const ['A', 'B'], rotation: 10, colors: _colors),
+      ),
       isFalse,
     );
     expect(
-      a.shouldRepaint(WheelPainter(names: const ['A', 'B'], rotation: 11)),
+      a.shouldRepaint(
+        WheelPainter(names: const ['A', 'B'], rotation: 11, colors: _colors),
+      ),
       isTrue,
     );
     expect(
-      a.shouldRepaint(WheelPainter(names: const ['A', 'C'], rotation: 10)),
+      a.shouldRepaint(
+        WheelPainter(names: const ['A', 'C'], rotation: 10, colors: _colors),
+      ),
+      isTrue,
+    );
+    expect(
+      a.shouldRepaint(
+        WheelPainter(
+          names: const ['A', 'B'],
+          rotation: 10,
+          colors: const WheelColors(primary: Color(0xFFDC2626)),
+        ),
+      ),
       isTrue,
     );
   });
@@ -56,6 +79,7 @@ void main() {
             painter: WheelPainter(
               names: const ['Sam', 'Kim', 'Joep'],
               rotation: 45,
+              colors: _colors,
             ),
           ),
         ),

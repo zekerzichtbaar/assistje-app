@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -13,7 +14,7 @@ import '../../application/calendar_feed.dart';
 import '../../data/models/agenda_models.dart';
 import 'duty_icons.dart';
 
-/// "Zet in agenda" naast de agendatitel: een rond icoonknopje (zoals het
+/// "Zet in agenda" naast de agendatitel: een [StickerIconButton] (zoals het
 /// trofee-knopje), zodat alle acties naast de titel passen. Opent
 /// [showCalendarSubscribeSheet].
 class AgendaCalendarButton extends StatelessWidget {
@@ -28,29 +29,11 @@ class AgendaCalendarButton extends StatelessWidget {
     return Tooltip(
       message: l10n.agendaCalendarButton,
       excludeFromSemantics: true,
-      child: Semantics(
-        button: true,
+      child: StickerIconButton(
+        tapKey: const ValueKey('agenda-calendar'),
         label: l10n.agendaCalendarButtonLabel,
-        child: Material(
-          color: t.surface,
-          shape: CircleBorder(side: BorderSide(color: t.line)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const ValueKey('agenda-calendar'),
-            onTap: () {
-              unawaited(Haptics.light());
-              unawaited(showCalendarSubscribeSheet(context, data: data));
-            },
-            child: ConstrainedBox(
-              // Tikvlak minstens 44×44 pt.
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-              child: Padding(
-                padding: const EdgeInsets.all(9),
-                child: AppIcon(PhosphorIconsDuotone.calendarPlus, color: t.ink),
-              ),
-            ),
-          ),
-        ),
+        icon: AppIcon(PhosphorIconsDuotone.calendarPlus, color: t.ink),
+        onTap: () => unawaited(showCalendarSubscribeSheet(context, data: data)),
       ),
     );
   }
@@ -214,9 +197,9 @@ class _CalendarSubscribeFormState extends ConsumerState<CalendarSubscribeForm> {
         // Een filter, geen bron — vandaar los van de lijst. Bij alleen
         // diensten valt er niets te filteren: die zijn al persoonlijk.
         if (_matches || _trainings) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
-            child: Divider(height: 1, thickness: 1, color: t.lineSoft),
+          const Padding(
+            padding: EdgeInsets.only(top: 8, bottom: 16),
+            child: StickerDivider(),
           ),
           _FeedRow(
             key: const ValueKey('calendar-only-mine'),
@@ -248,6 +231,8 @@ class _CalendarSubscribeFormState extends ConsumerState<CalendarSubscribeForm> {
               borderRadius: BorderRadius.circular(16),
             ),
             textStyle: const TextStyle(
+              // Een knopstijl erft het lettertype van het thema niet.
+              fontFamily: AppTheme.fontFamily,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -290,21 +275,16 @@ class _FeedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // Nieuwe stijl: aangevinkt is een sticker in de "aanwezig"-tint met
-    // inkrand en een vinkje zoals het gekozen RSVP-rondje in de agenda.
-    final next = AssistjeDesign.isNextOf(context);
+    // Aangevinkt is een sticker in de "aanwezig"-tint met inkrand en een
+    // vinkje zoals het gekozen RSVP-rondje in de agenda.
     final background = checked
-        ? next && !dark
+        ? !dark
               ? AssistjeDesign.chosenPresent
-              : (dark
-                    ? StatusColors.emerald500.withValues(alpha: 0.15)
-                    : StatusColors.emerald50)
+              : StatusColors.emerald500.withValues(alpha: 0.15)
         : t.raised;
-    final checkFill = next ? AssistjeDesign.grass : StatusColors.emerald600;
-    final checkEdge = next && !dark
-        ? AssistjeDesign.ink
-        : StatusColors.emerald600;
-    final checkColor = next ? AssistjeDesign.ink : Colors.white;
+    const checkFill = AssistjeDesign.grass;
+    final checkEdge = !dark ? AssistjeDesign.ink : StatusColors.emerald600;
+    const checkColor = AssistjeDesign.ink;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
@@ -314,7 +294,7 @@ class _FeedRow extends StatelessWidget {
           color: background,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: next && checked && !dark
+            side: checked && !dark
                 ? const BorderSide(
                     color: AssistjeDesign.ink,
                     width: AssistjeDesign.stickerBorder,
@@ -373,7 +353,7 @@ class _FeedRow extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: checked
-                        ? PhosphorIcon(
+                        ? const PhosphorIcon(
                             PhosphorIconsBold.check,
                             size: 14,
                             color: checkColor,
@@ -390,7 +370,7 @@ class _FeedRow extends StatelessWidget {
   }
 }
 
-/// Groene hoofdknop (`bg-emerald-600`, uit = `bg-line`), zoals de PWA.
+/// De hoofdknop: de gewone [PrimaryButton] (clubkleur, inkrand).
 class _SubscribeButton extends StatelessWidget {
   const _SubscribeButton({
     super.key,
@@ -402,37 +382,6 @@ class _SubscribeButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final enabled = onPressed != null;
-    // Nieuwe stijl: de gewone hoofdknop (clubkleur, inkrand), geen eigen
-    // groen.
-    if (AssistjeDesign.isNextOf(context)) {
-      return PrimaryButton(label: label, expand: true, onPressed: onPressed);
-    }
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: Material(
-        color: enabled ? StatusColors.emerald700 : t.line,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: enabled ? Colors.white : t.muted,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      PrimaryButton(label: label, expand: true, onPressed: onPressed);
 }

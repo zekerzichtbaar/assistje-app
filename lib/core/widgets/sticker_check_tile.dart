@@ -4,13 +4,10 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
-/// Een aanvinkregel die de vormgeving volgt. Klassiek precies de
-/// `CheckboxListTile.adaptive` van altijd; nieuwe stijl het vinkje van de
-/// agenda: lichtgroen met inkrand en donkergroene vink, leeg een wit vakje
-/// met haarlijn. Met [badge] een wit label met inkrand achter de titel.
-///
-/// Hoort eigenlijk in `lib/core/widgets`; staat hier zolang diensten, rad,
-/// live en programma de enige gebruikers zijn.
+/// Een aanvinkregel met het vinkje van de agenda: lichtgroen met inkrand en
+/// donkergroene vink, leeg een wit vakje met
+/// inkrand (donker: haarlijn). Met [badge] een wit
+/// label met inkrand achter de titel.
 class StickerCheckTile extends StatelessWidget {
   const StickerCheckTile({
     super.key,
@@ -30,9 +27,11 @@ class StickerCheckTile extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
   final Widget title;
 
-  /// De titel als tekst, voor VoiceOver in de nieuwe stijl.
+  /// De titel als tekst, voor VoiceOver.
   final String? titleText;
   final String? badge;
+
+  /// Doet niets meer; weghalen zodra geen aanroeper hem nog meegeeft.
   final bool dense;
   final EdgeInsetsGeometry? contentPadding;
   final ListTileControlAffinity controlAffinity;
@@ -41,16 +40,6 @@ class StickerCheckTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = AssistjeDesign.of(context);
     final onChanged = this.onChanged;
-    if (!design.isNext) {
-      return CheckboxListTile.adaptive(
-        value: value,
-        onChanged: onChanged == null ? null : (v) => onChanged(v ?? false),
-        controlAffinity: controlAffinity,
-        dense: dense,
-        contentPadding: contentPadding,
-        title: title,
-      );
-    }
     final t = AssistjeTokens.of(context);
     final dark = design.dark;
     final enabled = onChanged != null;
@@ -66,8 +55,8 @@ class StickerCheckTile extends StatelessWidget {
         border: Border.all(
           color: value
               ? (dark ? const Color(0xFF7EE3A8) : AssistjeDesign.ink)
-              : t.line,
-          width: value ? 2 : 1.5,
+              : design.stickerBorderColor(t.line),
+          width: value ? 2 : AssistjeDesign.stickerBorder,
         ),
       ),
       alignment: Alignment.center,
@@ -75,7 +64,7 @@ class StickerCheckTile extends StatelessWidget {
           ? Icon(
               PhosphorIconsBold.check,
               size: 15,
-              color: dark ? const Color(0xFF7EE3A8) : const Color(0xFF0D5C34),
+              color: dark ? const Color(0xFF7EE3A8) : AssistjeDesign.gainInk,
             )
           : null,
     );

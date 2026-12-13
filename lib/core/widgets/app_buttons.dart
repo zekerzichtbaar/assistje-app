@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_spinner.dart';
-import 'status_colors.dart';
 
 /// Hoofdactie: pill in de teamkleur (`PrimaryButton.tsx`).
 ///
@@ -90,9 +89,9 @@ class SecondaryButton extends StatelessWidget {
 
 /// Weggooien, verlaten, verwijderen (`Button.tsx` variant danger).
 ///
-/// Nieuwe stijl: een witte stickerknop met rode letters, nooit vol rood (dat
-/// botst met rode clubs); in het donker het oppervlak met een dunne lichte
-/// rand en zachtrode letters. Klassiek: witte pill met een rode haarlijn.
+/// Een witte stickerknop met rode letters, nooit vol rood (dat botst met rode
+/// clubs); in het donker het oppervlak met een dunne lichte rand en zachtrode
+/// letters.
 class DangerButton extends StatelessWidget {
   const DangerButton({
     super.key,
@@ -122,11 +121,9 @@ class DangerButton extends StatelessWidget {
       loading: loading,
       expand: expand,
       background: t.surface,
-      // Klassiek: `text-red-700 dark:text-red-400 border-red-200`.
-      foreground: dark ? StatusColors.red400 : StatusColors.red700,
-      border: dark
-          ? StatusColors.red500.withValues(alpha: 0.3)
-          : StatusColors.red200,
+      foreground: dark
+          ? AssistjeDesign.dangerTextDark
+          : AssistjeDesign.dangerText,
       fontWeight: FontWeight.w500,
       horizontalPadding: 16,
       variant: AppButtonVariant.danger,
@@ -136,7 +133,7 @@ class DangerButton extends StatelessWidget {
 }
 
 /// De minst belangrijke handeling (`Button.tsx` variant ghost): een kale
-/// tekstknop zonder rand of schaduw, ook in de nieuwe stijl geen sticker.
+/// tekstknop zonder rand of schaduw, geen sticker.
 class GhostButton extends StatelessWidget {
   const GhostButton({
     super.key,
@@ -211,6 +208,9 @@ class AppButtonBase extends StatefulWidget {
   final Widget? icon;
   final bool loading;
   final bool expand;
+
+  /// Doet niets meer (de stickerknop kiest zijn eigen rand); weghalen zodra
+  /// geen aanroeper hem nog meegeeft.
   final Color? border;
   final FontWeight fontWeight;
   final double horizontalPadding;
@@ -220,12 +220,12 @@ class AppButtonBase extends StatefulWidget {
   final double height;
 
   /// De variant, als de knop er een van [PrimaryButton], [SecondaryButton],
-  /// [DangerButton] of [GhostButton] is. Zonder variant leidt de nieuwe stijl
-  /// hem af uit [background] (teamkleur = primary, oppervlak = secondary).
+  /// [DangerButton] of [GhostButton] is. Zonder variant wordt hij afgeleid
+  /// uit [background] (teamkleur = primary, oppervlak = secondary).
   final AppButtonVariant? variant;
 
-  /// De maat; zonder maat gelden [height] en [horizontalPadding] (in de
-  /// nieuwe stijl, met maat, de maten van `BTN_SIZE`).
+  /// De maat (`BTN_SIZE`); zonder maat gelden [height] en
+  /// [horizontalPadding].
   final AppButtonSize? size;
 
   @override
@@ -241,7 +241,7 @@ class _AppButtonBaseState extends State<AppButtonBase> {
     if (_pressed != value) setState(() => _pressed = value);
   }
 
-  /// De variant voor de nieuwe stijl: expliciet, of afgeleid van de kleur.
+  /// De variant: expliciet, of afgeleid van de kleur.
   AppButtonVariant _variant(AssistjeTokens t) {
     final explicit = widget.variant;
     if (explicit != null) return explicit;
@@ -252,23 +252,17 @@ class _AppButtonBaseState extends State<AppButtonBase> {
   @override
   Widget build(BuildContext context) {
     final design = AssistjeDesign.of(context);
-    final next = design.isNext;
     final t = AssistjeTokens.of(context);
     final small = widget.size == AppButtonSize.sm;
     final variant = _variant(t);
-    final fg = !next
-        ? widget.foreground
-        : switch (variant) {
-            AppButtonVariant.danger =>
-              design.dark
-                  ? AssistjeDesign.dangerTextDark
-                  : AssistjeDesign.dangerText,
-            // Lichte secundaire knoppen: inkt op wit (`text-[#0c120d]`).
-            AppButtonVariant.secondary
-                when !design.dark && widget.variant != null =>
-              AssistjeDesign.ink,
-            _ => widget.foreground,
-          };
+    final fg = switch (variant) {
+      AppButtonVariant.danger =>
+        design.dark ? AssistjeDesign.dangerTextDark : AssistjeDesign.dangerText,
+      // Lichte secundaire knoppen: inkt op wit (`text-[#0c120d]`).
+      AppButtonVariant.secondary when !design.dark && widget.variant != null =>
+        AssistjeDesign.ink,
+      _ => widget.foreground,
+    };
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -292,10 +286,10 @@ class _AppButtonBaseState extends State<AppButtonBase> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: fg,
-              // Nieuwe stijl: `font-bold`, `text-[15px]` (md) of
-              // `text-sm` (sm); ghost blijft `font-medium`.
-              fontSize: next && !small ? 15 : 14,
-              fontWeight: next && variant != AppButtonVariant.ghost
+              // `font-bold`, `text-[15px]` (md) of `text-sm` (sm); ghost
+              // blijft `font-medium`.
+              fontSize: small ? 14 : 15,
+              fontWeight: variant != AppButtonVariant.ghost
                   ? FontWeight.w700
                   : widget.fontWeight,
             ),
@@ -304,60 +298,13 @@ class _AppButtonBaseState extends State<AppButtonBase> {
       ],
     );
 
-    if (next) return _sticker(context, design, variant, content);
-
-    // Klassieke maten: `sm` = h-9 px-3.
-    final height = small ? 36.0 : widget.height;
-    final padding = small ? 12.0 : widget.horizontalPadding;
-
-    return Semantics(
-      button: true,
-      enabled: _enabled,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: _enabled ? (_) => _setPressed(true) : null,
-        onTapUp: _enabled ? (_) => _setPressed(false) : null,
-        onTapCancel: _enabled ? () => _setPressed(false) : null,
-        onTap: _enabled ? widget.onPressed : null,
-        // Een lage knop (sm) houdt een tikvlak van 44 pt.
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: height < 44 ? (44 - height) / 2 : 0,
-          ),
-          child: AnimatedScale(
-            scale: _pressed ? 0.95 : 1,
-            duration: const Duration(milliseconds: 120),
-            child: AnimatedOpacity(
-              // Alleen "uit" is half doorzichtig; laden houdt de kleur vol.
-              opacity: widget.onPressed == null ? 0.5 : 1,
-              duration: const Duration(milliseconds: 150),
-              child: Container(
-                constraints: BoxConstraints(minHeight: height),
-                width: widget.expand ? double.infinity : null,
-                padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),
-                decoration: BoxDecoration(
-                  color: widget.background,
-                  borderRadius: BorderRadius.circular(
-                    AssistjeTokens.radiusFull,
-                  ),
-                  border: widget.border == null
-                      ? null
-                      : Border.all(color: widget.border!),
-                ),
-                alignment: widget.expand ? Alignment.center : null,
-                child: content,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return _sticker(context, design, variant, content);
   }
 
-  /// De stickerknop (`lib/buttonStyles.ts`): ronding 12, inkrand 2 en een
-  /// harde schaduw die bij het indrukken wegvalt terwijl de knop 2 px zakt.
-  /// In het donker: primary alleen de clubkleur, de rest een dunne lichte
-  /// rand, en geen schaduw of zakken. Ghost is geen sticker: kaal, krimpt
+  /// De stickerknop (stickervel): ronding 14, inkrand 2,5 en een harde
+  /// schaduw van 3 naar rechtsonder; ingedrukt schuift de knop erin.
+  /// In het donker: ronding 12, primary alleen de clubkleur, de rest een dunne
+  /// lichte rand, en geen schaduw of zakken. Ghost is geen sticker: kaal, krimpt
   /// bij indrukken (`active:scale-95`).
   Widget _sticker(
     BuildContext context,
@@ -405,19 +352,25 @@ class _AppButtonBaseState extends State<AppButtonBase> {
 
     final Widget box = AnimatedContainer(
       duration: const Duration(milliseconds: 90),
-      transform: Matrix4.translationValues(
-        0,
-        pressed ? AssistjeDesign.stickerDrop : 0,
-        0,
-      ),
+      // Ingedrukt schuift de knop in zijn schaduw.
+      transform: pressed
+          ? Matrix4.translationValues(
+              design.pressedOffset(StickerLift.button).dx,
+              design.pressedOffset(StickerLift.button).dy,
+              0,
+            )
+          : Matrix4.identity(),
       constraints: BoxConstraints(minHeight: height),
       width: widget.expand ? double.infinity : null,
-      padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),
+      // Verticaal 5: met de rand van 2,5 blijft sm precies h-9.
+      padding: EdgeInsets.symmetric(horizontal: padding, vertical: 5),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        borderRadius: BorderRadius.circular(design.buttonCorner),
         border: border,
-        boxShadow: pressed || ghost ? const [] : design.hardShadow,
+        boxShadow: pressed || ghost
+            ? const []
+            : design.shadow(StickerLift.button),
       ),
       // Alleen bij [expand] uitlijnen: een Container met alignment vult
       // anders elke ruimere ouder (Wrap, Align) en de knop werd volle breedte.

@@ -3,13 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/app_spinner.dart';
+import '../../../../core/widgets/sticker_icon_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../auth/presentation/widgets/door_scaffold.dart';
-import '../../../join/presentation/widgets/join_door.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
+import '../../../join/presentation/widgets/join_board.dart';
 import '../../application/signup_controller.dart';
 import '../../data/models/signup_models.dart';
 import '../../data/signup_logo_picker.dart';
+import 'signup_board.dart';
 import 'signup_widgets.dart';
 
 /// De club kiezen: zoeken in de lijst van deze sport (`GET /signup/clubs`,
@@ -146,19 +151,19 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
 
   Widget _manual(AppLocalizations l10n) {
     final ready = widget.clubName.text.trim().length > 1;
-    return Column(
+    final logoError = widget.logoError;
+    return SignupCardColumn(
       key: const ValueKey('signup-club-manual'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SignupHeading(
-          daan: l10n.signupDaanClubManual,
           title: l10n.signupClubManualTitle,
-          subtitle: l10n.signupClubManualSubtitle,
+          text: l10n.signupFootnoteAddress,
+          daan: l10n.signupDaanClubManual,
         ),
         SignupField(
-          key: const Key('signup-club-name'),
+          fieldKey: const Key('signup-club-name'),
           controller: widget.clubName,
-          label: l10n.signupClubNameHint,
+          label: l10n.signupClubNameLabel,
           autofocus: true,
           autocorrect: false,
           maxLength: 120,
@@ -169,20 +174,14 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
             if (ready) widget.onNext();
           },
         ),
-        const SizedBox(height: 12),
         _logoTile(l10n),
-        if (widget.logoError != null) ...[
-          const SizedBox(height: 8),
-          DoorError(widget.logoError!),
-        ],
-        const SizedBox(height: 20),
-        DoorButton(
+        if (logoError != null) DoorBoardNote(text: logoError, error: true),
+        DoorBoardButton(
           key: const Key('signup-next'),
           label: l10n.signupNext,
           onPressed: ready ? widget.onNext : null,
         ),
-        const SizedBox(height: 8),
-        DoorLinkButton(
+        DoorBoardLink(
           key: const Key('signup-club-search-list'),
           label: l10n.signupClubSearchList,
           onPressed: () {
@@ -194,29 +193,42 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
     );
   }
 
+  /// Het clublogo kiezen: een tikbare sticker; met een logo staat het
+  /// weghalen er als eigen knop naast.
   Widget _logoTile(AppLocalizations l10n) {
     final logo = widget.logo;
-    return DoorPanel(
+    final tile = JoinBoardPanel(
       key: const Key('signup-logo'),
       onTap: widget.onPickLogo,
+      trailing: logo == null,
       child: Row(
         children: [
           Container(
             width: 48,
             height: 48,
             clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0x0D000000),
-              borderRadius: BorderRadius.circular(12),
+              color: DoorBoardColors.input,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
             ),
             child: logo == null
-                ? const Icon(Icons.add_rounded, color: Color(0x800C120D))
+                ? const Icon(
+                    PhosphorIconsBold.plus,
+                    size: 20,
+                    color: AssistjeDesign.ink,
+                  )
                 : Image.memory(
                     logo.bytes,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.image_outlined,
-                      color: Color(0x800C120D),
+                      PhosphorIconsBold.image,
+                      size: 20,
+                      color: AssistjeDesign.ink,
                     ),
                   ),
           ),
@@ -230,61 +242,73 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
                   logo == null ? l10n.signupLogoLater : l10n.signupLogoChange,
                   style: const TextStyle(
                     fontSize: 13,
+                    height: 1.35,
                     fontWeight: FontWeight.w500,
-                    color: Color(0x990C120D),
+                    color: DoorBoardColors.muted,
                   ),
                 ),
               ],
             ),
           ),
-          if (logo != null)
-            IconButton(
-              key: const Key('signup-logo-remove'),
-              tooltip: l10n.signupLogoRemove,
-              color: DoorColors.ink,
-              icon: const Icon(Icons.close_rounded, size: 18),
-              onPressed: widget.onRemoveLogo,
-            )
-          else
-            const Icon(Icons.chevron_right_rounded, color: Color(0x660C120D)),
         ],
       ),
+    );
+    if (logo == null) return tile;
+    return Row(
+      children: [
+        Expanded(child: tile),
+        const SizedBox(width: 12),
+        StickerIconButton(
+          tapKey: const Key('signup-logo-remove'),
+          label: l10n.signupLogoRemove,
+          haptic: false,
+          onTap: widget.onRemoveLogo,
+          icon: const PhosphorIcon(
+            PhosphorIconsBold.x,
+            size: 18,
+            color: AssistjeDesign.ink,
+          ),
+        ),
+      ],
     );
   }
 
   Widget _chosen(AppLocalizations l10n, SignupClub club) {
-    return Column(
+    final error = widget.error;
+    return SignupCardColumn(
       key: const ValueKey('signup-club-chosen'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SignupHeading(title: l10n.signupClubChosenTitle),
-        DoorPanel(
+        SignupHeading(
+          title: l10n.signupClubChosenTitle,
+          text: l10n.signupFootnoteAddress,
+        ),
+        // Alleen informerend: crème zonder schaduw.
+        JoinBoardPanel(
+          key: const Key('signup-club-chosen-panel'),
           child: Column(
             children: [
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               SignupClubMark(name: club.name, logoUrl: club.logoUrl, size: 96),
               const SizedBox(height: 12),
               Text(
                 club.name,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
             ],
           ),
         ),
-        if (widget.error != null) ...[
-          const SizedBox(height: 12),
-          DoorError(widget.error!),
-        ],
-        const SizedBox(height: 20),
-        DoorButton(
+        if (error != null) DoorBoardNote(text: error, error: true),
+        DoorBoardButton(
           key: const Key('signup-next'),
           label: l10n.signupNext,
           onPressed: widget.onNext,
         ),
-        const SizedBox(height: 8),
-        DoorLinkButton(
+        DoorBoardLink(
           key: const Key('signup-club-other'),
           label: l10n.signupClubOther,
           onPressed: () {
@@ -298,19 +322,19 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
 
   Widget _searchView(AppLocalizations l10n) {
     final term = _term.text.trim();
-    return Column(
-      key: const ValueKey('signup-club-search'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SignupCardColumn(
+      key: const ValueKey('signup-club-search-view'),
       children: [
         SignupHeading(
-          daan: l10n.signupDaanClub,
           title: l10n.signupClubTitle,
-          subtitle: l10n.signupClubSubtitle,
+          text: l10n.signupFootnoteAddress,
+          daan: l10n.signupDaanClub,
         ),
         SignupField(
-          key: const Key('signup-club-search'),
+          fieldKey: const Key('signup-club-search'),
           controller: _term,
-          label: l10n.signupClubSearchHint,
+          label: l10n.signupClubSearchLabel,
+          hint: l10n.signupClubSearchHint,
           autofocus: true,
           autocorrect: false,
           error: widget.error,
@@ -321,62 +345,66 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
           suffix: _searching
               ? const Padding(
                   padding: EdgeInsets.all(14),
-                  child: AppSpinner(strokeWidth: 2.5, color: Color(0x800C120D)),
+                  child: AppSpinner(
+                    strokeWidth: 2.5,
+                    color: AssistjeDesign.ink,
+                  ),
                 )
               : null,
         ),
-        if (!_searching && _searched && _results.isEmpty) ...[
-          const SizedBox(height: 12),
-          DoorPanel(
+        // Daan zoekt mee: niets gevonden zegt hij zelf (regel 6).
+        if (!_searching && _searched && _results.isEmpty)
+          DoorBoardNote(
             key: const Key('signup-club-none'),
-            child: Text(
-              l10n.signupClubNone(term),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-            ),
+            text: l10n.signupClubNone(term),
           ),
-        ],
-        if (_results.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          for (final club in _results) ...[
-            SignupChoice(
-              key: ValueKey('signup-club-${club.id}'),
-              onTap: () => _choose(club),
-              child: Row(
-                children: [
-                  SignupClubMark(name: club.name, logoUrl: club.logoUrl),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(club.name, overflow: TextOverflow.ellipsis),
-                        if (club.place != null && club.place!.isNotEmpty)
-                          Text(
-                            club.place!,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0x990C120D),
-                            ),
-                          ),
-                      ],
-                    ),
+        if (_results.isNotEmpty)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, club) in _results.indexed) ...[
+                if (index > 0) const SizedBox(height: 10),
+                JoinBoardPanel(
+                  key: ValueKey('signup-club-${club.id}'),
+                  onTap: () => _choose(club),
+                  trailing: true,
+                  child: Row(
+                    children: [
+                      SignupClubMark(name: club.name, logoUrl: club.logoUrl),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(club.name, overflow: TextOverflow.ellipsis),
+                            if (club.place case final place?
+                                when place.isNotEmpty)
+                              Text(
+                                place,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w500,
+                                  color: DoorBoardColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (_more > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: DoorFootnote(l10n.signupClubMore(_more)),
-            ),
-        ],
-        const SizedBox(height: 12),
-        DoorLinkButton(
+                ),
+              ],
+            ],
+          ),
+        if (_results.isNotEmpty && _more > 0)
+          DoorBoardNote(
+            key: const Key('signup-club-more'),
+            text: l10n.signupClubMore(_more),
+          ),
+        DoorBoardLink(
           key: const Key('signup-club-not-listed'),
           label: l10n.signupClubNotListed,
           onPressed: () {

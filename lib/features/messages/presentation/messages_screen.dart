@@ -14,6 +14,8 @@ import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../profile/presentation/widgets/settings_group.dart';
+import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/messages_controller.dart';
 import '../data/models/messages_models.dart';
 import 'widgets/compose_sheet.dart';
@@ -23,6 +25,13 @@ import 'widgets/template_sheet.dart';
 /// Berichten (`Pages/Trainer/Messages/Index` in de PWA), alleen voor de
 /// trainer: een push-bericht aan het team sturen, de automatische meldingen
 /// aan/uit zetten (en hun tekst aanpassen) en terugkijken wat er verstuurd is.
+///
+/// Licht (geen eigen bord, wel de regels van het stickervel): 18 van de
+/// kant en 14 tussen de blokken; Daan legt bovenaan uit wat een bericht
+/// doet, daaronder de hoofdknop van 52; de automatische berichten zijn
+/// rijen zoals op Profiel met een [StickerSwitch] in een platte kaart (er
+/// staan schakelaars in); de geschiedenis heeft alleen schaduw als er een
+/// bericht met een link in staat (tikbaar). Donker: zoals het was.
 class MessagesScreen extends ConsumerStatefulWidget {
   const MessagesScreen({super.key});
 
@@ -118,28 +127,38 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(messagesControllerProvider(teamId));
     final overview = async.value;
+    final dark = AssistjeDesign.of(context).dark;
+    final side = settingsSide(context);
 
     final List<Widget> content;
     if (overview != null) {
       content = [
         SliverReveal(
-          sliver: SliverMainAxisGroup(slivers: _content(teamId, overview)),
+          sliver: SliverMainAxisGroup(
+            slivers: dark
+                ? _content(teamId, overview)
+                : _boardContent(teamId, overview),
+          ),
         ),
       ];
     } else if (async.hasError) {
       content = [SliverToBoxAdapter(child: _errorState(teamId, async.error))];
     } else {
-      content = const [
+      content = [
         SliverToBoxAdapter(
           child: Column(
-            key: ValueKey('messages-loading'),
+            key: const ValueKey('messages-loading'),
             children: [
-              Skeleton(height: 120, radius: AssistjeTokens.radius2xl),
-              SizedBox(height: 12),
-              SkeletonList(count: 4),
+              Skeleton(
+                height: 120,
+                radius: dark
+                    ? AssistjeTokens.radius2xl
+                    : AssistjeDesign.cardRadius,
+              ),
+              const SizedBox(height: 12),
+              const SkeletonList(count: 4),
             ],
           ),
         ),
@@ -153,13 +172,12 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('messages-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: content,
@@ -200,6 +218,134 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
         ),
       ),
     };
+  }
+
+  /// Licht: Daan en de hoofdknop, dan drie kaarten met stippellijnen
+  /// tussen de rijen.
+  List<Widget> _boardContent(int teamId, MessagesOverview overview) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final gap = SliverToBoxAdapter(
+      child: SizedBox(height: settingsGap(context)),
+    );
+    final settings = overview.autoSettings;
+    final messages = overview.messages;
+    final history = overview.autoHistory;
+
+    return [
+      SliverToBoxAdapter(
+        child: Column(
+          key: const ValueKey('messages-compose-card'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionLabel(
+              l10n.messagesComposeCardTitle,
+              glyph: GlyphName.megaphone,
+            ),
+            SettingsDaan(
+              key: const ValueKey('messages-compose-daan'),
+              text: l10n.messagesComposeIntro,
+            ),
+            const SizedBox(height: 14),
+            SettingsSaveButton(
+              key: const ValueKey('messages-compose'),
+              label: l10n.messagesComposeOpen,
+              onPressed: () => _compose(teamId, overview),
+            ),
+          ],
+        ),
+      ),
+      gap,
+      SliverToBoxAdapter(
+        child: MessagesSection(
+          key: const ValueKey('messages-auto-card'),
+          title: l10n.messagesAutoTitle,
+          boardPadding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: SettingsRow.boardPadding,
+                child: Text(
+                  l10n.messagesAutoIntro,
+                  style: SettingsRow.boardDetailStyle(t),
+                ),
+              ),
+              const StickerDivider(),
+              if (settings.isEmpty)
+                _EmptyLine(l10n.messagesAutoEmpty)
+              else
+                for (final (index, setting) in settings.indexed) ...[
+                  if (index > 0) const StickerDivider(),
+                  _AutoSettingRow(
+                    setting: setting,
+                    pending: _pending.contains(setting.key),
+                    onToggle: () => _toggle(teamId, setting),
+                    onEdit: setting.templated
+                        ? () => _editTemplate(teamId, setting)
+                        : null,
+                  ),
+                ],
+            ],
+          ),
+        ),
+      ),
+      gap,
+      SliverToBoxAdapter(
+        child: MessagesSection(
+          key: const ValueKey('messages-history-card'),
+          title: l10n.messagesHistoryTitle,
+          // Tikbaar (en dus met schaduw) zodra er een link in staat.
+          lifted: messages.any((message) => message.link != null),
+          boardPadding: EdgeInsets.zero,
+          child: messages.isEmpty
+              ? _EmptyLine(
+                  l10n.messagesHistoryEmpty,
+                  key: const ValueKey('messages-history-empty'),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, message) in messages.indexed) ...[
+                      if (index > 0) const StickerDivider(),
+                      _MessageRow(
+                        message: message,
+                        linkLabel: overview.linkLabel(message.link),
+                        onOpen: message.link == null
+                            ? null
+                            : () => _openLink(message.link!),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+      gap,
+      SliverToBoxAdapter(
+        child: MessagesSection(
+          key: const ValueKey('messages-auto-history-card'),
+          title: l10n.messagesAutoHistoryTitle,
+          boardPadding: EdgeInsets.zero,
+          child: history.isEmpty
+              ? _EmptyLine(
+                  l10n.messagesAutoHistoryEmpty,
+                  key: const ValueKey('messages-auto-history-empty'),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, entry) in history.indexed) ...[
+                      if (index > 0) const StickerDivider(),
+                      _AutoHistoryRow(
+                        key: ValueKey('messages-auto-history-$index'),
+                        entry: entry,
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+    ];
   }
 
   List<Widget> _content(int teamId, MessagesOverview overview) {
@@ -324,7 +470,10 @@ class _EmptyLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
+    // Licht: in een kaart zonder binnenruimte, dus ook opzij.
+    padding: AssistjeDesign.of(context).dark
+        ? const EdgeInsets.symmetric(vertical: 16)
+        : const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
     child: Text(
       text,
       textAlign: TextAlign.center,
@@ -347,11 +496,85 @@ class _AutoSettingRow extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback? onEdit;
 
-  @override
-  Widget build(BuildContext context) {
+  /// Licht: de rij van Profiel (12/14, titel 700 16, uitleg 13 `muted`, 12
+  /// tot de [StickerSwitch]); tik = tekst aanpassen. Eigen tekst is een
+  /// zon-geel labeltje (stickervel regel 3: van jou).
+  Widget _board(BuildContext context, VoidCallback? onEdit) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final detail = SettingsRow.boardDetailStyle(t);
+    return InkWell(
+      key: ValueKey('messages-setting-${setting.key}'),
+      onTap: onEdit,
+      child: Padding(
+        padding: SettingsRow.boardPadding,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(setting.label, style: SettingsRow.boardTitleStyle(t)),
+                  if (onEdit != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                PhosphorIconsBold.pencilSimple,
+                                size: 12,
+                                color: AssistjeDesign.ink,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  l10n.messagesAutoEdit,
+                                  style: detail,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (setting.isCustomized)
+                            SettingsTag(
+                              l10n.messagesAutoCustom,
+                              key: ValueKey(
+                                'messages-setting-custom-${setting.key}',
+                              ),
+                              fill: AssistjeDesign.sun,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Semantics(
+              label: setting.label,
+              child: StickerSwitch(
+                key: ValueKey('messages-toggle-${setting.key}'),
+                value: setting.enabled,
+                onChanged: pending ? null : (_) => onToggle(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final onEdit = this.onEdit;
+    if (!AssistjeDesign.of(context).dark) return _board(context, onEdit);
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
     return Material(
       color: t.raised,
       borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
@@ -423,6 +646,85 @@ class _MessageRow extends StatelessWidget {
   final String? linkLabel;
   final VoidCallback? onOpen;
 
+  /// De rij van Profiel (12/14): titel 700 16 met de tijd, het bericht 14,
+  /// wie en hoeveel 13 `muted`, de link in inkt (de clubkleur is alleen voor
+  /// de hoofdactie).
+  Widget _board(
+    BuildContext context,
+    DateTime? sentAt,
+    String? link,
+    String meta,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final detail = SettingsRow.boardDetailStyle(t);
+    return InkWell(
+      key: ValueKey('messages-message-${message.id}'),
+      onTap: onOpen,
+      child: Padding(
+        padding: SettingsRow.boardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    message.title,
+                    style: SettingsRow.boardTitleStyle(t),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    sentAt == null
+                        ? l10n.messagesSending
+                        : formatMessageTime(sentAt),
+                    style: detail,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message.body,
+              style: TextStyle(fontSize: 14, height: 1.4, color: t.ink),
+            ),
+            const SizedBox(height: 4),
+            Text(meta, style: detail),
+            if (link != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: [
+                    const Icon(
+                      PhosphorIconsBold.arrowRight,
+                      size: 12,
+                      color: AssistjeDesign.ink,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        linkLabel ?? link,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AssistjeDesign.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -435,6 +737,9 @@ class _MessageRow extends StatelessWidget {
       l10n.messagesRecipients(message.recipientsCount),
     ].join(' · ');
 
+    if (!AssistjeDesign.of(context).dark) {
+      return _board(context, sentAt, link, meta);
+    }
     return Material(
       color: t.raised,
       borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
@@ -521,6 +826,44 @@ class _AutoHistoryRow extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final sentAt = entry.sentAtTime;
     final title = entry.title;
+    final when = [
+      if (sentAt != null) formatMessageTime(sentAt),
+      l10n.messagesAutoHistoryCount(entry.recipientsCount),
+    ].join(' · ');
+    if (!AssistjeDesign.of(context).dark) {
+      // Licht: een rij (12/14) zonder eigen vlak; het soort als labeltje
+      // (informeert, geen schaduw).
+      return Padding(
+        padding: SettingsRow.boardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SettingsTag(entry.label),
+                Text(when, style: SettingsRow.boardDetailStyle(t)),
+              ],
+            ),
+            if (title != null && title.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -535,28 +878,8 @@ class _AutoHistoryRow extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  // Nieuwe stijl: het witte stickerlabel met inkrand.
-                  child: AssistjeDesign.isNextOf(context)
-                      ? StickerTag(label: entry.label, fill: Colors.white)
-                      : Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: t.sunken,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            entry.label,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: t.inkSoft,
-                            ),
-                          ),
-                        ),
+                  // Het witte stickerlabel met inkrand.
+                  child: StickerTag(label: entry.label, fill: Colors.white),
                 ),
               ),
               const SizedBox(width: 8),

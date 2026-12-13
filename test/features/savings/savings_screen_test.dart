@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,11 +32,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   required Map<String, dynamic> membership,
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership],
     setup: (http) {
       http.on(_list, 200, overview ?? SavingsFixtures.overview());
@@ -115,7 +112,8 @@ void main() {
     expect(_text(tester, 'savings-row-total-p17'), '€ 75,00');
     expect(_text(tester, 'savings-col-total-2026-09'), '€ 80,00');
     expect(_text(tester, 'savings-grid-total'), '€ 115,00');
-    expect(find.text('staf'), findsOneWidget);
+    // Licht: het labeltje van de borden, in smalle hoofdletters.
+    expect(find.text('STAF'), findsOneWidget);
 
     // Geen beheer: geen knoppen, en tikken op een vakje doet niets.
     expect(find.byKey(const ValueKey('savings-edit')), findsNothing);
@@ -563,7 +561,7 @@ void main() {
 
       await _tap(tester, find.byKey(const ValueKey('savings-pot-13')));
       await _tap(tester, find.byKey(const ValueKey('savings-edit')));
-      final toggle = tester.widget<Switch>(
+      final toggle = tester.widget<StickerSwitch>(
         find.byKey(const ValueKey('savings-form-without-amount')),
       );
       expect(toggle.value, isTrue);
@@ -630,13 +628,10 @@ void main() {
     });
   });
 
-  testWidgets('nieuwe stijl: getekende pot en afvinklijst zonder rondje', (
-    tester,
-  ) async {
+  testWidgets('getekende pot en afvinklijst zonder rondje', (tester) async {
     await _open(
       tester,
       membership: _player,
-      design: AppDesign.next,
       overview: SavingsFixtures.overview(
         pots: [
           {

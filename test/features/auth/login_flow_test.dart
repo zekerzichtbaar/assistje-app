@@ -188,13 +188,17 @@ void main() {
 
     await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
     await openProfile(tester);
-    await tester.tap(find.byKey(const Key('logout')));
+    // Uitloggen staat onderaan de Mij-tab.
+    final logout = find.byKey(const Key('logout'));
+    await Scrollable.ensureVisible(tester.element(logout), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(logout);
     await pumpUntilFound(tester, find.text('Log in bij je team'));
     // Zelf uitgelogd: geen uitleg over verlopen.
     expect(find.byKey(const Key('login-session-expired')), findsNothing);
 
-    final logout = backend.http.requestsTo('POST /auth/logout').single;
-    expect(logout.authorization, 'Bearer 12|abc');
+    final request = backend.http.requestsTo('POST /auth/logout').single;
+    expect(request.authorization, 'Bearer 12|abc');
     expect(backend.tokens.token, isNull);
   });
 

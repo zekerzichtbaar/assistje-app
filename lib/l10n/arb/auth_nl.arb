@@ -1,5 +1,9 @@
 {
   "@@locale": "nl",
+  "loginTagline": "De teamapp voor amateurteams",
+  "@loginTagline": {
+    "description": "Gele pil onder de merknaam op het inlogscherm (bord Inloggen); in hoofdletters getoond"
+  },
   "loginHeadline": "Log in bij je team",
   "@loginHeadline": {
     "description": "Kop op het inlogscherm (e-mailstap)"

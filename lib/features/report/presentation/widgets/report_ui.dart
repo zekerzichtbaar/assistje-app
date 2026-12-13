@@ -6,6 +6,8 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../event/presentation/widgets/event_sticker.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is,
 /// anders een algemene melding.
@@ -138,35 +140,104 @@ class ReportLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    // Nieuwe stijl: de smalle zwarte sectiekop van de agenda.
-    style: AssistjeDesign.isNextOf(context)
-        ? DesignType.cond(
-            fontSize: 13,
-            color: AssistjeTokens.of(context).ink,
-            height: 1.2,
-            letterSpacing: 13 * 0.1,
-          )
-        : TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.6,
-            color: AssistjeTokens.of(context).muted,
-          ),
+    // De smalle zwarte sectiekop van de agenda.
+    style: DesignType.cond(
+      fontSize: 13,
+      color: AssistjeTokens.of(context).ink,
+      height: 1.2,
+      letterSpacing: 13 * 0.1,
+    ),
   );
 }
 
-/// Een fout bovenin een sheet.
+/// Een fout bovenin een sheet. Licht: Daan zegt het (stickervel, regel 6);
+/// donker: een rode regel zoals altijd.
 class ReportFormError extends StatelessWidget {
   const ReportFormError(this.message, {super.key});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
-      message,
-      style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+  Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: true),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        message,
+        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+      ),
+    );
+  }
+}
+
+/// De ruimte opzij van het verslag: 18 in licht (zoals de borden), 16 in
+/// donker.
+double reportSide(BuildContext context) =>
+    AssistjeDesign.of(context).dark ? 16 : 18;
+
+/// De ruimte tussen twee blokken: 14 in licht, 12 in donker.
+double reportGap(BuildContext context) =>
+    AssistjeDesign.of(context).dark ? 12 : 14;
+
+/// De letter van een veldfout: licht klein in `dangerText` 600 (nooit het
+/// rood van het thema); donker die van het thema.
+TextStyle? reportFieldErrorStyle(BuildContext context) =>
+    AssistjeDesign.of(context).dark ? null : SettingsHint.boardErrorStyle;
+
+/// Een paneel in een sheet of kaart (licht): crème of [fill] met een
+/// inkrand, ronding 14, zonder schaduw. Er staan velden of uitleg in; alleen
+/// wat erin staat is tikbaar (stickervel, regel 2).
+BoxDecoration reportPanel(BuildContext context, {Color? fill}) => BoxDecoration(
+  color: fill ?? AssistjeTokens.of(context).raised,
+  borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+  border: Border.all(
+    color: AssistjeDesign.ink,
+    width: AssistjeDesign.stickerBorder,
+  ),
+);
+
+/// Groter dan dit (tekstschaal) zetten rijen hun delen onder elkaar.
+bool reportStacked(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13;
+
+/// Een keuze als sticker (licht): wit, of zon-geel als hij gekozen is.
+/// Minstens 44 hoog, zo smal als zijn tekst.
+class ReportChoiceSticker extends StatelessWidget {
+  const ReportChoiceSticker({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    inMutuallyExclusiveGroup: true,
+    child: EventChoiceSticker(
+      onTap: onTap,
+      chosen: selected,
+      fill: selected ? AssistjeDesign.sun : Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 15,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
+          color: AssistjeDesign.ink,
+        ),
+      ),
     ),
   );
 }
@@ -193,37 +264,47 @@ class ReportNumberField extends StatelessWidget {
   final TextInputAction textInputAction;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: Semantics(
-      label: semanticLabel,
-      textField: true,
-      child: TextField(
-        controller: controller,
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.center,
-        textInputAction: textInputAction,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(digits),
-        ],
-        style: TextStyle(
-          fontSize: fontSize,
-          fontWeight: FontWeight.w700,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-        decoration: InputDecoration(
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 4,
-            vertical: 10,
+  Widget build(BuildContext context) {
+    final dark = AssistjeDesign.of(context).dark;
+    return SizedBox(
+      width: width,
+      child: Semantics(
+        label: semanticLabel,
+        textField: true,
+        child: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          textInputAction: textInputAction,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(digits),
+          ],
+          // Licht: cijfers in Archivo Black (stickervel, regel 4).
+          style: dark
+              ? TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                )
+              : DesignType.wide(
+                  fontSize: fontSize,
+                  color: AssistjeDesign.ink,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 10,
+            ),
+            errorText: errorText,
+            errorStyle: reportFieldErrorStyle(context),
+            errorMaxLines: 3,
           ),
-          errorText: errorText,
-          errorMaxLines: 3,
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Leeg veld → `null`, anders het getal.

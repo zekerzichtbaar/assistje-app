@@ -8,9 +8,10 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/schedule_controller.dart';
 import '../data/models/schedule_models.dart';
 import 'widgets/schedule_event_form.dart';
@@ -76,7 +77,6 @@ class _ScheduleBody extends ConsumerWidget {
     final membership = ref.watch(currentMembershipProvider);
     if (membership == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final ScheduleFormKey key = (teamId: membership.team.id, eventId: eventId);
     final async = ref.watch(scheduleFormControllerProvider(key));
     final data = async.value;
@@ -115,6 +115,9 @@ class _ScheduleBody extends ConsumerWidget {
       body = const SkeletonList(key: ValueKey('schedule-loading'), count: 4);
     }
 
+    // Licht: 18 van de kant, zoals de borden; donker 16.
+    final side = AssistjeDesign.of(context).dark ? 16.0 : settingsSide(context);
+
     // Titel in de topbar; zelfde key als de placeholder (de shell-tests
     // lezen hem).
     return ShellBar(
@@ -122,7 +125,6 @@ class _ScheduleBody extends ConsumerWidget {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('schedule-screen'),
-        backgroundColor: t.sunken,
         body: GestureDetector(
           behavior: HitTestBehavior.translucent,
           // Alleen het toetsenbord wegtikken; geen knop voor VoiceOver.
@@ -130,9 +132,9 @@ class _ScheduleBody extends ConsumerWidget {
           onTap: () => FocusScope.of(context).unfocus(),
           child: ListView(
             padding: EdgeInsets.fromLTRB(
-              16,
+              side,
               ShellInsets.top(context),
-              16,
+              side,
               ShellInsets.bottom(context),
             ),
             children: [body],

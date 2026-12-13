@@ -131,11 +131,8 @@ class _FineEditFormState extends State<FineEditForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final label = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.inkSoft,
-    );
+    final dark = AssistjeDesign.of(context).dark;
+    final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
 
     return Column(
@@ -149,17 +146,19 @@ class _FineEditFormState extends State<FineEditForm> {
           ),
         Text(
           widget.fine.typeLabel,
+          key: const ValueKey('fine-edit-type'),
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: dark ? 16 : 17,
+            fontWeight: dark ? FontWeight.w700 : FontWeight.w800,
             color: t.ink,
           ),
         ),
-        const SizedBox(height: 16),
-        Text(l10n.finesEditStatus, style: label),
-        const SizedBox(height: 8),
+        const FinesSheetDivider(lightGap: 14),
+        FinesFieldLabel(l10n.finesEditStatus),
+        SizedBox(height: dark ? 8 : 6),
         // Pills die meeschalen (lange labels, grote tekst) in plaats van
-        // een vaste segmentbaan.
+        // een vaste segmentbaan. Licht: gekozen in de tint van de status
+        // (open roze, betaald groen, kwijtgescholden wit), nooit vol rood.
         Wrap(
           key: const ValueKey('fine-edit-status'),
           spacing: 8,
@@ -174,6 +173,8 @@ class _FineEditFormState extends State<FineEditForm> {
                 key: ValueKey('fine-status-${status.name}'),
                 label: fineStatusLabel(l10n, status),
                 selected: _status == status,
+                selectedColor: dark ? null : fineStatusColors(status).$1,
+                selectedForeground: dark ? null : fineStatusColors(status).$2,
                 onTap: () {
                   Haptics.selection();
                   setState(() => _status = status);
@@ -181,9 +182,9 @@ class _FineEditFormState extends State<FineEditForm> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        Text(l10n.finesFormAmount, style: label),
-        const SizedBox(height: 4),
+        const FinesSheetDivider(),
+        FinesFieldLabel(l10n.finesFormAmount),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('fine-edit-amount'),
           controller: _amount,
@@ -196,9 +197,9 @@ class _FineEditFormState extends State<FineEditForm> {
                 (_tried && _cents == null ? l10n.finesFormAmountInvalid : null),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(l10n.finesFormDescription, style: label),
-        const SizedBox(height: 4),
+        SizedBox(height: dark ? 12 : 14),
+        FinesFieldLabel(l10n.finesFormDescription),
+        SizedBox(height: fieldGap),
         TextField(
           key: const ValueKey('fine-edit-description'),
           controller: _description,
@@ -208,7 +209,7 @@ class _FineEditFormState extends State<FineEditForm> {
             errorText: finesFieldError(error, 'description'),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: dark ? 16 : 20),
         PrimaryButton(
           key: const ValueKey('fine-edit-save'),
           label: l10n.finesSave,
@@ -217,25 +218,17 @@ class _FineEditFormState extends State<FineEditForm> {
           onPressed: _busy ? null : _save,
         ),
         const SizedBox(height: 8),
-        if (AssistjeDesign.isNextOf(context))
-          // Nieuwe stijl: `btn('danger')` (wit met rode letters).
-          AppButtonBase(
-            key: const ValueKey('fine-edit-delete'),
-            label: l10n.finesDelete,
-            expand: true,
-            background: t.surface,
-            foreground: AssistjeDesign.of(context).dark
-                ? AssistjeDesign.dangerTextDark
-                : AssistjeDesign.dangerText,
-            onPressed: _busy ? null : _delete,
-          )
-        else
-          SecondaryButton(
-            key: const ValueKey('fine-edit-delete'),
-            label: l10n.finesDelete,
-            expand: true,
-            onPressed: _busy ? null : _delete,
-          ),
+        // `btn('danger')`: wit met rode letters.
+        AppButtonBase(
+          key: const ValueKey('fine-edit-delete'),
+          label: l10n.finesDelete,
+          expand: true,
+          background: t.surface,
+          foreground: dark
+              ? AssistjeDesign.dangerTextDark
+              : AssistjeDesign.dangerText,
+          onPressed: _busy ? null : _delete,
+        ),
         const SizedBox(height: 8),
       ],
     );

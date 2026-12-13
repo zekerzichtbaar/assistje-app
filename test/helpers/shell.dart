@@ -1,5 +1,5 @@
 import 'package:assistje/app.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/screen_header.dart';
 import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
 import 'package:assistje/features/onboarding/application/player_intro.dart';
 import 'package:flutter/material.dart';
@@ -28,9 +28,6 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   Map<String, Object>? prefs,
   Map<String, dynamic>? agenda,
   void Function(FakeHttpAdapter http)? setup,
-
-  /// Standaard klassiek; zie [TestBackend.design].
-  AppDesign design = AppDesign.classic,
   bool introSeen = true,
   List<Override> overrides = const [],
   Finder? waitFor,
@@ -45,7 +42,6 @@ Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   final backend = TestBackend(
     token: '12|abc',
     prefs: {if (introSeen) ...introSeenPrefs(teams), ...?prefs},
-    design: design,
   );
   await backend.init();
   backend.http.on('GET /me', 200, ApiFixtures.meResponse(teams: teams));
@@ -123,7 +119,12 @@ String? currentTitle(WidgetTester tester) {
   final finder = find.byKey(const Key('placeholder-title'));
   final found = finder.evaluate().toList();
   if (found.isEmpty) return null;
-  return (found.last.widget as Text).data;
+  // Licht staat de schermtitel soms in een `MarkedTitle` (Archivo Black).
+  return switch (found.last.widget) {
+    final Text text => text.data,
+    final MarkedTitle title => title.text,
+    _ => null,
+  };
 }
 
 /// SharedPreferences waarin de trainer-intro voor elk team in [teams] al

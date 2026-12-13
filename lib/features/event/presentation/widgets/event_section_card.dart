@@ -23,6 +23,10 @@ AttendanceStatusStyle eventStatusStyle(
 
 /// Een groepskaart op de eventpagina: label met telling boven de kaart
 /// ([SectionCard]).
+///
+/// Met [lifted] uit ligt de kaart plat (licht: rand zonder schaduw), voor
+/// een sectie die alleen informeert of haar eigen knoppen heeft (regel 2
+/// van het stickervel). In het donker maakt het niets uit.
 class EventSectionCard extends StatelessWidget {
   const EventSectionCard({
     super.key,
@@ -33,7 +37,11 @@ class EventSectionCard extends StatelessWidget {
     this.icon,
     this.glyph,
     this.count,
+    this.lifted = true,
   });
+
+  /// Schaduw onder de kaart (licht). Standaard aan, zoals [SectionCard].
+  final bool lifted;
 
   /// Een telling gedempt achter het label ("AANWEZIG  15"), zoals elders.
   final int? count;
@@ -47,15 +55,34 @@ class EventSectionCard extends StatelessWidget {
   final GlyphName? glyph;
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-    title: title,
-    trailing: trailing,
-    titleColor: titleColor,
-    icon: icon,
-    glyph: glyph,
-    count: count,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    if (lifted) {
+      return SectionCard(
+        title: title,
+        trailing: trailing,
+        titleColor: titleColor,
+        icon: icon,
+        glyph: glyph,
+        count: count,
+        child: child,
+      );
+    }
+    // De opbouw van [SectionCard], met een platte kaart.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(
+          title,
+          trailing: trailing,
+          glyph: glyph,
+          icon: icon,
+          color: titleColor,
+          count: count,
+        ),
+        AppCard(padding: EdgeInsets.zero, lifted: false, child: child),
+      ],
+    );
+  }
 }
 
 /// Klein getal-pilletje in een statuskleur.
@@ -92,7 +119,7 @@ class CountPill extends StatelessWidget {
   }
 }
 
-/// Nieuwe stijl: een telling als "2/5" gedempt rechts in de kop, in de
+/// Een telling als "2/5" gedempt rechts in de kop, in de
 /// smalle cijferletter; waar een los getal achter het kopje niet past.
 class MutedCount extends StatelessWidget {
   const MutedCount(this.label, {super.key});

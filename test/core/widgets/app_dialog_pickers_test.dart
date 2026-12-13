@@ -44,8 +44,26 @@ Future<void> _pump(
 
 void main() {
   group('showConfirmDialog', () {
+    testWidgets('Annuleren staat in het lettertype van de app', (tester) async {
+      await _pump(tester, TargetPlatform.iOS, (context) async {
+        await showConfirmDialog(
+          context,
+          message: 'Verwijderen?',
+          confirmLabel: 'Verwijder',
+          cancelLabel: 'Annuleren',
+        );
+      });
+      final text = tester.widget<RichText>(
+        find.descendant(
+          of: find.text('Annuleren'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(text.text.style?.fontFamily, AppTheme.fontFamily);
+    });
+
     for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-      testWidgets('${platform.name}: native dialoog, bevestigen geeft true', (
+      testWidgets('${platform.name}: een sheet, bevestigen geeft true', (
         tester,
       ) async {
         bool? result;
@@ -60,21 +78,17 @@ void main() {
           );
         });
 
-        expect(
-          find.byType(CupertinoAlertDialog),
-          platform == TargetPlatform.iOS ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.byType(AlertDialog),
-          platform == TargetPlatform.iOS ? findsNothing : findsOneWidget,
-        );
+        // Op beide platformen dezelfde sheet, geen systeemdialoog.
+        expect(find.byType(AppSheet), findsOneWidget);
+        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
         await tester.tap(find.byKey(const ValueKey('ok')));
         await tester.pumpAndSettle();
         expect(result, isTrue);
       });
     }
 
-    testWidgets('iOS: destructief is rood, Annuleren is de standaardknop', (
+    testWidgets('destructief: een dangerknop; Annuleren geeft false', (
       tester,
     ) async {
       bool? result;
@@ -87,11 +101,8 @@ void main() {
           destructive: true,
         );
       });
-      final actions = tester
-          .widgetList<CupertinoDialogAction>(find.byType(CupertinoDialogAction))
-          .toList();
-      expect(actions.first.isDefaultAction, isTrue);
-      expect(actions.last.isDestructiveAction, isTrue);
+      expect(find.byType(DangerButton), findsOneWidget);
+      expect(find.byType(PrimaryButton), findsNothing);
 
       await tester.tap(find.text('Annuleren'));
       await tester.pumpAndSettle();

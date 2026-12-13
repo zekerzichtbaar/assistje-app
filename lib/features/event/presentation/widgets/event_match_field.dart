@@ -1,30 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/network_logo.dart';
+import '../../../../core/widgets/tilted_tile.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import 'light_team_mark.dart';
 
 /*
- * Het wedstrijdveld bovenaan het wedstrijddetail en het live-scherm in de
- * nieuwe stijl: `MatchField large` uit vogels3
+ * Het wedstrijdveld bovenaan het wedstrijddetail en het live-scherm:
+ * `MatchField large` uit vogels3
  * `resources/js/Components/Agenda/AgendaParts.tsx`. Dezelfde bouw als
  * `B4MatchField` in de agenda (wie op de kaart tikt, landt op wat hij net
  * zag), met daarbij het logo van de tegenstander, de grote maat en een
  * tikbaar scorebordje.
  */
-
-/// Initialen voor een tegenstander zonder logo: "De Kwikstaarten 2" → "DK".
-String matchFieldInitials(String name) {
-  final words = name
-      .replaceAll(RegExp(r'\b\d+\b'), '')
-      .split(RegExp(r'\s+'))
-      .where((w) => w.isNotEmpty && RegExp(r'[A-Za-zÀ-ÿ]').hasMatch(w))
-      .toList();
-  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
-  final one = words.isEmpty ? '?' : words[0];
-  return (one.length > 2 ? one.substring(0, 2) : one).toUpperCase();
-}
 
 /// De stickerkaart om alles met een veld erin (`STICKER_CARD`): inkrand 2,
 /// ronding 20 en een harde schaduw; in het donker de haarlijn van elke kaart.
@@ -41,12 +33,12 @@ class MatchStickerCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: t.surface,
-        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
-        boxShadow: design.hardShadow,
+        borderRadius: BorderRadius.circular(design.fieldCorner),
+        boxShadow: design.shadow(StickerLift.card),
       ),
       // De rand óver de inhoud: eronder dekt het veld hem in de hoeken af.
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+        borderRadius: BorderRadius.circular(design.fieldCorner),
         border: design.dark
             ? Border.all(color: t.lineSoft)
             : Border.all(
@@ -62,6 +54,18 @@ class MatchStickerCard extends StatelessWidget {
 /// Het veld: gestreept assistje-groen, de twee
 /// ploegen als rondje en in het midden het scorebordje — twee witte tegels
 /// met de stand, of vóór de aftrap één tegel met de tijd.
+///
+/// Licht: de kop van het bord Wedstrijd (`ontwerp/Wedstrijd.dc.html`, zoals
+/// `LiveField` op het live-scherm) binnen de kaart: ploegen als rondje van
+/// 54 met inkrand en de naam in smalle hoofdletters, het bordje (tegels van
+/// 54×64, die van ons zon-geel) 2° scheef — het ene scheve ding van het
+/// scherm — en daaronder in een zwart blokje met groene letters wat er
+/// boven het bordje stond (speeltijd, "Eindstand", "Afgelast", "Aftrap").
+/// Het label (beker, oefen) is een witte pil met inkrand boven het bordje,
+/// de onderrand van het veld 1,5. Wordt het bordje te breed (grote tekst,
+/// smal toestel), dan krimpt het midden; het breekt nooit.
+///
+/// Donker: de vorm van vóór het bord, ongewijzigd.
 class EventMatchField extends StatelessWidget {
   const EventMatchField({
     super.key,
@@ -111,6 +115,7 @@ class EventMatchField extends StatelessWidget {
     final design = AssistjeDesign.of(context);
     final s = score;
     final aboveText = above ?? (s == null ? l10n.agendaB4Kickoff : null);
+    if (!design.dark) return _board(context, design, aboveText);
 
     Widget board = Row(
       key: const ValueKey('match-field-board'),
@@ -249,6 +254,195 @@ class EventMatchField extends StatelessWidget {
       ),
     );
   }
+
+  /// De lichte kop (bord Wedstrijd) binnen de kaart.
+  Widget _board(
+    BuildContext context,
+    AssistjeDesign design,
+    String? aboveText,
+  ) {
+    final s = score;
+
+    Widget tile(String text, Key key, {required bool own}) => TiltedTile(
+      key: key,
+      text: text,
+      fill: own ? AssistjeDesign.sun : Colors.white,
+      fontSize: 40,
+      angle: 0,
+      radius: 14,
+      minWidth: 54,
+      minHeight: 64,
+    );
+
+    Widget board = Transform.rotate(
+      key: const ValueKey('match-field-board'),
+      angle: -2 * math.pi / 180,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: s != null
+            ? [
+                tile(
+                  '${s.$1}',
+                  const ValueKey('match-field-home'),
+                  own: ownSide == 'home',
+                ),
+                const SizedBox(width: 8),
+                ExcludeSemantics(
+                  child: Text(
+                    '–',
+                    style: DesignType.wide(
+                      fontSize: 22,
+                      color: AssistjeDesign.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                tile(
+                  '${s.$2}',
+                  const ValueKey('match-field-away'),
+                  own: ownSide == 'away',
+                ),
+              ]
+            : [
+                TiltedTile(
+                  key: const ValueKey('match-field-kickoff'),
+                  text: kickoff,
+                  fontSize: 30,
+                  angle: 0,
+                  radius: 14,
+                  minWidth: 54,
+                  minHeight: 64,
+                ),
+              ],
+      ),
+    );
+    final tap = onCenterTap;
+    if (tap != null) {
+      board = Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('match-field-tap'),
+          behavior: HitTestBehavior.opaque,
+          onTap: tap,
+          child: board,
+        ),
+      );
+    }
+
+    final label = this.label;
+    final below = this.below;
+    final center = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null) ...[
+          Container(
+            key: const ValueKey('match-field-label'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
+            child: Text(
+              label.toUpperCase(),
+              style: DesignType.cond(
+                fontSize: 11,
+                color: AssistjeDesign.ink,
+                height: 1,
+                letterSpacing: 0.66,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        board,
+        if (aboveText != null) ...[
+          const SizedBox(height: 8),
+          // De klok van het bord: zwart met groene letters (`.cond`, 14).
+          Container(
+            key: const ValueKey('match-field-clock'),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            decoration: BoxDecoration(
+              color: AssistjeDesign.ink,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              aboveText.toUpperCase(),
+              key: const ValueKey('match-field-above'),
+              style: DesignType.cond(
+                fontSize: 14,
+                color: AssistjeDesign.grass,
+                letterSpacing: 0.84,
+              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ),
+        ],
+        if (below != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              below.toUpperCase(),
+              key: const ValueKey('match-field-below'),
+              textAlign: TextAlign.center,
+              style: DesignType.cond(
+                fontSize: 11,
+                color: AssistjeDesign.ink,
+                letterSpacing: 1.3,
+              ),
+            ),
+          ),
+      ],
+    );
+
+    Widget mark(String name, bool own) => LightTeamMark(
+      name: name,
+      own: own,
+      logoUrl: own ? ownLogoUrl : (ownSide == null ? null : opponentLogo),
+      logoFills: own && ownLogoFills,
+    );
+
+    return Container(
+      key: const ValueKey('match-field'),
+      decoration: BoxDecoration(
+        color: design.field,
+        border: const Border(
+          bottom: BorderSide(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+        ),
+      ),
+      child: CustomPaint(
+        painter: FieldMowPainter(stripe: design.fieldStripe),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // De ploegen houden minstens hun rondje (54) plus wat lucht;
+              // de rest is voor het bordje, dat zo nodig krimpt.
+              const side = LightTeamMark.size + 6;
+              final room = math.max(0.0, constraints.maxWidth - 2 * (side + 8));
+              return Row(
+                children: [
+                  Expanded(child: mark(homeTeam, ownSide == 'home')),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: room),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: center),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: mark(awayTeam, ownSide == 'away')),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Het rondje van een ploeg: de eigen ploeg met het clublogo in een ring
@@ -344,12 +538,9 @@ class _ScoreTile extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(10),
       border: Border.all(color: AssistjeDesign.ink, width: 2),
-      boxShadow: const [
-        BoxShadow(
-          color: AssistjeDesign.ink,
-          offset: Offset(0, AssistjeDesign.stickerDrop),
-        ),
-      ],
+      boxShadow: AssistjeDesign.of(
+        context,
+      ).shadow(StickerLift.dot, darkColor: AssistjeDesign.ink),
     ),
     alignment: Alignment.center,
     child: Text(

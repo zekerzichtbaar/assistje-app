@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/network_logo.dart';
-import '../../../../core/widgets/presenter.dart';
+import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../auth/presentation/widgets/door_scaffold.dart';
-import '../../../join/presentation/widgets/join_door.dart';
+import '../../../auth/presentation/widgets/door_board.dart';
 
 /// Een e-mailadres dat er als een e-mailadres uitziet (de server
 /// valideert het echt).
@@ -35,69 +34,62 @@ List<(String, String)> signupDays(AppLocalizations l10n) => [
   (l10n.signupDayShortSun, l10n.signupDaySun),
 ];
 
-/// Kop van een stap: optioneel een kleine regel erboven (de clubnaam),
-/// de vraag en een uitleg.
+/// Kop van een stap: optioneel een regel erboven (de clubnaam), de vraag
+/// met een uitleg eronder, en wat Daan bij deze stap zegt.
 class SignupHeading extends StatelessWidget {
   const SignupHeading({
     required this.title,
-    this.subtitle,
+    this.text,
     this.eyebrow,
     this.daan,
     super.key,
   });
 
   final String title;
-  final String? subtitle;
+
+  /// De uitleg onder de vraag (Figtree, `inkSoft`).
+  final String? text;
   final String? eyebrow;
 
-  /// Wat Daan bij deze stap zegt: hij staat er met een gele ballon boven en
-  /// loodst de trainer door het aanmelden. Dan valt [subtitle] weg; wat
-  /// ertoe doet staat in zijn ballon.
+  /// Wat Daan bij deze stap zegt: een Daan-notitie onder de kop (regel 6).
   final String? daan;
 
   @override
   Widget build(BuildContext context) {
     final eyebrow = this.eyebrow;
-    final subtitle = this.subtitle;
+    final text = this.text;
     final daan = this.daan;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (daan != null) ...[
-            PresenterSays(
-              key: const ValueKey('signup-daan'),
-              text: daan,
-              size: 64,
-              fill: AssistjeDesign.sun,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (eyebrow != null && eyebrow.isNotEmpty) ...[
+          Text(
+            eyebrow,
+            key: const Key('signup-eyebrow'),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+              color: DoorBoardColors.inkSoft,
             ),
-            const SizedBox(height: 18),
-          ],
-          if (eyebrow != null && eyebrow.isNotEmpty) ...[
-            Text(
-              eyebrow,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Color(0x990C120D),
-              ),
-            ),
-            const SizedBox(height: 6),
-          ],
-          DoorHeadline(title),
-          // Praat Daan, dan zegt hij het al: geen uitlegregel eronder.
-          if (daan == null && subtitle != null && subtitle.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            DoorSubtitle(subtitle),
-          ],
+          ),
+          const SizedBox(height: 4),
         ],
-      ),
+        DoorBoardHeading(
+          title: title,
+          text: text == null || text.isEmpty ? null : text,
+        ),
+        if (daan != null && daan.isNotEmpty) ...[
+          const SizedBox(height: DoorBoardCard.gap),
+          DoorBoardNote(key: const ValueKey('signup-daan'), text: daan),
+        ],
+      ],
     );
   }
 }
 
-/// "Stap 2 van 5" met een balk.
+/// "STAP 2 VAN 5" met een stickerbalk in veldgroen.
 class SignupProgress extends StatelessWidget {
   const SignupProgress({required this.step, required this.total, super.key});
 
@@ -107,40 +99,42 @@ class SignupProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.signupProgress(step, total),
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: Color(0xB30C120D),
-            ),
+    final label = l10n.signupProgress(step, total);
+    return Column(
+      key: const Key('signup-progress'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label.toUpperCase(),
+          semanticsLabel: label,
+          style: DesignType.cond(
+            fontSize: 13,
+            color: AssistjeDesign.ink,
+            letterSpacing: 13 * 0.06,
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: total == 0 ? 0 : step / total,
-              minHeight: 6,
-              color: DoorColors.ink,
-              backgroundColor: const Color(0x260C120D),
-            ),
+        ),
+        const SizedBox(height: 6),
+        ExcludeSemantics(
+          child: StickerBar(
+            height: 10,
+            parts: [(total == 0 ? 0 : step / total, AssistjeDesign.grass)],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// Tekstveld in de deur-stijl met een veldfout eronder.
+/// Een veld van de deur: het label (cond) erboven, crème met inkrand, en
+/// een fout eronder als Daan-notitie (geen rode rand). [fieldKey] staat op
+/// het [TextField].
 class SignupField extends StatelessWidget {
   const SignupField({
+    required this.fieldKey,
     required this.controller,
     required this.label,
+    this.hint,
     this.error,
     this.autofocus = false,
     this.keyboardType,
@@ -155,8 +149,12 @@ class SignupField extends StatelessWidget {
     super.key,
   });
 
+  final Key fieldKey;
   final TextEditingController controller;
   final String label;
+
+  /// Een voorbeeld in het lege veld.
+  final String? hint;
   final String? error;
   final bool autofocus;
   final TextInputType? keyboardType;
@@ -171,26 +169,48 @@ class SignupField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      autofocus: autofocus,
-      keyboardType: keyboardType,
-      autofillHints: autofillHints,
-      textCapitalization: textCapitalization,
-      autocorrect: autocorrect,
-      maxLength: maxLength,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-      textInputAction: textInputAction,
-      style: const TextStyle(fontSize: 17, color: DoorColors.ink),
-      decoration: doorInputDecoration(
-        label: label,
-      ).copyWith(errorText: error, errorMaxLines: 3, suffixIcon: suffix),
+    final hint = this.hint;
+    final error = this.error;
+    // Altijd een kolom: verschijnt de fout, dan blijft het veld (en de
+    // focus) staan.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DoorBoardField(
+          label: label,
+          field: TextField(
+            key: fieldKey,
+            controller: controller,
+            autofocus: autofocus,
+            keyboardType: keyboardType,
+            autofillHints: autofillHints,
+            textCapitalization: textCapitalization,
+            autocorrect: autocorrect,
+            maxLength: maxLength,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: textInputAction,
+            style: doorBoardInputStyle,
+            cursorColor: AssistjeDesign.ink,
+            // De knop onder het veld blijft boven het toetsenbord.
+            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+            decoration: doorBoardInputDecoration(
+              hint: hint == null || hint.isEmpty ? null : hint,
+            ).copyWith(suffixIcon: suffix),
+          ),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: DoorBoardCard.gap),
+          DoorBoardNote(text: error, error: true),
+        ],
+      ],
     );
   }
 }
 
-/// Het logo van een club in een vast vak; zonder logo de beginletter.
+/// Het logo van een club in een vast vak; zonder logo de beginletter in een
+/// crème rondje met inkrand.
 class SignupClubMark extends StatelessWidget {
   const SignupClubMark({
     required this.name,
@@ -215,52 +235,37 @@ class SignupClubMark extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Color(0x0D000000),
+      padding: EdgeInsets.all(size * 0.18),
+      decoration: BoxDecoration(
+        color: DoorBoardColors.input,
         shape: BoxShape.circle,
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
       ),
-      child: Text(
-        initial.isEmpty ? '' : initial.characters.first.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: Color(0xB30C120D),
+      // De letter groeit niet mee met grote tekst: hij past in het rondje.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          initial.isEmpty ? '' : initial.characters.first.toUpperCase(),
+          style: DesignType.wide(
+            fontSize: size * 0.4,
+            height: 1,
+            color: AssistjeDesign.ink,
+          ),
         ),
       ),
     );
     final url = logoUrl;
-    if (url == null || url.isEmpty) return letter;
-    return SizedBox.square(
-      dimension: size,
-      child: NetworkLogo(url, fallback: letter),
-    );
-  }
-}
-
-/// Een rij in een lijst: wit vlak, tikbaar, met een pijltje.
-class SignupChoice extends StatelessWidget {
-  const SignupChoice({
-    required this.child,
-    required this.onTap,
-    this.chevron = true,
-    super.key,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final bool chevron;
-
-  @override
-  Widget build(BuildContext context) {
-    return DoorPanel(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Expanded(child: child),
-          if (chevron)
-            const Icon(Icons.chevron_right_rounded, color: Color(0x660C120D)),
-        ],
-      ),
+    // Het logo zegt niets wat de naam ernaast niet al zegt.
+    return ExcludeSemantics(
+      child: url == null || url.isEmpty
+          ? letter
+          : SizedBox.square(
+              dimension: size,
+              child: NetworkLogo(url, fallback: letter),
+            ),
     );
   }
 }

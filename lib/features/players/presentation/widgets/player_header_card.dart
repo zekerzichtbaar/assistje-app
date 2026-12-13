@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -8,6 +9,10 @@ import '../../data/models/player_detail_models.dart';
 
 /// Kop van het spelerdetail: grote avatar met rugnummer, naam, positie en
 /// markers (geblesseerd, vakantie, gast, aanvoerder, beheerder, jij).
+///
+/// Licht: een platte stickerkaart (hij toont alleen), het rugnummer als wit
+/// rondje met inkrand, de naam in Archivo Black 22 en "Jij" als het scheve
+/// zon-gele label (het ene scheve ding van het scherm).
 class PlayerHeaderCard extends StatelessWidget {
   const PlayerHeaderCard({
     super.key,
@@ -22,10 +27,12 @@ class PlayerHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final p = player;
     final fromTeam = p.fromTeam;
     return AppCard(
       key: const ValueKey('player-header'),
+      lifted: false,
       child: Row(
         children: [
           SizedBox(
@@ -34,30 +41,65 @@ class PlayerHeaderCard extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                AppAvatar(name: p.name, imageUrl: p.avatarUrl, size: 64),
+                AppAvatar(
+                  name: p.name,
+                  imageUrl: p.avatarUrl,
+                  size: 64,
+                  ring: dark ? null : AssistjeDesign.ink,
+                  ringWidth: dark ? 2 : AssistjeDesign.stickerBorder,
+                ),
                 if (p.shirtNumber != null)
                   Positioned(
                     right: -2,
                     bottom: -2,
-                    child: Container(
-                      key: const ValueKey('player-shirt-number'),
-                      width: 26,
-                      height: 26,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: t.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: t.surface, width: 2),
-                      ),
-                      child: Text(
-                        '${p.shirtNumber}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: t.primaryContrast,
-                        ),
-                      ),
-                    ),
+                    child: dark
+                        ? Container(
+                            key: const ValueKey('player-shirt-number'),
+                            width: 26,
+                            height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: t.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: t.surface, width: 2),
+                            ),
+                            child: Text(
+                              '${p.shirtNumber}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: t.primaryContrast,
+                              ),
+                            ),
+                          )
+                        : Container(
+                            key: const ValueKey('player-shirt-number'),
+                            width: 26,
+                            height: 26,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AssistjeDesign.ink,
+                                width: AssistjeDesign.stickerBorder,
+                              ),
+                            ),
+                            // Een cijfer krimpt, het breekt nooit.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${p.shirtNumber}',
+                                maxLines: 1,
+                                style: DesignType.wide(
+                                  fontSize: 11,
+                                  color: AssistjeDesign.ink,
+                                  height: 1,
+                                ),
+                              ),
+                            ),
+                          ),
                   ),
               ],
             ),
@@ -70,12 +112,18 @@ class PlayerHeaderCard extends StatelessWidget {
                 Text(
                   p.name,
                   key: const ValueKey('player-name'),
-                  style: TextStyle(
-                    fontSize: 22,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: t.ink,
-                  ),
+                  style: dark
+                      ? TextStyle(
+                          fontSize: 22,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink,
+                        )
+                      : DesignType.wide(
+                          fontSize: 22,
+                          color: t.ink,
+                          height: 1.15,
+                        ),
                 ),
                 const SizedBox(height: 4),
                 Wrap(
@@ -122,7 +170,12 @@ class PlayerHeaderCard extends StatelessWidget {
                         tone: AttendanceTone.pending,
                         large: true,
                       ),
-                    if (p.isSelf)
+                    if (p.isSelf && !dark)
+                      YouTag(
+                        key: const ValueKey('player-self'),
+                        label: l10n.playerDetailSelfBadge,
+                      )
+                    else if (p.isSelf)
                       RosterBadge(
                         key: const ValueKey('player-self'),
                         label: l10n.playerDetailSelfBadge,
@@ -137,7 +190,10 @@ class PlayerHeaderCard extends StatelessWidget {
                     child: Text(
                       l10n.playerDetailFromTeam(fromTeam),
                       key: const ValueKey('player-from-team'),
-                      style: TextStyle(fontSize: 12, color: t.muted),
+                      style: TextStyle(
+                        fontSize: dark ? 12 : 13,
+                        color: t.muted,
+                      ),
                     ),
                   ),
               ],

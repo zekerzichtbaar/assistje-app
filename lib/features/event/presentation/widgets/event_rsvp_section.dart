@@ -4,9 +4,11 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
+import '../../../agenda/presentation/widgets/agenda_b4.dart'
+    show b4RsvpKindColor;
 import '../../../agenda/presentation/widgets/event_card.dart' show rsvpLabel;
 import '../../data/models/event_detail_models.dart';
-import 'event_section_card.dart';
+import 'event_sticker.dart';
 
 /// Je eigen RSVP op de eventpagina: één knop per antwoord dat bij dit event
 /// hoort. Vast (grijs, niet tikbaar) als `can_change` uit staat.
@@ -89,63 +91,56 @@ class _RsvpChoice extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
+  /// Een pil van 44 pt (`rsvpBtnClass` in `EventDetail.tsx`).
+  ///
+  /// Licht: elke keuze is een witte sticker met inkrand 1,5 en schaduw 3
+  /// (regel 2: tikbaar); je gekozen antwoord is plat en heeft de soortkleur
+  /// van de rondjes in de agenda (aanwezig veldgroen, afwezig roze, kijken ijs).
+  /// Vast: geen schaduw. Donker: je gekozen antwoord is een lichte tint met
+  /// een inkrand, de rest blijft stil. Nooit vol rood voor afwezig — dat
+  /// botst met rode clubs.
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.isNextOf(context)) return _next(context);
     final t = AssistjeTokens.of(context);
-    final style = eventStatusStyle(context, status);
-    final bg = selected ? style.solid : t.sunken;
-    final fg = selected ? style.onSolid : t.inkSoft;
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: onTap != null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+    final dark = AssistjeDesign.of(context).dark;
+    if (!dark) {
+      return Semantics(
+        button: true,
+        selected: selected,
+        enabled: onTap != null,
         child: Opacity(
           opacity: onTap == null ? 0.6 : 1,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            // 44 pt: de iOS-tikvlaknorm; groeit mee met grote tekst.
+          child: EventChoiceSticker(
+            onTap: onTap,
+            chosen: selected,
+            fill: selected ? b4RsvpKindColor(status) : Colors.white,
+            radius: AssistjeTokens.radiusFull,
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: fg,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AssistjeDesign.ink,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  /// Nieuwe stijl (`rsvpBtnClass` in `EventDetail.tsx`): een pil van 44 pt.
-  /// Je gekozen antwoord is een lichte tint met een inkrand, de rest blijft
-  /// stil. Geen vol rood voor afwezig — dat botst met rode clubs.
-  Widget _next(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+      );
+    }
     final (Color tint, Color text) = switch (status) {
       AttendanceStatus.present =>
         dark
             ? (const Color(0x4010B981), const Color(0xFFA7F3D0))
-            : (AssistjeDesign.chosenPresent, const Color(0xFF0D5C34)),
+            : (AssistjeDesign.chosenPresent, AssistjeDesign.gainInk),
       AttendanceStatus.absent =>
         dark
             ? (const Color(0x40EF4444), const Color(0xFFFECACA))
-            : (AssistjeDesign.chosenAbsent, const Color(0xFF8F1010)),
+            : (AssistjeDesign.chosenAbsent, AssistjeDesign.owedInk),
       _ =>
         dark
             ? (const Color(0x4006B6D4), const Color(0xFFA5F3FC))
@@ -173,7 +168,7 @@ class _RsvpChoice extends StatelessWidget {
                   : Border.all(color: t.line, width: 1.5),
               // Gekozen: de harde inkschaduw van de actieve pil.
               boxShadow: selected
-                  ? AssistjeDesign.of(context).hardShadow
+                  ? AssistjeDesign.of(context).shadow(StickerLift.button)
                   : const [],
             ),
             child: Text(

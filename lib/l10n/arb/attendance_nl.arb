@@ -16,16 +16,6 @@
   "attendanceStaffBadge": "staf",
   "attendanceGuestBadge": "gast",
   "attendanceStandingBadge": "vaste dag",
-  "attendanceSetTitle": "Aanwezigheid van {name}",
-  "@attendanceSetTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "attendanceSetHint": "Je geeft dit door namens deze persoon.",
-  "attendanceStatusPending": "Openstaand",
   "attendanceSaved": "Aanwezigheid opgeslagen",
   "attendanceSaveFailed": "Opslaan lukte niet",
   "attendanceAddGuest": "Gast toevoegen",

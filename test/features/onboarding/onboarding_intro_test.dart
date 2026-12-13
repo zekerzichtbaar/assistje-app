@@ -1,7 +1,6 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/glyph.dart';
 import 'package:assistje/core/widgets/presenter.dart';
@@ -61,12 +60,10 @@ Future<(ProviderContainer, FakeHttpAdapter, _FakeShare)> _start(
   Map<String, Object>? prefs,
   void Function(FakeHttpAdapter http)? setup,
   Finder? until,
-  AppDesign design = AppDesign.classic,
 }) async {
   final share = _FakeShare();
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership ?? _trainer()],
     introSeen: false,
     prefs: prefs,
@@ -96,14 +93,8 @@ Future<void> _settleToast(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('nieuwe stijl: Daan loodst je erdoor, in plaats van het icoon', (
-    tester,
-  ) async {
-    await _start(
-      tester,
-      design: AppDesign.next,
-      until: _key('intro-invite-active'),
-    );
+  testWidgets('Daan loodst je erdoor, in plaats van het icoon', (tester) async {
+    await _start(tester, until: _key('intro-invite-active'));
     final daan = tester.widget<PresenterSays>(
       find.descendant(
         of: _key('intro-step-invite'),
@@ -125,11 +116,6 @@ void main() {
       ),
       findsNothing,
     );
-  });
-
-  testWidgets('klassieke stijl: het icoon, geen Daan', (tester) async {
-    await _start(tester, until: _key('intro-invite-active'));
-    expect(find.byType(PresenterSays), findsNothing);
   });
 
   group('wanneer de intro opent', () {

@@ -35,6 +35,7 @@
   "liveBreak": "Rust",
   "livePause": "Pauze",
   "liveEnded": "Afgelopen",
+  "liveTimelineTitle": "Tijdlijn",
   "liveTimelineEmpty": "Nog geen gebeurtenissen.",
   "liveOwnGoalBadge": "e.d.",
   "livePenalty": "Strafschop",

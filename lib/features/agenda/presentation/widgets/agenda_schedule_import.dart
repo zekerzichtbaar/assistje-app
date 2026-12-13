@@ -47,29 +47,11 @@ class AgendaScheduleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    return Semantics(
-      button: true,
+    return StickerIconButton(
+      tapKey: const ValueKey('agenda-schedule-import'),
       label: l10n.agendaScheduleButtonLabel,
-      child: Material(
-        color: t.surface,
-        shape: CircleBorder(side: BorderSide(color: t.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const ValueKey('agenda-schedule-import'),
-          onTap: () {
-            unawaited(Haptics.light());
-            unawaited(openScheduleImport(context, membership));
-          },
-          child: ConstrainedBox(
-            // Tikvlak minstens 44×44 pt.
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.all(9),
-              child: AppIcon(PhosphorIconsDuotone.trophy, color: t.ink),
-            ),
-          ),
-        ),
-      ),
+      icon: AppIcon(PhosphorIconsDuotone.trophy, color: t.ink),
+      onTap: () => unawaited(openScheduleImport(context, membership)),
     );
   }
 }

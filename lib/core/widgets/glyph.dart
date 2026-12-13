@@ -29,6 +29,7 @@ enum GlyphName {
   korfball,
   cake,
   injury,
+  thermometer,
   vacation,
   beer,
   flag,

@@ -10,17 +10,19 @@ import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
-import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../profile/presentation/widgets/next_settings_groups.dart';
 import '../../profile/presentation/widgets/settings_group.dart';
 import '../application/notification_preferences_controller.dart';
-import '../data/models/notification_models.dart';
 
 /// Pushvoorkeuren (`/profile/notifications`): de categorieën uit de
 /// API-catalogus (`types`), in die volgorde, elk met een schakelaar.
 /// Poule-categorieën alleen als het actieve team een poule heeft.
+///
+/// Licht: 18 van de kant (zoals Profiel), de voetnoot uit Daans mond onder
+/// de lijst (stickervel, regel 6) en een fout via [EmptyState] (ook Daan).
+/// Donker: 12 van de kant en de voetnoot klein onder de kaart.
 class NotificationPreferencesScreen extends ConsumerWidget {
   const NotificationPreferencesScreen({super.key});
 
@@ -72,21 +74,22 @@ class NotificationPreferencesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
+    final side = dark ? 12.0 : 18.0;
     final async = ref.watch(notificationPreferencesControllerProvider);
     final prefs = async.value;
     // Zonder team (of `/me`) alles tonen.
     final hasPoule = ref.watch(currentMembershipProvider)?.hasPoule ?? true;
 
     final List<Widget> content;
-    if (prefs != null && AssistjeDesign.isNextOf(context)) {
-      // Nieuwe stijl: dezelfde groep als op de Mij-tab (`Profile/Edit.tsx`),
+    if (prefs != null) {
+      // Dezelfde groep als op de Mij-tab (`Profile/Edit.tsx`),
       // met de schakelaar voor dit toestel bovenaan.
       content = [
         SliverToBoxAdapter(
           child: SettingsGroup(
             key: const ValueKey('notification-preferences-list'),
-            footer: l10n.profileNextNotificationsFooter,
+            footer: dark ? l10n.profileNextNotificationsFooter : null,
             children: [
               if (ref.watch(pushMessagingProvider) != null) const NextPushRow(),
               for (final type in prefs.types)
@@ -94,52 +97,31 @@ class NotificationPreferencesScreen extends ConsumerWidget {
                   SettingsRow(
                     title: type.label,
                     detail: type.description,
-                    trailing: appSwitch(
-                      context,
-                      key: ValueKey('pref-${type.key}'),
-                      value: type.enabled,
-                      onChanged: (value) =>
-                          _toggle(context, ref, type.key, value),
+                    trailing: Semantics(
+                      label: type.label,
+                      child: appSwitch(
+                        context,
+                        key: ValueKey('pref-${type.key}'),
+                        value: type.enabled,
+                        onChanged: (value) =>
+                            _toggle(context, ref, type.key, value),
+                      ),
                     ),
                   ),
             ],
           ),
         ),
-      ];
-    } else if (prefs != null) {
-      final types = [
-        for (final type in prefs.types)
-          if (!type.pouleOnly || hasPoule) type,
-      ];
-      content = [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-            child: Text(
-              l10n.notificationsPreferencesIntro,
-              style: TextStyle(fontSize: 14, height: 1.4, color: t.muted),
+        // Licht: Daan sluit de lijst af met de voetnoot.
+        if (!dark)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: DaanBubble(
+                key: const ValueKey('notification-preferences-daan'),
+                title: l10n.profileNextNotificationsFooter,
+              ),
             ),
           ),
-        ),
-        SliverToBoxAdapter(
-          child: AppCard(
-            key: const ValueKey('notification-preferences-list'),
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var i = 0; i < types.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, thickness: 1, color: t.lineSoft),
-                  _PreferenceRow(
-                    type: types[i],
-                    onChanged: (value) =>
-                        _toggle(context, ref, types[i].key, value),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
       ];
     } else if (async.hasError) {
       content = [
@@ -158,11 +140,14 @@ class NotificationPreferencesScreen extends ConsumerWidget {
         ),
       ];
     } else {
+      // Laden informeert alleen: in licht een kaart (ronding 18) zonder
+      // schaduw.
       content = const [
         SliverToBoxAdapter(
           child: AppCard(
             key: ValueKey('notification-preferences-skeleton'),
             padding: EdgeInsets.zero,
+            lifted: false,
             child: SkeletonList(count: 6),
           ),
         ),
@@ -176,13 +161,12 @@ class NotificationPreferencesScreen extends ConsumerWidget {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('notification-preferences-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(context, ref),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
@@ -191,65 +175,6 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             else
               ...content,
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PreferenceRow extends StatelessWidget {
-  const _PreferenceRow({required this.type, required this.onChanged});
-
-  final NotificationPreferenceType type;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return MergeSemantics(
-      child: InkWell(
-        onTap: () => onChanged(!type.enabled),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      type.label,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
-                      ),
-                    ),
-                    if (type.description.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          type.description,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.35,
-                            color: t.muted,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              appSwitch(
-                context,
-                key: ValueKey('pref-${type.key}'),
-                value: type.enabled,
-                activeTrackColor: t.primary,
-                onChanged: onChanged,
-              ),
-            ],
-          ),
         ),
       ),
     );

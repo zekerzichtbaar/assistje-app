@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/event/data/models/event_detail_models.dart';
 import 'package:assistje/features/fines/data/fines_repository.dart';
@@ -147,7 +146,6 @@ void main() {
         ),
       ),
       dark: false,
-      design: AppDesign.next,
     );
     await tester.tap(find.text('open'));
     await tester.pump();

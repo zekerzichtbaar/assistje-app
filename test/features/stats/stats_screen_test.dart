@@ -64,9 +64,13 @@ void main() {
     expect(_tile('minutes', 14), findsOneWidget);
     expect(_tile('flag', 14), findsOneWidget);
     expect(_tile('matches', 14), findsNothing);
-    expect(find.text('min · 8 w.'), findsOneWidget);
-    expect(find.text('vlag · 1×'), findsOneWidget);
-    expect(find.text('⚽ Topscorer'), findsOneWidget);
+    expect(find.text('MIN · 8 W.'), findsOneWidget);
+    expect(find.text('VLAG · 1×'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('stats-title-top_scorer')),
+      findsOneWidget,
+    );
+    expect(find.text('Topscorer'), findsOneWidget);
     // Kaarten: Sam geel, Joris rood.
     expect(find.byKey(const ValueKey('stats-yellow-14')), findsOneWidget);
     expect(find.byKey(const ValueKey('stats-red-22')), findsOneWidget);
@@ -126,7 +130,7 @@ void main() {
 
     expect(_tile('goals', 14), findsOneWidget);
     expect(_tile('flag', 14), findsNothing);
-    expect(find.text('Doelpunten'), findsWidgets);
+    expect(find.text('DOELPUNTEN'), findsWidgets);
   });
 
   testWidgets('sorteren op assists zet Joris bovenaan met medaille', (
@@ -224,7 +228,8 @@ void main() {
         }),
       ),
     );
-    expect(find.text('Periode: Heel seizoen'), findsOneWidget);
+    // Licht: de filterknop toont alleen de keuze.
+    expect(find.text('Heel seizoen'), findsOneWidget);
 
     await _tap(tester, find.byKey(const ValueKey('stats-window')));
     expect(find.text('SEIZOEN'), findsOneWidget);
@@ -246,7 +251,7 @@ void main() {
     expect(http.requestsTo(_stats).last.options.uri.queryParameters, {
       'period': '8',
     });
-    expect(find.text('Periode: Periode 2'), findsOneWidget);
+    expect(find.text('Periode 2'), findsOneWidget);
   });
 
   testWidgets('vorm: een stipje per event, oud naar nieuw', (tester) async {

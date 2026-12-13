@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,11 +19,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   required Map<String, dynamic> membership,
   int playerId = 14,
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership],
     setup: setup,
   );
@@ -85,15 +82,15 @@ void main() {
       setup: (http) => http.on(_detail, 200, RosterFixtures.playerDetail()),
     );
 
-    await tester.ensureVisible(find.text('Carrière'));
-    await tester.tap(find.text('Carrière'));
+    await tester.ensureVisible(find.text('CARRIÈRE'));
+    await tester.tap(find.text('CARRIÈRE'));
     await tester.pumpAndSettle();
 
     expect(_text(tester, 'stat-matches'), '41');
     expect(_text(tester, 'stat-goals'), '12');
     expect(_text(tester, 'stat-attendance-match'), '84%');
 
-    await tester.tap(find.text('Seizoen'));
+    await tester.tap(find.text('SEIZOEN'));
     await tester.pumpAndSettle();
     expect(_text(tester, 'stat-matches'), '8');
   });
@@ -279,7 +276,6 @@ void main() {
         role: 'trainer',
         features: {'vacations': true},
       ),
-      design: AppDesign.next,
       setup: (http) =>
           http.on(_detail, 200, RosterFixtures.managedPlayerDetail()),
     );
@@ -302,7 +298,6 @@ void main() {
     await _open(
       tester,
       membership: RosterFixtures.membership(),
-      design: AppDesign.next,
       setup: (http) => http.on(_detail, 200, RosterFixtures.playerDetail()),
     );
 

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../live/presentation/widgets/live_ui.dart'
     show liveResultSuffixText;
@@ -25,7 +27,7 @@ String? matchFieldLabel(AppLocalizations l10n, String? competition) =>
 String? matchFieldBelow(AppLocalizations l10n, String? suffix) =>
     liveResultSuffixText(l10n, suffix);
 
-/// Bovenaan een wedstrijd in de nieuwe stijl (`MatchHeroField` in
+/// Bovenaan een wedstrijd (`MatchHeroField` in
 /// `EventDetail.tsx`): de stickerkaart met het veld, en daaronder de datum en
 /// de verzameltijd. Vóór de aftrap staat de aftraptijd in het bordje, daarna
 /// de stand; tijdens de wedstrijd loopt de speeltijd erboven mee.
@@ -33,6 +35,12 @@ String? matchFieldBelow(AppLocalizations l10n, String? suffix) =>
 /// In de app staat het scorebord met de tijdlijn op het live-scherm; is er
 /// iets te volgen of na te lezen, dan opent een tik op de kaart dat scherm
 /// ([onOpenLive]).
+///
+/// Licht: een witte sticker met de kop van het bord Wedstrijd erin
+/// ([EventMatchField]); alleen met [onOpenLive] (tikbaar) heeft hij een
+/// schaduw en schuift hij bij indrukken in zijn schaduw (regel 2). De
+/// datumregel staat in de smalle hoofdletter (regel 4: labels en tijd).
+/// Donker: de [MatchStickerCard] van altijd.
 class EventMatchHero extends StatefulWidget {
   const EventMatchHero({
     super.key,
@@ -124,63 +132,94 @@ class _EventMatchHeroState extends State<EventMatchHero> {
     }
 
     final meetAt = e.meetAt;
+    final dark = AssistjeDesign.of(context).dark;
     final strong = TextStyle(
       fontWeight: FontWeight.w600,
       color: t.ink,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-
-    final card = MatchStickerCard(
-      key: const ValueKey('event-match-hero'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          EventMatchField(
-            homeTeam:
-                e.homeTeam ??
-                (weAreHome ? widget.teamName : l10n.eventDetailHome),
-            awayTeam:
-                e.awayTeam ??
-                (weAreHome ? l10n.eventDetailAway : widget.teamName),
-            ownSide: weAreHome ? 'home' : 'away',
-            ownLogoUrl: widget.logoUrl,
-            ownLogoFills: widget.logoFills,
-            opponentLogo: e.opponentLogo,
-            label: matchFieldLabel(l10n, e.competition),
-            score: hasScore ? (e.homeScore ?? 0, e.awayScore ?? 0) : null,
-            kickoff: time.format(e.startsAt.toLocal()),
-            above: above,
-            below: !isLive && hasScore
-                ? matchFieldBelow(l10n, live?.resultSuffix)
-                : null,
-          ),
-          if (widget.recap case final recap?)
-            recap
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: eventDetailFullDate(e.startsAt)),
-                    if (meetAt != null) ...[
-                      TextSpan(text: ' · ${l10n.eventDetailMeetAt} '),
-                      TextSpan(
-                        text: time.format(meetAt.toLocal()),
-                        style: strong,
-                      ),
-                    ],
-                  ],
-                ),
-                key: const ValueKey('event-match-hero-date'),
-                style: TextStyle(fontSize: 13, color: t.muted),
-              ),
+    // Licht: "ZONDAG 11 OKTOBER 2099 · VERZAMELEN 13:15" in de smalle
+    // hoofdletter; voorgelezen zoals het er in gewone letters staat.
+    final dateText = eventDetailFullDate(e.startsAt);
+    final meetText = meetAt == null ? null : time.format(meetAt.toLocal());
+    // Licht: "VERZAMELEN" blijft aan zijn tijd vast.
+    final meetLine = meetText == null
+        ? null
+        : '${l10n.eventDetailMeetAt}\u00A0$meetText';
+    final Widget dateLine = dark
+        ? Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: dateText),
+                if (meetText != null) ...[
+                  TextSpan(text: ' · ${l10n.eventDetailMeetAt} '),
+                  TextSpan(text: meetText, style: strong),
+                ],
+              ],
             ),
-        ],
-      ),
+            key: const ValueKey('event-match-hero-date'),
+            style: TextStyle(fontSize: 13, color: t.muted),
+          )
+        : Text(
+            [dateText, ?meetLine].join(' · ').toUpperCase(),
+            key: const ValueKey('event-match-hero-date'),
+            semanticsLabel: [dateText, ?meetLine].join(' · '),
+            style: DesignType.cond(
+              fontSize: 13,
+              color: t.ink,
+              height: 1.3,
+              letterSpacing: 13 * 0.06,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          );
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        EventMatchField(
+          homeTeam:
+              e.homeTeam ??
+              (weAreHome ? widget.teamName : l10n.eventDetailHome),
+          awayTeam:
+              e.awayTeam ??
+              (weAreHome ? l10n.eventDetailAway : widget.teamName),
+          ownSide: weAreHome ? 'home' : 'away',
+          ownLogoUrl: widget.logoUrl,
+          ownLogoFills: widget.logoFills,
+          opponentLogo: e.opponentLogo,
+          label: matchFieldLabel(l10n, e.competition),
+          score: hasScore ? (e.homeScore ?? 0, e.awayScore ?? 0) : null,
+          kickoff: time.format(e.startsAt.toLocal()),
+          above: above,
+          below: !isLive && hasScore
+              ? matchFieldBelow(l10n, live?.resultSuffix)
+              : null,
+        ),
+        if (widget.recap case final recap?)
+          recap
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: dateLine,
+          ),
+      ],
     );
 
     final open = widget.onOpenLive;
+    if (!dark) {
+      final card = AppCard(
+        key: const ValueKey('event-match-hero'),
+        padding: EdgeInsets.zero,
+        lifted: open != null,
+        onTap: open,
+        child: content,
+      );
+      return open == null ? card : Semantics(button: true, child: card);
+    }
+
+    final card = MatchStickerCard(
+      key: const ValueKey('event-match-hero'),
+      child: content,
+    );
     if (open == null) return card;
     return Semantics(
       button: true,

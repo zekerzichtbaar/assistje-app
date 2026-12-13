@@ -53,7 +53,8 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
+  // Midden in beeld: bovenaan schuift de rij onder de zwevende topbar.
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
@@ -62,14 +63,14 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 void main() {
   testWidgets('één team: geen Mijn teams', (tester) async {
     await _open(tester, teams: [ApiFixtures.membership()]);
-    expect(find.byKey(const ValueKey('profile-team')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-account')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-teams')), findsNothing);
   });
 
   testWidgets('meer teams: lijst met nu open en Verlaten', (tester) async {
     await _open(tester);
     expect(find.byKey(const ValueKey('profile-teams')), findsOneWidget);
-    expect(find.text('Mijn teams'), findsOneWidget);
+    expect(find.text('MIJN TEAMS'), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-teams-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-teams-9')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-teams-leave-3')), findsOneWidget);

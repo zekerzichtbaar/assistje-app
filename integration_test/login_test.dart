@@ -22,7 +22,7 @@ void main() {
     expect(find.text('Agenda'), findsWidgets);
     await scrollTo(
       tester,
-      find.byKey(ValueKey('event-${E2eFixture.current.matchUpcoming}')),
+      find.byKey(ValueKey('e-${E2eFixture.current.matchUpcoming}')),
       within: find.byKey(const ValueKey('agenda-screen')),
     );
   });

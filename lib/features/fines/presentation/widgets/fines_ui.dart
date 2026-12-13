@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
+import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/money.dart';
@@ -106,6 +107,22 @@ String fineStatusLabel(AppLocalizations l10n, FineStatus status) =>
       FineStatus.unknown => l10n.finesStatusUnknown,
     };
 
+/// Rode letters voor wat nog open staat (bord Boetepot): donkerder dan
+/// `dangerText`, leesbaar op roze en wit. Dezelfde inkt als op de boetepot.
+const Color finesOwedInk = AssistjeDesign.owedInk;
+
+/// Groene letters voor wat betaald is of de pot in kwam (bord Boetepot).
+const Color finesGainInk = AssistjeDesign.gainInk;
+
+/// Vlak en letter van een status in licht: open roze met rode letters
+/// (nooit vol rood), betaald lichtgroen met groene letters, kwijtgescholden
+/// wit met inkt.
+(Color, Color) fineStatusColors(FineStatus status) => switch (status) {
+  FineStatus.open => (AssistjeDesign.chosenAbsent, finesOwedInk),
+  FineStatus.paid => (AssistjeDesign.chosenPresent, finesGainInk),
+  FineStatus.waived || FineStatus.unknown => (Colors.white, AssistjeDesign.ink),
+};
+
 /// Klein label in de kleur van de status (open rood, betaald groen,
 /// kwijtgescholden grijs).
 class FineStatusBadge extends StatelessWidget {
@@ -117,38 +134,13 @@ class FineStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final design = AssistjeDesign.of(context);
-    if (design.isNext && !design.dark) {
-      // Nieuwe stijl: de sticker van de agenda, de gekozen RSVP-tint met een
-      // inkrand; open in rode letters (nooit vol rood).
-      final bg = switch (status) {
-        FineStatus.open => AssistjeDesign.chosenAbsent,
-        FineStatus.paid => AssistjeDesign.chosenPresent,
-        FineStatus.waived || FineStatus.unknown => Colors.white,
-      };
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: 1.5,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
-        ),
-        child: Text(
-          fineStatusLabel(l10n, status).toUpperCase(),
-          style: DesignType.cond(
-            fontSize: 11,
-            height: 1.1,
-            letterSpacing: 0.6,
-            color: status == FineStatus.open
-                ? AssistjeDesign.dangerText
-                : AssistjeDesign.ink,
-          ),
-        ),
-      );
+    if (!design.dark) {
+      // De pil van de boetepot ("€ 2,50 OPEN"): cond 11 met een inkrand,
+      // in de tint van de status ([fineStatusColors]).
+      final (bg, fg) = fineStatusColors(status);
+      return FinesPill(label: fineStatusLabel(l10n, status), fill: bg, ink: fg);
     }
+    // In het donker: een zacht getint label.
     final (bg, fg) = switch (status) {
       FineStatus.open => (StatusColors.red100, StatusColors.red700),
       FineStatus.paid => (StatusColors.emerald100, StatusColors.emerald700),
@@ -174,21 +166,92 @@ class FineStatusBadge extends StatelessWidget {
   }
 }
 
+/// Een pilletje als op het bord Boetepot ("€ 2,50 OPEN"): cond 11 in
+/// hoofdletters, inkrand 1,5, `1px 7px`. Alleen licht; standaard roze met
+/// rode letters (wat open staat).
+class FinesPill extends StatelessWidget {
+  const FinesPill({
+    super.key,
+    required this.label,
+    this.fill = AssistjeDesign.chosenAbsent,
+    this.ink = finesOwedInk,
+  });
+
+  final String label;
+  final Color fill;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      ),
+    ),
+    child: Text(
+      label.toUpperCase(),
+      maxLines: 1,
+      style: DesignType.cond(
+        fontSize: 11,
+        color: ink,
+        height: 1.2,
+        letterSpacing: 11 * 0.06,
+      ),
+    ),
+  );
+}
+
 /// Een kop boven een blok (`Per persoon`, `Pot`).
+///
+/// Met [board] in licht zoals het bord Boetepot: cond 14 in hoofdletters,
+/// 4 van de kant, 18 erboven (14 tussen de blokken plus 4) en 8 eronder
+/// (14 min 6). In donker, en zonder [board], de gewone [SectionLabel].
 class FinesSectionTitle extends StatelessWidget {
-  const FinesSectionTitle(this.text, {super.key, this.color});
+  const FinesSectionTitle(
+    this.text, {
+    super.key,
+    this.color,
+    this.board = false,
+  });
 
   final String text;
   final Color? color;
 
+  /// De kop van het bord Boetepot (alleen licht).
+  final bool board;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16),
-    child: SectionLabel(text, color: color),
-  );
+  Widget build(BuildContext context) {
+    if (board && !AssistjeDesign.of(context).dark) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
+        child: Semantics(
+          header: true,
+          child: Text(
+            text.toUpperCase(),
+            style: DesignType.cond(
+              fontSize: 14,
+              color: color ?? AssistjeDesign.ink,
+              height: 1.2,
+              letterSpacing: 14 * 0.06,
+            ),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: SectionLabel(text, color: color),
+    );
+  }
 }
 
-/// Een foutmelding bovenin een formulier.
+/// Een foutmelding bovenin een formulier. In licht zegt Daan het
+/// (regel 6: "Daan praat, het systeem niet"); in donker rode tekst.
 class FinesFormError extends StatelessWidget {
   const FinesFormError(this.message, {super.key});
 
@@ -197,9 +260,143 @@ class FinesFormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Text(
-      message,
-      style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+    child: AssistjeDesign.of(context).dark
+        ? Text(
+            message,
+            style: const TextStyle(fontSize: 14, color: StatusColors.red600),
+          )
+        : FinesDaan(message),
+  );
+}
+
+/// Daan met een ballon in een boetesheet (licht): uitleg en meldingen komen
+/// uit zijn mond. Klein (64), links uitgelijnd, zodat hij in de sheet past.
+class FinesDaan extends StatelessWidget {
+  const FinesDaan(this.text, {super.key, this.title});
+
+  /// Hoe groot Daan in een sheet staat.
+  static const double size = 64;
+
+  /// Zonder [title] staat [text] vet; met [title] is dat de vette regel en
+  /// [text] de gewone eronder (voor een langere uitleg).
+  final String text;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => DaanBubble(
+    title: title,
+    text: text,
+    size: size,
+    alignment: MainAxisAlignment.start,
+  );
+}
+
+/// Een veldlabel in een boetesheet. Licht: cond 12 in hoofdletters, inkt
+/// (zoals VAN/TOT in de vakantiesheet); donker de oude 14/600 `inkSoft`.
+class FinesFieldLabel extends StatelessWidget {
+  const FinesFieldLabel(this.text, {super.key});
+
+  final String text;
+
+  /// De ruimte tussen label en invoerveld.
+  static double gapOf(BuildContext context) =>
+      AssistjeDesign.of(context).dark ? 4 : 6;
+
+  @override
+  Widget build(BuildContext context) {
+    if (AssistjeDesign.of(context).dark) {
+      return Text(
+        text,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AssistjeTokens.of(context).inkSoft,
+        ),
+      );
+    }
+    return Text(
+      text.toUpperCase(),
+      style: DesignType.cond(
+        fontSize: 12,
+        color: AssistjeDesign.ink,
+        height: 1,
+        letterSpacing: 12 * 0.06,
+      ),
+    );
+  }
+}
+
+/// Een korte veldfout onder een keuze of veld: licht in de rode inkt van de
+/// boetepot (600), donker rood-600 zoals altijd.
+class FinesFieldError extends StatelessWidget {
+  const FinesFieldError(
+    this.message, {
+    super.key,
+    this.fontSize = 13,
+    this.textAlign,
+    this.top = 6,
+  });
+
+  final String message;
+  final double fontSize;
+  final TextAlign? textAlign;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = AssistjeDesign.of(context).dark;
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: Text(
+        message,
+        textAlign: textAlign,
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: dark ? null : FontWeight.w600,
+          color: dark ? StatusColors.red600 : finesOwedInk,
+        ),
+      ),
+    );
+  }
+}
+
+/// Tussen twee secties van een boetesheet: licht een stippellijn met
+/// [lightGap] erboven en eronder; donker de oude [darkGap] lucht.
+class FinesSheetDivider extends StatelessWidget {
+  const FinesSheetDivider({super.key, this.darkGap = 16, this.lightGap = 16});
+
+  final double darkGap;
+  final double lightGap;
+
+  @override
+  Widget build(BuildContext context) => AssistjeDesign.of(context).dark
+      ? SizedBox(height: darkGap)
+      : Padding(
+          padding: EdgeInsets.symmetric(vertical: lightGap),
+          child: const StickerDivider(),
+        );
+}
+
+/// Een witte kaart met inkrand zonder schaduw (licht, regel 2: hij toont
+/// alleen; de knoppen erin zijn tikbaar), de [children] gescheiden door
+/// stippellijnen.
+class FinesInfoCard extends StatelessWidget {
+  const FinesInfoCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    lifted: false,
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, child) in children.indexed) ...[
+          if (index > 0) const StickerDivider(),
+          child,
+        ],
+      ],
     ),
   );
 }

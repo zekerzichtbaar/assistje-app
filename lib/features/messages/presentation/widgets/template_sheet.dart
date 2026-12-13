@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../event/presentation/widgets/event_sticker.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/messages_models.dart';
 import 'messages_ui.dart';
 
@@ -13,6 +16,11 @@ const _fields = ['title_template', 'body_template'];
 /// Eigen titel/tekst van een automatische melding, zoals het uitklapblok
 /// van `AutoSettingRow` in de PWA. Leeg = standaardtekst. [onSave] doet het
 /// verzoek en geeft de fout terug; bij succes sluit de sheet met `true`.
+///
+/// Licht: een formulierfout zegt Daan bovenin, labels in de smalle
+/// hoofdletter, veldfouten in `dangerText` 600, een stippellijn boven de
+/// placeholders (witte stickers met schaduw 2), Bewaren 52 hoog en
+/// terugdraaien als witte stickerknop. Donker: zoals het was.
 Future<bool?> showTemplateSheet(
   BuildContext context, {
   required AutoMessageSetting setting,
@@ -109,8 +117,107 @@ class _TemplateFormState extends State<TemplateForm> {
     });
   }
 
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final error = _error;
+    final tokens = widget.setting.placeholderTokens;
+
+    return Column(
+      key: const ValueKey('messages-template-form'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null && !isMessagesFieldError(error, _fields))
+          MessagesFormError(
+            messagesErrorText(l10n, error),
+            key: const ValueKey('messages-template-error'),
+          ),
+        MessagesFieldLabel(l10n.messagesTemplateTitle),
+        TextField(
+          key: const ValueKey('messages-template-title'),
+          controller: _title,
+          focusNode: _titleFocus,
+          enabled: !_busy,
+          maxLength: 200,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: l10n.messagesTemplateDefault,
+            errorText: messagesFieldError(error, 'title_template'),
+            errorStyle: SettingsHint.boardErrorStyle,
+            errorMaxLines: 3,
+          ),
+        ),
+        const SizedBox(height: 14),
+        MessagesFieldLabel(l10n.messagesTemplateBody),
+        TextField(
+          key: const ValueKey('messages-template-body'),
+          controller: _body,
+          focusNode: _bodyFocus,
+          enabled: !_busy,
+          maxLength: 1000,
+          minLines: 2,
+          maxLines: 6,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: l10n.messagesTemplateDefault,
+            errorText: messagesFieldError(error, 'body_template'),
+            errorStyle: SettingsHint.boardErrorStyle,
+            errorMaxLines: 3,
+          ),
+        ),
+        if (tokens.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: StickerDivider(),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l10n.messagesTemplatePlaceholders,
+              style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
+            ),
+          ),
+          Wrap(
+            // Ruimte voor de schaduw van 2.
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final token in tokens)
+                _TokenChip(
+                  key: ValueKey('messages-template-token-$token'),
+                  token: token,
+                  onTap: _busy ? null : () => _insert(token),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('messages-template-save'),
+          label: l10n.messagesTemplateSave,
+          loading: _busy,
+          onPressed: _busy || !_dirty ? null : _save,
+        ),
+        if (_dirty) ...[
+          const SizedBox(height: 10),
+          SecondaryButton(
+            key: const ValueKey('messages-template-reset'),
+            label: l10n.messagesTemplateReset,
+            expand: true,
+            onPressed: _busy ? null : _reset,
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final error = _error;
@@ -196,4 +303,40 @@ class _TemplateFormState extends State<TemplateForm> {
       ],
     );
   }
+}
+
+/// Eén placeholder om in te voegen (licht): een witte sticker met schaduw 2,
+/// minstens 44 hoog (het tikvlak).
+class _TokenChip extends StatelessWidget {
+  const _TokenChip({super.key, required this.token, required this.onTap});
+
+  final String token;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    child: EventChoiceSticker(
+      onTap: onTap,
+      radius: 22,
+      lift: StickerLift.dot,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 44),
+      // Verticaal in het midden, maar zo smal als de placeholder.
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          token,
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
+            color: AssistjeDesign.ink,
+          ),
+        ),
+      ),
+    ),
+  );
 }

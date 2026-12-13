@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,11 +26,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [_trainer],
     setup: (http) {
       http.on(_index, 200, overview ?? MessagesFixtures.overview());
@@ -78,7 +75,9 @@ void main() {
     expect(find.text('door Coach Ronald · 18 ontvangers'), findsOneWidget);
     // Link-label uit link_targets in plaats van het kale pad.
     expect(find.text('za 11 okt 14:30 · Vogels 3'), findsOneWidget);
-    expect(find.text('Verjaardag'), findsNWidgets(2));
+    // Als instelling en als label (in hoofdletters) bij een verstuurde push.
+    expect(find.text('Verjaardag'), findsOneWidget);
+    expect(find.text('VERJAARDAG'), findsOneWidget);
     expect(
       find.text('Late afmelding (naar trainers & penningmeester)'),
       findsOneWidget,
@@ -198,12 +197,12 @@ void main() {
     await _fill(tester);
 
     final toggle = find.byKey(const ValueKey('messages-compose-spectators'));
-    expect(tester.widget<Switch>(toggle).value, isFalse);
+    expect(tester.widget<StickerSwitch>(toggle).value, isFalse);
     expect(find.text('Ook naar toeschouwers'), findsOneWidget);
     expect(find.text('3 toeschouwers in dit team'), findsOneWidget);
 
     await _tap(tester, toggle);
-    expect(tester.widget<Switch>(toggle).value, isTrue);
+    expect(tester.widget<StickerSwitch>(toggle).value, isTrue);
     expect(find.text('Verstuur naar team + toeschouwers'), findsOneWidget);
 
     await _tap(tester, find.byKey(const ValueKey('messages-compose-send')));
@@ -290,7 +289,7 @@ void main() {
       tester,
       setup: (http) => http.on(_settings, 200, MessagesFixtures.settingRow()),
     );
-    Switch toggle() => tester.widget<Switch>(
+    StickerSwitch toggle() => tester.widget<StickerSwitch>(
       find.byKey(const ValueKey('messages-toggle-birthday')),
     );
     expect(toggle().value, isTrue);
@@ -317,7 +316,7 @@ void main() {
     expect(find.text('Wijzigen mislukt'), findsOneWidget);
     expect(
       tester
-          .widget<Switch>(
+          .widget<StickerSwitch>(
             find.byKey(const ValueKey('messages-toggle-birthday')),
           )
           .value,
@@ -356,10 +355,8 @@ void main() {
     expect(find.text('Tekst bewaard'), findsOneWidget);
   });
 
-  testWidgets('nieuwe stijl: de berichtenkaart heeft de getekende megafoon', (
-    tester,
-  ) async {
-    await _open(tester, design: AppDesign.next);
+  testWidgets('de berichtenkaart heeft de getekende megafoon', (tester) async {
+    await _open(tester);
 
     final card = find.byKey(const ValueKey('messages-compose-card'));
     expect(

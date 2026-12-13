@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:assistje/app.dart';
 import 'package:assistje/core/push/push_messaging.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/profile/data/avatar_picker.dart';
+import 'package:assistje/features/profile/presentation/widgets/settings_group.dart';
+import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +71,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     ..physicalSize = const Size(1800, 6000)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final backend = TestBackend(token: '12|abc', design: AppDesign.next);
+  final backend = TestBackend(token: '12|abc');
   await backend.init();
   backend.http
     ..on(
@@ -122,6 +127,25 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 double _top(WidgetTester tester, String key) =>
     tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+
+Finder _key(String key) => find.byKey(ValueKey(key));
+
+BoxDecoration _decoration(WidgetTester tester, Finder finder) =>
+    tester.widget<Container>(finder).decoration! as BoxDecoration;
+
+/// De vulling van de stickerknop onder [button] (`AppButtonBase`).
+BoxDecoration _buttonFace(WidgetTester tester, Finder button) =>
+    tester
+            .widget<AnimatedContainer>(
+              find
+                  .descendant(
+                    of: button,
+                    matching: find.byType(AnimatedContainer),
+                  )
+                  .first,
+            )
+            .decoration!
+        as BoxDecoration;
 
 void main() {
   testWidgets('groepen met een label, in de volgorde van het web', (
@@ -224,7 +248,7 @@ void main() {
 
     final row = find.byKey(const ValueKey('profile-vacations'));
     expect(
-      find.descendant(of: row, matching: find.text('20 dec – 3 jan')),
+      find.descendant(of: row, matching: find.text('20 DEC – 3 JAN')),
       findsOneWidget,
     );
     await _tap(tester, row);
@@ -361,5 +385,358 @@ void main() {
       ),
     );
     expect(find.text('Je staat als geblesseerd'), findsOneWidget);
+  });
+
+  group('bord Profiel (licht)', () {
+    testWidgets('18 van de kant, 14 tussen de blokken', (tester) async {
+      await _open(tester);
+      final account = tester.getRect(_key('profile-account'));
+      expect(account.left, 18);
+      final absent = tester.getRect(_key('profile-group-absent'));
+      expect(absent.left, 18);
+      expect(absent.top - account.bottom, moreOrLessEquals(14));
+    });
+
+    testWidgets('avatar 68 op lila met inkrand, naam Archivo Black 22', (
+      tester,
+    ) async {
+      await _open(tester);
+      final circle = _key('profile-avatar-circle');
+      expect(tester.getSize(circle), const Size(68, 68));
+      final avatar = tester.widget<Container>(circle);
+      expect((avatar.decoration! as BoxDecoration).color, AssistjeDesign.lilac);
+      final ring =
+          (avatar.foregroundDecoration! as BoxDecoration).border! as Border;
+      expect(ring.top.color, AssistjeDesign.ink);
+      expect(ring.top.width, AssistjeDesign.stickerBorder);
+      final initials = tester.widget<Text>(_key('profile-avatar-initials'));
+      expect(initials.data, 'SD');
+      expect(initials.style!.fontFamily, 'ArchivoBlack');
+      expect(initials.style!.fontSize, 22);
+
+      final name = tester.widget<Text>(_key('profile-account-name'));
+      expect(name.data, 'Sam de Vries');
+      expect(name.style!.fontFamily, 'ArchivoBlack');
+      expect(name.style!.fontSize, 22);
+      expect(name.style!.height, 1.1);
+
+      // "Foto verwijderen": Figtree 600 14 `muted`, tikvlak 44.
+      final remove = _key('profile-avatar-remove');
+      expect(tester.getSize(remove).height, greaterThanOrEqualTo(44));
+      final link = tester.widget<Text>(find.text('Foto verwijderen'));
+      expect(link.style!.fontSize, 14);
+      expect(link.style!.fontWeight, FontWeight.w600);
+      expect(
+        link.style!.color,
+        AssistjeTokens.of(tester.element(remove)).muted,
+      );
+    });
+
+    testWidgets('camerasticker: ijs, ronding 11, schaduw 2, +8 graden, '
+        'rechtsonder over de rand, tikvlak 44', (tester) async {
+      await _open(tester);
+      final sticker = _key('profile-avatar-sticker');
+      expect(
+        tester.getSemantics(sticker),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      final hit = tester.getRect(sticker);
+      expect(hit.width, greaterThanOrEqualTo(44));
+      expect(hit.height, greaterThanOrEqualTo(44));
+      // `right: -10px; bottom: -6px`: het midden van 34 ligt 7 links en 11
+      // boven de hoek rechtsonder van de avatar.
+      final avatar = tester.getRect(_key('profile-avatar-circle'));
+      expect(hit.center.dx, moreOrLessEquals(avatar.right + 10 - 17));
+      expect(hit.center.dy, moreOrLessEquals(avatar.bottom + 6 - 17));
+
+      final face = _key('profile-avatar-sticker-face');
+      expect(tester.getSize(face), const Size(34, 34));
+      final box =
+          tester.widget<AnimatedContainer>(face).decoration! as BoxDecoration;
+      expect(box.color, AssistjeDesign.ice);
+      expect(box.borderRadius, BorderRadius.circular(11));
+      final edge = box.border! as Border;
+      expect(edge.top.color, AssistjeDesign.ink);
+      expect(edge.top.width, AssistjeDesign.stickerBorder);
+      expect(box.boxShadow!.single.offset, const Offset(2, 2));
+
+      final tilt = tester.widget<Transform>(
+        _key('profile-avatar-sticker-tilt'),
+      );
+      final angle = math.atan2(
+        tilt.transform.entry(1, 0),
+        tilt.transform.entry(0, 0),
+      );
+      expect(angle * 180 / math.pi, moreOrLessEquals(8, epsilon: 0.01));
+    });
+
+    testWidgets('velden: stippellijn erboven, label cond 12, invoer 600 17, '
+        'en de hele rij is het veld', (tester) async {
+      await _open(tester);
+      final account = _key('profile-account');
+      await Scrollable.ensureVisible(
+        tester.element(_key('profile-name')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      // Bovenrij, naam, e-mail, geboortedatum: drie stippellijnen.
+      expect(
+        find.descendant(of: account, matching: find.byType(StickerDivider)),
+        findsNWidgets(3),
+      );
+      for (final label in ['NAAM', 'E-MAIL', 'GEBOORTEDATUM']) {
+        final style = tester.widget<Text>(find.text(label)).style!;
+        expect(style.fontFamily, 'ArchivoNarrow', reason: label);
+        expect(style.fontSize, 12, reason: label);
+        expect(style.color, AssistjeDesign.ink, reason: label);
+      }
+      final name = _key('profile-name');
+      final field = tester.widget<TextField>(name);
+      expect(field.style!.fontSize, 17);
+      expect(field.style!.fontWeight, FontWeight.w600);
+      // Het label ligt in het veld: 10 erboven, 16 opzij.
+      final fieldRect = tester.getRect(name);
+      final labelRect = tester.getRect(find.text('NAAM'));
+      expect(labelRect.top - fieldRect.top, moreOrLessEquals(10));
+      expect(labelRect.left - fieldRect.left, moreOrLessEquals(16));
+      expect(fieldRect.height, greaterThanOrEqualTo(44));
+      // Tikken op het label zet de cursor in het veld.
+      await tester.tapAt(labelRect.center);
+      await tester.pump();
+      final editable = tester.widget<EditableText>(
+        find.descendant(of: name, matching: find.byType(EditableText)),
+      );
+      expect(editable.focusNode.hasFocus, isTrue);
+
+      final birthdate = tester.widget<Text>(_key('profile-birthdate'));
+      expect(birthdate.style!.fontSize, 17);
+      expect(birthdate.style!.fontWeight, FontWeight.w600);
+    });
+
+    testWidgets('Opslaan: clubkleur, inkrand, schaduw 3, 52 hoog', (
+      tester,
+    ) async {
+      await _open(tester);
+      final save = _key('profile-save');
+      expect(tester.getSize(save).height, 52);
+      final face = _buttonFace(tester, save);
+      final t = AssistjeTokens.of(tester.element(save));
+      expect(face.color, t.primary);
+      expect((face.border! as Border).top.color, AssistjeDesign.ink);
+      expect(face.borderRadius, BorderRadius.circular(14));
+      expect(face.boxShadow!.single.offset, const Offset(3, 3));
+      // 14 onder de groep.
+      final group = tester.getRect(
+        find
+            .descendant(
+              of: _key('profile-account'),
+              matching: find.byType(SettingsGroup),
+            )
+            .first,
+      );
+      expect(tester.getRect(save).top - group.bottom, moreOrLessEquals(14));
+    });
+
+    testWidgets('sectiekop cond 14, 4 van de kant en 7 tot de kaart', (
+      tester,
+    ) async {
+      await _open(tester);
+      final label = find.text('AFWEZIG');
+      final style = tester.widget<Text>(label).style!;
+      expect(style.fontFamily, 'ArchivoNarrow');
+      expect(style.fontSize, 14);
+      final group = tester.getRect(_key('profile-group-absent'));
+      final head = tester.getRect(label);
+      expect(head.left - group.left, 4);
+      expect(head.top - group.top, 4);
+      expect(_top(tester, 'profile-injury') - head.bottom, moreOrLessEquals(7));
+    });
+
+    testWidgets('afwezig: blessurerij met pleister en schakelaar, '
+        'vakantie met ijs-pil, dichte inklijn ertussen', (tester) async {
+      await _open(tester);
+      final injury = _key('profile-injury');
+      expect(
+        find.descendant(
+          of: injury,
+          matching: find.byWidgetPredicate(
+            (w) => w is Glyph && w.name == GlyphName.injury && w.size == 26,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: injury, matching: find.byType(StickerSwitch)),
+        findsOneWidget,
+      );
+      final title = tester.widget<Text>(
+        find.descendant(of: injury, matching: find.text('Geblesseerd')),
+      );
+      expect(title.style!.fontSize, 16);
+      expect(title.style!.fontWeight, FontWeight.w700);
+
+      final vacation = _key('profile-vacations');
+      expect(tester.getSize(vacation).height, greaterThanOrEqualTo(54));
+      expect(
+        find.descendant(
+          of: vacation,
+          matching: find.byWidgetPredicate(
+            (w) => w is Glyph && w.name == GlyphName.vacation && w.size == 26,
+          ),
+        ),
+        findsOneWidget,
+      );
+      final pill = _decoration(tester, _key('profile-vacation-pill'));
+      expect(pill.color, AssistjeDesign.ice);
+      expect((pill.border! as Border).top.color, AssistjeDesign.ink);
+      final period = tester.widget<Text>(find.text('20 DEC – 3 JAN'));
+      expect(period.style!.fontFamily, 'ArchivoNarrow');
+      expect(period.style!.fontSize, 13);
+
+      // Bord: een dichte lijn tussen de rijen in deze groep.
+      expect(
+        find.descendant(
+          of: _key('profile-group-absent'),
+          matching: _key('settings-ink-line'),
+        ),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(
+          of: _key('profile-group-absent'),
+          matching: find.byType(StickerDivider),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('vaste dagen: aan roze met schaduw 2, uit wit zonder; '
+        'zo breed als de dag', (tester) async {
+      await _open(tester);
+      BoxDecoration face(String key) =>
+          tester.widget<AnimatedContainer>(_key(key)).decoration!
+              as BoxDecoration;
+      final on = face('profile-standing-2-face');
+      expect(on.color, AssistjeDesign.chosenAbsent);
+      expect(on.boxShadow!.single.offset, const Offset(2, 2));
+      final off = face('profile-standing-4-face');
+      expect(off.color, Colors.white);
+      expect(off.boxShadow, isNull);
+      expect((off.border! as Border).top.color, AssistjeDesign.ink);
+      expect(
+        tester.getSize(_key('profile-standing-2')).height,
+        greaterThanOrEqualTo(44),
+      );
+      expect(tester.getSize(_key('profile-standing-2')).width, lessThan(100));
+    });
+
+    testWidgets('geblesseerd: de rij wordt roze, niet rood', (tester) async {
+      await _open(
+        tester,
+        profile: ProfileFixtures.profile(
+          player: ProfileFixtures.player(injured: true),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: _key('profile-injury'),
+          matching: find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == AssistjeDesign.chosenAbsent,
+          ),
+        ),
+        findsOneWidget,
+      );
+      final title = tester.widget<Text>(find.text('Je staat als geblesseerd'));
+      expect(title.style!.color, AssistjeDesign.ink);
+    });
+
+    // De vakantie-sheet, het naamveld en de sheet "speel je mee" met een
+    // fout, en de stijl van die foutletters.
+    Future<List<TextStyle>> errorStyles(
+      WidgetTester tester, {
+      required bool dark,
+    }) async {
+      final (container, _) = await _open(
+        tester,
+        profile: ProfileFixtures.profile(withPlayer: false),
+      );
+      if (dark) {
+        await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+        await tester.pumpAndSettle();
+      }
+      TextStyle style(Finder finder) => tester.widget<Text>(finder).style!;
+
+      await tester.enterText(_key('profile-name'), '  ');
+      await _tap(tester, _key('profile-save'));
+      final styles = [style(find.text('Vul je naam in.'))];
+
+      await _tap(tester, _key('profile-vacations'));
+      await _tap(tester, _key('profile-vacation-add'));
+      styles.add(style(_key('profile-vacation-error')));
+      Navigator.of(tester.element(_key('profile-vacation-sheet'))).pop();
+      await tester.pumpAndSettle();
+
+      await _tap(tester, _key('profile-player-activate'));
+      await tester.enterText(_key('profile-player-shirt'), '0');
+      await _tap(tester, _key('profile-player-save'));
+      styles.add(style(find.text('Kies een positie.')));
+      return styles;
+    }
+
+    testWidgets('veldfouten klein in dangerText 600, geen rood van de web-'
+        'tinten', (tester) async {
+      for (final style in await errorStyles(tester, dark: false)) {
+        expect(style.fontSize, 13);
+        expect(style.fontWeight, FontWeight.w600);
+        expect(style.color, AssistjeDesign.dangerText);
+      }
+      // Het rugnummer is een gewoon veld: zelfde letter, uit het veld.
+      final shirt = tester.widget<TextField>(_key('profile-player-shirt'));
+      expect(shirt.decoration!.errorText, isNotNull);
+      expect(shirt.decoration!.errorStyle, SettingsHint.boardErrorStyle);
+    });
+
+    testWidgets('donker: veldfouten zoals ze waren', (tester) async {
+      for (final style in await errorStyles(tester, dark: true)) {
+        expect(style.fontSize, 13);
+        expect(style.fontWeight, isNull);
+        expect(style.color, StatusColors.red600);
+      }
+      final shirt = tester.widget<TextField>(_key('profile-player-shirt'));
+      expect(shirt.decoration!.errorStyle, isNull);
+    });
+
+    testWidgets('donker: de oude vorm', (tester) async {
+      final (container, _) = await _open(tester);
+      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(_key('profile-account')).left, 12);
+      expect(_key('profile-avatar-sticker-tilt'), findsNothing);
+      expect(_key('profile-avatar-circle'), findsNothing);
+      expect(_key('profile-avatar-sticker'), findsOneWidget);
+      expect(_key('profile-vacation-pill'), findsNothing);
+      expect(_key('settings-ink-line'), findsNothing);
+      expect(
+        find.descendant(
+          of: _key('profile-vacations'),
+          matching: find.text('20 dec – 3 jan'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<Text>(find.text('AFWEZIG')).style!.fontSize, 13);
+      expect(tester.widget<Text>(find.text('NAAM')).style!.fontSize, 11);
+      final title = tester.widget<Text>(find.text('Geblesseerd'));
+      expect(title.style!.fontSize, 15);
+      expect(title.style!.fontWeight, FontWeight.w500);
+      expect(tester.getSize(_key('profile-save')).height, 44);
+      expect(
+        find.descendant(
+          of: _key('profile-group-absent'),
+          matching: find.byType(Glyph),
+        ),
+        findsNothing,
+      );
+    });
   });
 }

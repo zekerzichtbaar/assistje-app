@@ -39,8 +39,7 @@ const Map<String, GlyphName> titleGlyphs = {
   'training_tiger': GlyphName.muscle,
 };
 
-/// Het icoon van een titel of prestatie in de nieuwe stijl
-/// (`TitleIcon.tsx`): de getekende versie als de sleutel er een heeft,
+/// Het icoon van een titel of prestatie (`TitleIcon.tsx`): de getekende versie als de sleutel er een heeft,
 /// anders de emoji die de server meestuurt.
 ///
 /// [muted]: nog niemand heeft de titel — de stille variant van de tekening,

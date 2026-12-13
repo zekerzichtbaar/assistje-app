@@ -16,9 +16,7 @@ import '../../data/models/event_detail_models.dart';
 import 'event_section_card.dart';
 import 'event_sticker.dart';
 
-/// Amber voor "afgemeld" (Tailwind amber-600/400). Lokaal tot de core-
-/// opruimslice `StatusColors` uitbreidt.
-const Color _amber600 = StatusColors.amber600;
+/// Amber voor "afgemeld" in het donker (Tailwind amber-400).
 const Color _amber400 = StatusColors.amber400;
 
 /// De diensten bij deze wedstrijd (`EventDutiesSection.tsx`): voor iedereen
@@ -58,7 +56,6 @@ class EventDutiesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final flag = this.flag;
     final rows = <Widget>[
       for (final row in duties)
@@ -68,10 +65,12 @@ class EventDutiesSection extends StatelessWidget {
     return EventSectionCard(
       key: const ValueKey('event-duties'),
       title: l10n.dutiesEventTitle,
+      // Alleen de trainer tikt een regel aan; voor de rest informeert hij.
+      lifted: canAssign,
       child: Column(
         children: [
           for (final (index, row) in rows.indexed) ...[
-            if (index > 0) Divider(height: 1, color: t.lineSoft),
+            if (index > 0) const StickerDivider(),
             row,
           ],
         ],
@@ -80,41 +79,59 @@ class EventDutiesSection extends StatelessWidget {
   }
 }
 
-/// Het icoonrondje, groen als het jouw dienst is.
+/// Het icoonrondje: in licht zon-geel als het jouw dienst is (jij) en
+/// perzik voor de rest (dienst), met een inkrand; in donker groen als het
+/// jouw dienst is.
 class _DutyIcon extends StatelessWidget {
   const _DutyIcon({required this.icon, required this.mine, this.glyph});
 
   final IconData icon;
   final bool mine;
 
-  /// Nieuwe stijl: het getekende icoon in plaats van [icon].
+  /// Het getekende icoon in plaats van [icon].
   final GlyphName? glyph;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final mineTint = dark
-        ? StatusColors.emerald500.withValues(alpha: 0.15)
-        : StatusColors.emerald50;
+    // Donker: jouw dienst in een groene tint.
+    final mineTint = StatusColors.emerald500.withValues(alpha: 0.15);
     final glyph = this.glyph;
-    if (glyph != null && AssistjeDesign.isNextOf(context)) {
-      // Nieuwe stijl: de tekening zelf, zonder grijs rondje erachter (zoals
-      // in de agenda); alleen jouw dienst krijgt het groene rondje.
+    if (glyph != null) {
+      // De tekening zelf, zonder grijs rondje erachter (zoals in de agenda);
+      // alleen jouw dienst krijgt een rondje: in licht zon-geel (jij), in
+      // donker het gekozen-groen, met een inkrand.
       return Container(
         width: 36,
         height: 36,
         alignment: Alignment.center,
-        // Jouw dienst: het gekozen-groen met een inkrand, als een gekozen
-        // RSVP-rondje.
         decoration: mine
             ? BoxDecoration(
                 shape: BoxShape.circle,
-                color: dark ? mineTint : AssistjeDesign.chosenPresent,
-                border: Border.all(color: eventStickerInk(context), width: 1.5),
+                color: dark ? mineTint : AssistjeDesign.sun,
+                border: Border.all(
+                  color: eventStickerInk(context),
+                  width: AssistjeDesign.stickerBorder,
+                ),
               )
             : null,
         child: Glyph(glyph, size: mine ? 22 : 28),
+      );
+    }
+    if (!dark) {
+      return Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: mine ? AssistjeDesign.sun : AssistjeDesign.peach,
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+        ),
+        child: Icon(icon, size: 18, color: AssistjeDesign.ink),
       );
     }
     return Container(
@@ -127,45 +144,29 @@ class _DutyIcon extends StatelessWidget {
       child: Icon(
         icon,
         size: 18,
-        color: mine
-            ? (dark ? StatusColors.emerald400 : StatusColors.emerald600)
-            : t.muted,
+        color: mine ? StatusColors.emerald400 : t.muted,
       ),
     );
   }
 }
 
-/// "Jij"-badge.
+/// "Jij"-badge: in licht zon-geel (jij), recht (het scheve ding van het
+/// scherm is het scorebordje); in donker de groene tint.
 class _MineBadge extends StatelessWidget {
   const _MineBadge();
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (AssistjeDesign.isNextOf(context)) {
-      return EventStickerTag(
-        label: AppLocalizations.of(context).dutiesEventMine,
-        small: true,
-        background: eventStickerTint(context, AttendanceStatus.present),
-        foreground: eventStickerTintInk(context, AttendanceStatus.present),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: dark
-            ? StatusColors.emerald500.withValues(alpha: 0.15)
-            : StatusColors.emerald50,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-      ),
-      child: Text(
-        AppLocalizations.of(context).dutiesEventMine,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: dark ? StatusColors.emerald400 : StatusColors.emerald700,
-        ),
-      ),
+    final dark = AssistjeDesign.of(context).dark;
+    return EventStickerTag(
+      label: AppLocalizations.of(context).dutiesEventMine,
+      small: true,
+      background: dark
+          ? eventStickerTint(context, AttendanceStatus.present)
+          : AssistjeDesign.sun,
+      foreground: dark
+          ? eventStickerTintInk(context, AttendanceStatus.present)
+          : AssistjeDesign.ink,
     );
   }
 }
@@ -252,12 +253,21 @@ class _RowBody extends StatelessWidget {
                   TextSpan(
                     text: who,
                     children: [
+                      // Afgemeld: in licht de afwezig-inkt van de agenda
+                      // (bij roze), nooit amber of rood.
                       if (absent)
                         TextSpan(
                           text: ' · ${l10n.dutiesEventAbsent}',
                           style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: dark ? _amber400 : _amber600,
+                            fontWeight: dark
+                                ? FontWeight.w500
+                                : FontWeight.w700,
+                            color: dark
+                                ? _amber400
+                                : eventStickerTintInk(
+                                    context,
+                                    AttendanceStatus.absent,
+                                  ),
                           ),
                         ),
                     ],
@@ -422,11 +432,23 @@ class _AssignListState extends ConsumerState<_AssignList> {
             .firstOrNull ??
         widget.initial;
 
+    final dark = AssistjeDesign.of(context).dark;
     if (row.options.isEmpty) {
+      final text = row.isGroup
+          ? l10n.dutiesEventNoGroups
+          : l10n.dutiesEventNoPeople;
+      // Licht: Daan zegt het (regel 6), klein zoals in een sheet.
+      if (!dark) {
+        return Padding(
+          key: const ValueKey('event-duty-options-empty'),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: DaanBubble(text: text, size: 64),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
-          row.isGroup ? l10n.dutiesEventNoGroups : l10n.dutiesEventNoPeople,
+          text,
           key: const ValueKey('event-duty-options-empty'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: t.muted),
@@ -446,7 +468,9 @@ class _AssignListState extends ConsumerState<_AssignList> {
       final loading = _busyKey == (pickKey ?? '');
       return InkWell(
         key: ValueKey(keyName),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+        borderRadius: BorderRadius.circular(
+          dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
+        ),
         onTap: _busy ? null : () => _pick(row, pickKey),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -491,6 +515,26 @@ class _AssignListState extends ConsumerState<_AssignList> {
               ),
               if (loading)
                 const AppSpinner(size: 16)
+              else if (selected && !dark)
+                // Licht: het groene vinkje van de stemming, met inkrand.
+                Container(
+                  key: const ValueKey('event-duty-option-check'),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: AssistjeDesign.grass,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AssistjeDesign.ink,
+                      width: AssistjeDesign.stickerBorder,
+                    ),
+                  ),
+                  child: const Icon(
+                    PhosphorIconsBold.check,
+                    size: 13,
+                    color: AssistjeDesign.ink,
+                  ),
+                )
               else if (selected)
                 const Icon(
                   PhosphorIconsBold.check,

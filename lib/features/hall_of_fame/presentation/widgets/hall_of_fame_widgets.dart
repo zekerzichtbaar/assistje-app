@@ -7,7 +7,6 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../stats/presentation/widgets/stats_ui.dart';
 import '../../data/models/hall_of_fame_models.dart';
 
 /// Tik op een speler (alleen als er een `player_id` is).
@@ -28,7 +27,7 @@ class HofCard extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
 
-  /// De tekening in de kop in de nieuwe stijl; zonder blijft [icon] staan.
+  /// De tekening in de kop; zonder blijft [icon] staan.
   final GlyphName? glyph;
   final Widget child;
 
@@ -46,7 +45,7 @@ class HofCard extends StatelessWidget {
               header: true,
               child: Row(
                 children: [
-                  if (glyph != null && AssistjeDesign.isNextOf(context))
+                  if (glyph != null)
                     Glyph(glyph!, size: 18)
                   else
                     AppIcon(icon, size: 16, color: iconColor ?? t.muted),
@@ -84,6 +83,7 @@ class HofPodium extends StatefulWidget {
     required this.onOpenPlayer,
     this.subvalueOf,
     this.glyph,
+    this.meId,
   });
 
   /// Zoveel plekken staan er ingeklapt; de rest achter "Alle N tonen".
@@ -92,13 +92,16 @@ class HofPodium extends StatefulWidget {
   final String title;
   final IconData icon;
 
-  /// De tekening in de kop (nieuwe stijl).
+  /// De tekening in de kop.
   final GlyphName? glyph;
   final List<HofLeader> rows;
   final int Function(HofLeader row) valueOf;
   final String? Function(HofLeader row)? subvalueOf;
   final String unit;
   final OpenPlayer onOpenPlayer;
+
+  /// Jouw speler-id (uit je profiel): die plek krijgt "Jij" in geel.
+  final int? meId;
 
   @override
   State<HofPodium> createState() => _HofPodiumState();
@@ -115,68 +118,11 @@ class _HofPodiumState extends State<HofPodium> {
     return key is ValueKey<String> ? key.value : 'hof-podium';
   }
 
+  /// `Podium` in `HallOfFame.tsx`: de top 3 op sokkels (2 · 1 · 3), de
+  /// plekken vanaf 4 achter een uitklapknop.
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.isNextOf(context)) return _buildNext(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final rows = widget.rows;
-    final collapsible = rows.length > HofPodium.previewCount;
-    final visible = collapsible && !_expanded
-        ? rows.take(HofPodium.previewCount).toList()
-        : rows;
-    return HofCard(
-      title: widget.title,
-      icon: widget.icon,
-      iconColor: StatusColors.amber500,
-      child: rows.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Text(
-                l10n.hallOfFameLeaderboardEmpty,
-                style: TextStyle(fontSize: 14, color: t.muted),
-              ),
-            )
-          : Padding(
-              padding: EdgeInsets.only(bottom: collapsible ? 0 : 8),
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < visible.length; i++)
-                      _PodiumRow(
-                        key: ValueKey('hof-leader-${visible[i].playerId}'),
-                        rank: i + 1,
-                        row: visible[i],
-                        value: widget.valueOf(visible[i]),
-                        unit: widget.unit,
-                        subvalue: widget.subvalueOf?.call(visible[i]),
-                        onTap: () => widget.onOpenPlayer(visible[i].playerId),
-                      ),
-                    if (collapsible)
-                      _ExpandToggle(
-                        key: ValueKey('$_keyBase-toggle'),
-                        expanded: _expanded,
-                        label: _expanded
-                            ? l10n.hallOfFameShowLess
-                            : l10n.hallOfFameShowAll(rows.length),
-                        onTap: () {
-                          unawaited(Haptics.selection());
-                          setState(() => _expanded = !_expanded);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
-    );
-  }
-
-  /// Nieuwe stijl (`Podium` in `HallOfFame.tsx`): de top 3 op sokkels
-  /// (2 · 1 · 3), de plekken vanaf 4 achter een uitklapknop.
-  Widget _buildNext(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _light(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final rows = widget.rows;
@@ -227,7 +173,7 @@ class _HofPodiumState extends State<HofPodium> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (final (i, row) in rest.indexed) ...[
-                                Divider(height: 1, color: t.lineSoft),
+                                const StickerDivider(),
                                 _RestRow(
                                   key: ValueKey('hof-leader-${row.playerId}'),
                                   rank: i + HofPodium.previewCount + 1,
@@ -242,7 +188,7 @@ class _HofPodiumState extends State<HofPodium> {
                           )
                         : const SizedBox(width: double.infinity),
                   ),
-                  if (_expanded) Divider(height: 1, color: t.lineSoft),
+                  if (_expanded) const StickerDivider(),
                   _ExpandToggle(
                     key: ValueKey('$_keyBase-toggle'),
                     expanded: _expanded,
@@ -257,6 +203,126 @@ class _HofPodiumState extends State<HofPodium> {
                 ],
               ],
             ),
+    );
+  }
+
+  /// Licht, volgens het bord Ranglijst: een kop in Archivo Black los op de
+  /// grond, het [Podium] voor de top 3 en plek 4+ als één stickergroep
+  /// (achter de uitklapknop, zodat de ranglijsten samen kort blijven).
+  Widget _light(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final rows = widget.rows;
+    final rest = rows.skip(HofPodium.previewCount).toList();
+
+    PodiumPlace? place(int rank) {
+      if (rank > rows.length) return null;
+      final row = rows[rank - 1];
+      final you = row.playerId == widget.meId;
+      final value = widget.valueOf(row);
+      final subvalue = widget.subvalueOf?.call(row);
+      return PodiumPlace(
+        name: row.name.split(' ').first,
+        initials: AppAvatar.initialsOf(row.name),
+        value: '$value',
+        label: l10n.hallOfFamePlace(rank),
+        avatar: row.avatarUrl == null
+            ? null
+            : AppAvatar(
+                name: row.name,
+                imageUrl: row.avatarUrl,
+                size: rank == 1 ? 58 : 48,
+                ring: AssistjeDesign.ink,
+                ringWidth: AssistjeDesign.stickerBorder,
+              ),
+        youLabel: you ? l10n.statsMe : null,
+        semanticsLabel: [
+          l10n.hallOfFamePlace(rank),
+          if (you) l10n.statsMe,
+          row.name,
+          '$value ${widget.unit}',
+          ?subvalue,
+        ].join(', '),
+        tapKey: ValueKey('hof-leader-${row.playerId}'),
+        onTap: () => widget.onOpenPlayer(row.playerId),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Row(
+            children: [
+              if (widget.glyph case final glyph?)
+                Glyph(glyph, size: 26)
+              else
+                AppIcon(widget.icon, size: 22, color: t.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: DesignType.wide(fontSize: 20, color: t.ink),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (rows.isEmpty)
+          EmptyState(
+            icon: widget.icon,
+            glyph: widget.glyph,
+            title: l10n.hallOfFameLeaderboardEmpty,
+          )
+        else ...[
+          const SizedBox(height: 16),
+          Podium(first: place(1)!, second: place(2), third: place(3)),
+        ],
+        if (rest.isNotEmpty) ...[
+          AnimatedSize(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, row) in rest.indexed) ...[
+                            if (i > 0) const StickerDivider(),
+                            _RestRow(
+                              key: ValueKey('hof-leader-${row.playerId}'),
+                              rank: i + HofPodium.previewCount + 1,
+                              row: row,
+                              value: widget.valueOf(row),
+                              subvalue: widget.subvalueOf?.call(row),
+                              you: row.playerId == widget.meId,
+                              onTap: () => widget.onOpenPlayer(row.playerId),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          _ExpandToggle(
+            key: ValueKey('$_keyBase-toggle'),
+            expanded: _expanded,
+            label: _expanded
+                ? l10n.hallOfFameHideRanking
+                : l10n.hallOfFameShowFullRanking(rest.length),
+            onTap: () {
+              unawaited(Haptics.selection());
+              setState(() => _expanded = !_expanded);
+            },
+          ),
+        ],
+      ],
     );
   }
 }
@@ -308,7 +374,7 @@ class _PodiumSlot extends StatelessWidget {
           color: _rankColor(rank),
           shape: BoxShape.circle,
           border: Border.all(color: ink, width: AssistjeDesign.stickerBorder),
-          boxShadow: hero ? design.hardShadow : null,
+          boxShadow: hero ? design.shadow(StickerLift.dot) : null,
         ),
         child: AppAvatar(
           name: row.name,
@@ -449,6 +515,7 @@ class _RestRow extends StatelessWidget {
     required this.value,
     required this.onTap,
     this.subvalue,
+    this.you = false,
   });
 
   final int rank;
@@ -457,79 +524,14 @@ class _RestRow extends StatelessWidget {
   final String? subvalue;
   final VoidCallback onTap;
 
+  /// Jouw rij: geel, met "Jij" in plaats van je naam (alleen licht).
+  final bool you;
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.isNextOf(context)) return _buildNext(context, t);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              child: Text(
-                '$rank',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: t.muted,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                row.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: t.ink,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$value',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: t.inkSoft,
-                    ),
-                  ),
-                  if (subvalue != null)
-                    TextSpan(
-                      text: ' $subvalue',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: t.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-extension on _RestRow {
-  /// Nieuwe stijl: de plek in de smalle letter, avatar met inkrandje, de
-  /// naam en de waarde zoals op het podium (smal en vet, eenheid klein).
-  Widget _buildNext(BuildContext context, AssistjeTokens t) {
     final dark = AssistjeDesign.of(context).dark;
+    if (!dark) return _light(context, t);
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -598,6 +600,98 @@ extension on _RestRow {
       ),
     );
   }
+
+  /// `.lr` van het bord Ranglijst: plek, avatar 34 met inkrand, naam,
+  /// de waarde in Archivo Black; jouw rij in zon.
+  Widget _light(BuildContext context, AssistjeTokens t) {
+    final l10n = AppLocalizations.of(context);
+    final subvalue = this.subvalue;
+    return Semantics(
+      container: true,
+      button: true,
+      onTap: onTap,
+      label: [
+        '$rank',
+        if (you) l10n.statsMe,
+        row.name,
+        '$value',
+        ?subvalue,
+      ].join(', '),
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          color: you ? AssistjeDesign.sun : null,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 22,
+                    child: Text(
+                      '$rank',
+                      style:
+                          DesignType.cond(
+                            fontSize: 20,
+                            color: AssistjeDesign.ink,
+                            height: 1,
+                            letterSpacing: 0,
+                          ).copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  AppAvatar(
+                    name: row.name,
+                    imageUrl: row.avatarUrl,
+                    size: 34,
+                    ring: AssistjeDesign.ink,
+                    ringWidth: AssistjeDesign.stickerBorder,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      you ? l10n.statsMe : row.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: you ? FontWeight.w800 : FontWeight.w600,
+                        color: AssistjeDesign.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  if (subvalue != null) ...[
+                    Text(
+                      subvalue,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: t.muted,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    '$value',
+                    style: DesignType.wide(
+                      fontSize: 18,
+                      color: AssistjeDesign.ink,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ExpandToggle extends StatelessWidget {
@@ -615,148 +709,22 @@ class _ExpandToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.isNextOf(context)) {
-      // Nieuwe stijl: een witte stickerknop in het midden, met een pijltje
-      // dat meedraait.
-      return Semantics(
-        expanded: expanded,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Center(
-            child: SecondaryButton(
-              label: label,
-              size: AppButtonSize.sm,
-              onPressed: onTap,
-              icon: AnimatedRotation(
-                turns: expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 220),
-                child: Icon(
-                  PhosphorIconsBold.caretDown,
-                  size: 13,
-                  color: t.ink,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    // Een witte stickerknop in het midden, met een pijltje dat meedraait.
     return Semantics(
-      button: true,
       expanded: expanded,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          // ≥ 44 pt tikvlak.
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: t.primary,
-                ),
-              ),
-              const SizedBox(width: 6),
-              AnimatedRotation(
-                turns: expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 220),
-                child: Icon(
-                  PhosphorIconsBold.caretDown,
-                  size: 13,
-                  color: t.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PodiumRow extends StatelessWidget {
-  const _PodiumRow({
-    super.key,
-    required this.rank,
-    required this.row,
-    required this.value,
-    required this.unit,
-    required this.onTap,
-    this.subvalue,
-  });
-
-  final int rank;
-  final HofLeader row;
-  final int value;
-  final String unit;
-  final String? subvalue;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final medal = podiumMedal(rank);
-    return InkWell(
-      onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 26,
-              child: Text(
-                medal ?? '$rank',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: medal != null ? 17 : 13,
-                  fontWeight: FontWeight.w700,
-                  color: t.muted,
-                ),
-              ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Center(
+          child: SecondaryButton(
+            label: label,
+            size: AppButtonSize.sm,
+            onPressed: onTap,
+            icon: AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: const Duration(milliseconds: 220),
+              child: Icon(PhosphorIconsBold.caretDown, size: 13, color: t.ink),
             ),
-            const SizedBox(width: 8),
-            AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 32),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                row.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: rank == 1 ? FontWeight.w700 : FontWeight.w500,
-                  color: t.ink,
-                ),
-              ),
-            ),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$value',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: t.ink,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ' $unit',
-                    style: TextStyle(fontSize: 12, color: t.muted),
-                  ),
-                  if (subvalue != null)
-                    TextSpan(
-                      text: ' $subvalue',
-                      style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -780,7 +748,7 @@ class HofTitlesCard extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
 
-  /// De tekening in de kop (nieuwe stijl).
+  /// De tekening in de kop.
   final GlyphName? glyph;
   final List<HofTitle> titles;
   final OpenPlayer onOpenPlayer;
@@ -855,21 +823,12 @@ class _TitleRow extends StatelessWidget {
   final HofTitle title;
   final VoidCallback? onTap;
 
-  /// CSS `grayscale(1)`: luminantie-gewogen grijs.
-  static const _grayscale = ColorFilter.matrix([
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0, 0, 0, 1, 0,
-  ]);
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final holder = title.holder;
     final held = holder != null || title.isShared;
-    final next = AssistjeDesign.isNextOf(context);
 
     // Zonder de drempel leest "Nog niemand" als een fout; met drempel lees
     // je dat er nog te weinig gespeeld is.
@@ -877,8 +836,8 @@ class _TitleRow extends StatelessWidget {
     final String sub;
     if (held) {
       final amount = [?title.value, ?caption].join(' ');
-      // Nieuwe stijl: rechts alleen het fotootje, dus de naam hier.
-      sub = next && holder != null && !title.isShared
+      // Rechts staat alleen het fotootje, dus de naam hier.
+      sub = holder != null && !title.isShared
           ? [
               holder.name.split(' ').first,
               if (amount.isNotEmpty) amount,
@@ -893,31 +852,19 @@ class _TitleRow extends StatelessWidget {
       sub = l10n.hallOfFameNoHolder;
     }
 
-    Widget emoji = Text(
-      title.icon,
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 24),
-    );
-    if (next) {
-      // `TitleIcon` in een vaste kolom van 32, stil zolang niemand hem heeft.
-      emoji = SizedBox(
-        width: 32,
-        child: Center(
-          child: TitleIcon(
-            key: ValueKey('hof-title-icon-${title.key}'),
-            titleKey: title.key,
-            emoji: title.icon,
-            size: 28,
-            muted: !held,
-          ),
+    // `TitleIcon` in een vaste kolom van 32, stil zolang niemand hem heeft.
+    final emoji = SizedBox(
+      width: 32,
+      child: Center(
+        child: TitleIcon(
+          key: ValueKey('hof-title-icon-${title.key}'),
+          titleKey: title.key,
+          emoji: title.icon,
+          size: 28,
+          muted: !held,
         ),
-      );
-    } else if (!held) {
-      emoji = Opacity(
-        opacity: 0.3,
-        child: ColorFiltered(colorFilter: _grayscale, child: emoji),
-      );
-    }
+      ),
+    );
 
     Widget? trailing;
     if (title.isShared) {
@@ -940,35 +887,15 @@ class _TitleRow extends StatelessWidget {
           ),
         ],
       );
-    } else if (holder != null && next) {
-      // Nieuwe stijl: alleen het fotootje; de voornaam staat al in de
-      // regel onder de titel.
+    } else if (holder != null) {
+      // Alleen het fotootje; de voornaam staat al in de regel onder de
+      // titel.
       trailing = AppAvatar(
         name: holder.name,
         imageUrl: holder.avatarUrl,
         size: 36,
         ring: AssistjeDesign.of(context).dark ? null : AssistjeDesign.ink,
         ringWidth: 1.5,
-      );
-    } else if (holder != null) {
-      trailing = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppAvatar(name: holder.name, imageUrl: holder.avatarUrl, size: 32),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              holder.name.split(' ').first,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            ),
-          ),
-        ],
       );
     }
 
@@ -1060,7 +987,6 @@ class HofAwardsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
     return HofCard(
       key: const ValueKey('hof-awards'),
       title: l10n.hallOfFameAwards,
@@ -1100,19 +1026,13 @@ class HofAwardsCard extends StatelessWidget {
                       children: [
                         SizedBox(
                           width: 28,
-                          child: next
-                              ? Center(
-                                  child: TitleIcon(
-                                    titleKey: winner.titleKey,
-                                    emoji: winner.icon,
-                                    size: 18,
-                                  ),
-                                )
-                              : Text(
-                                  winner.icon,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 20),
-                                ),
+                          child: Center(
+                            child: TitleIcon(
+                              titleKey: winner.titleKey,
+                              emoji: winner.icon,
+                              size: 18,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -1197,7 +1117,7 @@ class HofBadgesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final next = AssistjeDesign.isNextOf(context);
+    final dark = AssistjeDesign.of(context).dark;
     const badgeText = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w500,
@@ -1263,13 +1183,9 @@ class HofBadgesCard extends StatelessWidget {
                                             horizontal: 8,
                                             vertical: 2,
                                           ),
-                                          // Nieuwe stijl: een gele sticker
-                                          // met inkrand (de huisstijl).
-                                          decoration:
-                                              next &&
-                                                  !AssistjeDesign.of(
-                                                    context,
-                                                  ).dark
+                                          // Een gele sticker met inkrand
+                                          // (de huisstijl).
+                                          decoration: !dark
                                               ? BoxDecoration(
                                                   color: AssistjeDesign.sun,
                                                   borderRadius:
@@ -1293,33 +1209,26 @@ class HofBadgesCard extends StatelessWidget {
                                                             .radiusFull,
                                                       ),
                                                 ),
-                                          child: next
-                                              ? Row(
-                                                  key: ValueKey(
-                                                    'hof-badge-${player.playerId}-${badge.key}',
-                                                  ),
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    TitleIcon(
-                                                      titleKey: badge.key,
-                                                      emoji: badge.icon,
-                                                      size: 14,
-                                                    ),
-                                                    const SizedBox(width: 4),
-                                                    Flexible(
-                                                      child: Text(
-                                                        badge.label,
-                                                        style: badgeText,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                )
-                                              : Text(
-                                                  '${badge.icon} ${badge.label}'
-                                                      .trim(),
+                                          child: Row(
+                                            key: ValueKey(
+                                              'hof-badge-${player.playerId}-${badge.key}',
+                                            ),
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              TitleIcon(
+                                                titleKey: badge.key,
+                                                emoji: badge.icon,
+                                                size: 14,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Flexible(
+                                                child: Text(
+                                                  badge.label,
                                                   style: badgeText,
                                                 ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                     ],
                                   ),

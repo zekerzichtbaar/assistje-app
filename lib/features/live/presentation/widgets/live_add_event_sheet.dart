@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/live_controller.dart';
 import '../../data/models/live_models.dart';
+import 'live_board.dart';
 import 'live_ui.dart';
 
 /// Tabblad in de toevoeg-sheet.
@@ -44,6 +47,10 @@ Future<LiveAdded?> showLiveAddEventSheet(
 /// een sport zonder doelpuntenmakers, "Overige" alleen met kaarten of
 /// momenten), minuut, en de spelerskeuze uit `pickers` (veld en bank apart
 /// zodra er een opstelling is).
+///
+/// Licht: Daan legt onder de tabbladen uit wat een tegengoal of moment doet,
+/// of zegt wat er mis is (hooguit één ballon); labels in smalle hoofdletters,
+/// keuzes als stickers en de hoofdactie 52 hoog.
 class LiveAddEventForm extends StatefulWidget {
   const LiveAddEventForm({
     super.key,
@@ -94,6 +101,10 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
   bool _theirs = false;
   bool _busy = false;
 
+  /// De 422-melding (licht: Daan zegt hem; donker: een toast).
+  String? _error;
+  final _daanKey = GlobalKey();
+
   static const String _cardKind = 'card';
 
   LiveRules get _rules => widget.match.rules;
@@ -121,6 +132,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
       _on = null;
       _penalty = false;
       _theirs = false;
+      _error = null;
     });
   }
 
@@ -134,7 +146,10 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     final c = widget.controller;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     final minute = _minute;
     final player = _player;
     final Object? error;
@@ -179,6 +194,16 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
+    if (error is ValidationException && !AssistjeDesign.of(context).dark) {
+      unawaited(Haptics.error());
+      setState(() => _error = liveErrorText(l10n, error));
+      // De knop staat onderaan, Daan bovenin: breng hem in beeld.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final daan = _daanKey.currentContext;
+        if (daan != null) unawaited(Scrollable.ensureVisible(daan));
+      });
+      return;
+    }
     if (error != null) {
       showLiveError(context, l10n.liveAddError, error);
       return;
@@ -219,11 +244,42 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     return '';
   }
 
+  /// Wat Daan zegt (licht): de fout, of wat deze gebeurtenis doet.
+  String? _daanText(AppLocalizations l10n) =>
+      _error ??
+      switch (_type) {
+        LiveAddType.opponent =>
+          _ownGoal ? l10n.liveOwnGoalExplain : l10n.liveOpponentExplain,
+        LiveAddType.other when _otherKind != _cardKind =>
+          l10n.liveMomentExplain,
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final muted = TextStyle(fontSize: 14, color: t.muted);
+
+    Widget choice({
+      required Key key,
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) => dark
+        ? StickerChoicePill(
+            key: key,
+            label: label,
+            selected: selected,
+            onTap: onTap,
+          )
+        : LiveChoiceChip(
+            key: key,
+            label: label,
+            selected: selected,
+            onTap: onTap,
+          );
 
     Widget field(
       String label,
@@ -268,10 +324,8 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             },
           ),
           field(
-            // Nieuwe stijl: "Assistje" in plaats van "Voorzet".
-            AssistjeDesign.isNextOf(context)
-                ? l10n.liveAssistjeLabel
-                : l10n.liveAssistLabel,
+            // "Assistje" in plaats van "Voorzet".
+            l10n.liveAssistjeLabel,
             'assist',
             value: _assist,
             exclude: _player,
@@ -284,8 +338,6 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
               key: const ValueKey('live-penalty'),
               value: _penalty,
               onChanged: (v) => setState(() => _penalty = v),
-              // Klassiek het vinkje rechts, zoals altijd.
-              controlAffinity: ListTileControlAffinity.platform,
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.livePenaltyToggle,
@@ -296,11 +348,22 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                 ),
               ),
             ),
-          GestureDetector(
-            key: const ValueKey('live-own-goal-hint'),
-            onTap: () => _choose(LiveAddType.opponent),
-            child: Text(l10n.liveOwnGoalHint, style: muted),
-          ),
+          if (dark)
+            GestureDetector(
+              key: const ValueKey('live-own-goal-hint'),
+              onTap: () => _choose(LiveAddType.opponent),
+              child: Text(l10n.liveOwnGoalHint, style: muted),
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LiveQuietSticker(
+                key: const ValueKey('live-own-goal-hint'),
+                label: l10n.liveOwnGoalHint,
+                icon: PhosphorIconsBold.caretRight,
+                onTap: () => _choose(LiveAddType.opponent),
+              ),
+            ),
         ]);
       case LiveAddType.opponent:
         body.addAll([
@@ -312,10 +375,11 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             noneLabel: l10n.liveOwnGoalNone,
             onPicked: (id) => _player = id,
           ),
-          Text(
-            _ownGoal ? l10n.liveOwnGoalExplain : l10n.liveOpponentExplain,
-            style: muted,
-          ),
+          if (dark)
+            Text(
+              _ownGoal ? l10n.liveOwnGoalExplain : l10n.liveOpponentExplain,
+              style: muted,
+            ),
         ]);
       case LiveAddType.sub:
         body.addAll([
@@ -347,7 +411,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             runSpacing: 8,
             children: [
               for (final kind in kinds)
-                StickerChoicePill(
+                choice(
                   key: ValueKey('live-kind-${kind.type}'),
                   label: kind.label.isEmpty ? kind.type : kind.label,
                   selected: _otherKind == kind.type,
@@ -367,7 +431,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                 runSpacing: 8,
                 children: [
                   for (final card in _rules.cardTypes)
-                    StickerChoicePill(
+                    choice(
                       key: ValueKey('live-card-type-${card.type}'),
                       label: card.label.isEmpty ? card.type : card.label,
                       selected: _cardType == card.type,
@@ -406,10 +470,12 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
               placeholder: _otherKind == _cardKind ? null : l10n.liveNoName,
               onPicked: (id) => _player = id,
             ),
-          if (_otherKind != _cardKind)
+          if (dark && _otherKind != _cardKind)
             Text(l10n.liveMomentExplain, style: muted),
         ]);
     }
+
+    final daan = dark ? null : _daanText(l10n);
 
     return Column(
       key: const ValueKey('live-add-sheet'),
@@ -434,6 +500,16 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             onChanged: _choose,
           ),
         const SizedBox(height: 16),
+        if (daan != null)
+          Padding(
+            key: _daanKey,
+            padding: const EdgeInsets.only(bottom: 14),
+            child: SettingsDaan(
+              key: const ValueKey('live-add-daan'),
+              text: daan,
+              inSheet: true,
+            ),
+          ),
         _Field(
           label: l10n.liveMinute,
           child: Align(
@@ -445,15 +521,29 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             ),
           ),
         ),
+        if (!dark)
+          const Padding(
+            padding: EdgeInsets.only(top: 14, bottom: 2),
+            child: StickerDivider(),
+          ),
         for (final w in body) ...[const SizedBox(height: 12), w],
         const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('live-add-submit'),
-          label: l10n.liveAddSubmit,
-          expand: true,
-          loading: _busy,
-          onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
-        ),
+        // Donker: de kale hoofdknop; licht 52 hoog.
+        if (dark)
+          PrimaryButton(
+            key: const ValueKey('live-add-submit'),
+            label: l10n.liveAddSubmit,
+            expand: true,
+            loading: _busy,
+            onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
+          )
+        else
+          SettingsSaveButton(
+            key: const ValueKey('live-add-submit'),
+            label: l10n.liveAddSubmit,
+            loading: _busy,
+            onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
+          ),
         const SizedBox(height: 8),
       ],
     );
@@ -472,6 +562,12 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    if (!AssistjeDesign.of(context).dark) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [SettingsFieldLabel(label), child],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -504,6 +600,9 @@ class _PickerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) {
+      return LivePickerSticker(text: text, empty: empty, onTap: onTap);
+    }
     final t = AssistjeTokens.of(context);
     return Material(
       color: t.surface,
@@ -579,6 +678,42 @@ class _PlayerList extends StatelessWidget {
       ] else
         (l10n.livePlayers, without(pickers.players)),
     ];
+
+    if (!AssistjeDesign.of(context).dark) {
+      LiveOption option(String label, int? id, Key key) => (
+        key: key,
+        label: label,
+        selected: id == current,
+        onTap: () => Navigator.of(context).pop(_Picked(id)),
+      );
+      final boards = [
+        if (noneLabel case final none?)
+          LiveOptionGroup(
+            options: [option(none, null, const ValueKey('live-player-none'))],
+          ),
+        for (final (label, players) in groups)
+          if (players.isNotEmpty)
+            LiveOptionGroup(
+              title: label,
+              options: [
+                for (final p in players)
+                  option(_label(p), p.id, ValueKey('live-player-${p.id}')),
+              ],
+            ),
+      ];
+      return Column(
+        key: const ValueKey('live-player-list'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, board) in boards.indexed) ...[
+            if (i > 0) const SizedBox(height: 18),
+            board,
+          ],
+          const SizedBox(height: 8),
+        ],
+      );
+    }
 
     Widget tile(String text, int? id, {Key? key}) => ListTile(
       key: key,

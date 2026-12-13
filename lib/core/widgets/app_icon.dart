@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../theme/assistje_design.dart';
 import 'glyph.dart';
 
-/// Een icoon met karakter: in de nieuwe stijl de getekende [Glyph] die bij
-/// het Phosphor-icoon hoort ([glyphForIcon]), anders het Phosphor-icoon
-/// zelf. Zo krijgt elk scherm dezelfde getekende iconen zonder dat elke
+/// Een icoon met karakter: de getekende [Glyph] die bij het Phosphor-icoon
+/// hoort ([glyphForIcon]), of het Phosphor-icoon zelf als er geen tekening
+/// bij hoort. Zo krijgt elk scherm dezelfde getekende iconen zonder dat elke
 /// aanroep een eigen glyph hoeft door te geven.
 ///
 /// Alleen voor iconen met betekenis (kopjes, lege schermen, meldingen,
@@ -30,9 +29,7 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final drawn = AssistjeDesign.isNextOf(context)
-        ? glyph ?? glyphForIcon(icon)
-        : null;
+    final drawn = glyph ?? glyphForIcon(icon);
     if (drawn != null) return Glyph(drawn, size: glyphSizeFor(size));
     return Icon(icon, size: size, color: color);
   }

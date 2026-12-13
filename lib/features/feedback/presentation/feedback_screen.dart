@@ -7,9 +7,11 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/feedback_controller.dart';
 import '../data/feedback_image_picker.dart';
 import '../data/models/feedback_models.dart';
@@ -20,6 +22,12 @@ import 'widgets/feedback_ui.dart';
 /// Feedback (`Pages/Feedback/Index` in de PWA), voor elk teamlid: een
 /// melding maken (bug of idee, met optionele schermafbeelding), je eigen
 /// meldingen met hun status terugzien en reageren op een antwoord.
+///
+/// Licht (geen eigen bord, wel de regels van het stickervel): 18 van de
+/// kant en 14 tussen de blokken; Daan zegt bovenaan waar dit scherm voor is
+/// (bij een laadfout praat hij alleen in de lege staat), daaronder de
+/// hoofdknop van 52; "Mijn meldingen" is een platte kaart (er staan velden
+/// en knoppen in) met stippellijnen. Donker: zoals het was.
 class FeedbackScreen extends ConsumerStatefulWidget {
   const FeedbackScreen({super.key});
 
@@ -65,6 +73,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     final t = AssistjeTokens.of(context);
     final async = ref.watch(feedbackControllerProvider(teamId));
     final items = async.value;
+    final dark = AssistjeDesign.of(context).dark;
+    final side = settingsSide(context);
 
     final Widget list;
     if (items != null) {
@@ -92,47 +102,75 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('feedback-screen'),
-        backgroundColor: t.sunken,
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
           padding: EdgeInsets.fromLTRB(
-            12,
+            side,
             ShellInsets.top(context),
-            12,
+            side,
             ShellInsets.bottom(context),
           ),
           slivers: [
             SliverToBoxAdapter(
-              child: AppCard(
-                key: const ValueKey('feedback-intro-card'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l10n.feedbackIntro,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.4,
-                        color: t.inkSoft,
+              child: !dark
+                  ? _boardIntro(
+                      teamId,
+                      showDaan: items != null || !async.hasError,
+                    )
+                  : AppCard(
+                      key: const ValueKey('feedback-intro-card'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            l10n.feedbackIntro,
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.4,
+                              color: t.inkSoft,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          PrimaryButton(
+                            key: const ValueKey('feedback-create'),
+                            label: l10n.feedbackCreate,
+                            icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                            expand: true,
+                            onPressed: () => _compose(teamId),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    PrimaryButton(
-                      key: const ValueKey('feedback-create'),
-                      label: l10n.feedbackCreate,
-                      icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                      expand: true,
-                      onPressed: () => _compose(teamId),
-                    ),
-                  ],
-                ),
-              ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+            SliverToBoxAdapter(child: SizedBox(height: dark ? 20 : 14)),
             SliverToBoxAdapter(child: list),
           ],
         ),
       ),
+    );
+  }
+
+  /// Licht: Daan legt uit (één keer op het scherm), daaronder de
+  /// hoofdknop van 52.
+  Widget _boardIntro(int teamId, {required bool showDaan}) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      key: const ValueKey('feedback-intro-card'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showDaan) ...[
+          SettingsDaan(
+            key: const ValueKey('feedback-intro-daan'),
+            text: l10n.feedbackIntro,
+          ),
+          const SizedBox(height: 14),
+        ],
+        SettingsSaveButton(
+          key: const ValueKey('feedback-create'),
+          label: l10n.feedbackCreate,
+          onPressed: () => _compose(teamId),
+        ),
+      ],
     );
   }
 
@@ -151,22 +189,43 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       );
     }
     final controller = _controller(teamId);
+    final tiles = [
+      for (final (index, item) in items.indexed) ...[
+        if (index > 0) const StickerDivider(),
+        FeedbackItemTile(
+          key: ValueKey('feedback-tile-${item.id}'),
+          item: item,
+          onReply: (body) => controller.respond(item.id, body),
+        ),
+      ],
+    ];
+    if (!AssistjeDesign.of(context).dark) {
+      // Licht: het label met de telling boven een platte kaart (er staan
+      // velden en knoppen in, de kaart zelf informeert).
+      return Column(
+        key: const ValueKey('feedback-list'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(l10n.feedbackMine, count: items.length),
+          AppCard(
+            key: const ValueKey('feedback-list-card'),
+            padding: EdgeInsets.zero,
+            lifted: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: tiles,
+            ),
+          ),
+        ],
+      );
+    }
     return SectionCard(
       key: const ValueKey('feedback-list'),
       title: l10n.feedbackMine,
       count: items.length,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, item) in items.indexed) ...[
-            if (index > 0) Divider(height: 1, thickness: 1, color: t.lineSoft),
-            FeedbackItemTile(
-              key: ValueKey('feedback-tile-${item.id}'),
-              item: item,
-              onReply: (body) => controller.respond(item.id, body),
-            ),
-          ],
-        ],
+        children: tiles,
       ),
     );
   }

@@ -19,11 +19,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   Map<String, dynamic>? membership,
   void Function(FakeHttpAdapter http)? setup,
   String waitFor = 'pm-teamlink-card',
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership ?? PmFixtures.trainerMembership()],
     setup: (http) {
       http.on(_index, 200, PmFixtures.overview());
@@ -82,7 +80,11 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('MIDDENVELDERS'), findsOneWidget);
+    // Het kopje met de telling erachter ("MIDDENVELDERS  1").
+    expect(
+      find.textContaining('MIDDENVELDERS', findRichText: true),
+      findsOneWidget,
+    );
     expect(_key('pm-captain-12'), findsOneWidget);
     expect(
       find.descendant(
@@ -158,7 +160,7 @@ void main() {
     http.on('POST /teams/3/trainers', 201, PmFixtures.data(PmFixtures.anja()));
 
     await _openActions(tester);
-    await tester.tap(find.text('Trainer').last);
+    await tester.tap(find.text('TRAINER').last);
     await tester.pumpAndSettle();
     await tester.enterText(_key('pm-add-name'), 'Anja');
     await _tap(tester, 'pm-add-submit');
@@ -201,7 +203,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: _key('pm-toggle-captain'),
-        matching: find.byType(Switch),
+        matching: find.byType(StickerSwitch),
       ),
     );
     await tester.pumpAndSettle();
@@ -211,7 +213,7 @@ void main() {
 
     final fines = find.descendant(
       of: _key('pm-toggle-ability-fines'),
-      matching: find.byType(Switch),
+      matching: find.byType(StickerSwitch),
     );
     await tester.ensureVisible(fines);
     await tester.tap(fines);
@@ -226,10 +228,10 @@ void main() {
     });
     expect(
       tester
-          .widget<Switch>(
+          .widget<StickerSwitch>(
             find.descendant(
               of: _key('pm-toggle-ability-fines'),
-              matching: find.byType(Switch),
+              matching: find.byType(StickerSwitch),
             ),
           )
           .value,
@@ -378,10 +380,10 @@ void main() {
     expect(_key('pm-manage-delete'), findsNothing);
     expect(
       tester
-          .widget<Switch>(
+          .widget<StickerSwitch>(
             find.descendant(
               of: _key('pm-toggle-captain'),
-              matching: find.byType(Switch),
+              matching: find.byType(StickerSwitch),
             ),
           )
           .onChanged,
@@ -401,7 +403,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: _key('pm-toggle-captain'),
-        matching: find.byType(Switch),
+        matching: find.byType(StickerSwitch),
       ),
     );
     await tester.pumpAndSettle();
@@ -467,7 +469,6 @@ void main() {
       'uitnodigen een stickerknop', (tester) async {
     await _open(
       tester,
-      design: AppDesign.next,
       setup: (http) => http.on(
         _index,
         200,

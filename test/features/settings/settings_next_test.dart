@@ -1,6 +1,5 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/presentation/widgets/duty_icons.dart';
 import 'package:assistje/features/profile/presentation/widgets/settings_group.dart';
@@ -17,7 +16,6 @@ Finder _key(String key) => find.byKey(ValueKey(key));
 Future<void> _open(WidgetTester tester, {String? logoUrl}) async {
   final (container, _) = await pumpSignedIn(
     tester,
-    design: AppDesign.next,
     teams: [SettingsFixtures.trainerMembership()],
     setup: (http) => http.on(
       'GET /teams/3/settings',
@@ -51,7 +49,7 @@ void main() {
     expect(dutyGlyphFor('Onbekend'), GlyphName.clipboard);
     expect(dutyGlyphFor(null), GlyphName.clipboard);
     // Alleen ClipboardText zelf is het klembord.
-    for (final key in nextDutyIconKeys) {
+    for (final key in dutyIconKeys) {
       if (key == 'ClipboardText') continue;
       expect(dutyGlyphFor(key), isNot(GlyphName.clipboard), reason: key);
     }

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/sticker_icon_button.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'auth_error_text.dart';
-import 'widgets/door_scaffold.dart';
+import 'widgets/door_board.dart';
 
 /// Lengte van de inlogcode.
 const int loginCodeLength = 6;
@@ -137,75 +140,77 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    const linkStyle = TextStyle(
-      color: DoorColors.ink,
-      fontWeight: FontWeight.w700,
-      decoration: TextDecoration.underline,
-    );
+    final error = _error;
+    final codeStyle = DesignType.wide(
+      fontSize: 24,
+      color: AssistjeDesign.ink,
+    ).copyWith(letterSpacing: 10);
 
-    return DoorScaffold(
-      leading: IconButton(
-        tooltip: l10n.loginCodeOtherEmail,
-        icon: const Icon(Icons.arrow_back, color: DoorColors.ink),
-        onPressed: () => context.goNamed(AppRoutes.loginName),
+    return DoorBoardScaffold(
+      leading: StickerIconButton(
+        tapKey: const Key('login-code-back'),
+        label: l10n.shellBack,
+        haptic: false,
+        onTap: () => context.goNamed(AppRoutes.loginName),
+        icon: const PhosphorIcon(
+          PhosphorIconsBold.caretLeft,
+          size: 20,
+          color: AssistjeDesign.ink,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      // Daan ligt op de middenstip, als de bal bij de aftrap.
+      hero: const DoorBoardHero(compact: true),
+      heroTop: DoorFieldPainter.centerY - DoorBoardHero.compactBadgeSize / 2,
+      card: DoorBoardCard(
         children: [
-          DoorHeadline(l10n.loginCodeHeadline),
-          const SizedBox(height: 12),
-          Text(
-            l10n.loginCodeIntro(widget.email),
-            style: const TextStyle(fontSize: 16, color: DoorColors.ink),
+          DoorBoardHeading(
+            title: l10n.loginCodeHeadline,
+            text: l10n.loginCodeIntro(widget.email),
           ),
-          const SizedBox(height: 28),
-          TextField(
-            key: const Key('login-code'),
-            controller: _code,
-            focusNode: _codeFocus,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: const [LoginCodeFormatter()],
-            textAlign: TextAlign.center,
-            enabled: !_busy,
-            style: const TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 12,
-              color: DoorColors.ink,
+          DoorBoardField(
+            label: l10n.loginCodeLabel,
+            field: TextField(
+              key: const Key('login-code'),
+              controller: _code,
+              focusNode: _codeFocus,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              inputFormatters: const [LoginCodeFormatter()],
+              textAlign: TextAlign.center,
+              textAlignVertical: TextAlignVertical.center,
+              enabled: !_busy,
+              style: codeStyle,
+              cursorColor: AssistjeDesign.ink,
+              // De knop onder het veld blijft boven het toetsenbord.
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+              decoration: doorBoardInputDecoration(
+                hint: '••••••',
+                hintStyle: codeStyle.copyWith(color: DoorBoardColors.muted),
+              ),
+              onChanged: (value) {
+                if (value.length == loginCodeLength) _submit();
+              },
+              onSubmitted: (_) => _submit(),
             ),
-            decoration: doorInputDecoration(
-              label: l10n.loginCodeLabel,
-              hint: '••••••',
-            ),
-            onChanged: (value) {
-              if (value.length == loginCodeLength) _submit();
-            },
-            onSubmitted: (_) => _submit(),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            DoorError(_error!),
-          ],
-          const SizedBox(height: 20),
-          DoorButton(
+          if (error != null) DoorBoardNote(text: error, error: true),
+          DoorBoardButton(
             label: l10n.loginCodeSubmit,
             busy: _busy,
             onPressed: _submit,
           ),
-          const SizedBox(height: 20),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 16,
-            runSpacing: 8,
+          Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TextButton(
+              DoorBoardLink(
+                key: const Key('login-code-resend'),
+                label: l10n.loginCodeResend,
                 onPressed: _resending ? null : _resend,
-                child: Text(l10n.loginCodeResend, style: linkStyle),
               ),
-              TextButton(
+              DoorBoardLink(
+                key: const Key('login-code-other-email'),
+                label: l10n.loginCodeOtherEmail,
                 onPressed: () => context.goNamed(AppRoutes.loginName),
-                child: Text(l10n.loginCodeOtherEmail, style: linkStyle),
               ),
             ],
           ),

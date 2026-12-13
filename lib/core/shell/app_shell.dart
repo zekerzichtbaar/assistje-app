@@ -6,6 +6,7 @@ import '../../features/terms/terms_gate.dart';
 import '../app_icon/app_icon_service.dart';
 import '../router/app_routes.dart';
 import '../session/session_providers.dart';
+import '../theme/assistje_tokens.dart';
 import 'floating_pills.dart';
 import 'nav_items.dart';
 import 'shell_bar.dart';
@@ -44,7 +45,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final membership = ref.watch(currentMembershipProvider);
     final terms = ref.watch(meProvider).value?.terms;
     final padding = MediaQuery.paddingOf(context);
-    final screenBackground = Theme.of(context).scaffoldBackgroundColor;
+    // De kop vervaagt naar de grond (crème in licht, ook als de Scaffold
+    // zelf doorzichtig is).
+    final screenBackground = AssistjeTokens.of(context).sunken;
 
     /// Naar meldingen: vanaf een tab gepusht; vanaf een gepusht scherm
     /// vervangt het dat scherm, zodat de stapel niet eindeloos groeit.

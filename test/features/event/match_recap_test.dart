@@ -1,5 +1,4 @@
 import 'package:assistje/core/theme/app_theme.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/event/application/match_recap.dart';
 import 'package:assistje/features/event/data/models/event_detail_models.dart';
 import 'package:assistje/features/event/presentation/widgets/event_recap_card.dart';
@@ -132,7 +131,7 @@ void main() {
         locale: const Locale('nl'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light('#006837', design: AppDesign.next),
+        theme: AppTheme.light('#006837'),
         home: Scaffold(
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),

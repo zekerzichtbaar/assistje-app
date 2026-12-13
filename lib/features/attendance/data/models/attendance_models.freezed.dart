@@ -298,7 +298,7 @@ as bool,
 mixin _$AttendanceRow {
 
 @JsonKey(unknownEnumValue: AttendanceRowKind.unknown) AttendanceRowKind get kind; int? get playerId; int? get userId; int? get shirtNumber; String get name;/// Positiecode uit het sportprofiel (bij staf een label).
- String get position; String? get avatarUrl; bool get isGuest;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus get status; String? get vacationNote; bool get standingAbsent;/// Geblesseerd: het pleistertje achter de naam (nieuwe stijl).
+ String get position; String? get avatarUrl; bool get isGuest;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus get status; String? get vacationNote; bool get standingAbsent;/// Geblesseerd: het pleistertje achter de naam.
  bool get isInjured;
 /// Create a copy of AttendanceRow
 /// with the given fields replaced by the non-null parameter values.
@@ -519,7 +519,7 @@ class _AttendanceRow extends AttendanceRow {
 @override@JsonKey(unknownEnumValue: AttendanceStatus.pending) final  AttendanceStatus status;
 @override final  String? vacationNote;
 @override@JsonKey() final  bool standingAbsent;
-/// Geblesseerd: het pleistertje achter de naam (nieuwe stijl).
+/// Geblesseerd: het pleistertje achter de naam.
 @override@JsonKey() final  bool isInjured;
 
 /// Create a copy of AttendanceRow

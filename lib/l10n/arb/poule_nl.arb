@@ -24,6 +24,7 @@
   "pouleColPlayed": "G",
   "pouleColGoalDiff": "+/-",
   "pouleColPoints": "P",
+  "pouleLeader": "Koploper",
   "pouleStandingRow": "{position}. {team}: {points} punten uit {played} wedstrijden",
   "@pouleStandingRow": {
     "placeholders": {

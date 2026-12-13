@@ -145,7 +145,7 @@ class _ShadePlane extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: design.dark ? t.line : AssistjeDesign.ink,
-                        width: design.isNext ? AssistjeDesign.stickerBorder : 1,
+                        width: AssistjeDesign.stickerBorder,
                       ),
                     ),
                     child: DecoratedBox(
@@ -229,7 +229,7 @@ class _HueBar extends StatelessWidget {
                     gradient: const LinearGradient(colors: _rainbow),
                     border: Border.all(
                       color: design.dark ? t.line : AssistjeDesign.ink,
-                      width: design.isNext ? AssistjeDesign.stickerBorder : 1,
+                      width: AssistjeDesign.stickerBorder,
                     ),
                   ),
                 ),

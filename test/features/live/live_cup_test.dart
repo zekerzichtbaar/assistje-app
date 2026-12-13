@@ -115,7 +115,7 @@ void main() {
       'minute': 30,
       'second': 15,
     });
-    expect(tester.widget<Text>(_key('live-clock')).data, "30'");
+    expect(tester.widget<Text>(_key('match-field-above')).data, '30:15');
     await _close(tester, container);
   });
 
@@ -161,7 +161,7 @@ void main() {
     // Op rust aan het einde van de reguliere speeltijd; het volgende deel
     // heet naar de verlenging.
     expect(_key('live-decide'), findsNothing);
-    expect(find.text('Verlenging vanaf minuut'), findsOneWidget);
+    expect(find.text('VERLENGING VANAF MINUUT'), findsOneWidget);
     expect(find.text('Start verlenging'), findsOneWidget);
 
     await _tap(tester, _key('live-next'));
@@ -169,7 +169,9 @@ void main() {
     expect(http.requestsTo(LiveFixtures.post('next')).single.body, {
       'minute': 90,
     });
-    expect(tester.widget<Text>(_key('live-period')).data, '1e verlenging');
+    // De klok loopt in de verlenging, vanaf 90.
+    expect(tester.widget<Text>(_key('match-field-above')).data, '90:00');
+    expect(_key('live-stop'), findsOneWidget);
     await _close(tester, container);
   });
 
@@ -206,7 +208,7 @@ void main() {
     // Tijdens de serie geen heropenen (en niets meer te beslissen).
     expect(_key('live-reopen'), findsNothing);
     expect(_key('live-decide'), findsNothing);
-    expect(tester.widget<Text>(_key('live-period')).data, 'Strafschoppen');
+    expect(tester.widget<Text>(_key('match-field-above')).data, 'EINDSTAND');
 
     // Raak voor ons, met de nemer erbij.
     await _tap(tester, _key('live-shooter'));
@@ -258,8 +260,8 @@ void main() {
 
     expect(_key('live-shootout'), findsOneWidget);
     expect(
-      tester.widget<Text>(_key('live-result-suffix')).data,
-      '4–3 na strafschoppen',
+      tester.widget<Text>(_key('match-field-below')).data,
+      '4–3 NA STRAFSCHOPPEN',
     );
     expect(find.text('🏆 Test Team wint na strafschoppen'), findsOneWidget);
     expect(_key('live-kick-panel-us'), findsNothing);
@@ -270,7 +272,7 @@ void main() {
     await _close(tester, container);
   });
 
-  testWidgets('moment van de tegenstander: zonder speler, aan hun kant', (
+  testWidgets('moment van de tegenstander: zonder speler, met hun naam', (
     tester,
   ) async {
     final opp = LiveFixtures.moment(
@@ -300,7 +302,7 @@ void main() {
     );
 
     await _tap(tester, _key('live-add'));
-    await _tap(tester, find.text('Overige'));
+    await _tap(tester, find.text('OVERIGE'));
     await _tap(tester, _key('live-kind-post'));
     expect(_key('live-moment-side'), findsOneWidget);
     expect(_key('live-pick-player'), findsOneWidget);
@@ -308,7 +310,7 @@ void main() {
       tester,
       find.descendant(
         of: _key('live-moment-side'),
-        matching: find.text('De Buren'),
+        matching: find.text('DE BUREN'),
       ),
     );
     // Hun namen kennen we niet: geen spelerskeuze.
@@ -322,12 +324,21 @@ void main() {
     expect(body['opponent'], isTrue);
     expect(body.containsKey('player_id'), isFalse);
 
-    // In de tijdlijn aan de kant van de tegenstander (wij thuis = links).
+    // In de tijdlijn met hun naam als wie (licht: één kolom, geen kanten).
     expect(_key('live-moment-icon-post'), findsOneWidget);
-    final row = tester.getCenter(_key('live-item-m1850'));
     expect(
-      tester.getCenter(find.text('De Buren').last).dx,
-      greaterThan(row.dx),
+      find.descendant(
+        of: _key('live-item-m1850'),
+        matching: find.text('De Buren'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: _key('live-item-m1850'),
+        matching: find.text('Schot op de paal'),
+      ),
+      findsOneWidget,
     );
     await _close(tester, container);
   });

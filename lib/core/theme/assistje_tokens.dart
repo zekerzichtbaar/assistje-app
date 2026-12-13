@@ -33,7 +33,7 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
     required this.raisedHairline,
   });
 
-  /// Lichte tokens (`:root` in app.css).
+  /// Lichte tokens: het stickervel van stijl-kern (`ontwerp/Main.dc.html`).
   factory AssistjeTokens.light({
     required Color primary,
     required Color primaryContrast,
@@ -41,17 +41,21 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
     return AssistjeTokens(
       primary: primary,
       primaryContrast: primaryContrast,
-      surface: const Color.fromARGB(255, 255, 255, 255),
-      sunken: const Color.fromARGB(255, 243, 244, 246),
-      raised: const Color.fromARGB(255, 249, 250, 251),
-      ink: const Color.fromARGB(255, 17, 24, 39),
-      inkSoft: const Color.fromARGB(255, 55, 65, 81),
-      // Iets donkerder dan gray-500: ≥ 4.5:1 ook op `sunken` (WCAG AA).
-      muted: const Color.fromARGB(255, 100, 107, 120),
-      line: const Color.fromARGB(255, 229, 231, 235),
-      lineSoft: const Color.fromARGB(255, 243, 244, 246),
-      control: const Color.fromARGB(255, 255, 255, 255),
-      track: const Color.fromARGB(255, 229, 231, 235),
+      surface: const Color(0xFFFFFFFF),
+      // Het stickervel (stijl-kern, regel 1): een veld, geen grijs. Crème
+      // grond met maaibanen (`StripedBackground`), inkt in plaats van zwart-
+      // blauw, en lijnen in een donkerder crème.
+      sunken: const Color(0xFFF6F1E1),
+      // Crème-wit: invoervelden en een kaart in een kaart.
+      raised: const Color(0xFFFFFDF4),
+      ink: const Color(0xFF0C120D),
+      inkSoft: const Color(0xFF2A332C),
+      // Bijschriften op de borden (`#4a544c`): 7:1 op crème, 8:1 op wit.
+      muted: const Color(0xFF4A544C),
+      line: const Color(0xFFE3DCC6),
+      lineSoft: const Color(0xFFEEE8D5),
+      control: const Color(0xFFFFFFFF),
+      track: const Color(0xFFE9E2CC),
       glassFill: const Color.fromRGBO(255, 255, 255, 0.6),
       glassSheenTop: const Color.fromRGBO(255, 255, 255, 0.55),
       glassSheenBottom: const Color.fromRGBO(255, 255, 255, 0.25),

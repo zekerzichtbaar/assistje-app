@@ -14,7 +14,14 @@ String onboardingErrorText(AppLocalizations l10n, Object? error) =>
       _ => l10n.errorGeneric,
     };
 
-/// Fouttoast (met trilling).
+/// De tekening bij een stap (voortgangskaart en checklist).
+GlyphName onboardingStepGlyph(String key) => switch (key) {
+  'team' => GlyphName.team,
+  'attendance' => GlyphName.flag,
+  _ => GlyphName.calendarPlus,
+};
+
+/// Fouttoast (met trilling); in licht praat Daan uit de toast.
 void showOnboardingError(BuildContext context, String title, Object? error) {
   final l10n = AppLocalizations.of(context);
   Haptics.error();

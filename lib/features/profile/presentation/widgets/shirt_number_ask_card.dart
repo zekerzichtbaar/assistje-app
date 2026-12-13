@@ -102,7 +102,9 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
         padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
         decoration: BoxDecoration(
           color: t.surface,
-          borderRadius: BorderRadius.circular(AssistjeDesign.stickerRadius),
+          borderRadius: BorderRadius.circular(
+            AssistjeDesign.of(context).fieldCorner,
+          ),
           border: Border.all(
             color: dark ? t.line : AssistjeDesign.ink,
             width: dark ? 1 : 1.5,

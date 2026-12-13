@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/duties/presentation/widgets/duties_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +52,36 @@ Finder _inScreen(Finder finder) => find.descendant(
   matching: finder,
 );
 
+Finder _key(String key) => find.byKey(ValueKey(key));
+
+/// Hoe vaak VoiceOver [text] voorleest in het knooppunt van [card].
+int _reads(WidgetTester tester, Finder card, String text) =>
+    text.allMatches(tester.getSemantics(card).label).length;
+
+/// Het aantal in het zwarte pilletje van een blokkop (licht).
+String? _count(String section) =>
+    (find
+                .descendant(
+                  of: find.descendant(
+                    of: _key(section),
+                    matching: _key('duties-count'),
+                  ),
+                  matching: find.byType(Text),
+                )
+                .evaluate()
+                .single
+                .widget
+            as Text)
+        .data;
+
+/// Het stickervlak van een [DutiesStickerButton] (zonder het tikvlak).
+Finder _face(Finder button) =>
+    find.descendant(of: button, matching: find.byType(AnimatedContainer));
+
+BoxDecoration _faceDecoration(WidgetTester tester, Finder button) =>
+    tester.widget<AnimatedContainer>(_face(button)).decoration!
+        as BoxDecoration;
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -63,8 +97,9 @@ void main() {
 
     expect(currentTitle(tester), 'Diensten');
     expect(find.byKey(const ValueKey('duties-types')), findsOneWidget);
-    expect(_inScreen(find.text('Wassen')), findsOneWidget);
-    expect(find.text('GEPLANDE BEURTEN  1'), findsOneWidget);
+    expect(_inScreen(find.text('WASSEN')), findsOneWidget);
+    expect(find.textContaining('GEPLANDE BEURTEN'), findsOneWidget);
+    expect(_count('duties-assignments'), '1');
     expect(_inScreen(find.text('Vogels 3 – Kraaien 1')), findsOneWidget);
     expect(find.textContaining('Sam de Vries'), findsWidgets);
     expect(find.byKey(const ValueKey('duties-auto-assign')), findsOneWidget);
@@ -196,15 +231,23 @@ void main() {
         ..on('POST /teams/3/duties/groups', 201, DutiesFixtures.savedGroup()),
     );
 
-    await _tap(tester, _inScreen(find.text('Wassen')));
+    await _tap(tester, _inScreen(find.text('WASSEN')));
     expect(http.requestsTo(_index).last.options.uri.queryParameters, {
       'type': 'wassen',
     });
     expect(find.byKey(const ValueKey('duties-groups')), findsOneWidget);
-    expect(find.text('GROEPEN  2'), findsOneWidget);
-    expect(find.text('Coach Ronald, Sam de Vries'), findsOneWidget);
+    expect(find.textContaining('GROEPEN'), findsOneWidget);
+    expect(_count('duties-groups'), '2');
+    // Korte namen in beeld, de volle namen voor VoiceOver.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && w.semanticsLabel == 'Coach Ronald, Sam de Vries',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Geen leden'), findsOneWidget);
-    expect(find.text('GEPLANDE DATUMS  1'), findsOneWidget);
+    expect(find.textContaining('GEPLANDE DATUMS'), findsOneWidget);
+    expect(_count('duties-assignments'), '1');
     // Geen wedstrijddienst: niet automatisch verdelen.
     expect(find.byKey(const ValueKey('duties-auto-assign')), findsNothing);
 
@@ -241,7 +284,7 @@ void main() {
       tester,
       setup: (http) => http.on('DELETE /teams/3/duties/groups/7', 204),
     );
-    await _tap(tester, _inScreen(find.text('Wassen')));
+    await _tap(tester, _inScreen(find.text('WASSEN')));
 
     await _tap(tester, find.byKey(const ValueKey('duties-group-7')));
     expect(find.text('Groep bewerken'), findsOneWidget);
@@ -319,13 +362,12 @@ void main() {
 
       await _tap(tester, find.byKey(const ValueKey('duties-plan')));
       expect(find.text('Beurt toewijzen'), findsOneWidget);
-      // Aanvinken i.p.v. één keuze; niemand vooraf aangevinkt.
+      // Aanvinken i.p.v. één keuze; niemand vooraf aangevinkt. De volgorde
+      // legt Daan boven de sheet uit (licht).
       expect(find.byKey(const ValueKey('duty-plan-form-who')), findsNothing);
+      expect(find.text('Niemand gekozen'), findsOneWidget);
       expect(
-        find.text(
-          'Niemand gekozen · Gesorteerd op aantal beurten (minste '
-          'eerst).',
-        ),
+        find.text('Wie de minste beurten heeft, staat bovenaan.'),
         findsOneWidget,
       );
 
@@ -404,5 +446,405 @@ void main() {
       find.text('Bij "Eén of meer personen" kies je zelf wie er staat.'),
       findsOneWidget,
     );
+  });
+
+  group('bord Diensten (licht)', () {
+    testWidgets('zijmarge 18, soorten over de breedte, kop met zwart aantal '
+        'en stickerknoppen, uitleg buiten de kaart', (tester) async {
+      await _open(tester);
+      final width = tester.getSize(_key('duties-screen')).width;
+
+      // Twee soorten: de tabs delen de breedte, 18 van de kant.
+      final types = _key('duties-types');
+      expect(tester.widget<AppTabPills<String>>(types).fullWidth, isTrue);
+      expect(tester.getRect(types).left, 18);
+      expect(tester.getRect(types).right, width - 18);
+      expect(tester.getRect(_key('duties-assignments')).left, 18);
+      // 14 tussen de soorten en de kop.
+      expect(
+        tester.getRect(_key('duties-assignments')).top -
+            tester.getRect(types).bottom,
+        moreOrLessEquals(14),
+      );
+
+      // Het aantal als zwart pilletje met witte cijfers, niet meer grijs
+      // achter het label.
+      final pill = find.descendant(
+        of: _key('duties-assignments'),
+        matching: _key('duties-count'),
+      );
+      final pillBox =
+          tester.widget<DecoratedBox>(pill).decoration as BoxDecoration;
+      expect(pillBox.color, AssistjeDesign.ink);
+      expect(
+        tester
+            .widget<Padding>(
+              find.descendant(of: pill, matching: find.byType(Padding)).first,
+            )
+            .padding,
+        const EdgeInsets.symmetric(horizontal: 7),
+      );
+      final digits = tester.widget<Text>(
+        find.descendant(of: pill, matching: find.text('1')),
+      );
+      expect(digits.style!.color, Colors.white);
+      expect(digits.style!.fontFamily, 'ArchivoNarrow');
+      expect(digits.style!.fontSize, 14);
+
+      // Toevoegen: veldgroen, 44, rand 1,5, ronding 14, schaduw 3.
+      final plan = _key('duties-plan');
+      expect(
+        tester.widget<DutiesStickerButton>(plan).fill,
+        AssistjeDesign.grass,
+      );
+      expect(tester.getSize(plan), const Size.square(44));
+      final planFace = _faceDecoration(tester, plan);
+      expect(planFace.color, AssistjeDesign.grass);
+      expect(
+        (planFace.border! as Border).top.width,
+        AssistjeDesign.stickerBorder,
+      );
+      expect((planFace.border! as Border).top.color, AssistjeDesign.ink);
+      expect(
+        planFace.borderRadius,
+        BorderRadius.circular(AssistjeDesign.buttonRadius),
+      );
+      expect(planFace.boxShadow!.single.offset, const Offset(3, 3));
+      expect(find.bySemanticsLabel(RegExp('^Nieuwe beurt\$')), findsOneWidget);
+      // Eerlijk verdelen: wit, ook met schaduw.
+      final auto = _key('duties-auto-assign');
+      expect(_faceDecoration(tester, auto).color, Colors.white);
+      expect(
+        _faceDecoration(tester, auto).boxShadow!.single.offset,
+        const Offset(3, 3),
+      );
+
+      // De uitleg staat buiten de kaart: 10 onder de kop, 14 boven de
+      // eerste beurt.
+      final hint = tester.widget<Text>(_key('duties-hint'));
+      expect(hint.style!.fontSize, 13);
+      final hintRect = tester.getRect(_key('duties-hint'));
+      expect(hintRect.top - tester.getRect(plan).bottom, moreOrLessEquals(10));
+      expect(
+        tester.getRect(_key('duties-assignment-120')).top - hintRect.bottom,
+        moreOrLessEquals(14),
+      );
+      expect(
+        find.descendant(
+          of: _key('duties-assignment-120'),
+          matching: _key('duties-hint'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('één sticker per beurt: datumblok 52 met zon-gele band, '
+        'Gedaan/wijzigen/verwijderen in hun kleur, tikvlak 44', (tester) async {
+      await _open(
+        tester,
+        setup: (http) => http.routes[_index] = (_) => FakeResponse(
+          200,
+          DutiesFixtures.individual(
+            assignments: [
+              DutiesFixtures.assignment(),
+              DutiesFixtures.assignment(
+                id: 121,
+                markedDoneAt: '2026-10-12T20:00:00+02:00',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // Geen rijen in één kaart meer: elke beurt is een eigen sticker.
+      for (final id in [120, 121]) {
+        final card = tester.widget<AppCard>(_key('duties-assignment-$id'));
+        expect(card.lifted, isTrue);
+        // De kaartronding van het thema (18 in licht).
+        expect(card.radius, isNull);
+      }
+      expect(
+        tester.getRect(_key('duties-assignment-121')).top -
+            tester.getRect(_key('duties-assignment-120')).bottom,
+        moreOrLessEquals(14),
+      );
+      expect(
+        find.descendant(
+          of: _key('duties-assignments'),
+          matching: _key('sticker-divider'),
+        ),
+        findsNothing,
+      );
+
+      // Datumblok: 52 breed, inkrand, zon-gele band met de weekdag.
+      final card = _key('duties-assignment-120');
+      final date = find.descendant(
+        of: card,
+        matching: _key('duties-date-block'),
+      );
+      expect(
+        find.descendant(of: card, matching: find.byType(DutiesDateBlock)),
+        findsOneWidget,
+      );
+      expect(tester.getSize(date).width, 52);
+      final dateBox =
+          tester.widget<Container>(date).decoration! as BoxDecoration;
+      expect(dateBox.borderRadius, BorderRadius.circular(10));
+      expect((dateBox.border! as Border).top.color, AssistjeDesign.ink);
+      final band = find.descendant(
+        of: card,
+        matching: _key('duties-date-block-band'),
+      );
+      expect(
+        (tester.widget<Container>(band).decoration! as BoxDecoration).color,
+        AssistjeDesign.sun,
+      );
+      expect(
+        find.descendant(of: band, matching: find.text('MA')),
+        findsOneWidget,
+      );
+      final day = tester.widget<Text>(
+        find.descendant(of: date, matching: find.text('12')),
+      );
+      expect(day.style!.fontFamily, 'ArchivoBlack');
+      expect(day.style!.fontSize, 20);
+      // VoiceOver leest de datum uit het blok: de titel noemt hem hier niet.
+      // De beurten delen één knooppunt; elk van de twee leest zijn datum één
+      // keer, direct voor de titel.
+      expect(_reads(tester, card, 'ma 12 okt'), 2);
+      expect(_reads(tester, card, 'ma 12 okt\nVogels 3 – Kraaien 1'), 2);
+
+      // Titel Figtree 800 16, wie eronder 14.
+      final title = tester.widget<Text>(
+        find.descendant(of: card, matching: find.text('Vogels 3 – Kraaien 1')),
+      );
+      expect(title.style!.fontSize, 16);
+      expect(title.style!.fontWeight, FontWeight.w800);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: card, matching: find.text('Sam de Vries')),
+            )
+            .style!
+            .fontSize,
+        14,
+      );
+
+      // Gedaan: wit zolang hij open staat, veldgroen als hij gedaan is.
+      Finder action(int id, String what) => _key('duties-assignment-$id-$what');
+      expect(_faceDecoration(tester, action(120, 'done')).color, Colors.white);
+      expect(
+        _faceDecoration(tester, action(121, 'done')).color,
+        AssistjeDesign.grass,
+      );
+      expect(
+        find.descendant(of: action(120, 'done'), matching: find.text('Gedaan')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Afvinken als gedaan'), findsOneWidget);
+      expect(find.bySemanticsLabel('Toch niet gedaan'), findsOneWidget);
+      // Wijzigen zon-geel, verwijderen wit met de prullenbak in rode letter.
+      expect(
+        _faceDecoration(tester, action(120, 'edit')).color,
+        AssistjeDesign.sun,
+      );
+      expect(
+        _faceDecoration(tester, action(120, 'delete')).color,
+        Colors.white,
+      );
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: action(120, 'delete'),
+                matching: find.byType(Icon),
+              ),
+            )
+            .color,
+        AssistjeDesign.dangerText,
+      );
+      for (final what in ['done', 'edit', 'delete']) {
+        final button = action(120, what);
+        final face = _faceDecoration(tester, button);
+        expect(face.borderRadius, BorderRadius.circular(12));
+        expect(face.boxShadow!.single.offset, const Offset(2, 2));
+        expect(tester.getSize(_face(button)).height, 40);
+        // Het tikvlak groeit, niet de sticker.
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+        expect(tester.getSize(button).width, greaterThanOrEqualTo(44));
+      }
+      expect(tester.getSize(_face(action(120, 'edit'))), const Size.square(40));
+      // 8 tussen de knoppen, zoals het bord.
+      expect(
+        tester.getRect(_face(action(120, 'edit'))).left -
+            tester.getRect(_face(action(120, 'done'))).right,
+        moreOrLessEquals(8),
+      );
+    });
+
+    testWidgets('seizoensrijen: naam, per beurt het icoon van de dienst en '
+        'het aantal, stippellijn ertussen', (tester) async {
+      await _open(tester);
+      final season = _key('duties-season-counts');
+      await tester.ensureVisible(season);
+      await tester.pumpAndSettle();
+
+      final card = tester.widget<AppCard>(
+        find.descendant(of: season, matching: find.byType(AppCard)),
+      );
+      expect(card.padding, EdgeInsets.zero);
+      expect(
+        find.descendant(of: season, matching: _key('sticker-divider')),
+        findsOneWidget,
+      );
+
+      // Sam de Vries (2), Kim Jansen (1): vlaggen, want "Vlaggen" is de soort.
+      Finder row(int index) => _key('duties-season-row-$index');
+      List<Glyph> glyphs(int index) => tester
+          .widgetList<Glyph>(
+            find.descendant(of: row(index), matching: find.byType(Glyph)),
+          )
+          .toList();
+      expect(glyphs(0), hasLength(2));
+      expect(glyphs(1), hasLength(1));
+      expect(glyphs(0).first.name, GlyphName.flag);
+      expect(glyphs(0).first.size, 20);
+      expect(tester.getSize(row(0)).height, greaterThanOrEqualTo(46));
+
+      final count = tester.widget<Text>(
+        find.descendant(of: row(0), matching: find.text('2')),
+      );
+      expect(count.style!.fontFamily, 'ArchivoBlack');
+      expect(count.style!.fontSize, 16);
+      final name = tester.widget<Text>(
+        find.descendant(of: row(0), matching: find.text('Sam de Vries')),
+      );
+      expect(name.style!.fontSize, 15);
+      expect(name.style!.fontWeight, FontWeight.w600);
+      expect(
+        find.bySemanticsLabel(RegExp('Sam de Vries.*2', dotAll: true)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('groepen: stickerpijltjes met tikvlak 44; zonder groepen is '
+        'toevoegen uit en zonder schaduw', (tester) async {
+      var groups = true;
+      await _open(
+        tester,
+        setup: (http) => http.routes[_index] = (r) => FakeResponse(
+          200,
+          r.options.uri.queryParameters['type'] == 'wassen'
+              ? DutiesFixtures.groups(groups: groups ? null : [])
+              : DutiesFixtures.individual(),
+        ),
+      );
+      await _tap(tester, _inScreen(find.text('WASSEN')));
+
+      // Groepenkaart in dezelfde stijl: kop met aantal en veldgroene plus.
+      expect(_count('duties-groups'), '2');
+      expect(
+        _faceDecoration(tester, _key('duties-group-add')).color,
+        AssistjeDesign.grass,
+      );
+      expect(
+        find.descendant(
+          of: _key('duties-groups'),
+          matching: _key('sticker-divider'),
+        ),
+        findsOneWidget,
+      );
+      // Omhoog/omlaag: stickertjes van 40 met een tikvlak van 44; de
+      // bovenste kan niet omhoog (uit, zonder schaduw).
+      final up = _key('duties-group-7-up');
+      final down = _key('duties-group-7-down');
+      expect(tester.getSize(_face(down)), const Size.square(40));
+      expect(tester.getSize(down), const Size.square(44));
+      expect(
+        _faceDecoration(tester, down).boxShadow!.single.offset,
+        const Offset(2, 2),
+      );
+      expect(tester.widget<DutiesStickerButton>(up).onTap, isNull);
+      expect(_faceDecoration(tester, up).boxShadow, isEmpty);
+
+      // Zonder groepen: plannen is zichtbaar uit, zonder schaduw.
+      groups = false;
+      await _tap(tester, _inScreen(find.text('VLAGGEN')));
+      await _tap(tester, _inScreen(find.text('WASSEN')));
+      final plan = _key('duties-plan');
+      expect(tester.widget<DutiesStickerButton>(plan).onTap, isNull);
+      expect(_faceDecoration(tester, plan).boxShadow, isEmpty);
+      expect(
+        tester
+            .widget<AnimatedOpacity>(
+              find
+                  .descendant(of: plan, matching: find.byType(AnimatedOpacity))
+                  .first,
+            )
+            .opacity,
+        0.4,
+      );
+      expect(_key('duties-season-counts'), findsNothing);
+      expect(_key('duties-groups-empty'), findsOneWidget);
+    });
+
+    testWidgets('datumblok: een beurt zonder wie noemt de datum in de titel, '
+        'VoiceOver leest hem één keer', (tester) async {
+      await _open(
+        tester,
+        setup: (http) => http.routes[_index] = (r) => FakeResponse(
+          200,
+          r.options.uri.queryParameters['type'] == 'wassen'
+              ? DutiesFixtures.groups(
+                  assignments: [
+                    {
+                      ...DutiesFixtures.assignment(id: 131),
+                      'scheduled_for': '2026-10-14',
+                      'player_id': null,
+                      'member_key': null,
+                      'player_name': null,
+                      'event_id': null,
+                      'event_label': null,
+                    },
+                  ],
+                )
+              : DutiesFixtures.individual(),
+        ),
+      );
+      await _tap(tester, _inScreen(find.text('WASSEN')));
+
+      final card = _key('duties-assignment-131');
+      expect(
+        find.descendant(of: card, matching: find.byType(DutiesDateBlock)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('wo 14 okt')),
+        findsOneWidget,
+      );
+      expect(_reads(tester, card, '14 okt'), 1);
+    });
+
+    testWidgets('donker houdt de oude vorm', (tester) async {
+      final (container, _) = await _open(tester);
+      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await tester.pumpAndSettle();
+
+      expect(find.text('GEPLANDE BEURTEN  1'), findsOneWidget);
+      expect(_key('duties-count'), findsNothing);
+      expect(find.byType(DutiesStickerButton), findsNothing);
+      expect(find.byType(DutiesDateBlock), findsNothing);
+      expect(tester.getRect(_key('duties-types')).left, 12);
+      // Nog steeds één kaart met rijen.
+      expect(
+        find.descendant(
+          of: _key('duties-assignments'),
+          matching: find.byType(AppCard),
+        ),
+        findsOneWidget,
+      );
+      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
+      await tester.pumpAndSettle();
+    });
   });
 }

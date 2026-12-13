@@ -1,6 +1,7 @@
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/profile/data/avatar_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,14 +62,15 @@ Future<(ProviderContainer, TestBackend, FakeAvatarPicker)> _open(
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
+  // Midden in beeld: bovenaan schuift de rij onder de zwevende topbar.
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('toont account, blessure, vakanties, vaste dagen en team', (
+  testWidgets('toont account, blessure, vakanties, vaste dagen en speler', (
     tester,
   ) async {
     await _open(
@@ -99,13 +101,12 @@ void main() {
     final birthdate = tester.widget<Text>(
       find.byKey(const ValueKey('profile-birthdate')),
     );
-    expect(birthdate.data, allOf(startsWith('05 apr'), endsWith('2001')));
+    expect(birthdate.data, '5 april 2001');
     expect(find.byKey(const ValueKey('profile-injury-switch')), findsOne);
-    expect(find.byKey(const ValueKey('profile-vacation-5')), findsOne);
+    expect(find.byKey(const ValueKey('profile-vacations')), findsOne);
     expect(find.byKey(const ValueKey('profile-standing-2')), findsOne);
     expect(find.byKey(const ValueKey('profile-standing-4')), findsOne);
     expect(find.byKey(const ValueKey('profile-player')), findsOne);
-    expect(find.byKey(const Key('profile-team-name')), findsOne);
     expect(find.byKey(const Key('logout')), findsOne);
     expect(find.byKey(const ValueKey('profile-delete')), findsOne);
   });
@@ -130,7 +131,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('profile-error')), findsOne);
     expect(find.byKey(const Key('logout')), findsOne);
-    expect(find.byKey(const Key('profile-team-name')), findsOne);
+    expect(find.byKey(const ValueKey('profile-group-notifications')), findsOne);
   });
 
   testWidgets('opslaan: PATCH en toast voor het nieuwe adres', (tester) async {
@@ -215,7 +216,7 @@ void main() {
     );
     await _tap(tester, find.byKey(const ValueKey('profile-injury-switch')));
     expect(find.text(ProfileFixtures.demoMessage), findsOneWidget);
-    final toggle = tester.widget<Switch>(
+    final toggle = tester.widget<StickerSwitch>(
       find.byKey(const ValueKey('profile-injury-switch')),
     );
     expect(toggle.value, isFalse);
@@ -235,7 +236,7 @@ void main() {
       },
     );
     picker.result = FakeAvatarPicker.jpeg();
-    await _tap(tester, find.byKey(const ValueKey('profile-avatar-new')));
+    await _tap(tester, find.byKey(const ValueKey('profile-avatar-sticker')));
     await _tap(tester, find.byKey(const ValueKey('profile-avatar-gallery')));
     expect(picker.calls, [AvatarSource.gallery]);
     final body =

@@ -1,7 +1,8 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
-import 'package:assistje/features/agenda/presentation/widgets/event_card.dart';
+import 'package:assistje/features/agenda/data/models/agenda_models.dart';
+import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,15 +13,34 @@ import '../../helpers/shell.dart';
 const _agendaRoute = 'GET /teams/3/agenda';
 const _rsvpRoute = 'PATCH /teams/3/events/412/attendance';
 
-RsvpButton _button(WidgetTester tester, String status, {int id = 412}) =>
-    tester.widget<RsvpButton>(find.byKey(ValueKey('rsvp-$id-$status')));
+Finder _row(int id) => find.byKey(ValueKey('e-$id'));
+
+Finder _in(int id, Finder finder) =>
+    find.descendant(of: _row(id), matching: finder);
+
+/// Het RSVP-rondje [status] in de rij van event [id].
+Finder _dot(String status, {int id = 412}) =>
+    _in(id, find.byKey(ValueKey('b4-rsvp-$status')));
+
+/// Je eigen antwoord zoals de rondjes het tonen.
+AttendanceStatus? _selected(WidgetTester tester, {int id = 412}) =>
+    tester.widget<B4RsvpDots>(_in(id, find.byType(B4RsvpDots))).selected;
+
+/// Is het rondje [status] aan te tikken?
+bool _tappable(WidgetTester tester, String status, {int id = 412}) =>
+    tester.widget<GestureDetector>(_dot(status, id: id)).onTap != null;
+
+/// De stand in het balkje onder "N ER".
+AttendanceCounts _counts(WidgetTester tester, {int id = 412}) => tester
+    .widget<B4RespondedLine>(_in(id, find.byType(B4RespondedLine)))
+    .counts;
 
 Future<void> _tapRsvp(
   WidgetTester tester,
   String status, {
   int id = 412,
 }) async {
-  await tester.tap(find.byKey(ValueKey('rsvp-$id-$status')));
+  await tester.tap(_dot(status, id: id));
   await tester.pumpAndSettle();
 }
 
@@ -37,20 +57,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('event-412')), findsOneWidget);
-    expect(find.text('Vogels 3 - Arnhemia 2'), findsOneWidget);
-    expect(find.text('WEDSTRIJD'), findsOneWidget);
+    expect(_row(412), findsOneWidget);
+    expect(_in(412, find.byType(B4MatchField)), findsOneWidget);
+    expect(_in(412, find.text('ARNHEMIA 2')), findsOneWidget);
     // De wasdienst hangt onder de wedstrijd, met voornaam.
-    expect(find.text('Sam'), findsOneWidget);
-    expect(find.text('Joris'), findsOneWidget);
-    expect(find.text('wordt 24 jaar'), findsOneWidget);
-    // 11 van 16 gereageerd.
-    expect(find.text('11/16'), findsOneWidget);
-    // Knop-tellers: spelers + gasten.
-    expect(_button(tester, 'present').count, 8);
-    expect(_button(tester, 'absent').count, 2);
-    expect(_button(tester, 'nonplay').count, 0);
-    expect(_button(tester, 'present').selected, isFalse);
+    expect(_in(412, find.byType(B4InfoItem)), findsWidgets);
+    expect(find.textContaining('Sam'), findsOneWidget);
+    expect(find.byType(B4BirthdayRow), findsOneWidget);
+    // 11 van 16 gereageerd: 9 aanwezig, 2 afwezig, 0 kijken, 5 open.
+    final counts = _counts(tester);
+    expect(
+      (counts.present, counts.absent, counts.nonplay, counts.pending),
+      (9, 2, 0, 5),
+    );
+    // "N ER": spelers plus gasten.
+    expect(_in(412, find.text('8 ER')), findsOneWidget);
+    expect(_selected(tester), AttendanceStatus.pending);
+    expect(_tappable(tester, 'present'), isTrue);
   });
 
   testWidgets('Verleden en Mijn taken', (tester) async {
@@ -79,18 +102,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Verleden'));
+    await tester.tap(find.text('VERLEDEN'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('event-300')), findsOneWidget);
-    expect(find.byKey(const ValueKey('event-412')), findsNothing);
-    // In Verleden is je antwoord alleen nog de stand.
-    expect(_button(tester, 'present', id: 300).selected, isTrue);
-    expect(_button(tester, 'present', id: 300).onTap, isNull);
+    expect(_row(300), findsOneWidget);
+    expect(_row(412), findsNothing);
+    // In Verleden valt er niets meer te kiezen: geen rondjes.
+    expect(_in(300, find.byType(B4RsvpDots)), findsNothing);
 
-    await tester.tap(find.text('Mijn taken'));
+    await tester.tap(find.text('MIJN TAKEN'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('task-duty-77')), findsOneWidget);
-    expect(find.text('KANTINEDIENST'), findsOneWidget);
+    // Licht: de perzik sticker, de datum in een dagkop erboven.
+    expect(find.text('Kantinedienst'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('task-day-2099-10-11T00:00:00.000')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('afgelast en live krijgen hun badge; geen RSVP-knoppen', (
@@ -113,13 +140,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('live-badge')), findsOneWidget);
-    expect(find.text("LIVE · 38'"), findsOneWidget);
-    expect(find.text('1 - 0'), findsOneWidget);
+    // Live: de stand op het veld en "Volg live" in plaats van de rondjes.
+    final field = tester.widget<B4MatchField>(
+      _in(412, find.byType(B4MatchField)),
+    );
+    expect(field.score, (1, 0));
+    expect(field.above, isNotNull);
+    expect(_in(412, find.text('Volg live')), findsOneWidget);
     // Live = aanwezigheid staat vast.
-    expect(_button(tester, 'present').onTap, isNull);
-    expect(find.byKey(const ValueKey('event-413-cancelled')), findsOneWidget);
-    expect(find.byKey(const ValueKey('rsvp-413-present')), findsNothing);
+    expect(_dot('present'), findsNothing);
+    // Afgelast: de regel, en geen rondjes.
+    expect(_in(413, find.text('Afgelast')), findsOneWidget);
+    expect(_dot('present', id: 413), findsNothing);
   });
 
   testWidgets('RSVP: tik stuurt PATCH en zet de stand meteen', (tester) async {
@@ -137,9 +169,9 @@ void main() {
 
     await _tapRsvp(tester, 'present');
 
-    expect(_button(tester, 'present').selected, isTrue);
-    expect(_button(tester, 'present').count, 9);
-    expect(find.text('12/16'), findsOneWidget);
+    expect(_selected(tester), AttendanceStatus.present);
+    expect(_in(412, find.text('9 ER')), findsOneWidget);
+    expect(_counts(tester).pending, 4);
   });
 
   testWidgets('RSVP: verzoek-body en terug naar openstaand', (tester) async {
@@ -167,8 +199,8 @@ void main() {
       {'status': 'present'},
       {'status': 'pending'},
     ]);
-    expect(_button(tester, 'present').selected, isFalse);
-    expect(_button(tester, 'present').count, 8);
+    expect(_selected(tester), AttendanceStatus.pending);
+    expect(_in(412, find.text('8 ER')), findsOneWidget);
   });
 
   testWidgets('RSVP mislukt: terugdraaien en een toast', (tester) async {
@@ -182,8 +214,8 @@ void main() {
 
     await _tapRsvp(tester, 'present');
 
-    expect(_button(tester, 'present').selected, isFalse);
-    expect(_button(tester, 'present').count, 8);
+    expect(_selected(tester), AttendanceStatus.pending);
+    expect(_in(412, find.text('8 ER')), findsOneWidget);
     expect(find.text('Opslaan mislukt. Probeer opnieuw.'), findsOneWidget);
     // Toast laten verlopen.
     await tester.pump(const Duration(seconds: 5));
@@ -221,9 +253,12 @@ void main() {
     // Teruggedraaid, en de sheet vraagt waarom.
     expect(find.text('Waarom ben je er niet?'), findsOneWidget);
     expect(find.byKey(const ValueKey('reason-error')), findsOneWidget);
-    expect(_button(tester, 'absent').selected, isFalse);
+    expect(_selected(tester), AttendanceStatus.pending);
 
+    // Kiezen, dan Afmelden.
     await tester.tap(find.byKey(const ValueKey('reason-quick-Ziek')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('reason-submit')));
     await tester.pumpAndSettle();
 
     final bodies = [for (final r in api.requestsTo(_rsvpRoute)) r.body];
@@ -232,8 +267,8 @@ void main() {
       {'status': 'absent', 'reason': 'Ziek'},
     ]);
     expect(find.text('Waarom ben je er niet?'), findsNothing);
-    expect(_button(tester, 'absent').selected, isTrue);
-    expect(_button(tester, 'absent').count, 3);
+    expect(_selected(tester), AttendanceStatus.absent);
+    expect(_counts(tester).absent, 3);
   });
 
   testWidgets('feature absence_reason: eerst de sheet, eigen reden typen', (
@@ -265,7 +300,7 @@ void main() {
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
     expect(api.requestsTo(_rsvpRoute), isEmpty);
-    expect(_button(tester, 'nonplay').selected, isFalse);
+    expect(_selected(tester), AttendanceStatus.pending);
 
     await _tapRsvp(tester, 'nonplay');
     await tester.enterText(find.byKey(const ValueKey('reason-input')), 'Knie');
@@ -277,7 +312,7 @@ void main() {
       'status': 'nonplay',
       'reason': 'Knie',
     });
-    expect(_button(tester, 'nonplay').selected, isTrue);
+    expect(_selected(tester), AttendanceStatus.nonplay);
   });
 
   testWidgets('lege agenda toont de lege staat', (tester) async {
@@ -314,7 +349,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('agenda-error')), findsNothing);
-    expect(find.byKey(const ValueKey('event-412')), findsOneWidget);
+    expect(_row(412), findsOneWidget);
   });
 
   testWidgets('Nog 30 tonen haalt een groter venster op', (tester) async {
@@ -359,7 +394,7 @@ void main() {
       matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('event-1029')),
+      find.byKey(const ValueKey('e-1029')),
       600,
       scrollable: list.first,
     );
@@ -378,7 +413,7 @@ void main() {
     ];
     expect(windows, [null, '60']);
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('event-1034')),
+      find.byKey(const ValueKey('e-1034')),
       600,
       scrollable: list.first,
     );
@@ -414,7 +449,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Vogels 3 - Arnhemia 2'));
+    await tester.tap(_in(412, find.byType(B4MatchField)));
     await tester.pumpAndSettle();
 
     expect(container.read(routerProvider).state.uri.path, '/events/412');
@@ -435,7 +470,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(_button(tester, 'absent').selected, isTrue);
+    expect(_selected(tester), AttendanceStatus.absent);
   });
 
   testWidgets('trainer: + Nieuw opent het event-formulier', (tester) async {

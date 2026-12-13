@@ -10,10 +10,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/theme/assistje_design.dart';
+import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/sticker_icon_button.dart';
+import '../../../core/widgets/striped_background.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/wrapped_repository.dart';
 import '../data/wrapped_share.dart';
@@ -171,14 +175,34 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
             SafeArea(
               child: Align(
                 alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: IconButton.filledTonal(
-                    tooltip: l10n.close,
-                    onPressed: _close,
-                    icon: const Icon(PhosphorIconsBold.x),
-                  ),
-                ),
+                child: AssistjeDesign.of(context).dark
+                    ? Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: IconButton.filledTonal(
+                          tooltip: l10n.close,
+                          onPressed: _close,
+                          icon: const Icon(PhosphorIconsBold.x),
+                        ),
+                      )
+                    // Licht: de stickerknop van de shell (44, schaduw), 18
+                    // van de rand zoals de kop van de borden.
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                        child: Tooltip(
+                          message: l10n.close,
+                          excludeFromSemantics: true,
+                          child: StickerIconButton(
+                            tapKey: const ValueKey('wrapped-close'),
+                            label: l10n.close,
+                            onTap: _close,
+                            icon: const PhosphorIcon(
+                              PhosphorIconsBold.x,
+                              size: 20,
+                              color: AssistjeDesign.ink,
+                            ),
+                          ),
+                        ),
+                      ),
               ),
             ),
         ],
@@ -295,13 +319,21 @@ class _WrappedWebViewState extends State<_WrappedWebView> {
   Widget build(BuildContext context) => Stack(
     children: [
       Positioned.fill(child: WebViewWidget(controller: _controller)),
+      // De laadlaag dekt de webview af, dus hij moet dicht zijn. Licht: de
+      // maaibanen zelf (zoals elke pagina), zodat het laden op de grond
+      // gebeurt; donker het effen vlak van altijd.
       if (_covered)
         Positioned.fill(
-          child: ColoredBox(
-            key: const ValueKey('wrapped-cover'),
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: const Center(child: AppSpinner(size: 28)),
-          ),
+          child: AssistjeDesign.of(context).dark
+              ? ColoredBox(
+                  key: const ValueKey('wrapped-cover'),
+                  color: AssistjeTokens.of(context).sunken,
+                  child: const Center(child: AppSpinner(size: 28)),
+                )
+              : const StripedBackground(
+                  key: ValueKey('wrapped-cover'),
+                  child: Center(child: AppSpinner(size: 28)),
+                ),
         ),
     ],
   );

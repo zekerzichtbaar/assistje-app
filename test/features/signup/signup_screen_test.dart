@@ -155,12 +155,12 @@ void main() {
       await _tap(tester, find.byKey(const Key('login-signup')));
       await pumpUntilFound(tester, find.text('Welke sport?'));
       expect(_location(container), AppRoutes.signup);
-      expect(find.text('Stap 1 van 5'), findsOneWidget);
+      expect(find.text('STAP 1 VAN 5'), findsOneWidget);
       expect(find.text('Volleybal'), findsOneWidget);
 
       await _tap(tester, find.byKey(const ValueKey('signup-sport-football')));
       expect(find.text('Welke club?'), findsOneWidget);
-      expect(find.text('Stap 2 van 5'), findsOneWidget);
+      expect(find.text('STAP 2 VAN 5'), findsOneWidget);
 
       await _clubTeamYou(tester);
       expect(http.requestsTo(_clubs).last.options.uri.queryParameters, {
@@ -255,7 +255,7 @@ void main() {
     expect(http.requestsTo(_options).single.options.uri.queryParameters, {
       'sport': 'volleyball',
     });
-    expect(find.text('Stap 1 van 5'), findsOneWidget);
+    expect(find.text('STAP 1 VAN 5'), findsOneWidget);
     expect(find.byKey(const Key('signup-close')), findsOneWidget);
 
     await _type(tester, const Key('signup-club-search'), 'proef');
@@ -288,7 +288,7 @@ void main() {
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
     expect(find.text('Waar staat jullie programma?'), findsOneWidget);
-    expect(find.text('Stap 5 van 5'), findsOneWidget);
+    expect(find.text('STAP 5 VAN 5'), findsOneWidget);
     await _type(
       tester,
       const Key('signup-feed'),

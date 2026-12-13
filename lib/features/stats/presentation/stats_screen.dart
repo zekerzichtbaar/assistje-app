@@ -8,7 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/sport_stats_profile.dart';
@@ -23,6 +23,10 @@ import 'widgets/stats_ui.dart';
 /// met de kolommen die de sport van het team bijhoudt. Je eigen rij is
 /// gemarkeerd; tikken opent de speler. "Exporteer" downloadt dezelfde CSV als
 /// de PWA (`/stats/export`, voor elk teamlid) en geeft hem aan het deelmenu.
+///
+/// In licht volgens het bord Stats: de titel via [ScreenHeader] met de
+/// export als icoonknop, de kiezers als een rij witte filterknoppen en de
+/// spelers als stickers, 18 van de kant en 14 ertussen.
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
 
@@ -116,7 +120,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final membership = ref.watch(currentMembershipProvider);
     final teamId = membership?.team.id;
 
@@ -140,17 +144,40 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ),
           ),
         ];
-        exportButton = Padding(
-          key: const ValueKey('stats-export'),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: SecondaryButton(
-            key: _exportKey,
-            label: l10n.statsExport,
-            loading: _exporting,
-            icon: const Icon(PhosphorIconsBold.downloadSimple, size: 16),
-            onPressed: _exporting ? null : () => _export(teamId, state),
-          ),
-        );
+        exportButton = dark
+            ? Padding(
+                key: const ValueKey('stats-export'),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SecondaryButton(
+                  key: _exportKey,
+                  label: l10n.statsExport,
+                  loading: _exporting,
+                  icon: const Icon(PhosphorIconsBold.downloadSimple, size: 16),
+                  onPressed: _exporting ? null : () => _export(teamId, state),
+                ),
+              )
+            // Licht: de `.ib`-knop van het bord (de topbar zelf blijft).
+            : KeyedSubtree(
+                key: _exportKey,
+                child: StickerIconButton(
+                  tapKey: const ValueKey('stats-export'),
+                  label: l10n.statsExport,
+                  icon: _exporting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: AssistjeDesign.ink,
+                          ),
+                        )
+                      : const Icon(
+                          PhosphorIconsBold.downloadSimple,
+                          size: 20,
+                          color: AssistjeDesign.ink,
+                        ),
+                  onTap: _exporting ? null : () => _export(teamId, state),
+                ),
+              );
       } else if (async.hasError) {
         content = [
           SliverToBoxAdapter(
@@ -174,24 +201,34 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     return Scaffold(
       key: const ValueKey('stats-screen'),
-      backgroundColor: t.sunken,
       body: AppRefresh(
         onRefresh: teamId == null ? () async {} : () => _refresh(teamId),
+        // Licht: 18 aan de zijkant, zoals het bord Stats.
         padding: EdgeInsets.fromLTRB(
-          12,
+          dark ? 12 : 18,
           ShellInsets.top(context),
-          12,
+          dark ? 12 : 18,
           ShellInsets.bottom(context),
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: StatsScreenTitle(l10n.navStats)),
-                ?exportButton,
-              ],
-            ),
+            child: dark
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: StatsScreenTitle(l10n.navStats)),
+                      ?exportButton,
+                    ],
+                  )
+                // 12 + de 2 tikruimte boven de filterknoppen = 14.
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ScreenHeader(
+                      title: l10n.navStats,
+                      titleKey: const Key('placeholder-title'),
+                      actions: [?exportButton],
+                    ),
+                  ),
           ),
           ...content,
         ],
@@ -206,92 +243,120 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     List<StatsSort> sorts,
   ) {
     final l10n = AppLocalizations.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     final stats = state.stats;
     final sort = sorts.contains(_sort) ? _sort : StatsSort.overview;
     final rows = sortStatsRows(stats.rows, sort);
 
+    final seasonPicker = stats.seasons.length > 1
+        ? SeasonPickerButton(
+            seasons: stats.seasons,
+            selectedId: stats.seasonId,
+            enabled: !state.switching,
+            compact: true,
+            onSelected: (id) =>
+                _afterSwitch(_controller(teamId).selectSeason(id)),
+          )
+        : null;
+    final scopeLabel = _scopeLabel(l10n, state);
+    // Eén periodekiezer, net als bij Ranking: het seizoen of een
+    // badge-periode, en daaronder de vorm (laatste 10/5 wedstrijden).
+    final scopePicker = AppOptionPicker<StatsScope>(
+      key: const ValueKey('stats-window'),
+      icon: PhosphorIconsDuotone.flagCheckered,
+      buttonLabel: l10n.statsScopeButton(scopeLabel),
+      chipLabel: scopeLabel,
+      sheetTitle: l10n.statsScopePickerTitle,
+      enabled: !state.switching,
+      selected: state.scope,
+      onSelected: (scope) =>
+          unawaited(_afterSwitch(_controller(teamId).selectScope(scope))),
+      options: [
+        AppPickerOption(
+          value: StatsScope.season,
+          label: l10n.statsScopeWholeSeason,
+          section: l10n.statsScopeSectionSeason,
+          key: const ValueKey('stats-scope-season'),
+        ),
+        for (final p in stats.periods)
+          AppPickerOption(
+            value: StatsScope.period(p.id),
+            label: p.isClosed ? l10n.statsPeriodClosed(p.name) : p.name,
+            section: l10n.statsScopeSectionSeason,
+            key: ValueKey('stats-scope-period-${p.id}'),
+          ),
+        AppPickerOption(
+          value: const StatsScope.window(StatsWindow.last10),
+          label: l10n.statsScopeLast10,
+          section: l10n.statsScopeSectionForm,
+          key: const ValueKey('stats-scope-10'),
+        ),
+        AppPickerOption(
+          value: const StatsScope.window(StatsWindow.last5),
+          label: l10n.statsScopeLast5,
+          section: l10n.statsScopeSectionForm,
+          key: const ValueKey('stats-scope-5'),
+        ),
+      ],
+    );
+    final sortLabel = _sortLabel(l10n, profile, sort);
+    final sortPicker = AppOptionPicker<StatsSort>(
+      key: const ValueKey('stats-sort-picker'),
+      icon: PhosphorIconsDuotone.sortDescending,
+      buttonLabel: l10n.statsSortButton(sortLabel),
+      chipLabel: sortLabel,
+      sheetTitle: l10n.statsSortPickerTitle,
+      selected: sort,
+      onSelected: (option) {
+        unawaited(Haptics.selection());
+        setState(() => _sort = option);
+      },
+      options: [
+        for (final option in sorts)
+          AppPickerOption(
+            value: option,
+            label: _sortLabel(l10n, profile, option),
+            key: ValueKey('stats-sort-${option.name}'),
+          ),
+      ],
+    );
+
     return [
-      if (stats.seasons.length > 1)
+      if (dark) ...[
+        if (seasonPicker != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: seasonPicker,
+            ),
+          ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: SeasonPickerButton(
-              seasons: stats.seasons,
-              selectedId: stats.seasonId,
-              enabled: !state.switching,
-              onSelected: (id) =>
-                  _afterSwitch(_controller(teamId).selectSeason(id)),
+            child: scopePicker,
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: sortPicker,
+          ),
+        ),
+      ] else
+        // Licht: de filterknoppen van het bord naast elkaar, 8 ertussen. Hun
+        // tikvlak is 44, het vlak 40: 2 ervan valt in de ruimte erboven en
+        // eronder.
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              key: const ValueKey('stats-filters'),
+              spacing: 8,
+              runSpacing: 4,
+              children: [?seasonPicker, scopePicker, sortPicker],
             ),
           ),
         ),
-      // Eén periodekiezer, net als bij Ranking: het seizoen of een
-      // badge-periode, en daaronder de vorm (laatste 10/5 wedstrijden).
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: AppOptionPicker<StatsScope>(
-            key: const ValueKey('stats-window'),
-            icon: PhosphorIconsDuotone.flagCheckered,
-            buttonLabel: l10n.statsScopeButton(_scopeLabel(l10n, state)),
-            sheetTitle: l10n.statsScopePickerTitle,
-            enabled: !state.switching,
-            selected: state.scope,
-            onSelected: (scope) =>
-                unawaited(_afterSwitch(_controller(teamId).selectScope(scope))),
-            options: [
-              AppPickerOption(
-                value: StatsScope.season,
-                label: l10n.statsScopeWholeSeason,
-                section: l10n.statsScopeSectionSeason,
-                key: const ValueKey('stats-scope-season'),
-              ),
-              for (final p in stats.periods)
-                AppPickerOption(
-                  value: StatsScope.period(p.id),
-                  label: p.isClosed ? l10n.statsPeriodClosed(p.name) : p.name,
-                  section: l10n.statsScopeSectionSeason,
-                  key: ValueKey('stats-scope-period-${p.id}'),
-                ),
-              AppPickerOption(
-                value: const StatsScope.window(StatsWindow.last10),
-                label: l10n.statsScopeLast10,
-                section: l10n.statsScopeSectionForm,
-                key: const ValueKey('stats-scope-10'),
-              ),
-              AppPickerOption(
-                value: const StatsScope.window(StatsWindow.last5),
-                label: l10n.statsScopeLast5,
-                section: l10n.statsScopeSectionForm,
-                key: const ValueKey('stats-scope-5'),
-              ),
-            ],
-          ),
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: AppOptionPicker<StatsSort>(
-            key: const ValueKey('stats-sort-picker'),
-            icon: PhosphorIconsDuotone.sortDescending,
-            buttonLabel: l10n.statsSortButton(_sortLabel(l10n, profile, sort)),
-            sheetTitle: l10n.statsSortPickerTitle,
-            selected: sort,
-            onSelected: (option) {
-              unawaited(Haptics.selection());
-              setState(() => _sort = option);
-            },
-            options: [
-              for (final option in sorts)
-                AppPickerOption(
-                  value: option,
-                  label: _sortLabel(l10n, profile, option),
-                  key: ValueKey('stats-sort-${option.name}'),
-                ),
-            ],
-          ),
-        ),
-      ),
       if (state.switching)
         const SliverToBoxAdapter(
           child: Padding(
@@ -317,7 +382,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           itemBuilder: (context, index) {
             final row = rows[index];
             return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.only(bottom: dark ? 8 : 14),
               child: StatsPlayerCard(
                 row: row,
                 profile: profile,

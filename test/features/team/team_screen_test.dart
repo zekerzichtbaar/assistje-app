@@ -1,6 +1,5 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,11 +19,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   String route = AppRoutes.team,
   String screenKey = 'team-screen',
   void Function(FakeHttpAdapter http)? setup,
-  AppDesign design = AppDesign.classic,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    design: design,
     teams: [membership],
     setup: setup,
   );
@@ -61,7 +58,11 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('MIDDENVELDERS'), findsOneWidget);
+    // Het kopje met de telling erachter ("MIDDENVELDERS  1").
+    expect(
+      find.textContaining('MIDDENVELDERS', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('Centrale middenvelder'), findsOneWidget);
 
     // De gastkeeper staat bij Gasten, niet bij de keepers.
@@ -73,7 +74,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('gast'), findsOneWidget);
+    expect(find.text('GAST'), findsOneWidget);
     expect(find.byKey(const ValueKey('roster-vacation-31')), findsOneWidget);
     expect(find.byKey(const ValueKey('roster-agreements')), findsNothing);
   });
@@ -201,7 +202,6 @@ void main() {
     await _open(
       tester,
       membership: RosterFixtures.membership(features: {'agreements': true}),
-      design: AppDesign.next,
       setup: (http) => http.on(_roster, 200, RosterFixtures.roster()),
     );
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -142,31 +143,252 @@ class DutiesCard extends StatelessWidget {
   );
 }
 
-/// Klein label boven een formulierveld.
+/// De kop van een blok op het bord Diensten (licht): het label in smalle
+/// hoofdletters van 14, het aantal als zwart pilletje erachter en rechts de
+/// stickerknoppen, 8 uit elkaar. `SectionLabel` blijft voor de andere
+/// schermen zoals hij is.
+class DutiesSectionTitle extends StatelessWidget {
+  const DutiesSectionTitle(
+    this.title, {
+    super.key,
+    this.count,
+    this.actions = const [],
+  });
+
+  final String title;
+  final int? count;
+  final List<Widget> actions;
+
+  /// De letter van het label en het aantal.
+  static TextStyle style({Color color = AssistjeDesign.ink}) => DesignType.cond(
+    fontSize: 14,
+    color: color,
+    height: 1.2,
+    letterSpacing: 14 * 0.06,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final count = this.count;
+    return Row(
+      children: [
+        const SizedBox(width: 4),
+        Expanded(
+          child: MergeSemantics(
+            child: Semantics(
+              header: true,
+              // Het pilletje loopt mee in de tekst: bij grote letters staat
+              // het achter het laatste woord, niet rechts van het blok.
+              child: Text.rich(
+                TextSpan(
+                  text: title.toUpperCase(),
+                  children: [
+                    if (count != null)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 8),
+                          child: DecoratedBox(
+                            key: const ValueKey('duties-count'),
+                            decoration: BoxDecoration(
+                              color: AssistjeDesign.ink,
+                              borderRadius: BorderRadius.circular(
+                                AssistjeTokens.radiusFull,
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                              ),
+                              // `Text.rich` schaalt het pilletje al mee met
+                              // de tekst; de cijfers zelf niet nog eens.
+                              child: MediaQuery.withNoTextScaling(
+                                child: Text(
+                                  '$count',
+                                  style: style(color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                style: style(),
+              ),
+            ),
+          ),
+        ),
+        for (final action in actions) ...[const SizedBox(width: 8), action],
+      ],
+    );
+  }
+}
+
+/// Een stickerknop van het bord Diensten (licht): een vlak in [fill] met
+/// inkrand 1,5 en de harde schaduw van [lift], met een tikvlak van minstens
+/// 44 × 44 eromheen. Het vlak zelf mag kleiner zijn (de 40 × 40 van
+/// wijzigen en verwijderen); het tikvlak groeit, niet de sticker.
+/// Ingedrukt schuift hij in zijn schaduw; uitgeschakeld is hij half
+/// doorzichtig en zonder schaduw. `StickerIconButton` is altijd wit en 44.
+class DutiesStickerButton extends StatefulWidget {
+  const DutiesStickerButton({
+    super.key,
+    required this.label,
+    required this.child,
+    required this.onTap,
+    this.fill = Colors.white,
+    this.width,
+    this.height = 44,
+    this.radius = AssistjeDesign.buttonRadius,
+    this.lift = StickerLift.button,
+    this.padding = EdgeInsets.zero,
+    this.tooltip = true,
+  });
+
+  /// Wat VoiceOver voorleest (en de tooltip bij lang indrukken).
+  final String label;
+  final Widget child;
+
+  /// `null` = uitgeschakeld.
+  final VoidCallback? onTap;
+  final Color fill;
+
+  /// Vaste breedte van het vlak; zonder: zo breed als [child] en [padding].
+  final double? width;
+
+  /// De hoogte van het vlak; groeit mee als [child] hoger is (grote tekst).
+  final double height;
+  final double radius;
+  final StickerLift lift;
+  final EdgeInsetsGeometry padding;
+
+  /// Lang indrukken toont [label]: voor knoppen met alleen een icoon.
+  final bool tooltip;
+
+  /// Het kleinste tikvlak (iOS).
+  static const double minTap = 44;
+
+  @override
+  State<DutiesStickerButton> createState() => _DutiesStickerButtonState();
+}
+
+class _DutiesStickerButtonState extends State<DutiesStickerButton> {
+  bool _pressed = false;
+
+  void _set(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  void didUpdateWidget(DutiesStickerButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onTap == null) _pressed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final design = AssistjeDesign.of(context);
+    final enabled = widget.onTap != null;
+    final pressed = _pressed && enabled;
+    final offset = design.pressedOffset(widget.lift);
+    final face = AnimatedContainer(
+      duration: const Duration(milliseconds: 90),
+      width: widget.width,
+      constraints: BoxConstraints(minHeight: widget.height),
+      padding: widget.padding,
+      transform: pressed
+          ? Matrix4.translationValues(offset.dx, offset.dy, 0)
+          : Matrix4.identity(),
+      decoration: BoxDecoration(
+        color: widget.fill,
+        borderRadius: BorderRadius.circular(widget.radius),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+        boxShadow: pressed || !enabled ? const [] : design.shadow(widget.lift),
+      ),
+      child: Center(widthFactor: 1, heightFactor: 1, child: widget.child),
+    );
+
+    Widget button = Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      onTap: widget.onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _set(true) : null,
+        onTapUp: enabled ? (_) => _set(false) : null,
+        onTapCancel: enabled ? () => _set(false) : null,
+        onTap: widget.onTap,
+        child: AnimatedOpacity(
+          opacity: enabled ? 1 : 0.4,
+          duration: const Duration(milliseconds: 150),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: DutiesStickerButton.minTap,
+              minHeight: DutiesStickerButton.minTap,
+            ),
+            child: Center(widthFactor: 1, heightFactor: 1, child: face),
+          ),
+        ),
+      ),
+    );
+    if (widget.tooltip) {
+      button = Tooltip(
+        message: widget.label,
+        excludeFromSemantics: true,
+        child: button,
+      );
+    }
+    return button;
+  }
+}
+
+/// Klein label boven een formulierveld. Licht: smalle hoofdletters van 12 in
+/// inkt, 6 boven het veld (zoals VAN/TOT in de vakantiesheet). Donker: de
+/// oude 12/600 in `muted`.
 class DutiesFieldLabel extends StatelessWidget {
   const DutiesFieldLabel(this.text, {super.key});
 
   final String text;
 
+  /// De letter van het label in licht.
+  static TextStyle boardStyle() => DesignType.cond(
+    fontSize: 12,
+    color: AssistjeDesign.ink,
+    height: 1.2,
+    letterSpacing: 12 * 0.06,
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: EdgeInsets.only(bottom: dark ? 4 : 6),
       child: Text(
         text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-          color: t.muted,
-        ),
+        style: dark
+            ? TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+                color: t.muted,
+              )
+            : boardStyle(),
       ),
     );
   }
 }
 
-/// Een foutmelding (bovenin een formulier of onder een veld).
+/// Een foutmelding (bovenin een formulier of onder een veld). Licht: een
+/// melding bovenin komt uit Daans mond ([DutiesDaan]); onder een veld
+/// (`bottom: 0`) blijft het een regel in `dangerText`. Donker: rode tekst.
 class DutiesErrorText extends StatelessWidget {
   const DutiesErrorText(this.message, {super.key, this.bottom = 12});
 
@@ -174,11 +396,185 @@ class DutiesErrorText extends StatelessWidget {
   final double bottom;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: bottom, top: bottom == 0 ? 4 : 0),
-    child: Text(
-      message,
-      style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final dark = AssistjeDesign.of(context).dark;
+    final underField = bottom == 0;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom, top: underField ? 4 : 0),
+      child: dark
+          ? Text(
+              message,
+              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
+            )
+          : underField
+          ? Text(
+              message,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AssistjeDesign.dangerText,
+              ),
+            )
+          : DutiesDaan(message),
+    );
+  }
+}
+
+/// Daan met een ballon in een dienstsheet (licht): meldingen en uitleg in
+/// de sheet komen uit zijn mond (stickervel, regel 6). Klein (64) en links,
+/// zodat hij in de sheet past.
+class DutiesDaan extends StatelessWidget {
+  const DutiesDaan(this.text, {super.key});
+
+  /// Hoe groot Daan in een sheet staat.
+  static const double size = 64;
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      DaanBubble(text: text, size: size, alignment: MainAxisAlignment.start);
+}
+
+/// Een lijst om aan te vinken (wie er staat, de leden van een groep). Licht:
+/// een witte kaart met inkrand zonder schaduw (hij toont alleen; de vakjes
+/// zijn de knoppen) en stippellijnen tussen de regels. Donker: een kader
+/// met haarlijn, zoals altijd.
+class DutiesCheckList extends StatelessWidget {
+  const DutiesCheckList({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    if (AssistjeDesign.of(context).dark) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: t.line),
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+        ),
+        child: Column(children: children),
+      );
+    }
+    const radius = BorderRadius.all(Radius.circular(AssistjeDesign.cardRadius));
+    return Container(
+      key: const ValueKey('duties-check-list'),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: AppCard.border(context),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: ColoredBox(
+          color: t.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, child) in children.indexed) ...[
+                if (index > 0) const StickerDivider(indent: 14, endIndent: 14),
+                child,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Licht: het datumblok van een beurt (zoals op het bord Diensten). 52
+/// breed, inkrand, ronding 10; een band in [band] met de weekdag (smal 11),
+/// het dagcijfer in Archivo Black 20 en de maand (12) eronder. Grote tekst
+/// krimpt binnen het blok. VoiceOver leest de datum als "zo 8 nov".
+///
+/// Op `/duties` met een zon-gele band, op `/duties/overview` met perzik.
+class DutiesDateBlock extends StatelessWidget {
+  const DutiesDateBlock({
+    super.key,
+    required this.date,
+    this.band = AssistjeDesign.sun,
+  });
+
+  final DateTime date;
+  final Color band;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fit(Widget child) => FittedBox(fit: BoxFit.scaleDown, child: child);
+    final iso =
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+    return Semantics(
+      label: dutiesDateLabel(iso),
+      excludeSemantics: true,
+      child: Container(
+        key: const ValueKey('duties-date-block'),
+        width: 52,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              key: const ValueKey('duties-date-block-band'),
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              decoration: BoxDecoration(
+                color: band,
+                border: const Border(
+                  bottom: BorderSide(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
+                  ),
+                ),
+              ),
+              child: fit(
+                Text(
+                  DateTile.weekdayLabel(date).toUpperCase(),
+                  style: DesignType.cond(
+                    fontSize: 11,
+                    color: AssistjeDesign.ink,
+                    height: 1.2,
+                    letterSpacing: 11 * 0.06,
+                  ),
+                ),
+              ),
+            ),
+            fit(
+              Text(
+                '${date.day}',
+                style: DesignType.wide(
+                  fontSize: 20,
+                  color: AssistjeDesign.ink,
+                  height: 1.15,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: fit(
+                Text(
+                  DateTile.monthLabel(date),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AssistjeDesign.ink,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

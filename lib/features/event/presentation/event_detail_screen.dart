@@ -46,6 +46,11 @@ import 'widgets/event_trainer_actions.dart';
 /// De eventpagina (`Pages/Player/EventDetail.tsx`): info, je eigen RSVP,
 /// knoppen naar opstelling/aanwezigheid/live, de opkomst, speler van de
 /// wedstrijd, carpool en de lijst per antwoord. Trekken = verversen.
+///
+/// Licht (geen eigen bord; de regels van het stickervel): 18 van de kant,
+/// bij een wedstrijd de kop van het bord Wedstrijd, tikbare kaarten met
+/// schaduw en informerende plat. Daan legt een afgelasting uit en vertelt
+/// het als er niemand in de lijst staat (hooguit één Daan per scherm).
 class EventDetailScreen extends ConsumerStatefulWidget {
   const EventDetailScreen({super.key, required this.eventId});
 
@@ -159,10 +164,21 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
       case RsvpNeedsReason(:final status, :final message):
+        final event = ref
+            .read(eventDetailControllerProvider(_key(teamId)))
+            .value;
         final given = await showAbsenceReasonSheet(
           context,
           status: status,
           error: message,
+          subtitle: event == null
+              ? null
+              : absenceReasonSubtitle(
+                  l10n,
+                  type: event.type,
+                  competition: event.competition,
+                  startsAt: event.startsAt,
+                ),
         );
         if (given == null || !mounted) return;
         await _rsvp(membership, option, reason: given);
@@ -263,7 +279,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(eventDetailControllerProvider(_key(teamId)));
     final event = async.value;
 
@@ -297,15 +312,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       content = [const SliverToBoxAdapter(child: EventDetailSkeleton())];
     }
 
+    // Licht 18 van de kant, zoals Agenda, Stats en Poule; donker 12.
+    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
     final scaffold = Scaffold(
       key: const ValueKey('event-detail-screen'),
-      backgroundColor: t.sunken,
       body: AppRefresh(
         onRefresh: () => _refresh(teamId),
         padding: EdgeInsets.fromLTRB(
-          12,
+          side,
           ShellInsets.top(context),
-          12,
+          side,
           ShellInsets.bottom(context),
         ),
         slivers: content,
@@ -358,9 +374,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               .length
         : 0;
 
-    // Nieuwe stijl: een wedstrijd opent met het veld, zodat dit dezelfde
-    // wedstrijd is als de kaart in de agenda waar je op tikte.
-    final hero = event.isMatch && AssistjeDesign.isNextOf(context);
+    // Een wedstrijd opent met het veld, zodat dit dezelfde wedstrijd is als
+    // de kaart in de agenda waar je op tikte.
+    final hero = event.isMatch;
     final canOpenLive = event.isLive || event.hasEnded;
     final recap = event.hasRun(now)
         ? MatchRecap.of(event, teamName: membership.team.name)
@@ -401,25 +417,29 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           if (actions.isNotEmpty) EventActionsRow(actions: actions),
         ],
       ),
-      if (event.isCancelled)
+      // Licht: Daan legt de afgelasting uit (regel 6); donker het rode vlak.
+      if (event.isCancelled && !dark)
+        DaanBubble(
+          key: const ValueKey('event-cancelled-notice'),
+          text: l10n.eventDetailCancelledNotice,
+        )
+      else if (event.isCancelled)
         Container(
           key: const ValueKey('event-cancelled-notice'),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: dark
-                ? StatusColors.red500.withValues(alpha: 0.1)
-                : StatusColors.red50,
+            color: StatusColors.red500.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
           ),
           child: Text(
             l10n.eventDetailCancelledNotice,
-            style: TextStyle(
-              fontSize: 14,
-              color: dark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
-            ),
+            style: const TextStyle(fontSize: 14, color: Color(0xFFFCA5A5)),
           ),
         ),
       EventResponsesCard(
+        // Licht: de opkomst informeert (plat) in de soortkleuren.
+        lifted: false,
+        kindColors: true,
         counts: event.counts,
         playerCounts: event.playerCounts,
         guestsPresent: guestsPresent,
@@ -464,7 +484,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           onRemove: () => _removeCarpool(teamId),
         ),
       ...buildEventPlayerGroups(context, event.players, isTrainer: isTrainer),
-      if (event.players.isEmpty)
+      // Licht: Daan zegt dat de lijst leeg is, behalve als hij de
+      // afgelasting al uitlegt (hooguit één Daan per scherm).
+      if (event.players.isEmpty && !dark && !event.isCancelled)
+        Padding(
+          key: const ValueKey('event-no-players'),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: DaanBubble(text: l10n.eventDetailNoPlayers),
+        )
+      else if (event.players.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Text(

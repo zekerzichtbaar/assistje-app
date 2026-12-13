@@ -5,7 +5,7 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 
-/// De stickertaal van de eventpagina in de nieuwe stijl, zodat elke sectie
+/// De stickertaal van de eventpagina, zodat elke sectie
 /// dezelfde labels, balken en tinten gebruikt als de agenda en het veld.
 
 /// De inkt van een sticker: zwart, in het donker een zachte lichte lijn.
@@ -41,9 +41,9 @@ Color eventStickerTintInk(BuildContext context, AttendanceStatus status) {
   final dark = AssistjeDesign.of(context).dark;
   return switch (status) {
     AttendanceStatus.present =>
-      dark ? const Color(0xFF7EE3A8) : const Color(0xFF0D5C34),
+      dark ? const Color(0xFF7EE3A8) : AssistjeDesign.gainInk,
     AttendanceStatus.absent =>
-      dark ? const Color(0xFFFF9D94) : const Color(0xFF8F1010),
+      dark ? const Color(0xFFFF9D94) : AssistjeDesign.owedInk,
     AttendanceStatus.nonplay =>
       dark ? const Color(0xFF7FE3F0) : const Color(0xFF0A4F57),
     AttendanceStatus.pending => AssistjeTokens.of(context).inkSoft,
@@ -165,4 +165,94 @@ class EventStickerDot extends StatelessWidget {
       border: Border.all(color: eventStickerInk(context), width: 1.2),
     ),
   );
+}
+
+/// Een keuze als sticker (licht): wit of [fill] met een inkrand van 1,5 en
+/// de harde schaduw van [lift]. Regel 2 van het stickervel: wat je kunt
+/// aantikken ligt op de grond. Ingedrukt schuift hij in zijn schaduw.
+/// Zonder [onTap] (vast) informeert hij alleen: geen schaduw. Ook je keuze
+/// zelf ([chosen]) is plat, zoals overal in de app; hij blijft wel te tikken.
+///
+/// De RSVP-pillen, de kandidaten van de stemming en de carpoolkeuzes van
+/// het wedstrijddetail; in het donker tekenen die hun oude vorm zelf.
+class EventChoiceSticker extends StatefulWidget {
+  const EventChoiceSticker({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.fill = Colors.white,
+    this.radius = AssistjeDesign.buttonRadius,
+    this.padding = EdgeInsets.zero,
+    this.constraints,
+    this.alignment,
+    this.lift = StickerLift.button,
+    this.chosen = false,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  /// Is dit de huidige keuze uit de rij? Dan plat.
+  final bool chosen;
+  final Color fill;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final BoxConstraints? constraints;
+  final AlignmentGeometry? alignment;
+  final StickerLift lift;
+
+  @override
+  State<EventChoiceSticker> createState() => _EventChoiceStickerState();
+}
+
+class _EventChoiceStickerState extends State<EventChoiceSticker> {
+  bool _pressed = false;
+
+  void _press(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  void didUpdateWidget(EventChoiceSticker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onTap == null || widget.chosen) _pressed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final design = AssistjeDesign.of(context);
+    final tappable = widget.onTap != null && !widget.chosen;
+    final pressed = _pressed && tappable;
+    final offset = design.pressedOffset(widget.lift);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onTapDown: tappable ? (_) => _press(true) : null,
+      onTapUp: tappable ? (_) => _press(false) : null,
+      onTapCancel: tappable ? () => _press(false) : null,
+      child: AnimatedContainer(
+        key: const ValueKey('event-choice-face'),
+        duration: Duration(milliseconds: pressed ? 90 : 160),
+        curve: Curves.easeOut,
+        transform: pressed
+            ? Matrix4.translationValues(offset.dx, offset.dy, 0)
+            : Matrix4.identity(),
+        constraints: widget.constraints,
+        alignment: widget.alignment,
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          color: widget.fill,
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+          boxShadow: tappable && !pressed
+              ? design.shadow(widget.lift)
+              : const [],
+        ),
+        child: widget.child,
+      ),
+    );
+  }
 }

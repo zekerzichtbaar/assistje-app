@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/messages_repository.dart';
 import '../../data/models/messages_models.dart';
 import 'messages_ui.dart';
@@ -25,6 +27,13 @@ const bodyMaxLength = 1000;
 /// de fout terug; bij succes sluit de sheet met `true`. Met
 /// [spectatorsCount] > 0 staat er een schakelaar "Ook naar toeschouwers"
 /// (standaard uit).
+///
+/// Licht (zoals de dienst- en boetesheets): een formulierfout zegt Daan
+/// bovenin, labels in de smalle hoofdletter, stippellijnen tussen tekst,
+/// link en toeschouwers, veldfouten in `dangerText` 600, de toeschouwers als
+/// crème vlak met schakelaar ([SettingsToggleRow]), Versturen 52 hoog en
+/// Annuleren als witte stickerknop. De bevestiging is de bevestigsheet uit
+/// de core (in licht al een sticker). Donker: zoals het was.
 Future<bool?> showComposeSheet(
   BuildContext context, {
   required List<LinkTargetGroup> linkTargets,
@@ -148,8 +157,138 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
     ];
   }
 
+  Widget _board(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final error = _error;
+    const divider = Padding(
+      padding: EdgeInsets.symmetric(vertical: 14),
+      child: StickerDivider(),
+    );
+
+    return Column(
+      key: const ValueKey('messages-compose-form'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null && !isMessagesFieldError(error, _fields))
+          MessagesFormError(
+            messagesErrorText(l10n, error),
+            key: const ValueKey('messages-compose-error'),
+          ),
+        MessagesFieldLabel(l10n.messagesFieldTitle),
+        TextField(
+          key: const ValueKey('messages-compose-title'),
+          controller: _title,
+          enabled: !_busy,
+          maxLength: titleMaxLength,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: l10n.messagesFieldTitleHint,
+            errorText:
+                messagesFieldError(error, 'title') ??
+                (_tried && _title.text.trim().isEmpty
+                    ? l10n.messagesFieldTitleRequired
+                    : null),
+            errorStyle: SettingsHint.boardErrorStyle,
+            errorMaxLines: 3,
+          ),
+        ),
+        const SizedBox(height: 14),
+        MessagesFieldLabel(l10n.messagesFieldBody),
+        TextField(
+          key: const ValueKey('messages-compose-body'),
+          controller: _body,
+          enabled: !_busy,
+          maxLength: bodyMaxLength,
+          minLines: 3,
+          maxLines: 8,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            counterText: l10n.messagesBodyCounter(_body.text.length),
+            hintText: l10n.messagesFieldBodyHint,
+            errorText:
+                messagesFieldError(error, 'body') ??
+                (_tried && _body.text.trim().isEmpty
+                    ? l10n.messagesFieldBodyRequired
+                    : null),
+            errorStyle: SettingsHint.boardErrorStyle,
+            errorMaxLines: 3,
+          ),
+        ),
+        divider,
+        MessagesFieldLabel(l10n.messagesFieldLink),
+        AppSelectField<String>(
+          key: const ValueKey('messages-compose-link'),
+          value: _choice,
+          sheetTitle: l10n.messagesFieldLink,
+          options: _linkOptions(),
+          onChanged: _busy ? null : (value) => setState(() => _choice = value),
+          errorText: _choice == _ownLink
+              ? null
+              : messagesFieldError(error, 'url'),
+        ),
+        if (_choice == _ownLink) ...[
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('messages-compose-own-url'),
+            controller: _ownUrl,
+            enabled: !_busy,
+            maxLength: 255,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l10n.messagesLinkOwnHint,
+              errorText: messagesFieldError(error, 'url'),
+              errorStyle: SettingsHint.boardErrorStyle,
+              errorMaxLines: 3,
+            ),
+          ),
+        ],
+        if (widget.spectatorsCount > 0) ...[
+          divider,
+          SettingsToggleRow(
+            switchKey: const ValueKey('messages-compose-spectators'),
+            inset: true,
+            title: l10n.messagesIncludeSpectators,
+            subtitle: l10n.messagesSpectatorsCount(widget.spectatorsCount),
+            value: _includeSpectators,
+            onChanged: _busy
+                ? null
+                : (value) {
+                    unawaited(Haptics.selection());
+                    setState(() => _includeSpectators = value);
+                  },
+          ),
+        ],
+        const SizedBox(height: 20),
+        SettingsSaveButton(
+          key: const ValueKey('messages-compose-send'),
+          label: _withSpectators
+              ? l10n.messagesSendWithSpectators
+              : l10n.messagesSend,
+          loading: _busy,
+          onPressed: _busy ? null : _send,
+        ),
+        const SizedBox(height: 10),
+        SecondaryButton(
+          key: const ValueKey('messages-compose-cancel'),
+          label: l10n.messagesCancel,
+          expand: true,
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!AssistjeDesign.of(context).dark) return _board(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final error = _error;

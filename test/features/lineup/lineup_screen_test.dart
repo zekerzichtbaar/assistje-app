@@ -2,9 +2,15 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/shell/floating_pills.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/theme/assistje_tokens.dart';
+import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/lineup/data/models/lineup_models.dart';
 import 'package:assistje/features/lineup/presentation/lineup_view.dart';
 import 'package:assistje/features/lineup/presentation/widgets/field_painters.dart';
+import 'package:assistje/features/lineup/presentation/widgets/lineup_field.dart';
+import 'package:assistje/features/lineup/presentation/widgets/lineup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,9 +145,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      // Formatiekiezer met de labels uit de API.
+      // Formatiekiezer met de labels uit de API (segmenten: hoofdletters).
       for (final label in LineupFixtures.formationLabels[variant]!.values) {
-        expect(find.text(label), findsOneWidget);
+        expect(find.text(label.toUpperCase()), findsOneWidget);
       }
     });
   }
@@ -299,7 +305,7 @@ void main() {
       findsOneWidget,
     );
     expect(_key('lineup-bench-player-60'), findsNothing);
-    expect(find.text('opgeslagen'), findsOneWidget);
+    expect(find.text('OPGESLAGEN'), findsOneWidget);
   });
 
   testWidgets('slepen: positie → positie ruilt', (tester) async {
@@ -321,7 +327,7 @@ void main() {
     final (_, http) = await _open(tester);
 
     await _tap(tester, _key('lineup-bench-player-52'));
-    expect(find.text('tik op een positie'), findsOneWidget);
+    expect(find.text('Tik op een positie'), findsOneWidget);
 
     await _tap(tester, _key('lineup-slot-LB'));
     expect(_patchSlots(http), ['GK:11', 'LB:52', 'ST:37']);
@@ -365,7 +371,7 @@ void main() {
         LineupFixtures.response(formation: '4-4-2'),
       ),
     );
-    await _tap(tester, _key('lineup-formation-4-4-2'));
+    await _tap(tester, find.text('1-4-4-2'));
 
     expect(http.requestsTo(LineupFixtures.formation).single.body, {
       'formation': '4-4-2',
@@ -446,6 +452,233 @@ void main() {
     );
     await _tap(tester, _key('lineup-share'));
     expect(find.text('Opstelling delen?'), findsNothing);
+  });
+
+  group('bord Opstelling (licht)', () {
+    /// Het witte stickerrondje (inkrand, harde schaduw) binnen [of].
+    BoxDecoration dotOf(WidgetTester tester, Finder of) => tester
+        .widgetList<Container>(
+          find.descendant(of: of, matching: find.byType(Container)),
+        )
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere(
+          (d) => d.shape == BoxShape.circle && d.color == Colors.white,
+        );
+
+    testWidgets('maaibanen zichtbaar: Scaffold doorzichtig', (tester) async {
+      await _open(tester);
+      expect(
+        tester.widget<Scaffold>(_key('lineup-screen')).backgroundColor,
+        isNull,
+      );
+    });
+
+    testWidgets('veld als sticker: rand 1,5, ronding 18, schaduw 4, '
+        'verhouding van het bord', (tester) async {
+      await _open(tester);
+      final sticker = _key('lineup-field-sticker');
+      final box =
+          tester.widget<Container>(sticker).decoration! as BoxDecoration;
+      expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
+      expect((box.border! as Border).top.color, AssistjeDesign.ink);
+      expect(box.borderRadius, BorderRadius.circular(18));
+      expect(box.boxShadow!.single.offset, const Offset(4, 4));
+      expect(box.boxShadow!.single.blurRadius, 0);
+      final rect = tester.getRect(sticker);
+      expect(rect.height, moreOrLessEquals(rect.width * 350 / 354));
+
+      // Witte lijnen op de banen van het bord.
+      final painter =
+          tester
+                  .widget<CustomPaint>(_key('lineup-field-football-pitch'))
+                  .painter!
+              as FootballFieldPainter;
+      expect(painter.sticker, isTrue);
+
+      // Statuslabel: smalle hoofdletters op een wit pilletje.
+      final status = tester.widget<Text>(_key('lineup-status'));
+      expect(status.data, 'OPGESLAGEN');
+      expect(status.style!.fontFamily, 'ArchivoNarrow');
+      expect(status.style!.fontSize, 11);
+    });
+
+    testWidgets('speler: rondje 50 met schaduw 2, zwart rugnummer, '
+        'naamplaatje; C in het geel van het bord', (tester) async {
+      await _open(tester);
+      final player = _key('lineup-player-37');
+      final dot = dotOf(tester, player);
+      expect(dot.boxShadow!.single.offset, const Offset(2, 2));
+      expect((dot.border! as Border).top.color, AssistjeDesign.ink);
+      final initials = tester.widget<Text>(
+        find.descendant(of: player, matching: find.text('SS')),
+      );
+      expect(initials.style!.fontFamily, 'ArchivoBlack');
+      expect(initials.style!.fontSize, 15);
+      final number = tester.widget<Text>(
+        find.descendant(of: player, matching: find.text('9')),
+      );
+      expect(number.style!.color, Colors.white);
+      expect(
+        find.descendant(of: player, matching: find.text('SAM SPITS')),
+        findsOneWidget,
+      );
+      final captain =
+          tester
+                  .widget<Container>(
+                    find.descendant(
+                      of: _key('lineup-captain-badge'),
+                      matching: find.byType(Container),
+                    ),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(captain.color, lineupCaptainFill);
+      expect((captain.border! as Border).top.color, AssistjeDesign.ink);
+    });
+
+    testWidgets('lege plek: rondje 46 met gestippelde inkrand', (tester) async {
+      await _open(tester);
+      final ring = find.descendant(
+        of: _key('lineup-slot-CB'),
+        matching: _key('lineup-empty-slot-ring'),
+      );
+      expect(tester.getSize(ring), const Size(46, 46));
+      final painter =
+          tester.widget<CustomPaint>(ring).foregroundPainter!
+              as DashedCirclePainter;
+      expect(painter.dashed, isTrue);
+      expect(painter.color, AssistjeDesign.ink);
+      final label = tester.widget<Text>(
+        find.descendant(of: _key('lineup-slot-CB'), matching: find.text('CV')),
+      );
+      expect(label.style!.fontFamily, 'ArchivoNarrow');
+      expect(label.style!.fontSize, 13);
+    });
+
+    testWidgets('formatiekeuze als segmenten, actieve in de clubkleur', (
+      tester,
+    ) async {
+      await _open(tester);
+      expect(
+        tester.widget<AppTabPills<String>>(_key('lineup-formations')).selected,
+        '4-3-3',
+      );
+      final active = tester.widget<Text>(find.text('1-4-3-3'));
+      expect(active.style!.fontSize, 15);
+      final context = tester.element(_key('lineup-formations'));
+      final indicator =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: _key('pills-indicator'),
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(indicator.color, AssistjeTokens.of(context).primary);
+      // Tikbare segmenten van minstens 44 hoog.
+      final tap = find
+          .ancestor(
+            of: find.text('1-4-4-2'),
+            matching: find.byType(GestureDetector),
+          )
+          .first;
+      expect(tester.getSize(tap).height, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets('bank: Daan als heel poppetje in de kop, stickergroep met '
+        'perzik plank en dezelfde rondjes', (tester) async {
+      await _open(tester);
+      final bench = _key('lineup-bench');
+      final daan = tester.widget<PresenterAvatar>(
+        find.descendant(of: bench, matching: find.byType(PresenterAvatar)),
+      );
+      expect(daan.presenter, Presenter.daan);
+      expect(daan.size, 45);
+      expect(
+        find.descendant(of: bench, matching: find.byType(PresenterFace)),
+        findsNothing,
+      );
+      expect(find.text('BIJ DAAN OP DE BANK (2)'), findsOneWidget);
+      final hint = tester.widget<Text>(_key('lineup-hint'));
+      expect(hint.data, 'Tik of sleep om op te stellen');
+      expect(hint.style!.fontSize, 13);
+
+      // Witte sticker met schaduw (er valt iets aan te tikken).
+      final card = tester.widget<AppCard>(_key('lineup-bench-card'));
+      expect(card.lifted, isTrue);
+      // Bankspeler: hetzelfde rondje met schaduw 2.
+      final dot = dotOf(tester, _key('lineup-bench-player-60'));
+      expect(dot.boxShadow!.single.offset, const Offset(2, 2));
+      expect(
+        find.descendant(
+          of: _key('lineup-bench-player-60'),
+          matching: find.text('BRAM'),
+        ),
+        findsOneWidget,
+      );
+      // De plank: perzik met inkrand, ronding 6.
+      final plank = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: bench, matching: find.byType(DecoratedBox)),
+          )
+          .map((b) => b.decoration)
+          .whereType<BoxDecoration>()
+          .where((d) => d.color == AssistjeDesign.peach);
+      expect(plank.single.borderRadius, BorderRadius.circular(6));
+    });
+
+    testWidgets('kijkstand: veld en bank zonder schaduw', (tester) async {
+      await _open(
+        tester,
+        editor: false,
+        lineup: LineupFixtures.response(
+          canEdit: false,
+          publishedAt: '2026-10-11T19:02:11+02:00',
+        ),
+      );
+      final box =
+          tester.widget<Container>(_key('lineup-field-sticker')).decoration!
+              as BoxDecoration;
+      expect(box.boxShadow, isEmpty);
+      expect(tester.widget<AppCard>(_key('lineup-bench-card')).lifted, isFalse);
+    });
+
+    testWidgets('donker houdt de oude vorm', (tester) async {
+      final (container, _) = await _open(tester);
+      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await tester.pumpAndSettle();
+
+      expect(_key('lineup-field-sticker'), findsNothing);
+      expect(find.byType(PlayerDot), findsNothing);
+      expect(find.byType(AppTabPills<String>), findsNothing);
+      expect(_key('lineup-formation-4-4-2'), findsOneWidget);
+      expect(_key('lineup-bench-card'), findsNothing);
+      expect(
+        find.descendant(
+          of: _key('lineup-bench'),
+          matching: find.byType(PresenterFace),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('opgeslagen'), findsOneWidget);
+      expect(_key('lineup-empty-slot-ring'), findsNothing);
+      final painter =
+          tester
+                  .widget<CustomPaint>(_key('lineup-field-football-pitch'))
+                  .painter!
+              as FootballFieldPainter;
+      expect(painter.sticker, isFalse);
+      expect(
+        tester.widget<Scaffold>(_key('lineup-screen')).backgroundColor,
+        isNotNull,
+      );
+
+      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
+      await tester.pumpAndSettle();
+    });
   });
 
   group('lineupOpponent', () {

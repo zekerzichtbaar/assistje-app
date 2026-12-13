@@ -302,7 +302,7 @@ void main() {
 
       expect(inDuties(find.text('DIENSTEN')), findsOneWidget);
       expect(inDuties(find.text('Shirts wassen')), findsOneWidget);
-      expect(inDuties(find.text('Jij')), findsOneWidget);
+      expect(inDuties(find.text('JIJ')), findsOneWidget);
       expect(inDuties(find.textContaining('afgemeld')), findsOneWidget);
       expect(inDuties(find.text('Vlaggen')), findsOneWidget);
       expect(inDuties(find.text('Kees Jansen')), findsOneWidget);

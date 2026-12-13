@@ -9,8 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/shell.dart';
 
-/// De shell in de nieuwe stijl (`BottomNav.tsx`, `NavGlyph.tsx`,
-/// `NotificationBell.tsx`).
+/// De shell (`BottomNav.tsx`, `NavGlyph.tsx`, `NotificationBell.tsx`).
 void main() {
   final player = ApiFixtures.membership(
     features: {'stats': true},
@@ -24,7 +23,7 @@ void main() {
   testWidgets('tabbalk: effen vlak zonder glas en zonder schaduw', (
     tester,
   ) async {
-    await pumpSignedIn(tester, teams: [player], design: AppDesign.next);
+    await pumpSignedIn(tester, teams: [player]);
 
     final surface = tester.widget<DecoratedBox>(
       find.byKey(const Key('nav-bar-surface')),
@@ -47,11 +46,7 @@ void main() {
   testWidgets('tabbalk: getekende iconen, actief in kleur, de rest stil', (
     tester,
   ) async {
-    final (container, _) = await pumpSignedIn(
-      tester,
-      teams: [player],
-      design: AppDesign.next,
-    );
+    final (container, _) = await pumpSignedIn(tester, teams: [player]);
     final router = container.read(routerProvider);
 
     expect(glyphOf(tester, 'agenda').name, GlyphName.agenda);
@@ -97,8 +92,8 @@ void main() {
     expect(glyphOf(tester, 'agenda').tone, GlyphTone.quiet);
   });
 
-  testWidgets('bel: getekend, badge in de clubkleur met 9+', (tester) async {
-    await pumpSignedIn(tester, teams: [player], design: AppDesign.next);
+  testWidgets('bel: getekend, sticker met koraal badge en 9+', (tester) async {
+    await pumpSignedIn(tester, teams: [player]);
 
     expect(find.byKey(const Key('shell-bell-glyph')), findsOneWidget);
     final badge = find.byKey(const Key('shell-bell-badge'));
@@ -106,8 +101,18 @@ void main() {
       find.descendant(of: badge, matching: find.text('9+')),
       findsOneWidget,
     );
-    final t = AssistjeTokens.of(tester.element(badge));
-    final box = tester.widget<Container>(badge).decoration! as BoxDecoration;
-    expect(box.color, t.primary);
+    final box =
+        tester
+                .widget<Container>(
+                  find.descendant(of: badge, matching: find.byType(Container)),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(box.color, AssistjeDesign.badge);
+    // De bel zelf is een icoonknop van 44 (`.ib`).
+    expect(
+      tester.getSize(find.byKey(const Key('shell-bell'))),
+      const Size(44, 44),
+    );
   });
 }

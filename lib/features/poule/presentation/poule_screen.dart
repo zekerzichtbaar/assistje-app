@@ -9,6 +9,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -61,6 +62,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final dark = AssistjeDesign.of(context).dark;
 
     Poule? poule;
     final List<Widget> content;
@@ -109,26 +111,79 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
 
     return Scaffold(
       key: const ValueKey('poule-screen'),
-      backgroundColor: t.sunken,
       body: AppRefresh(
         onRefresh: () =>
             membership.hasPoule ? _refresh(teamId) : Future.value(),
+        // Licht: 18 aan de zijkant, zoals het bord Poule.
         padding: EdgeInsets.fromLTRB(
-          12,
+          dark ? 12 : 18,
           ShellInsets.top(context),
-          12,
+          dark ? 12 : 18,
           ShellInsets.bottom(context),
         ),
-        slivers: [_header(l10n, t, poule), ...content],
+        slivers: [
+          if (dark) _header(l10n, t, poule) else _lightHeader(l10n, t, poule),
+          ...content,
+        ],
+      ),
+    );
+  }
+
+  String _subtitle(Poule? poule) => [
+    poule?.pouleLabel,
+    poule?.competition,
+  ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+
+  /// De kop van het bord Poule: de titel in Archivo Black, daaronder (6
+  /// ertussen) de poule in Figtree 600 en "Bijgewerkt …" in smalle
+  /// hoofdletters; 14 tot de segmenten.
+  Widget _lightHeader(AppLocalizations l10n, AssistjeTokens t, Poule? poule) {
+    final subtitle = _subtitle(poule);
+    final fetchedAt = poule?.fetchedAt;
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ScreenHeader(
+              title: l10n.navPoule,
+              // Zelfde key als de placeholder: de shell-tests lezen de
+              // schermtitel via `placeholder-title`.
+              titleKey: const Key('placeholder-title'),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                key: const ValueKey('poule-subtitle'),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink,
+                ),
+              ),
+            ],
+            if (fetchedAt != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.pouleUpdatedAt(pouleUpdatedLabel(fetchedAt)).toUpperCase(),
+                key: const ValueKey('poule-updated'),
+                style: DesignType.cond(
+                  fontSize: 12,
+                  color: t.muted,
+                  letterSpacing: 12 * 0.06,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _header(AppLocalizations l10n, AssistjeTokens t, Poule? poule) {
-    final subtitle = [
-      poule?.pouleLabel,
-      poule?.competition,
-    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    final subtitle = _subtitle(poule);
     final fetchedAt = poule?.fetchedAt;
     return SliverToBoxAdapter(
       child: Padding(
@@ -179,6 +234,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
 
   List<Widget> _content(Poule poule) {
     final l10n = AppLocalizations.of(context);
+    final dark = AssistjeDesign.of(context).dark;
     if (poule.neverSynced) {
       return [
         SliverToBoxAdapter(
@@ -223,7 +279,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
     return [
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: EdgeInsets.only(bottom: dark ? 12 : 14),
           child: AppTabPills<PouleTab>(
             key: const ValueKey('poule-tabs'),
             fullWidth: true,
@@ -261,6 +317,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
       itemCount: days.length,
       itemBuilder: (context, index) => PouleMatchDayCard(
         day: days[index],
+        first: index == 0,
         keyPrefix: '$prefix-$index',
         result: result,
         onOpenEvent: _openEvent,

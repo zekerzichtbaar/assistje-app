@@ -5,9 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/presentation/widgets/door_scaffold.dart';
+import '../../auth/presentation/widgets/door_board.dart';
 import '../application/join_controller.dart';
 import '../data/models/join_models.dart';
+import 'widgets/join_board.dart';
 import 'widgets/join_door.dart';
 
 /// De knop uit `JoinConfirmMail` (`/meedoen/{token}/bevestig/{login}`), zoals
@@ -69,12 +70,12 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
     final confirmation = ref.watch(joinConfirmationProvider(_key));
     return KeyedSubtree(
       key: const ValueKey('join-confirm-screen'),
-      child: JoinDoor(
+      child: JoinBoard(
         onClose: _goHome,
-        child: switch (confirmation) {
+        card: switch (confirmation) {
           AsyncData(:final value) =>
             value.valid ? _confirm(l10n, value) : _expired(l10n),
-          AsyncError(:final error) => JoinMessage(
+          AsyncError(:final error) => JoinBoardMessage(
             key: const ValueKey('join-invalid'),
             title: l10n.joinInvalidTitle,
             message: joinErrorText(l10n, error),
@@ -85,13 +86,13 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
                 ? _goHome
                 : () => ref.invalidate(joinConfirmationProvider(_key)),
           ),
-          _ => const JoinLoading(),
+          _ => const JoinBoardLoading(),
         },
       ),
     );
   }
 
-  Widget _expired(AppLocalizations l10n) => JoinMessage(
+  Widget _expired(AppLocalizations l10n) => JoinBoardMessage(
     key: const ValueKey('join-confirm-expired'),
     title: l10n.joinConfirmInvalidTitle,
     message: l10n.joinConfirmInvalidSubtitle,
@@ -106,23 +107,23 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
         : playerName != null && playerName.isNotEmpty
         ? l10n.joinConfirmAsPlayerNamed(playerName)
         : l10n.joinConfirmAsPlayer;
-    return Column(
+    final error = _error;
+    return DoorBoardCard(
       key: const ValueKey('join-confirm-valid'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DoorHeadline(l10n.joinConfirmHello(confirmation.userName ?? '')),
-        const SizedBox(height: 12),
-        DoorSubtitle(l10n.joinConfirmSubtitle(confirmation.team.name, as)),
-        const SizedBox(height: 28),
-        if (_error != null) ...[DoorError(_error!), const SizedBox(height: 16)],
-        DoorButton(
+        DoorBoardHeading(
+          title: l10n.joinConfirmHello(confirmation.userName ?? ''),
+          text: l10n.joinConfirmSubtitle(confirmation.team.name, as),
+        ),
+        // Daan zegt wat er mis is, zonder rood vlak (regel 6).
+        if (error != null) DoorBoardNote(text: error, error: true),
+        DoorBoardButton(
           key: const Key('join-confirm-submit'),
           label: l10n.joinSubmit,
           busy: _busy,
           onPressed: () => _submit(confirmation),
         ),
-        const SizedBox(height: 20),
-        DoorFootnote(l10n.joinConfirmFootnote),
+        DoorBoardNote(text: l10n.joinConfirmFootnote),
       ],
     );
   }

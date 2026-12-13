@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
@@ -86,91 +85,5 @@ Future<bool> confirmProfileAction(
     destructive: true,
     cancelKey: const ValueKey('profile-confirm-cancel'),
     confirmKey: const ValueKey('profile-confirm-ok'),
-  );
-}
-
-/// Kop + uitleg bovenaan een kaart (`font-medium text-ink` + `text-xs
-/// text-muted`), met optioneel een icoon.
-class ProfileCardHeader extends StatelessWidget {
-  const ProfileCardHeader({
-    super.key,
-    required this.title,
-    this.body,
-    this.icon,
-    this.iconColor,
-    this.titleColor,
-    this.bodyColor,
-  });
-
-  final String title;
-  final String? body;
-  final IconData? icon;
-  final Color? iconColor;
-  final Color? titleColor;
-  final Color? bodyColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            if (icon != null) ...[
-              AppIcon(icon!, size: 18, color: iconColor ?? t.primary),
-              const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: titleColor ?? t.ink,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (body != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            body!,
-            style: TextStyle(fontSize: 12, color: bodyColor ?? t.muted),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Een rode, destructieve pill-knop.
-class ProfileDangerButton extends StatelessWidget {
-  const ProfileDangerButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.loading = false,
-    this.expand = false,
-    this.icon,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final bool loading;
-  final bool expand;
-  final Widget? icon;
-
-  @override
-  Widget build(BuildContext context) => AppButtonBase(
-    label: label,
-    onPressed: onPressed,
-    loading: loading,
-    expand: expand,
-    icon: icon,
-    background: StatusColors.red600,
-    foreground: Colors.white,
-    horizontalPadding: 16,
   );
 }
