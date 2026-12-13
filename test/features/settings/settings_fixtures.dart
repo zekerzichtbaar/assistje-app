@@ -129,11 +129,8 @@ abstract final class SettingsFixtures {
     'rsvp':
         rsvp ??
         {
-          'mode': 'relative',
-          'match_hours': 24,
-          'training_hours': 4,
-          'weekly_day': null,
-          'weekly_time': null,
+          'match': {'mode': 'relative', 'hours': 24},
+          'training': {'mode': 'relative', 'hours': 4},
         },
     'features': features ?? SettingsFixtures.features(),
     'duty_types': dutyTypes ?? [wash(), canteen()],

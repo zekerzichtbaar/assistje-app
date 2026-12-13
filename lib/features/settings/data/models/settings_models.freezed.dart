@@ -293,9 +293,7 @@ as String?,
 /// @nodoc
 mixin _$RsvpSettings {
 
-@JsonKey(unknownEnumValue: RsvpMode.relative) RsvpMode get mode;@JsonKey(fromJson: _intOrNull) int? get matchHours;@JsonKey(fromJson: _intOrNull) int? get trainingHours;/// 1 = maandag … 7 = zondag.
-@JsonKey(fromJson: _intOrNull) int? get weeklyDay;/// `HH:MM`.
- String? get weeklyTime;
+ RsvpRule get match; RsvpRule get training;
 /// Create a copy of RsvpSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -308,16 +306,16 @@ $RsvpSettingsCopyWith<RsvpSettings> get copyWith => _$RsvpSettingsCopyWithImpl<R
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsvpSettings&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.matchHours, matchHours) || other.matchHours == matchHours)&&(identical(other.trainingHours, trainingHours) || other.trainingHours == trainingHours)&&(identical(other.weeklyDay, weeklyDay) || other.weeklyDay == weeklyDay)&&(identical(other.weeklyTime, weeklyTime) || other.weeklyTime == weeklyTime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsvpSettings&&(identical(other.match, match) || other.match == match)&&(identical(other.training, training) || other.training == training));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,mode,matchHours,trainingHours,weeklyDay,weeklyTime);
+int get hashCode => Object.hash(runtimeType,match,training);
 
 @override
 String toString() {
-  return 'RsvpSettings(mode: $mode, matchHours: $matchHours, trainingHours: $trainingHours, weeklyDay: $weeklyDay, weeklyTime: $weeklyTime)';
+  return 'RsvpSettings(match: $match, training: $training)';
 }
 
 
@@ -328,11 +326,11 @@ abstract mixin class $RsvpSettingsCopyWith<$Res>  {
   factory $RsvpSettingsCopyWith(RsvpSettings value, $Res Function(RsvpSettings) _then) = _$RsvpSettingsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(unknownEnumValue: RsvpMode.relative) RsvpMode mode,@JsonKey(fromJson: _intOrNull) int? matchHours,@JsonKey(fromJson: _intOrNull) int? trainingHours,@JsonKey(fromJson: _intOrNull) int? weeklyDay, String? weeklyTime
+ RsvpRule match, RsvpRule training
 });
 
 
-
+$RsvpRuleCopyWith<$Res> get match;$RsvpRuleCopyWith<$Res> get training;
 
 }
 /// @nodoc
@@ -345,17 +343,32 @@ class _$RsvpSettingsCopyWithImpl<$Res>
 
 /// Create a copy of RsvpSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? matchHours = freezed,Object? trainingHours = freezed,Object? weeklyDay = freezed,Object? weeklyTime = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? match = null,Object? training = null,}) {
   return _then(_self.copyWith(
-mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as RsvpMode,matchHours: freezed == matchHours ? _self.matchHours : matchHours // ignore: cast_nullable_to_non_nullable
-as int?,trainingHours: freezed == trainingHours ? _self.trainingHours : trainingHours // ignore: cast_nullable_to_non_nullable
-as int?,weeklyDay: freezed == weeklyDay ? _self.weeklyDay : weeklyDay // ignore: cast_nullable_to_non_nullable
-as int?,weeklyTime: freezed == weeklyTime ? _self.weeklyTime : weeklyTime // ignore: cast_nullable_to_non_nullable
-as String?,
+match: null == match ? _self.match : match // ignore: cast_nullable_to_non_nullable
+as RsvpRule,training: null == training ? _self.training : training // ignore: cast_nullable_to_non_nullable
+as RsvpRule,
   ));
 }
-
+/// Create a copy of RsvpSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RsvpRuleCopyWith<$Res> get match {
+  
+  return $RsvpRuleCopyWith<$Res>(_self.match, (value) {
+    return _then(_self.copyWith(match: value));
+  });
+}/// Create a copy of RsvpSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RsvpRuleCopyWith<$Res> get training {
+  
+  return $RsvpRuleCopyWith<$Res>(_self.training, (value) {
+    return _then(_self.copyWith(training: value));
+  });
+}
 }
 
 
@@ -437,10 +450,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: RsvpMode.relative)  RsvpMode mode, @JsonKey(fromJson: _intOrNull)  int? matchHours, @JsonKey(fromJson: _intOrNull)  int? trainingHours, @JsonKey(fromJson: _intOrNull)  int? weeklyDay,  String? weeklyTime)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RsvpRule match,  RsvpRule training)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RsvpSettings() when $default != null:
-return $default(_that.mode,_that.matchHours,_that.trainingHours,_that.weeklyDay,_that.weeklyTime);case _:
+return $default(_that.match,_that.training);case _:
   return orElse();
 
 }
@@ -458,10 +471,10 @@ return $default(_that.mode,_that.matchHours,_that.trainingHours,_that.weeklyDay,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: RsvpMode.relative)  RsvpMode mode, @JsonKey(fromJson: _intOrNull)  int? matchHours, @JsonKey(fromJson: _intOrNull)  int? trainingHours, @JsonKey(fromJson: _intOrNull)  int? weeklyDay,  String? weeklyTime)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RsvpRule match,  RsvpRule training)  $default,) {final _that = this;
 switch (_that) {
 case _RsvpSettings():
-return $default(_that.mode,_that.matchHours,_that.trainingHours,_that.weeklyDay,_that.weeklyTime);case _:
+return $default(_that.match,_that.training);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -478,10 +491,10 @@ return $default(_that.mode,_that.matchHours,_that.trainingHours,_that.weeklyDay,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: RsvpMode.relative)  RsvpMode mode, @JsonKey(fromJson: _intOrNull)  int? matchHours, @JsonKey(fromJson: _intOrNull)  int? trainingHours, @JsonKey(fromJson: _intOrNull)  int? weeklyDay,  String? weeklyTime)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RsvpRule match,  RsvpRule training)?  $default,) {final _that = this;
 switch (_that) {
 case _RsvpSettings() when $default != null:
-return $default(_that.mode,_that.matchHours,_that.trainingHours,_that.weeklyDay,_that.weeklyTime);case _:
+return $default(_that.match,_that.training);case _:
   return null;
 
 }
@@ -493,16 +506,11 @@ return $default(_that.mode,_that.matchHours,_that.trainingHours,_that.weeklyDay,
 @JsonSerializable()
 
 class _RsvpSettings implements RsvpSettings {
-  const _RsvpSettings({@JsonKey(unknownEnumValue: RsvpMode.relative) this.mode = RsvpMode.relative, @JsonKey(fromJson: _intOrNull) this.matchHours, @JsonKey(fromJson: _intOrNull) this.trainingHours, @JsonKey(fromJson: _intOrNull) this.weeklyDay, this.weeklyTime});
+  const _RsvpSettings({this.match = const RsvpRule(), this.training = const RsvpRule()});
   factory _RsvpSettings.fromJson(Map<String, dynamic> json) => _$RsvpSettingsFromJson(json);
 
-@override@JsonKey(unknownEnumValue: RsvpMode.relative) final  RsvpMode mode;
-@override@JsonKey(fromJson: _intOrNull) final  int? matchHours;
-@override@JsonKey(fromJson: _intOrNull) final  int? trainingHours;
-/// 1 = maandag … 7 = zondag.
-@override@JsonKey(fromJson: _intOrNull) final  int? weeklyDay;
-/// `HH:MM`.
-@override final  String? weeklyTime;
+@override@JsonKey() final  RsvpRule match;
+@override@JsonKey() final  RsvpRule training;
 
 /// Create a copy of RsvpSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -517,16 +525,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RsvpSettings&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.matchHours, matchHours) || other.matchHours == matchHours)&&(identical(other.trainingHours, trainingHours) || other.trainingHours == trainingHours)&&(identical(other.weeklyDay, weeklyDay) || other.weeklyDay == weeklyDay)&&(identical(other.weeklyTime, weeklyTime) || other.weeklyTime == weeklyTime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RsvpSettings&&(identical(other.match, match) || other.match == match)&&(identical(other.training, training) || other.training == training));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,mode,matchHours,trainingHours,weeklyDay,weeklyTime);
+int get hashCode => Object.hash(runtimeType,match,training);
 
 @override
 String toString() {
-  return 'RsvpSettings(mode: $mode, matchHours: $matchHours, trainingHours: $trainingHours, weeklyDay: $weeklyDay, weeklyTime: $weeklyTime)';
+  return 'RsvpSettings(match: $match, training: $training)';
 }
 
 
@@ -537,11 +545,11 @@ abstract mixin class _$RsvpSettingsCopyWith<$Res> implements $RsvpSettingsCopyWi
   factory _$RsvpSettingsCopyWith(_RsvpSettings value, $Res Function(_RsvpSettings) _then) = __$RsvpSettingsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(unknownEnumValue: RsvpMode.relative) RsvpMode mode,@JsonKey(fromJson: _intOrNull) int? matchHours,@JsonKey(fromJson: _intOrNull) int? trainingHours,@JsonKey(fromJson: _intOrNull) int? weeklyDay, String? weeklyTime
+ RsvpRule match, RsvpRule training
 });
 
 
-
+@override $RsvpRuleCopyWith<$Res> get match;@override $RsvpRuleCopyWith<$Res> get training;
 
 }
 /// @nodoc
@@ -554,13 +562,307 @@ class __$RsvpSettingsCopyWithImpl<$Res>
 
 /// Create a copy of RsvpSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? matchHours = freezed,Object? trainingHours = freezed,Object? weeklyDay = freezed,Object? weeklyTime = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? match = null,Object? training = null,}) {
   return _then(_RsvpSettings(
+match: null == match ? _self.match : match // ignore: cast_nullable_to_non_nullable
+as RsvpRule,training: null == training ? _self.training : training // ignore: cast_nullable_to_non_nullable
+as RsvpRule,
+  ));
+}
+
+/// Create a copy of RsvpSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RsvpRuleCopyWith<$Res> get match {
+  
+  return $RsvpRuleCopyWith<$Res>(_self.match, (value) {
+    return _then(_self.copyWith(match: value));
+  });
+}/// Create a copy of RsvpSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RsvpRuleCopyWith<$Res> get training {
+  
+  return $RsvpRuleCopyWith<$Res>(_self.training, (value) {
+    return _then(_self.copyWith(training: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$RsvpRule {
+
+@JsonKey(unknownEnumValue: RsvpMode.relative) RsvpMode get mode;@JsonKey(fromJson: _intOrNull) int? get hours;@JsonKey(fromJson: _intOrNull) int? get days;/// 1 = maandag … 7 = zondag.
+@JsonKey(fromJson: _intOrNull) int? get weekday;/// `HH:MM`.
+ String? get time;
+/// Create a copy of RsvpRule
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RsvpRuleCopyWith<RsvpRule> get copyWith => _$RsvpRuleCopyWithImpl<RsvpRule>(this as RsvpRule, _$identity);
+
+  /// Serializes this RsvpRule to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsvpRule&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.hours, hours) || other.hours == hours)&&(identical(other.days, days) || other.days == days)&&(identical(other.weekday, weekday) || other.weekday == weekday)&&(identical(other.time, time) || other.time == time));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,mode,hours,days,weekday,time);
+
+@override
+String toString() {
+  return 'RsvpRule(mode: $mode, hours: $hours, days: $days, weekday: $weekday, time: $time)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RsvpRuleCopyWith<$Res>  {
+  factory $RsvpRuleCopyWith(RsvpRule value, $Res Function(RsvpRule) _then) = _$RsvpRuleCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(unknownEnumValue: RsvpMode.relative) RsvpMode mode,@JsonKey(fromJson: _intOrNull) int? hours,@JsonKey(fromJson: _intOrNull) int? days,@JsonKey(fromJson: _intOrNull) int? weekday, String? time
+});
+
+
+
+
+}
+/// @nodoc
+class _$RsvpRuleCopyWithImpl<$Res>
+    implements $RsvpRuleCopyWith<$Res> {
+  _$RsvpRuleCopyWithImpl(this._self, this._then);
+
+  final RsvpRule _self;
+  final $Res Function(RsvpRule) _then;
+
+/// Create a copy of RsvpRule
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? hours = freezed,Object? days = freezed,Object? weekday = freezed,Object? time = freezed,}) {
+  return _then(_self.copyWith(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as RsvpMode,matchHours: freezed == matchHours ? _self.matchHours : matchHours // ignore: cast_nullable_to_non_nullable
-as int?,trainingHours: freezed == trainingHours ? _self.trainingHours : trainingHours // ignore: cast_nullable_to_non_nullable
-as int?,weeklyDay: freezed == weeklyDay ? _self.weeklyDay : weeklyDay // ignore: cast_nullable_to_non_nullable
-as int?,weeklyTime: freezed == weeklyTime ? _self.weeklyTime : weeklyTime // ignore: cast_nullable_to_non_nullable
+as RsvpMode,hours: freezed == hours ? _self.hours : hours // ignore: cast_nullable_to_non_nullable
+as int?,days: freezed == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
+as int?,weekday: freezed == weekday ? _self.weekday : weekday // ignore: cast_nullable_to_non_nullable
+as int?,time: freezed == time ? _self.time : time // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RsvpRule].
+extension RsvpRulePatterns on RsvpRule {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RsvpRule value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RsvpRule() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RsvpRule value)  $default,){
+final _that = this;
+switch (_that) {
+case _RsvpRule():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RsvpRule value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RsvpRule() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: RsvpMode.relative)  RsvpMode mode, @JsonKey(fromJson: _intOrNull)  int? hours, @JsonKey(fromJson: _intOrNull)  int? days, @JsonKey(fromJson: _intOrNull)  int? weekday,  String? time)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RsvpRule() when $default != null:
+return $default(_that.mode,_that.hours,_that.days,_that.weekday,_that.time);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: RsvpMode.relative)  RsvpMode mode, @JsonKey(fromJson: _intOrNull)  int? hours, @JsonKey(fromJson: _intOrNull)  int? days, @JsonKey(fromJson: _intOrNull)  int? weekday,  String? time)  $default,) {final _that = this;
+switch (_that) {
+case _RsvpRule():
+return $default(_that.mode,_that.hours,_that.days,_that.weekday,_that.time);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: RsvpMode.relative)  RsvpMode mode, @JsonKey(fromJson: _intOrNull)  int? hours, @JsonKey(fromJson: _intOrNull)  int? days, @JsonKey(fromJson: _intOrNull)  int? weekday,  String? time)?  $default,) {final _that = this;
+switch (_that) {
+case _RsvpRule() when $default != null:
+return $default(_that.mode,_that.hours,_that.days,_that.weekday,_that.time);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _RsvpRule extends RsvpRule {
+  const _RsvpRule({@JsonKey(unknownEnumValue: RsvpMode.relative) this.mode = RsvpMode.relative, @JsonKey(fromJson: _intOrNull) this.hours, @JsonKey(fromJson: _intOrNull) this.days, @JsonKey(fromJson: _intOrNull) this.weekday, this.time}): super._();
+  factory _RsvpRule.fromJson(Map<String, dynamic> json) => _$RsvpRuleFromJson(json);
+
+@override@JsonKey(unknownEnumValue: RsvpMode.relative) final  RsvpMode mode;
+@override@JsonKey(fromJson: _intOrNull) final  int? hours;
+@override@JsonKey(fromJson: _intOrNull) final  int? days;
+/// 1 = maandag … 7 = zondag.
+@override@JsonKey(fromJson: _intOrNull) final  int? weekday;
+/// `HH:MM`.
+@override final  String? time;
+
+/// Create a copy of RsvpRule
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RsvpRuleCopyWith<_RsvpRule> get copyWith => __$RsvpRuleCopyWithImpl<_RsvpRule>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$RsvpRuleToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RsvpRule&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.hours, hours) || other.hours == hours)&&(identical(other.days, days) || other.days == days)&&(identical(other.weekday, weekday) || other.weekday == weekday)&&(identical(other.time, time) || other.time == time));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,mode,hours,days,weekday,time);
+
+@override
+String toString() {
+  return 'RsvpRule(mode: $mode, hours: $hours, days: $days, weekday: $weekday, time: $time)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RsvpRuleCopyWith<$Res> implements $RsvpRuleCopyWith<$Res> {
+  factory _$RsvpRuleCopyWith(_RsvpRule value, $Res Function(_RsvpRule) _then) = __$RsvpRuleCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(unknownEnumValue: RsvpMode.relative) RsvpMode mode,@JsonKey(fromJson: _intOrNull) int? hours,@JsonKey(fromJson: _intOrNull) int? days,@JsonKey(fromJson: _intOrNull) int? weekday, String? time
+});
+
+
+
+
+}
+/// @nodoc
+class __$RsvpRuleCopyWithImpl<$Res>
+    implements _$RsvpRuleCopyWith<$Res> {
+  __$RsvpRuleCopyWithImpl(this._self, this._then);
+
+  final _RsvpRule _self;
+  final $Res Function(_RsvpRule) _then;
+
+/// Create a copy of RsvpRule
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? hours = freezed,Object? days = freezed,Object? weekday = freezed,Object? time = freezed,}) {
+  return _then(_RsvpRule(
+mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
+as RsvpMode,hours: freezed == hours ? _self.hours : hours // ignore: cast_nullable_to_non_nullable
+as int?,days: freezed == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
+as int?,weekday: freezed == weekday ? _self.weekday : weekday // ignore: cast_nullable_to_non_nullable
+as int?,time: freezed == time ? _self.time : time // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

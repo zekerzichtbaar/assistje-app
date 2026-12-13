@@ -34,11 +34,18 @@ _AutoMessageSetting _$AutoMessageSettingFromJson(Map<String, dynamic> json) =>
       enabled: json['enabled'] as bool? ?? true,
       titleTemplate: json['title_template'] as String? ?? '',
       bodyTemplate: json['body_template'] as String? ?? '',
+      defaultTitle: json['default_title'] as String?,
+      defaultBody: json['default_body'] as String?,
       placeholders:
           (json['placeholders'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const <String>[],
+      examples:
+          (json['examples'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, e as String),
+          ) ??
+          const <String, String>{},
       templated: json['templated'] as bool? ?? true,
     );
 
@@ -49,7 +56,10 @@ Map<String, dynamic> _$AutoMessageSettingToJson(_AutoMessageSetting instance) =>
       'enabled': instance.enabled,
       'title_template': instance.titleTemplate,
       'body_template': instance.bodyTemplate,
+      'default_title': instance.defaultTitle,
+      'default_body': instance.defaultBody,
       'placeholders': instance.placeholders,
+      'examples': instance.examples,
       'templated': instance.templated,
     };
 

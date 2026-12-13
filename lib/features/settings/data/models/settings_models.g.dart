@@ -28,30 +28,45 @@ Map<String, dynamic> _$SettingsTeamToJson(_SettingsTeam instance) =>
 
 _RsvpSettings _$RsvpSettingsFromJson(Map<String, dynamic> json) =>
     _RsvpSettings(
-      mode:
-          $enumDecodeNullable(
-            _$RsvpModeEnumMap,
-            json['mode'],
-            unknownValue: RsvpMode.relative,
-          ) ??
-          RsvpMode.relative,
-      matchHours: _intOrNull(json['match_hours']),
-      trainingHours: _intOrNull(json['training_hours']),
-      weeklyDay: _intOrNull(json['weekly_day']),
-      weeklyTime: json['weekly_time'] as String?,
+      match: json['match'] == null
+          ? const RsvpRule()
+          : RsvpRule.fromJson(json['match'] as Map<String, dynamic>),
+      training: json['training'] == null
+          ? const RsvpRule()
+          : RsvpRule.fromJson(json['training'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$RsvpSettingsToJson(_RsvpSettings instance) =>
     <String, dynamic>{
-      'mode': _$RsvpModeEnumMap[instance.mode]!,
-      'match_hours': instance.matchHours,
-      'training_hours': instance.trainingHours,
-      'weekly_day': instance.weeklyDay,
-      'weekly_time': instance.weeklyTime,
+      'match': instance.match.toJson(),
+      'training': instance.training.toJson(),
     };
+
+_RsvpRule _$RsvpRuleFromJson(Map<String, dynamic> json) => _RsvpRule(
+  mode:
+      $enumDecodeNullable(
+        _$RsvpModeEnumMap,
+        json['mode'],
+        unknownValue: RsvpMode.relative,
+      ) ??
+      RsvpMode.relative,
+  hours: _intOrNull(json['hours']),
+  days: _intOrNull(json['days']),
+  weekday: _intOrNull(json['weekday']),
+  time: json['time'] as String?,
+);
+
+Map<String, dynamic> _$RsvpRuleToJson(_RsvpRule instance) => <String, dynamic>{
+  'mode': _$RsvpModeEnumMap[instance.mode]!,
+  'hours': instance.hours,
+  'days': instance.days,
+  'weekday': instance.weekday,
+  'time': instance.time,
+};
 
 const _$RsvpModeEnumMap = {
   RsvpMode.relative: 'relative',
+  RsvpMode.days: 'days',
   RsvpMode.weekly: 'weekly',
 };
 

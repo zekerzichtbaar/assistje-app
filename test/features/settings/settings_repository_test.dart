@@ -38,10 +38,10 @@ void main() {
     expect(s.team.logoUrl, isNull);
     expect(s.team.formation, '4-3-3');
     expect(s.formations, ['4-3-3', '4-4-2', '3-5-2']);
-    expect(s.rsvp.mode, RsvpMode.relative);
-    expect(s.rsvp.matchHours, 24);
-    expect(s.rsvp.trainingHours, 4);
-    expect(s.rsvp.weeklyDay, isNull);
+    expect(s.rsvp.match.mode, RsvpMode.relative);
+    expect(s.rsvp.match.hours, 24);
+    expect(s.rsvp.training.hours, 4);
+    expect(s.rsvp.match.weekday, isNull);
     expect(s.featureEnabled('fines'), isTrue);
     expect(s.featureEnabled('bestaat-niet'), isFalse);
     expect(s.features.first.description, 'Boetes bijhouden en innen.');
@@ -76,11 +76,7 @@ void main() {
       SettingsFixtures.response(
         SettingsFixtures.settings(
           rsvp: {
-            'mode': 'monthly',
-            'match_hours': '12',
-            'training_hours': null,
-            'weekly_day': null,
-            'weekly_time': null,
+            'match': {'mode': 'monthly', 'hours': '12', 'time': null},
           },
           guests: {
             'attendance': 'everyone',
@@ -104,8 +100,9 @@ void main() {
 
     final s = await repository.fetch(3);
 
-    expect(s.rsvp.mode, RsvpMode.relative);
-    expect(s.rsvp.matchHours, 12);
+    expect(s.rsvp.match.mode, RsvpMode.relative);
+    expect(s.rsvp.match.hours, 12);
+    expect(s.rsvp.training, const RsvpRule());
     expect(s.guests.attendance, GuestAttendance.none);
     expect(s.guests.inFines, isTrue);
     expect(s.guests.inStats, isFalse);
@@ -218,33 +215,15 @@ void main() {
     expect(s.team.logoUrl, isNull);
   });
 
-  test('PATCH settings/rsvp: per event', () async {
-    http.on('PATCH /teams/3/settings/rsvp', 200, SettingsFixtures.response());
-
-    await repository.updateRsvp(
-      3,
-      const RsvpUpdate.relative(matchHours: 48, trainingHours: 6),
-    );
-
-    expect(body('PATCH /teams/3/settings/rsvp'), {
-      'rsvp_deadline_mode': 'relative',
-      'rsvp_deadline_match_hours': 48,
-      'rsvp_deadline_training_hours': 6,
-    });
-  });
-
-  test('PATCH settings/rsvp: wekelijks', () async {
+  test('PATCH settings/rsvp: elk type met alleen de eigen velden', () async {
     http.on(
       'PATCH /teams/3/settings/rsvp',
       200,
       SettingsFixtures.response(
         SettingsFixtures.settings(
           rsvp: {
-            'mode': 'weekly',
-            'match_hours': 24,
-            'training_hours': 4,
-            'weekly_day': 3,
-            'weekly_time': '18:30',
+            'match': {'mode': 'days', 'hours': 24, 'days': 2, 'time': '18:00'},
+            'training': {'mode': 'weekly', 'weekday': 1, 'time': '20:00'},
           },
         ),
       ),
@@ -252,16 +231,19 @@ void main() {
 
     final s = await repository.updateRsvp(
       3,
-      const RsvpUpdate.weekly(weeklyDay: 3, weeklyTime: '18:30'),
+      const RsvpUpdate(
+        match: RsvpRule(mode: RsvpMode.days, hours: 24, days: 2, time: '18:00'),
+        training: RsvpRule(mode: RsvpMode.weekly, weekday: 1, time: '20:00'),
+      ),
     );
 
     expect(body('PATCH /teams/3/settings/rsvp'), {
-      'rsvp_deadline_mode': 'weekly',
-      'rsvp_weekly_day': 3,
-      'rsvp_weekly_time': '18:30',
+      'match': {'mode': 'days', 'days': 2, 'time': '18:00'},
+      'training': {'mode': 'weekly', 'weekday': 1, 'time': '20:00'},
+      'confirmed': false,
     });
-    expect(s.rsvp.mode, RsvpMode.weekly);
-    expect(s.rsvp.weeklyTime, '18:30');
+    expect(s.rsvp.match.mode, RsvpMode.days);
+    expect(s.rsvp.training.weekday, 1);
   });
 
   test('POST settings/ical/rotate zonder body', () async {

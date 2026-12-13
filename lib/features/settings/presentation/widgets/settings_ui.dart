@@ -762,36 +762,46 @@ class SettingsHint extends StatelessWidget {
   }
 }
 
-/// Uren-keuze: vaste knoppen plus een eigen getal (`HourPicker`).
-class HourPicker extends StatefulWidget {
-  const HourPicker({
+/// Getalkeuze: vaste knoppen plus een eigen getal (`NumberPicker`).
+class NumberPicker extends StatefulWidget {
+  const NumberPicker({
     super.key,
     required this.value,
     required this.presets,
     required this.max,
     required this.onChanged,
     required this.keyPrefix,
+    required this.labelFor,
+    required this.unit,
+    this.min = 1,
   });
 
   final int value;
   final List<int> presets;
+  final int min;
   final int max;
+
+  /// Tekst op een vaste keuze, zoals `24 uur`.
+  final String Function(int value) labelFor;
+
+  /// Eenheid achter het vrije veld, zoals `uur`.
+  final String unit;
 
   /// `null` = uitgeschakeld.
   final ValueChanged<int>? onChanged;
   final String keyPrefix;
 
   @override
-  State<HourPicker> createState() => _HourPickerState();
+  State<NumberPicker> createState() => _NumberPickerState();
 }
 
-class _HourPickerState extends State<HourPicker> {
+class _NumberPickerState extends State<NumberPicker> {
   late final TextEditingController _custom = TextEditingController(
     text: '${widget.value}',
   );
 
   @override
-  void didUpdateWidget(HourPicker oldWidget) {
+  void didUpdateWidget(NumberPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value != widget.value &&
         int.tryParse(_custom.text) != widget.value) {
@@ -808,7 +818,7 @@ class _HourPickerState extends State<HourPicker> {
   void _submitCustom(String text) {
     final n = int.tryParse(text.trim());
     if (n == null) return;
-    final clamped = n.clamp(1, widget.max);
+    final clamped = n.clamp(widget.min, widget.max);
     if (clamped != n) _custom.text = '$clamped';
     if (clamped != widget.value) widget.onChanged?.call(clamped);
   }
@@ -826,7 +836,7 @@ class _HourPickerState extends State<HourPicker> {
         for (final h in widget.presets)
           StickerChoicePill(
             key: ValueKey('${widget.keyPrefix}-$h'),
-            label: l10n.settingsHours(h),
+            label: widget.labelFor(h),
             selected: widget.value == h,
             onTap: enabled ? () => widget.onChanged!(h) : null,
           ),
@@ -851,10 +861,7 @@ class _HourPickerState extends State<HourPicker> {
             },
           ),
         ),
-        Text(
-          l10n.settingsHourUnit,
-          style: TextStyle(fontSize: 14, color: t.muted),
-        ),
+        Text(widget.unit, style: TextStyle(fontSize: 14, color: t.muted)),
       ],
     );
   }

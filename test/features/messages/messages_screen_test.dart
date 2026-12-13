@@ -84,7 +84,7 @@ void main() {
     );
     expect(find.text('Gefeliciteerd Sam!'), findsOneWidget);
     // Alleen-aan/uit-meldingen hebben geen "tekst aanpassen".
-    expect(find.text('Tekst aanpassen'), findsOneWidget);
+    expect(find.text('Tekst bekijken of aanpassen'), findsOneWidget);
   });
 
   testWidgets('lege geschiedenis', (tester) async {
@@ -350,9 +350,60 @@ void main() {
     expect(http.requestsTo(_settings).single.body, {
       'key': 'birthday',
       'title_template': 'Hoera {name}',
-      'body_template': null,
+      // De server bewaart een ongewijzigde standaardtekst als `null`.
+      'body_template': 'Vandaag is {name} jarig.',
     });
     expect(find.text('Tekst bewaard'), findsOneWidget);
+  });
+
+  testWidgets('standaardtekst: zichtbaar met voorbeeld, en weer terug te '
+      'zetten', (tester) async {
+    await _open(tester);
+    Finder key(String name) => find.byKey(ValueKey('messages-template-$name'));
+    String text(String name) =>
+        tester.widget<TextField>(key(name)).controller!.text;
+    await _tap(tester, find.byKey(const ValueKey('messages-setting-birthday')));
+
+    expect(text('title'), '🎂 {name} is jarig!');
+    expect(text('body'), 'Vandaag is {name} jarig.');
+    expect(key('is-default'), findsOneWidget);
+    expect(key('to-default'), findsNothing);
+    expect(
+      find.descendant(
+        of: key('preview'),
+        matching: find.text('Vandaag is Sam jarig.'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(key('body'), 'Proost op {name}!');
+    await tester.pumpAndSettle();
+    expect(key('is-default'), findsNothing);
+    expect(find.text('Proost op Sam!'), findsOneWidget);
+
+    await _tap(tester, key('to-default'));
+    expect(text('body'), 'Vandaag is {name} jarig.');
+    expect(key('is-default'), findsOneWidget);
+  });
+
+  testWidgets('oudere server zonder standaardtekst: geen voorbeeld', (
+    tester,
+  ) async {
+    final overview = MessagesFixtures.overview();
+    (overview['data'] as Map<String, dynamic>)['auto_settings'] = [
+      MessagesFixtures.setting(defaultTitle: null, defaultBody: null),
+    ];
+    await _open(
+      tester,
+      setup: (http) => http.on('GET /teams/3/messages', 200, overview),
+    );
+    await _tap(tester, find.byKey(const ValueKey('messages-setting-birthday')));
+
+    expect(
+      find.byKey(const ValueKey('messages-template-preview')),
+      findsNothing,
+    );
+    expect(find.text('(standaardtekst)'), findsNWidgets(2));
   });
 
   testWidgets('de berichtenkaart heeft de getekende megafoon', (tester) async {

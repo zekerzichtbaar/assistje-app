@@ -300,7 +300,10 @@ as String?,
 /// @nodoc
 mixin _$AutoMessageSetting {
 
- String get key; String get label; bool get enabled; String get titleTemplate; String get bodyTemplate; List<String> get placeholders;/// `false` = alleen aan/uit, geen eigen tekst.
+ String get key; String get label; bool get enabled; String get titleTemplate; String get bodyTemplate;/// Wat er verstuurd wordt zolang er geen eigen tekst is; `null` zonder
+/// bewerkbare tekst.
+ String? get defaultTitle; String? get defaultBody; List<String> get placeholders;/// Voorbeeldwaarde per placeholder, voor het voorbeeld van de melding.
+ Map<String, String> get examples;/// `false` = alleen aan/uit, geen eigen tekst.
  bool get templated;
 /// Create a copy of AutoMessageSetting
 /// with the given fields replaced by the non-null parameter values.
@@ -314,16 +317,16 @@ $AutoMessageSettingCopyWith<AutoMessageSetting> get copyWith => _$AutoMessageSet
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AutoMessageSetting&&(identical(other.key, key) || other.key == key)&&(identical(other.label, label) || other.label == label)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.titleTemplate, titleTemplate) || other.titleTemplate == titleTemplate)&&(identical(other.bodyTemplate, bodyTemplate) || other.bodyTemplate == bodyTemplate)&&const DeepCollectionEquality().equals(other.placeholders, placeholders)&&(identical(other.templated, templated) || other.templated == templated));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AutoMessageSetting&&(identical(other.key, key) || other.key == key)&&(identical(other.label, label) || other.label == label)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.titleTemplate, titleTemplate) || other.titleTemplate == titleTemplate)&&(identical(other.bodyTemplate, bodyTemplate) || other.bodyTemplate == bodyTemplate)&&(identical(other.defaultTitle, defaultTitle) || other.defaultTitle == defaultTitle)&&(identical(other.defaultBody, defaultBody) || other.defaultBody == defaultBody)&&const DeepCollectionEquality().equals(other.placeholders, placeholders)&&const DeepCollectionEquality().equals(other.examples, examples)&&(identical(other.templated, templated) || other.templated == templated));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,label,enabled,titleTemplate,bodyTemplate,const DeepCollectionEquality().hash(placeholders),templated);
+int get hashCode => Object.hash(runtimeType,key,label,enabled,titleTemplate,bodyTemplate,defaultTitle,defaultBody,const DeepCollectionEquality().hash(placeholders),const DeepCollectionEquality().hash(examples),templated);
 
 @override
 String toString() {
-  return 'AutoMessageSetting(key: $key, label: $label, enabled: $enabled, titleTemplate: $titleTemplate, bodyTemplate: $bodyTemplate, placeholders: $placeholders, templated: $templated)';
+  return 'AutoMessageSetting(key: $key, label: $label, enabled: $enabled, titleTemplate: $titleTemplate, bodyTemplate: $bodyTemplate, defaultTitle: $defaultTitle, defaultBody: $defaultBody, placeholders: $placeholders, examples: $examples, templated: $templated)';
 }
 
 
@@ -334,7 +337,7 @@ abstract mixin class $AutoMessageSettingCopyWith<$Res>  {
   factory $AutoMessageSettingCopyWith(AutoMessageSetting value, $Res Function(AutoMessageSetting) _then) = _$AutoMessageSettingCopyWithImpl;
 @useResult
 $Res call({
- String key, String label, bool enabled, String titleTemplate, String bodyTemplate, List<String> placeholders, bool templated
+ String key, String label, bool enabled, String titleTemplate, String bodyTemplate, String? defaultTitle, String? defaultBody, List<String> placeholders, Map<String, String> examples, bool templated
 });
 
 
@@ -351,15 +354,18 @@ class _$AutoMessageSettingCopyWithImpl<$Res>
 
 /// Create a copy of AutoMessageSetting
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? label = null,Object? enabled = null,Object? titleTemplate = null,Object? bodyTemplate = null,Object? placeholders = null,Object? templated = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? label = null,Object? enabled = null,Object? titleTemplate = null,Object? bodyTemplate = null,Object? defaultTitle = freezed,Object? defaultBody = freezed,Object? placeholders = null,Object? examples = null,Object? templated = null,}) {
   return _then(_self.copyWith(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,titleTemplate: null == titleTemplate ? _self.titleTemplate : titleTemplate // ignore: cast_nullable_to_non_nullable
 as String,bodyTemplate: null == bodyTemplate ? _self.bodyTemplate : bodyTemplate // ignore: cast_nullable_to_non_nullable
-as String,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
-as List<String>,templated: null == templated ? _self.templated : templated // ignore: cast_nullable_to_non_nullable
+as String,defaultTitle: freezed == defaultTitle ? _self.defaultTitle : defaultTitle // ignore: cast_nullable_to_non_nullable
+as String?,defaultBody: freezed == defaultBody ? _self.defaultBody : defaultBody // ignore: cast_nullable_to_non_nullable
+as String?,placeholders: null == placeholders ? _self.placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as List<String>,examples: null == examples ? _self.examples : examples // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,templated: null == templated ? _self.templated : templated // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -445,10 +451,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  String label,  bool enabled,  String titleTemplate,  String bodyTemplate,  List<String> placeholders,  bool templated)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  String label,  bool enabled,  String titleTemplate,  String bodyTemplate,  String? defaultTitle,  String? defaultBody,  List<String> placeholders,  Map<String, String> examples,  bool templated)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AutoMessageSetting() when $default != null:
-return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bodyTemplate,_that.placeholders,_that.templated);case _:
+return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bodyTemplate,_that.defaultTitle,_that.defaultBody,_that.placeholders,_that.examples,_that.templated);case _:
   return orElse();
 
 }
@@ -466,10 +472,10 @@ return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  String label,  bool enabled,  String titleTemplate,  String bodyTemplate,  List<String> placeholders,  bool templated)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  String label,  bool enabled,  String titleTemplate,  String bodyTemplate,  String? defaultTitle,  String? defaultBody,  List<String> placeholders,  Map<String, String> examples,  bool templated)  $default,) {final _that = this;
 switch (_that) {
 case _AutoMessageSetting():
-return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bodyTemplate,_that.placeholders,_that.templated);case _:
+return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bodyTemplate,_that.defaultTitle,_that.defaultBody,_that.placeholders,_that.examples,_that.templated);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -486,10 +492,10 @@ return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  String label,  bool enabled,  String titleTemplate,  String bodyTemplate,  List<String> placeholders,  bool templated)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  String label,  bool enabled,  String titleTemplate,  String bodyTemplate,  String? defaultTitle,  String? defaultBody,  List<String> placeholders,  Map<String, String> examples,  bool templated)?  $default,) {final _that = this;
 switch (_that) {
 case _AutoMessageSetting() when $default != null:
-return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bodyTemplate,_that.placeholders,_that.templated);case _:
+return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bodyTemplate,_that.defaultTitle,_that.defaultBody,_that.placeholders,_that.examples,_that.templated);case _:
   return null;
 
 }
@@ -501,7 +507,7 @@ return $default(_that.key,_that.label,_that.enabled,_that.titleTemplate,_that.bo
 @JsonSerializable()
 
 class _AutoMessageSetting extends AutoMessageSetting {
-  const _AutoMessageSetting({required this.key, this.label = '', this.enabled = true, this.titleTemplate = '', this.bodyTemplate = '', final  List<String> placeholders = const <String>[], this.templated = true}): _placeholders = placeholders,super._();
+  const _AutoMessageSetting({required this.key, this.label = '', this.enabled = true, this.titleTemplate = '', this.bodyTemplate = '', this.defaultTitle, this.defaultBody, final  List<String> placeholders = const <String>[], final  Map<String, String> examples = const <String, String>{}, this.templated = true}): _placeholders = placeholders,_examples = examples,super._();
   factory _AutoMessageSetting.fromJson(Map<String, dynamic> json) => _$AutoMessageSettingFromJson(json);
 
 @override final  String key;
@@ -509,11 +515,24 @@ class _AutoMessageSetting extends AutoMessageSetting {
 @override@JsonKey() final  bool enabled;
 @override@JsonKey() final  String titleTemplate;
 @override@JsonKey() final  String bodyTemplate;
+/// Wat er verstuurd wordt zolang er geen eigen tekst is; `null` zonder
+/// bewerkbare tekst.
+@override final  String? defaultTitle;
+@override final  String? defaultBody;
  final  List<String> _placeholders;
 @override@JsonKey() List<String> get placeholders {
   if (_placeholders is EqualUnmodifiableListView) return _placeholders;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_placeholders);
+}
+
+/// Voorbeeldwaarde per placeholder, voor het voorbeeld van de melding.
+ final  Map<String, String> _examples;
+/// Voorbeeldwaarde per placeholder, voor het voorbeeld van de melding.
+@override@JsonKey() Map<String, String> get examples {
+  if (_examples is EqualUnmodifiableMapView) return _examples;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_examples);
 }
 
 /// `false` = alleen aan/uit, geen eigen tekst.
@@ -532,16 +551,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AutoMessageSetting&&(identical(other.key, key) || other.key == key)&&(identical(other.label, label) || other.label == label)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.titleTemplate, titleTemplate) || other.titleTemplate == titleTemplate)&&(identical(other.bodyTemplate, bodyTemplate) || other.bodyTemplate == bodyTemplate)&&const DeepCollectionEquality().equals(other._placeholders, _placeholders)&&(identical(other.templated, templated) || other.templated == templated));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AutoMessageSetting&&(identical(other.key, key) || other.key == key)&&(identical(other.label, label) || other.label == label)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.titleTemplate, titleTemplate) || other.titleTemplate == titleTemplate)&&(identical(other.bodyTemplate, bodyTemplate) || other.bodyTemplate == bodyTemplate)&&(identical(other.defaultTitle, defaultTitle) || other.defaultTitle == defaultTitle)&&(identical(other.defaultBody, defaultBody) || other.defaultBody == defaultBody)&&const DeepCollectionEquality().equals(other._placeholders, _placeholders)&&const DeepCollectionEquality().equals(other._examples, _examples)&&(identical(other.templated, templated) || other.templated == templated));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,label,enabled,titleTemplate,bodyTemplate,const DeepCollectionEquality().hash(_placeholders),templated);
+int get hashCode => Object.hash(runtimeType,key,label,enabled,titleTemplate,bodyTemplate,defaultTitle,defaultBody,const DeepCollectionEquality().hash(_placeholders),const DeepCollectionEquality().hash(_examples),templated);
 
 @override
 String toString() {
-  return 'AutoMessageSetting(key: $key, label: $label, enabled: $enabled, titleTemplate: $titleTemplate, bodyTemplate: $bodyTemplate, placeholders: $placeholders, templated: $templated)';
+  return 'AutoMessageSetting(key: $key, label: $label, enabled: $enabled, titleTemplate: $titleTemplate, bodyTemplate: $bodyTemplate, defaultTitle: $defaultTitle, defaultBody: $defaultBody, placeholders: $placeholders, examples: $examples, templated: $templated)';
 }
 
 
@@ -552,7 +571,7 @@ abstract mixin class _$AutoMessageSettingCopyWith<$Res> implements $AutoMessageS
   factory _$AutoMessageSettingCopyWith(_AutoMessageSetting value, $Res Function(_AutoMessageSetting) _then) = __$AutoMessageSettingCopyWithImpl;
 @override @useResult
 $Res call({
- String key, String label, bool enabled, String titleTemplate, String bodyTemplate, List<String> placeholders, bool templated
+ String key, String label, bool enabled, String titleTemplate, String bodyTemplate, String? defaultTitle, String? defaultBody, List<String> placeholders, Map<String, String> examples, bool templated
 });
 
 
@@ -569,15 +588,18 @@ class __$AutoMessageSettingCopyWithImpl<$Res>
 
 /// Create a copy of AutoMessageSetting
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? label = null,Object? enabled = null,Object? titleTemplate = null,Object? bodyTemplate = null,Object? placeholders = null,Object? templated = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? label = null,Object? enabled = null,Object? titleTemplate = null,Object? bodyTemplate = null,Object? defaultTitle = freezed,Object? defaultBody = freezed,Object? placeholders = null,Object? examples = null,Object? templated = null,}) {
   return _then(_AutoMessageSetting(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,titleTemplate: null == titleTemplate ? _self.titleTemplate : titleTemplate // ignore: cast_nullable_to_non_nullable
 as String,bodyTemplate: null == bodyTemplate ? _self.bodyTemplate : bodyTemplate // ignore: cast_nullable_to_non_nullable
-as String,placeholders: null == placeholders ? _self._placeholders : placeholders // ignore: cast_nullable_to_non_nullable
-as List<String>,templated: null == templated ? _self.templated : templated // ignore: cast_nullable_to_non_nullable
+as String,defaultTitle: freezed == defaultTitle ? _self.defaultTitle : defaultTitle // ignore: cast_nullable_to_non_nullable
+as String?,defaultBody: freezed == defaultBody ? _self.defaultBody : defaultBody // ignore: cast_nullable_to_non_nullable
+as String?,placeholders: null == placeholders ? _self._placeholders : placeholders // ignore: cast_nullable_to_non_nullable
+as List<String>,examples: null == examples ? _self._examples : examples // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,templated: null == templated ? _self.templated : templated // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

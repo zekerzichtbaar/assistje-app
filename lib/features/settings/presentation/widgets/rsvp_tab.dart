@@ -5,9 +5,15 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/settings_models.dart';
+import '../../data/rsvp_example.dart';
 import 'settings_ui.dart';
 
 const List<int> _hourPresets = [12, 24, 48, 72];
+const List<int> _dayPresets = [0, 1, 2, 3];
+
+/// Gangbare aanvang waarmee de deadline wordt voorgerekend.
+const WeekMoment _matchStart = (weekday: 6, time: '14:30');
+const WeekMoment _trainingStart = (weekday: 2, time: '19:00');
 
 /// Naam van weekdag [iso] (1 = maandag … 7 = zondag).
 String settingsWeekday(AppLocalizations l10n, int iso) => switch (iso) {
@@ -20,32 +26,35 @@ String settingsWeekday(AppLocalizations l10n, int iso) => switch (iso) {
   _ => l10n.settingsDaySunday,
 };
 
-/// Rekent een deadline van [hours] uur voor met een gangbare starttijd
-/// [exampleStart] (`describe()` in RsvpTab.tsx).
-String describeRsvpDeadline(
+/// Rekent [rule] voor met een gangbare aanvang: uren of dagen alleen zeggen
+/// weinig. `null` als de regel nog niet compleet is.
+String? describeRsvpRule(
   AppLocalizations l10n,
-  int hours, {
+  RsvpRule rule, {
   required bool match,
-  required String exampleStart,
 }) {
-  final parts = exampleStart.split(':').map(int.parse).toList();
-  final deadline = parts[0] * 60 + parts[1] - hours * 60;
-  final daysBack = deadline >= 0 ? 0 : (-deadline / 1440).ceil();
-  final minutes = ((deadline % 1440) + 1440) % 1440;
-  final time =
-      '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
-      '${(minutes % 60).toString().padLeft(2, '0')}';
-  final day = switch (daysBack) {
+  final start = match ? _matchStart : _trainingStart;
+  final example = exampleRsvpDeadline(rule, start);
+  if (example == null) return null;
+  final ago = switch (example.daysBefore) {
     0 => l10n.settingsRsvpSameDay,
     1 => l10n.settingsRsvpDayBefore,
-    _ => l10n.settingsRsvpDaysBefore(daysBack),
+    final days => l10n.settingsRsvpDaysBefore(days),
   };
-  return match
-      ? l10n.settingsRsvpDescribeMatch(hours, exampleStart, day, time)
-      : l10n.settingsRsvpDescribeTraining(hours, exampleStart, day, time);
+  final describe = match
+      ? l10n.settingsRsvpExampleMatch
+      : l10n.settingsRsvpExampleTraining;
+  return describe(
+    settingsWeekday(l10n, start.weekday),
+    start.time,
+    settingsWeekday(l10n, example.at.weekday),
+    example.at.time,
+    ago,
+  );
 }
 
-/// De beschikbaarheidsdeadline (`RsvpTab.tsx`): per event of wekelijks.
+/// De beschikbaarheidsdeadlines (`RsvpTab.tsx`): per type uren vooraf, dagen
+/// vooraf op een vast tijdstip, of wekelijks.
 class SettingsRsvpTab extends StatefulWidget {
   const SettingsRsvpTab({
     super.key,
@@ -65,11 +74,8 @@ class SettingsRsvpTab extends StatefulWidget {
 }
 
 class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
-  late RsvpMode _mode;
-  late int _matchHours;
-  late int _trainingHours;
-  late int _weeklyDay;
-  late String _weeklyTime;
+  late RsvpRule _match;
+  late RsvpRule _training;
   bool _saving = false;
   Object? _error;
 
@@ -85,44 +91,31 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
     if (oldWidget.rsvp != widget.rsvp) _load(widget.rsvp);
   }
 
+  /// Elke soort krijgt meteen een bruikbare waarde, ook als die nooit is
+  /// ingesteld.
   void _load(RsvpSettings rsvp) {
-    _mode = rsvp.mode;
-    _matchHours = rsvp.matchHours ?? 24;
-    _trainingHours = rsvp.trainingHours ?? 4;
-    _weeklyDay = rsvp.weeklyDay ?? 2;
-    _weeklyTime = rsvp.weeklyTime ?? '00:00';
-  }
-
-  Future<void> _pickTime() async {
-    final parts = _weeklyTime.split(':');
-    final picked = await showAppTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: int.tryParse(parts.first) ?? 0,
-        minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
-      ),
+    _match = rsvp.match.copyWith(
+      hours: rsvp.match.hours ?? 24,
+      days: rsvp.match.days ?? 2,
+      weekday: rsvp.match.weekday ?? DateTime.thursday,
+      time: rsvp.match.time ?? '18:00',
     );
-    if (picked == null || !mounted) return;
-    setState(
-      () => _weeklyTime =
-          '${picked.hour.toString().padLeft(2, '0')}:'
-          '${picked.minute.toString().padLeft(2, '0')}',
+    _training = rsvp.training.copyWith(
+      hours: rsvp.training.hours ?? 24,
+      days: rsvp.training.days ?? 0,
+      weekday: rsvp.training.weekday ?? DateTime.monday,
+      time: rsvp.training.time ?? '16:00',
     );
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool confirmed = false}) async {
     final l10n = AppLocalizations.of(context);
     setState(() {
       _saving = true;
       _error = null;
     });
     final error = await widget.onSave(
-      _mode == RsvpMode.relative
-          ? RsvpUpdate.relative(
-              matchHours: _matchHours,
-              trainingHours: _trainingHours,
-            )
-          : RsvpUpdate.weekly(weeklyDay: _weeklyDay, weeklyTime: _weeklyTime),
+      RsvpUpdate(match: _match, training: _training, confirmed: confirmed),
     );
     if (!mounted) return;
     setState(() {
@@ -131,167 +124,71 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
     });
     if (error == null) {
       showSettingsSuccess(context, l10n.settingsSaved);
-    } else {
-      showSettingsError(context, error);
+      return;
     }
+    // Een vervroegde deadline die voor een komend event al voorbij is.
+    final passed = settingsFieldError(error, ['confirmed']);
+    if (passed == null) {
+      showSettingsError(context, error);
+      return;
+    }
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.settingsRsvpPassedTitle,
+      message: passed,
+      confirmLabel: l10n.settingsRsvpPassedConfirm,
+      cancelLabel: l10n.settingsCancel,
+      destructive: true,
+      confirmKey: const ValueKey('settings-rsvp-confirm'),
+    );
+    if (ok && mounted) await _save(confirmed: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final dark = AssistjeDesign.of(context).dark;
     final readOnly = widget.readOnly;
     final consequence = widget.finesEnabled
         ? l10n.settingsRsvpConsequenceFines
         : l10n.settingsRsvpConsequenceNoFines;
-    final body = TextStyle(fontSize: 14, color: t.inkSoft);
 
-    Widget card(String key, String title, List<Widget> children) =>
+    final cards = <Widget>[
+      _RuleCard(
+        key: const ValueKey('settings-rsvp-match'),
+        type: 'match',
+        title: l10n.settingsRsvpMatches,
+        intro: l10n.settingsRsvpMatchesIntro(consequence),
+        rule: _match,
+        error: _error,
+        onChanged: readOnly ? null : (rule) => setState(() => _match = rule),
+      ),
+      _RuleCard(
+        key: const ValueKey('settings-rsvp-training'),
+        type: 'training',
+        title: l10n.settingsRsvpTrainings,
+        intro: l10n.settingsRsvpTrainingsIntro,
+        rule: _training,
+        error: _error,
+        onChanged: readOnly ? null : (rule) => setState(() => _training = rule),
+      ),
+      // Licht: de uitleg van deze tab komt uit Daans mond (stickervel,
+      // regel 6); de enige Daan op de tab.
+      if (dark)
         SettingsSection(
-          key: ValueKey(key),
-          title: title,
+          key: const ValueKey('settings-rsvp-after'),
+          title: l10n.settingsRsvpAfterTitle,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
+              children: [
+                _Intro(l10n.settingsRsvpAfterBody),
+                SettingsHint(l10n.settingsRsvpAfterHint),
+              ],
             ),
           ),
-        );
-
-    final isRelative = _mode == RsvpMode.relative;
-    final relative = SettingsOptionTile(
-      key: const ValueKey('settings-rsvp-relative'),
-      title: l10n.settingsRsvpRelative,
-      description: l10n.settingsRsvpRelativeHint,
-      selected: isRelative,
-      onTap: readOnly ? null : () => setState(() => _mode = RsvpMode.relative),
-    );
-    final weekly = SettingsOptionTile(
-      key: const ValueKey('settings-rsvp-weekly'),
-      title: l10n.settingsRsvpWeekly,
-      description: l10n.settingsRsvpWeeklyHint,
-      selected: !isRelative,
-      onTap: readOnly ? null : () => setState(() => _mode = RsvpMode.weekly),
-    );
-    // Licht, met grote tekst: de twee keuzes onder elkaar, anders breken
-    // de woorden midden door.
-    final stacked = !dark && MediaQuery.textScalerOf(context).scale(10) >= 16;
-    final cards = <Widget>[
-      card('settings-rsvp-mode', l10n.settingsRsvpModeTitle, [
-        Text(l10n.settingsRsvpModeIntro, style: body),
-        const SizedBox(height: 12),
-        if (stacked)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [relative, const SizedBox(height: 8), weekly],
-          )
-        else
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: relative),
-              const SizedBox(width: 8),
-              Expanded(child: weekly),
-            ],
-          ),
-      ]),
-      if (isRelative) ...[
-        card('settings-rsvp-matches', l10n.settingsRsvpMatches, [
-          Text(l10n.settingsRsvpMatchesIntro(consequence), style: body),
-          const SizedBox(height: 12),
-          HourPicker(
-            keyPrefix: 'settings-rsvp-match',
-            value: _matchHours,
-            presets: _hourPresets,
-            max: 240,
-            onChanged: readOnly ? null : (h) => setState(() => _matchHours = h),
-          ),
-          SettingsHint(
-            describeRsvpDeadline(
-              l10n,
-              _matchHours,
-              match: true,
-              exampleStart: '14:30',
-            ),
-          ),
-          if (settingsFieldError(_error, ['rsvp_deadline_match_hours'])
-              case final e?)
-            SettingsHint(e, error: true),
-        ]),
-        card('settings-rsvp-trainings', l10n.settingsRsvpTrainings, [
-          Text(l10n.settingsRsvpTrainingsIntro, style: body),
-          const SizedBox(height: 12),
-          HourPicker(
-            keyPrefix: 'settings-rsvp-training',
-            value: _trainingHours,
-            presets: _hourPresets,
-            max: 240,
-            onChanged: readOnly
-                ? null
-                : (h) => setState(() => _trainingHours = h),
-          ),
-          SettingsHint(
-            describeRsvpDeadline(
-              l10n,
-              _trainingHours,
-              match: false,
-              exampleStart: '19:00',
-            ),
-          ),
-          if (settingsFieldError(_error, ['rsvp_deadline_training_hours'])
-              case final e?)
-            SettingsHint(e, error: true),
-        ]),
-      ] else
-        card('settings-rsvp-weekly-card', l10n.settingsRsvpWeeklyTitle, [
-          Text(l10n.settingsRsvpWeeklyIntro(consequence), style: body),
-          const SizedBox(height: 12),
-          SettingsFieldLabel(l10n.settingsRsvpDay),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var d = 1; d <= 7; d++)
-                StickerChoicePill(
-                  key: ValueKey('settings-rsvp-day-$d'),
-                  label: settingsWeekday(l10n, d),
-                  selected: _weeklyDay == d,
-                  onTap: readOnly ? null : () => setState(() => _weeklyDay = d),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SettingsFieldLabel(l10n.settingsRsvpTime),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SecondaryButton(
-              key: const ValueKey('settings-rsvp-time'),
-              label: _weeklyTime,
-              onPressed: readOnly ? null : _pickTime,
-            ),
-          ),
-          SettingsHint(
-            l10n.settingsRsvpWeeklySummary(
-              settingsWeekday(l10n, _weeklyDay),
-              _weeklyTime,
-            ),
-          ),
-          if (settingsFieldError(_error, [
-                'rsvp_weekly_day',
-                'rsvp_weekly_time',
-              ])
-              case final e?)
-            SettingsHint(e, error: true),
-        ]),
-      // Licht: de uitleg van deze tab komt uit Daans mond (stickervel,
-      // regel 6); de enige Daan op de tab.
-      if (dark)
-        card('settings-rsvp-after', l10n.settingsRsvpAfterTitle, [
-          Text(l10n.settingsRsvpAfterBody, style: body),
-          SettingsHint(l10n.settingsRsvpAfterHint),
-        ])
+        )
       else
         SettingsDaan(
           key: const ValueKey('settings-rsvp-after'),
@@ -317,6 +214,165 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
           cards[i],
         ],
       ],
+    );
+  }
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(fontSize: 14, color: AssistjeTokens.of(context).inkSoft),
+  );
+}
+
+/// De deadline van één type: eerst de soort, dan de velden die daarbij horen
+/// en een voorbeeld met dag en tijd.
+class _RuleCard extends StatelessWidget {
+  const _RuleCard({
+    super.key,
+    required this.type,
+    required this.title,
+    required this.intro,
+    required this.rule,
+    required this.error,
+    required this.onChanged,
+  });
+
+  /// `match` of `training`: het voorvoegsel van de velden bij de server.
+  final String type;
+  final String title;
+  final String intro;
+  final RsvpRule rule;
+  final Object? error;
+
+  /// `null` = alleen-lezen.
+  final ValueChanged<RsvpRule>? onChanged;
+
+  Future<void> _pickTime(BuildContext context) async {
+    final parts = rule.time!.split(':').map(int.parse).toList();
+    final picked = await showAppTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: parts[0], minute: parts[1]),
+    );
+    if (picked == null) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    onChanged?.call(
+      rule.copyWith(time: '${two(picked.hour)}:${two(picked.minute)}'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final change = onChanged;
+    final prefix = 'settings-rsvp-$type';
+    final example = describeRsvpRule(l10n, rule, match: type == 'match');
+    final fieldError = settingsFieldError(error, [
+      for (final field in ['mode', 'hours', 'days', 'weekday', 'time'])
+        '$type.$field',
+    ]);
+
+    return SettingsSection(
+      title: title,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Intro(intro),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (mode, label) in [
+                  (RsvpMode.relative, l10n.settingsRsvpRelative),
+                  (RsvpMode.days, l10n.settingsRsvpDays),
+                  (RsvpMode.weekly, l10n.settingsRsvpWeekly),
+                ])
+                  StickerChoicePill(
+                    key: ValueKey('$prefix-${mode.apiValue}'),
+                    label: label,
+                    selected: rule.mode == mode,
+                    onTap: change == null
+                        ? null
+                        : () => change(rule.copyWith(mode: mode)),
+                  ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: StickerDivider(),
+            ),
+            if (rule.mode == RsvpMode.relative)
+              NumberPicker(
+                key: ValueKey('$prefix-hours'),
+                keyPrefix: '$prefix-hours',
+                value: rule.hours!,
+                presets: _hourPresets,
+                max: 240,
+                labelFor: l10n.settingsHours,
+                unit: l10n.settingsHourUnit,
+                onChanged: change == null
+                    ? null
+                    : (hours) => change(rule.copyWith(hours: hours)),
+              ),
+            if (rule.mode == RsvpMode.days)
+              NumberPicker(
+                key: ValueKey('$prefix-days-picker'),
+                keyPrefix: '$prefix-days',
+                value: rule.days!,
+                presets: _dayPresets,
+                min: 0,
+                max: 14,
+                labelFor: l10n.settingsRsvpDaysOption,
+                unit: l10n.settingsRsvpDayUnit,
+                onChanged: change == null
+                    ? null
+                    : (days) => change(rule.copyWith(days: days)),
+              ),
+            if (rule.mode == RsvpMode.weekly) ...[
+              SettingsFieldLabel(l10n.settingsRsvpDay),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var d = 1; d <= 7; d++)
+                    StickerChoicePill(
+                      key: ValueKey('$prefix-day-$d'),
+                      label: settingsWeekday(l10n, d),
+                      selected: rule.weekday == d,
+                      onTap: change == null
+                          ? null
+                          : () => change(rule.copyWith(weekday: d)),
+                    ),
+                ],
+              ),
+            ],
+            if (rule.mode != RsvpMode.relative) ...[
+              const SizedBox(height: 12),
+              SettingsFieldLabel(l10n.settingsRsvpTime),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SecondaryButton(
+                  key: ValueKey('$prefix-time'),
+                  label: rule.time!,
+                  onPressed: change == null ? null : () => _pickTime(context),
+                ),
+              ),
+            ],
+            const SizedBox(height: 4),
+            if (example != null)
+              SettingsHint(example, key: ValueKey('$prefix-example')),
+            if (fieldError != null) SettingsHint(fieldError, error: true),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -27,9 +27,15 @@ List<String> _strings(Object? json) => json is List
       ]
     : const [];
 
-/// Soort beschikbaarheidsdeadline (`rsvp.mode`).
+/// Soort beschikbaarheidsdeadline (`rsvp.match.mode`, `rsvp.training.mode`).
 enum RsvpMode {
+  /// Een aantal uur vóór de aanvang.
   relative,
+
+  /// Een aantal dagen vooraf op een vast tijdstip; 0 = de dag zelf.
+  days,
+
+  /// Elke week op dezelfde dag en tijd.
   weekly;
 
   String get apiValue => name;
@@ -116,25 +122,50 @@ abstract class SettingsTeam with _$SettingsTeam {
       _$SettingsTeamFromJson(json);
 }
 
-/// De beschikbaarheidsdeadline (`data.rsvp`).
+/// De beschikbaarheidsdeadlines (`data.rsvp`), per type.
 @freezed
 abstract class RsvpSettings with _$RsvpSettings {
   const factory RsvpSettings({
-    @JsonKey(unknownEnumValue: RsvpMode.relative)
-    @Default(RsvpMode.relative)
-    RsvpMode mode,
-    @JsonKey(fromJson: _intOrNull) int? matchHours,
-    @JsonKey(fromJson: _intOrNull) int? trainingHours,
-
-    /// 1 = maandag … 7 = zondag.
-    @JsonKey(fromJson: _intOrNull) int? weeklyDay,
-
-    /// `HH:MM`.
-    String? weeklyTime,
+    @Default(RsvpRule()) RsvpRule match,
+    @Default(RsvpRule()) RsvpRule training,
   }) = _RsvpSettings;
 
   factory RsvpSettings.fromJson(Map<String, dynamic> json) =>
       _$RsvpSettingsFromJson(json);
+}
+
+/// De deadline van één type. Alleen de velden van [mode] tellen; de andere
+/// houden wat er eerder was ingesteld.
+@freezed
+abstract class RsvpRule with _$RsvpRule {
+  const factory RsvpRule({
+    @JsonKey(unknownEnumValue: RsvpMode.relative)
+    @Default(RsvpMode.relative)
+    RsvpMode mode,
+    @JsonKey(fromJson: _intOrNull) int? hours,
+    @JsonKey(fromJson: _intOrNull) int? days,
+
+    /// 1 = maandag … 7 = zondag.
+    @JsonKey(fromJson: _intOrNull) int? weekday,
+
+    /// `HH:MM`.
+    String? time,
+  }) = _RsvpRule;
+
+  const RsvpRule._();
+
+  factory RsvpRule.fromJson(Map<String, dynamic> json) =>
+      _$RsvpRuleFromJson(json);
+
+  /// Wat `PATCH settings/rsvp` voor dit type verwacht.
+  Map<String, dynamic> toUpdate() => {
+    'mode': mode.apiValue,
+    ...switch (mode) {
+      RsvpMode.relative => {'hours': hours},
+      RsvpMode.days => {'days': days, 'time': time},
+      RsvpMode.weekly => {'weekday': weekday, 'time': time},
+    },
+  };
 }
 
 /// Eén functie die aan of uit kan (`data.features[]`).
@@ -361,37 +392,23 @@ class TeamBranding {
 
 /// Wat het formulier "Deadlines" opslaat (`PATCH settings/rsvp`).
 class RsvpUpdate {
-  const RsvpUpdate.relative({
-    required int this.matchHours,
-    required int this.trainingHours,
-  }) : mode = RsvpMode.relative,
-       weeklyDay = null,
-       weeklyTime = null;
+  const RsvpUpdate({
+    required this.match,
+    required this.training,
+    this.confirmed = false,
+  });
 
-  const RsvpUpdate.weekly({
-    required int this.weeklyDay,
-    required String this.weeklyTime,
-  }) : mode = RsvpMode.weekly,
-       matchHours = null,
-       trainingHours = null;
+  final RsvpRule match;
+  final RsvpRule training;
 
-  final RsvpMode mode;
-  final int? matchHours;
-  final int? trainingHours;
-  final int? weeklyDay;
-  final String? weeklyTime;
+  /// De trainer weet dat de deadline voor een komend event al voorbij is.
+  /// Zonder bevestiging geeft de server dan een 422 op `confirmed`.
+  final bool confirmed;
 
-  Map<String, dynamic> toJson() => switch (mode) {
-    RsvpMode.relative => {
-      'rsvp_deadline_mode': 'relative',
-      'rsvp_deadline_match_hours': matchHours,
-      'rsvp_deadline_training_hours': trainingHours,
-    },
-    RsvpMode.weekly => {
-      'rsvp_deadline_mode': 'weekly',
-      'rsvp_weekly_day': weeklyDay,
-      'rsvp_weekly_time': weeklyTime,
-    },
+  Map<String, dynamic> toJson() => {
+    'match': match.toUpdate(),
+    'training': training.toUpdate(),
+    'confirmed': confirmed,
   };
 }
 

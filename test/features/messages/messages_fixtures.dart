@@ -26,13 +26,18 @@ abstract final class MessagesFixtures {
     String bodyTemplate = '',
     List<String> placeholders = const ['name', 'age'],
     bool templated = true,
+    String? defaultTitle = '🎂 {name} is jarig!',
+    String? defaultBody = 'Vandaag is {name} jarig.',
   }) => {
     'key': key,
     'label': label,
     'enabled': enabled,
     'title_template': titleTemplate,
     'body_template': bodyTemplate,
+    'default_title': defaultTitle,
+    'default_body': defaultBody,
     'placeholders': placeholders,
+    'examples': {for (final p in placeholders) p: p == 'name' ? 'Sam' : '30'},
     'templated': templated,
   };
 
@@ -44,6 +49,8 @@ abstract final class MessagesFixtures {
       enabled: false,
       placeholders: const [],
       templated: false,
+      defaultTitle: null,
+      defaultBody: null,
     ),
   ];
 

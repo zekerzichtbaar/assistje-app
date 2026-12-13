@@ -44,7 +44,15 @@ abstract class AutoMessageSetting with _$AutoMessageSetting {
     @Default(true) bool enabled,
     @Default('') String titleTemplate,
     @Default('') String bodyTemplate,
+
+    /// Wat er verstuurd wordt zolang er geen eigen tekst is; `null` zonder
+    /// bewerkbare tekst.
+    String? defaultTitle,
+    String? defaultBody,
     @Default(<String>[]) List<String> placeholders,
+
+    /// Voorbeeldwaarde per placeholder, voor het voorbeeld van de melding.
+    @Default(<String, String>{}) Map<String, String> examples,
 
     /// `false` = alleen aan/uit, geen eigen tekst.
     @Default(true) bool templated,
@@ -62,6 +70,18 @@ abstract class AutoMessageSetting with _$AutoMessageSetting {
       if (raw.trim().isNotEmpty)
         '{${raw.trim().replaceAll(RegExp(r'^\{+|\}+$'), '')}}',
   ];
+
+  /// De tekst die nu verstuurd wordt: de eigen tekst, of anders de standaard.
+  String get effectiveTitle =>
+      titleTemplate.trim().isNotEmpty ? titleTemplate : defaultTitle ?? '';
+  String get effectiveBody =>
+      bodyTemplate.trim().isNotEmpty ? bodyTemplate : defaultBody ?? '';
+
+  /// [template] met de voorbeeldwaarden ingevuld, zoals hij binnenkomt.
+  String preview(String template) => template.replaceAllMapped(
+    RegExp(r'\{(\w+)\}'),
+    (match) => examples[match[1]] ?? match[0]!,
+  );
 
   /// Heeft deze melding een eigen titel of tekst?
   bool get isCustomized =>

@@ -128,16 +128,13 @@
   "settingsPeriodClosed": "afgesloten",
   "settingsSeasonsManage": "Seizoenen en periodes",
   "settingsSeasonsManageHint": "Seizoen bewerken, afsluiten en periodes indelen.",
-  "settingsRsvpModeTitle": "Soort deadline",
-  "settingsRsvpModeIntro": "Een vast moment in de week voor alle events, of een aantal uur vóór elk event apart.",
-  "settingsRsvpRelative": "Per event",
-  "settingsRsvpRelativeHint": "X uur vóór elk event",
+  "settingsRsvpRelative": "Uren vooraf",
+  "settingsRsvpDays": "Dagen vooraf",
   "settingsRsvpWeekly": "Wekelijks",
-  "settingsRsvpWeeklyHint": "Vast moment per week",
   "settingsRsvpConsequenceFines": "krijgt automatisch een boete én een pushmelding",
   "settingsRsvpConsequenceNoFines": "blijft zonder boete, want de deadline bepaalt alleen wanneer een afmelding laat heet",
   "settingsRsvpMatches": "Wedstrijden",
-  "settingsRsvpMatchesIntro": "Hoe lang vóór een wedstrijd moet de beschikbaarheid ingevuld zijn? Wie nog op ‘niet gereageerd’ staat {consequence}.",
+  "settingsRsvpMatchesIntro": "Vóór wanneer moet de beschikbaarheid ingevuld zijn? Wie dan nog op ‘niet gereageerd’ staat, {consequence}.",
   "@settingsRsvpMatchesIntro": {
     "placeholders": {
       "consequence": {
@@ -146,7 +143,7 @@
     }
   },
   "settingsRsvpTrainings": "Trainingen",
-  "settingsRsvpTrainingsIntro": "Idem voor trainingen. Stel apart in want teams trainen vaak korter van tevoren dan dat ze hun wedstrijdselectie willen weten.",
+  "settingsRsvpTrainingsIntro": "Trainingen hebben hun eigen deadline. Die geldt ook voor overige activiteiten.",
   "settingsRsvpSameDay": "de dag zelf",
   "settingsRsvpDayBefore": "de dag ervoor",
   "settingsRsvpDaysBefore": "{days} dagen ervoor",
@@ -157,11 +154,11 @@
       }
     }
   },
-  "settingsRsvpDescribeMatch": "{hours} uur vooraf. Begint de wedstrijd om {start}, dan is dat {day} om {time}.",
-  "@settingsRsvpDescribeMatch": {
+  "settingsRsvpExampleMatch": "Begint de wedstrijd {startDay} om {start}, dan is de deadline {day} om {time} ({ago}).",
+  "@settingsRsvpExampleMatch": {
     "placeholders": {
-      "hours": {
-        "type": "int"
+      "startDay": {
+        "type": "String"
       },
       "start": {
         "type": "String"
@@ -171,14 +168,17 @@
       },
       "time": {
         "type": "String"
+      },
+      "ago": {
+        "type": "String"
       }
     }
   },
-  "settingsRsvpDescribeTraining": "{hours} uur vooraf. Begint de training om {start}, dan is dat {day} om {time}.",
-  "@settingsRsvpDescribeTraining": {
+  "settingsRsvpExampleTraining": "Begint de training {startDay} om {start}, dan is de deadline {day} om {time} ({ago}).",
+  "@settingsRsvpExampleTraining": {
     "placeholders": {
-      "hours": {
-        "type": "int"
+      "startDay": {
+        "type": "String"
       },
       "start": {
         "type": "String"
@@ -188,31 +188,25 @@
       },
       "time": {
         "type": "String"
-      }
-    }
-  },
-  "settingsRsvpWeeklyTitle": "Wekelijkse deadline",
-  "settingsRsvpWeeklyIntro": "Iedereen vult zijn beschikbaarheid in vóór dit moment, voor alle events die daarna komen. Wie nog op ‘niet gereageerd’ staat {consequence}.",
-  "@settingsRsvpWeeklyIntro": {
-    "placeholders": {
-      "consequence": {
+      },
+      "ago": {
         "type": "String"
       }
     }
   },
+  "settingsRsvpDaysOption": "{days, plural, =0{De dag zelf} =1{1 dag} other{{days} dagen}}",
+  "@settingsRsvpDaysOption": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRsvpDayUnit": "dagen",
+  "settingsRsvpPassedTitle": "Deadline al voorbij",
+  "settingsRsvpPassedConfirm": "Toch opslaan",
   "settingsRsvpDay": "Dag",
   "settingsRsvpTime": "Tijd",
-  "settingsRsvpWeeklySummary": "Elke {day} om {time}.",
-  "@settingsRsvpWeeklySummary": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "settingsRsvpAfterTitle": "Na de deadline",
   "settingsRsvpAfterBody": "Afmelden kan daarna nog gewoon, maar wie al ‘aanwezig’ stond en zich alsnog terugtrekt, daar krijgen jij en de penningmeester meteen bericht van. Of daar een boete op volgt, beslis je zelf: de app deelt die niet automatisch uit, want ziek zijn is geen overtreding.",
   "settingsRsvpAfterHint": "Uit te zetten bij Berichten → automatische meldingen.",

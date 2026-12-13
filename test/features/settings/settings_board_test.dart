@@ -306,69 +306,22 @@ void main() {
       expect(box.boxShadow, isNull);
     });
 
-    testWidgets('Deadlines: optietegels als tikbare stickers; gekozen '
-        'zon-geel zonder schaduw, indrukken schuift in de schaduw', (
-      tester,
-    ) async {
+    testWidgets('Deadlines: per type drie keuzes als pillen, samen op het '
+        'scherm, ook bij grote tekst', (tester) async {
       await _open(tester);
       await _tab(tester, 'Deadlines');
-      final relative = _key('settings-rsvp-relative');
-      final weekly = _key('settings-rsvp-weekly');
-
-      final chosen = _faceOf(tester, relative, 'settings-option-face');
-      expect(chosen.color, AssistjeDesign.sun);
-      expect(chosen.boxShadow, isEmpty);
-      _expectInkBorder(chosen);
-      expect(chosen.borderRadius, BorderRadius.circular(14));
-      expect(
-        find.descendant(of: relative, matching: _key('settings-option-dot')),
-        findsOneWidget,
-      );
-
-      final other = _faceOf(tester, weekly, 'settings-option-face');
-      expect(other.color, Colors.white);
-      expect(other.boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(2, 2)),
-      ]);
-
-      await Scrollable.ensureVisible(tester.element(weekly), alignment: 0.5);
-      await tester.pumpAndSettle();
-      final gesture = await tester.startGesture(tester.getCenter(weekly));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pumpAndSettle();
-      final pressed = tester.widget<AnimatedContainer>(
-        find.descendant(of: weekly, matching: _key('settings-option-face')),
-      );
-      expect(pressed.transform!.getTranslation().x, moreOrLessEquals(2));
-      expect((pressed.decoration! as BoxDecoration).boxShadow, isEmpty);
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(
-        _faceOf(tester, weekly, 'settings-option-face').color,
-        AssistjeDesign.sun,
-      );
-      expect(
-        _faceOf(tester, relative, 'settings-option-face').boxShadow,
-        hasLength(1),
-      );
-    });
-
-    testWidgets('Deadlines: de keuzes naast elkaar, bij grote tekst onder '
-        'elkaar', (tester) async {
-      await _open(tester);
-      await _tab(tester, 'Deadlines');
-      final relative = _key('settings-rsvp-relative');
-      final weekly = _key('settings-rsvp-weekly');
-      expect(tester.getRect(relative).top, tester.getRect(weekly).top);
-
       tester.platformDispatcher.textScaleFactorTestValue = 1.6;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
-      expect(
-        tester.getRect(weekly).top - tester.getRect(relative).bottom,
-        moreOrLessEquals(8),
-      );
-      expect(tester.getRect(weekly).left, tester.getRect(relative).left);
+      expect(tester.takeException(), isNull);
+      for (final type in ['match', 'training']) {
+        final card = tester.getRect(_key('settings-rsvp-$type'));
+        for (final mode in ['relative', 'days', 'weekly']) {
+          final pill = _key('settings-rsvp-$type-$mode');
+          expect(tester.widget(pill), isA<StickerChoicePill>());
+          expect(tester.getRect(pill).right, lessThanOrEqualTo(card.right));
+        }
+      }
     });
 
     testWidgets('Deadlines: Daan legt uit wat er na de deadline gebeurt; '
@@ -383,7 +336,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.getSize(_key('settings-rsvp-save')).height, 52);
-      expect(_cardShadow(tester, _key('settings-rsvp-mode')), isEmpty);
+      expect(_cardShadow(tester, _key('settings-rsvp-match')), isEmpty);
     });
 
     testWidgets('Seizoen: rijen als op Profiel, afgesloten als labeltje, '

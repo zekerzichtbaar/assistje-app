@@ -369,7 +369,9 @@ void main() {
     expect(_switchValue(tester, 'settings-injured-in-clean-sheet'), isTrue);
   });
 
-  testWidgets('deadlines: wekelijks opslaan', (tester) async {
+  testWidgets('deadlines: wedstrijd en training elk een eigen soort', (
+    tester,
+  ) async {
     final (_, http) = await _open(
       tester,
       setup: (http) => http.on(
@@ -380,25 +382,67 @@ void main() {
     );
     await _tab(tester, 'Deadlines');
 
-    expect(_key('settings-rsvp-matches'), findsOneWidget);
     expect(
       find.text(
-        '24 uur vooraf. Begint de wedstrijd om 14:30, dan is dat de dag '
-        'ervoor om 14:30.',
+        'Begint de wedstrijd zaterdag om 14:30, dan is de deadline vrijdag om '
+        '14:30 (de dag ervoor).',
       ),
       findsOneWidget,
     );
 
-    await _tap(tester, _key('settings-rsvp-weekly'));
-    expect(_key('settings-rsvp-matches'), findsNothing);
-    await _tap(tester, _key('settings-rsvp-day-4'));
+    await _tap(tester, _key('settings-rsvp-match-days'));
+    expect(
+      find.text(
+        'Begint de wedstrijd zaterdag om 14:30, dan is de deadline donderdag '
+        'om 18:00 (2 dagen ervoor).',
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, _key('settings-rsvp-training-days'));
+    expect(
+      find.text(
+        'Begint de training dinsdag om 19:00, dan is de deadline dinsdag om '
+        '16:00 (de dag zelf).',
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, _key('settings-rsvp-training-weekly'));
+    await _tap(tester, _key('settings-rsvp-training-day-7'));
     await _tap(tester, _key('settings-rsvp-save'));
 
     expect(http.requestsTo('PATCH /teams/3/settings/rsvp').single.body, {
-      'rsvp_deadline_mode': 'weekly',
-      'rsvp_weekly_day': 4,
-      'rsvp_weekly_time': '00:00',
+      'match': {'mode': 'days', 'days': 2, 'time': '18:00'},
+      'training': {'mode': 'weekly', 'weekday': 7, 'time': '16:00'},
+      'confirmed': false,
     });
+    await _settleToast(tester);
+  });
+
+  testWidgets('deadlines: al voorbij vraagt eerst om bevestiging', (
+    tester,
+  ) async {
+    const path = 'PATCH /teams/3/settings/rsvp';
+    const warning = 'Deze deadline is al voorbij voor Thuis (za 12 sep 14:30).';
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http.on(path, 422, {
+        'message': warning,
+        'errors': {
+          'confirmed': [warning],
+        },
+      }),
+    );
+    await _tab(tester, 'Deadlines');
+    await _tap(tester, _key('settings-rsvp-save'));
+
+    expect(find.text(warning), findsOneWidget);
+    http.on(path, 200, SettingsFixtures.response());
+    await _tap(tester, _key('settings-rsvp-confirm'));
+
+    final bodies = [
+      for (final request in http.requestsTo(path)) request.body as Map,
+    ];
+    expect([for (final b in bodies) b['confirmed']], [false, true]);
     await _settleToast(tester);
   });
 

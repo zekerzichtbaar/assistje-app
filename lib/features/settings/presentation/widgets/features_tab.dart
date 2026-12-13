@@ -171,7 +171,9 @@ class SettingsFeaturesTab extends StatelessWidget {
                 style: TextStyle(fontSize: 14, color: t.inkSoft),
               ),
               const SizedBox(height: 10),
-              HourPicker(
+              NumberPicker(
+                labelFor: l10n.settingsHours,
+                unit: l10n.settingsHourUnit,
                 keyPrefix: 'settings-carpool',
                 value: s.carpool.reminderHours,
                 presets: _carpoolPresets,

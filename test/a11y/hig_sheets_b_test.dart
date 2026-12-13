@@ -250,6 +250,36 @@ final _sheets = <AuditScreen>[
     open: _taps(['seasons-close']),
   ),
   // Instellingen.
+  // Deadlines: dagen vooraf bij de wedstrijd, wekelijks bij de training.
+  AuditScreen(
+    '/settings',
+    label: 'deadlines',
+    setup: (h) => h.on(
+      'GET /teams/3/settings',
+      200,
+      SettingsFixtures.response(
+        SettingsFixtures.settings(
+          rsvp: {
+            'match': {'mode': 'days', 'days': 2, 'time': '18:00'},
+            'training': {'mode': 'weekly', 'weekday': 1, 'time': '20:00'},
+          },
+        ),
+      ),
+    ),
+    open: (t) async {
+      final picker = find.byKey(const ValueKey('settings-tabs'));
+      if (picker.evaluate().isEmpty) return;
+      await auditTap(t, picker);
+      await auditTap(t, find.byKey(const ValueKey('settings-tab-option-rsvp')));
+      // Het tikken scrolt de kiezer in beeld; meet vanaf de bovenkant, anders
+      // ligt er tekst onder de vervagende kop.
+      await t.drag(
+        find.byKey(const ValueKey('settings-rsvp-match')),
+        const Offset(0, 600),
+      );
+      await pumpAuditFrames(t);
+    },
+  ),
   AuditScreen(
     '/settings',
     label: 'dienst',
