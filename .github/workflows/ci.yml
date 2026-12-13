@@ -22,6 +22,10 @@ on:
         description: "vogels3-branch/tag voor de contractcheck"
         required: false
         default: ""
+      android_build_number:
+        description: "Android: versionCode voor een release naar Play (hoger dan de vorige)"
+        required: false
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -93,6 +97,8 @@ jobs:
   # (Android)"). Met de secrets ANDROID_KEYSTORE_BASE64 / _PASSWORD /
   # ANDROID_KEY_PASSWORD / ANDROID_KEY_ALIAS getekend met de uploadsleutel en
   # als artefact geüpload; zonder secrets met de debugsleutel (bouwcheck).
+  # Met de input android_build_number is het een release voor Play: eigen
+  # versionCode en de clubiconen erbij, zoals `fastlane build`.
   android-build:
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -129,7 +135,29 @@ jobs:
       - name: Zonder uploadsleutel
         if: env.ANDROID_KEYSTORE_BASE64 == ''
         run: echo "::notice::Geen ANDROID_KEYSTORE_*-secrets; de .aab wordt met de debugsleutel getekend (alleen bouwcheck)."
-      - run: flutter build appbundle --release --dart-define-from-file=env/prod.json
+      - name: Clubiconen
+        if: inputs.android_build_number != ''
+        run: dart run tool/app_icons.dart
+      - name: Bouwen
+        env:
+          BUILD_NUMBER: ${{ inputs.android_build_number }}
+        run: |
+          defines=env/prod.json
+          args=()
+          if [ -n "$BUILD_NUMBER" ]; then
+            [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::android_build_number is geen getal"; exit 1; }
+            version=$(sed -nE 's/^version: *([^+ ]+).*/\1/p' pubspec.yaml)
+            defines="$RUNNER_TEMP/defines.json"
+            jq --arg v "$version+$BUILD_NUMBER" '.APP_VERSION = $v' env/prod.json > "$defines"
+            args+=("--build-name=$version" "--build-number=$BUILD_NUMBER")
+          fi
+          flutter build appbundle --release "${args[@]}" --dart-define-from-file="$defines"
+      - name: Handtekening controleren
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$aab"
+          keytool -printcert -jarfile "$aab" | grep SHA256:
       - uses: actions/upload-artifact@v4
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         with:

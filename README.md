@@ -339,6 +339,15 @@ base64 -i ~/keys/assistje-upload.jks | pbcopy   # → ANDROID_KEYSTORE_BASE64
 plus `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` en
 `ANDROID_KEY_ALIAS` (`upload`).
 
+**Release bouwen via GitHub** (zonder JDK of Android SDK op je eigen Mac):
+
+```sh
+gh workflow run ci.yml --ref <branch> -f android_build_number=<hoger dan de vorige>
+gh run download <run-id> -n app-release-aab
+```
+
+Daarna de `.aab` uploaden in de Play Console.
+
 ## Push
 
 Push loopt via Firebase Cloud Messaging (`lib/core/push/`), maar de app bouwt
