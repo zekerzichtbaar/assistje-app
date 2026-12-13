@@ -144,6 +144,60 @@ void main() {
     ]);
   });
 
+  test(
+    'push van een team dat de app nog niet kent: eerst /me opnieuw',
+    () async {
+      final container = await start(
+        token: '12|abc',
+        prefs: {'current_team_id': 3},
+      );
+      backend.http.on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(teams: [ApiFixtures.vogelsMembership()]),
+      );
+      final handler = container.read(deepLinkHandlerProvider);
+      await settle();
+      // Intussen zit je ook in Zwaluwen.
+      serveMe();
+
+      await handler.handlePushData({'url': '/events/40', 'team_id': '9'});
+
+      expect(navigations, [(location: '/events/40', teamId: 9)]);
+    },
+  );
+
+  test(
+    'push naar een scherm dat net voor je openging: eerst /me opnieuw',
+    () async {
+      Map<String, dynamic> me({required bool fines}) => ApiFixtures.meResponse(
+        teams: [
+          ApiFixtures.membership(features: {'fines': fines}),
+        ],
+      );
+      final container = await start(
+        token: '12|abc',
+        prefs: {'current_team_id': 3},
+      );
+      backend.http.on('GET /me', 200, me(fines: false));
+      final handler = container.read(deepLinkHandlerProvider);
+      await settle();
+      backend.http.on('GET /me', 200, me(fines: true));
+
+      await handler.handlePushData({'url': '/fines', 'team_id': '3'});
+
+      expect(navigations.single.location, '/fines');
+      expect(
+        container.read(currentMembershipProvider)!.hasFeature('fines'),
+        isTrue,
+      );
+      // Staat het al open, dan geen extra verzoek.
+      final before = backend.http.requestsTo('GET /me').length;
+      await handler.handlePushData({'url': '/fines', 'team_id': '3'});
+      expect(backend.http.requestsTo('GET /me').length, before);
+    },
+  );
+
   test('uitgelogd: route onthouden en na inloggen alsnog openen', () async {
     final container = await start();
     serveMe();

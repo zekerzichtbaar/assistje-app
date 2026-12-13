@@ -718,7 +718,7 @@ void main() {
       expect(node.label, contains('Scherpenzeel'));
       expect(node, isSemantics(isButton: true));
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     for (final scale in [2.0, 3.12]) {
       testWidgets('SE (320×568) met grote tekst ($scale×): niets loopt over', (

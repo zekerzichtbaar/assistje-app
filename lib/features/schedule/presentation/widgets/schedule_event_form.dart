@@ -95,6 +95,25 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   String? _fieldError(String field) => _validation?.fieldError(field);
 
+  /// De velden die bij het gekozen soort hun eigen fout tonen.
+  Set<String> get _visibleFields {
+    final match = _values.type == ScheduleType.match;
+    return {
+      'type',
+      'starts_at',
+      'ends_at',
+      'venue',
+      'notes',
+      if (_values.hasMeet) 'meet_at',
+      if (match) ...['home_team', 'away_team'] else 'title',
+      if (match && _options.competitions.isNotEmpty) 'competition',
+      if (!_isEdit &&
+          _values.type == ScheduleType.training &&
+          _values.recurring)
+        'recur_until',
+    };
+  }
+
   void _update(VoidCallback change) => setState(() {
     change();
     _localError = null;
@@ -224,8 +243,15 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     });
     if (error is ValidationException) {
       unawaited(Haptics.error());
-      if (error.errors.isEmpty) {
-        setState(() => _localError = scheduleErrorText(l10n, error));
+      // Hoort geen enkele fout bij een veld dat in beeld staat, dan zegt het
+      // formulier hem zelf. Anders lijkt Opslaan niets te doen.
+      if (!error.errors.keys.any(_visibleFields.contains)) {
+        final first = error.errors.keys.firstOrNull;
+        setState(
+          () => _localError =
+              (first == null ? null : error.fieldError(first)) ??
+              scheduleErrorText(l10n, error),
+        );
         _showDaan();
       }
     } else {
@@ -429,7 +455,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           onTap: enabled ? () => _chooseTime('end') : null,
         ),
       ),
-      if (match) ...[
+      if (_values.hasMeet) ...[
         gap,
         SchedulePickerField(
           key: const ValueKey('schedule-meet'),
@@ -705,7 +731,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           ),
         ],
       ),
-      if (match) ...[
+      if (_values.hasMeet) ...[
         gap,
         SchedulePickerField(
           key: const ValueKey('schedule-meet'),

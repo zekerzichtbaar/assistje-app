@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
+import 'package:assistje/features/live/presentation/widgets/live_clock_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +17,14 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   bool manager = false,
   String sport = 'football',
   int status = 200,
+  bool feature = true,
   void Function(FakeHttpAdapter http)? setup,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    teams: [LiveFixtures.membership(manager: manager, sport: sport)],
+    teams: [
+      LiveFixtures.membership(manager: manager, sport: sport, live: feature),
+    ],
     setup: (http) {
       http.on(
         LiveFixtures.get,
@@ -436,6 +440,51 @@ void main() {
     });
     expect(find.text('Afgelopen · 90:00'), findsOneWidget);
 
+    await _close(tester, container);
+  });
+
+  testWidgets('live uit: het verloop invullen kan, de klok en volgen niet', (
+    tester,
+  ) async {
+    final (container, http) = await _open(
+      tester,
+      manager: true,
+      feature: false,
+      live: LiveFixtures.response(
+        canManage: true,
+        live: LiveFixtures.clock(isLive: false, seconds: 0),
+        startsAt: '2020-10-11T14:30:00+02:00',
+      ),
+    );
+
+    expect(find.byType(LiveClockControls), findsNothing);
+    expect(_key('live-follow'), findsNothing);
+    expect(_key('live-item-g1834'), findsOneWidget);
+    await _tap(tester, _key('live-add'));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(http.requestsTo(LiveFixtures.get), isNotEmpty);
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    await _close(tester, container);
+  });
+
+  testWidgets('vóór de aftrap: wel de klok, nog geen gebeurtenissen', (
+    tester,
+  ) async {
+    final (container, _) = await _open(
+      tester,
+      manager: true,
+      live: LiveFixtures.response(
+        canManage: true,
+        live: LiveFixtures.clock(isLive: false, seconds: 0),
+        startsAt: DateTime.now()
+            .add(const Duration(hours: 1))
+            .toUtc()
+            .toIso8601String(),
+      ),
+    );
+    expect(find.byType(LiveClockControls), findsOneWidget);
+    expect(_key('live-add'), findsNothing);
     await _close(tester, container);
   });
 

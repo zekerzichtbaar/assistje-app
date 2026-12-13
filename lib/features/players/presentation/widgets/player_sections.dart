@@ -18,16 +18,18 @@ String weekdayName(int weekday) =>
     DateFormat('EEEE', 'nl').format(DateTime(2023, 1, 1 + weekday % 7));
 
 /// Beheervelden voor de trainer (`can_manage`): e-mail en accountstatus.
-/// Alleen-lezen; bewerken kan voorlopig in de webapp.
+/// De knop opent hetzelfde beheer als op Spelers.
 class PlayerManageCard extends StatelessWidget {
-  const PlayerManageCard({super.key, required this.player});
+  const PlayerManageCard({super.key, required this.player, this.onManage});
 
   final PlayerProfile player;
+
+  /// `null` = alleen lezen (demo-team).
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final invitedAt = player.invitedAt;
     final String account;
     if (player.inviteAccepted && player.hasAccount) {
@@ -58,15 +60,19 @@ class PlayerManageCard extends StatelessWidget {
             value: account,
             valueKey: 'player-invite',
           ),
-        Padding(
-          padding: dark
-              ? const EdgeInsets.fromLTRB(16, 10, 16, 12)
-              : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Text(
-            l10n.playerDetailReadOnlyHint,
-            style: TextStyle(fontSize: dark ? 12 : 13, color: t.muted),
+        if (onManage != null)
+          Padding(
+            padding: dark
+                ? const EdgeInsets.fromLTRB(16, 10, 16, 12)
+                : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: SecondaryButton(
+              key: const ValueKey('player-manage-open'),
+              label: l10n.playerDetailManage,
+              icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
+              expand: true,
+              onPressed: onManage,
+            ),
           ),
-        ),
       ],
     );
   }

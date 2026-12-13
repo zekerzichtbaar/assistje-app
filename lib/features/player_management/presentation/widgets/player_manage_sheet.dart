@@ -32,6 +32,7 @@ Future<PlayerManageResult?> showPlayerManageSheet(
   required bool readOnly,
   required Map<String, bool> features,
   required String positionLabel,
+  bool showProfile = true,
 }) => showAppSheet<PlayerManageResult>(
   context: context,
   scrollable: true,
@@ -41,6 +42,7 @@ Future<PlayerManageResult?> showPlayerManageSheet(
     readOnly: readOnly,
     features: features,
     positionLabel: positionLabel,
+    showProfile: showProfile,
   ),
 );
 
@@ -51,6 +53,7 @@ class _PlayerManagePanel extends ConsumerStatefulWidget {
     required this.readOnly,
     required this.features,
     required this.positionLabel,
+    required this.showProfile,
   });
 
   final int teamId;
@@ -58,6 +61,9 @@ class _PlayerManagePanel extends ConsumerStatefulWidget {
   final bool readOnly;
   final Map<String, bool> features;
   final String positionLabel;
+
+  /// De knop naar de spelerpagina; niet als je daar al bent.
+  final bool showProfile;
 
   @override
   ConsumerState<_PlayerManagePanel> createState() => _PlayerManagePanelState();
@@ -267,13 +273,14 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            SecondaryButton(
-              key: const ValueKey('pm-manage-profile'),
-              label: l10n.pmViewProfile,
-              icon: const PhosphorIcon(PhosphorIconsDuotone.user, size: 16),
-              onPressed: () =>
-                  Navigator.of(context).pop(PlayerManageResult.profile),
-            ),
+            if (widget.showProfile)
+              SecondaryButton(
+                key: const ValueKey('pm-manage-profile'),
+                label: l10n.pmViewProfile,
+                icon: const PhosphorIcon(PhosphorIconsDuotone.user, size: 16),
+                onPressed: () =>
+                    Navigator.of(context).pop(PlayerManageResult.profile),
+              ),
             if (!readOnly) ...[
               SecondaryButton(
                 key: const ValueKey('pm-manage-edit'),

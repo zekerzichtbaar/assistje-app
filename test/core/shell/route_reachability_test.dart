@@ -573,6 +573,52 @@ void main() {
     });
   });
 
+  group('Meer: "Jouw seizoen"', () {
+    const wrapped = 'GET /teams/3/wrapped';
+
+    for (final role in _Role.values) {
+      testWidgets('${role.name}: staat er zodra er een terugblik is', (
+        tester,
+      ) async {
+        final (container, _) = await pumpSignedIn(
+          tester,
+          teams: [_member(role)],
+          setup: (http) => http.on(wrapped, 200, {
+            'data': {
+              'edition': 'season',
+              'season': '25/26',
+              'opened_at': '2026-06-20T10:00:00+02:00',
+            },
+          }),
+        );
+        container.read(routerProvider).go(AppRoutes.more);
+        await tester.pumpAndSettle();
+
+        final row = find.byKey(const ValueKey('menu-wrapped'));
+        expect(
+          find.descendant(of: row, matching: find.text('Jouw seizoen')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(_path(container), AppRoutes.wrapped);
+      });
+    }
+
+    testWidgets('zonder terugblik: geen rij', (tester) async {
+      final (container, backend) = await pumpSignedIn(
+        tester,
+        teams: [_member(_Role.speler)],
+      );
+      container.read(routerProvider).go(AppRoutes.more);
+      await tester.pumpAndSettle();
+      expect(backend.http.requestsTo(wrapped), isNotEmpty);
+      expect(find.byKey(const ValueKey('menu-wrapped')), findsNothing);
+    });
+  });
+
   group('agenda: event openen en "+ Nieuw"', () {
     for (final role in _Role.values) {
       testWidgets('${role.name}: event openen; "+ Nieuw" alleen voor trainer', (
@@ -621,6 +667,10 @@ void main() {
   group('event-detail: knoppen naar de sub-schermen', () {
     const future = '2099-10-11T14:30:00+02:00';
     const past = '2020-10-11T14:30:00+02:00';
+    final soon = DateTime.now()
+        .add(const Duration(hours: 1))
+        .toUtc()
+        .toIso8601String();
 
     Map<String, dynamic> live({bool isLive = false, String? endedAt}) => {
       'is_live': isLive,
@@ -664,6 +714,58 @@ void main() {
         expected: ['lineup'],
         tap: 'lineup',
       ),
+      // Wie bijhoudt, start de wedstrijd op het live-scherm: de knop staat er
+      // dus vanaf twee uur vóór de aftrap, niet pas als hij loopt.
+      _EventCase(
+        'wedstrijd over een uur, trainer: live bijhouden erbij',
+        _member(_Role.trainer, features: const {'live': true}),
+        {'starts_at': soon, 'is_trainer': true},
+        expected: ['live', 'lineup', 'attendance'],
+        tap: 'live',
+        trainerActions: true,
+      ),
+      _EventCase(
+        'wedstrijd over een uur, speler met lineup-ability: live bijhouden',
+        _member(
+          _Role.speler,
+          abilities: ['lineup'],
+          features: const {'live': true},
+        ),
+        {'starts_at': soon},
+        expected: ['live', 'lineup'],
+        tap: 'live',
+      ),
+      _EventCase(
+        'wedstrijd over een uur, speler: nog niets te volgen',
+        _member(_Role.speler, features: const {'live': true}),
+        {'starts_at': soon},
+        expected: [],
+      ),
+      _EventCase(
+        'wedstrijd over een uur, live uit voor het team: geen live',
+        _member(_Role.trainer),
+        {'starts_at': soon, 'is_trainer': true},
+        expected: ['lineup', 'attendance'],
+        trainerActions: true,
+      ),
+      _EventCase(
+        'wedstrijd later dan over twee uur, trainer: nog geen live',
+        _member(_Role.trainer, features: const {'live': true}),
+        {'starts_at': future, 'is_trainer': true},
+        expected: ['lineup', 'attendance'],
+        trainerActions: true,
+      ),
+      _EventCase(
+        'afgelaste wedstrijd over een uur, trainer: geen live',
+        _member(_Role.trainer, features: const {'live': true}),
+        {
+          'starts_at': soon,
+          'is_trainer': true,
+          'cancelled_at': '2020-10-01T10:00:00+02:00',
+        },
+        expected: ['lineup', 'attendance'],
+        trainerActions: true,
+      ),
       // Afgelopen wedstrijd in een postmatch-sport: live-terugblik,
       // opstelling, verslag en aanwezigheid.
       _EventCase(
@@ -691,6 +793,57 @@ void main() {
         postmatch(_member(_Role.penningmeester)),
         {'starts_at': past},
         expected: [],
+      ),
+      // Voetbal, hockey en korfbal hebben geen statistiekenblad, maar wel een
+      // uitslag en vlaggers: het verslag hoort er na de aanvang dus ook bij.
+      _EventCase(
+        'gespeelde voetbalwedstrijd, trainer: de uitslag invullen',
+        _member(_Role.trainer),
+        {'starts_at': past, 'is_trainer': true},
+        expected: ['lineup', 'report', 'attendance'],
+        tap: 'report',
+        trainerActions: true,
+      ),
+      _EventCase(
+        'gespeelde voetbalwedstrijd, speler met lineup-ability: de uitslag',
+        _member(_Role.speler, abilities: ['lineup']),
+        {'starts_at': past},
+        expected: ['lineup', 'report'],
+        tap: 'report',
+      ),
+      _EventCase(
+        'gespeelde voetbalwedstrijd, speler: geen knoppen',
+        _member(_Role.speler),
+        {'starts_at': past},
+        expected: [],
+      ),
+      _EventCase(
+        'afgelaste voetbalwedstrijd, trainer: geen uitslag',
+        _member(_Role.trainer),
+        {
+          'starts_at': past,
+          'is_trainer': true,
+          'cancelled_at': '2020-10-01T10:00:00+02:00',
+        },
+        expected: ['lineup', 'attendance'],
+        trainerActions: true,
+      ),
+      // Zonder de live-functie vul je doelpunten en wissels achteraf in; de
+      // server zegt met `has_board` of dat kan.
+      _EventCase(
+        'gespeelde wedstrijd, live uit, trainer: wedstrijdverloop',
+        _member(_Role.trainer),
+        {'starts_at': past, 'is_trainer': true, 'has_board': true},
+        expected: ['live', 'lineup', 'report', 'attendance'],
+        tap: 'live',
+        trainerActions: true,
+      ),
+      _EventCase(
+        'gespeelde wedstrijd met tijdlijn, speler: wedstrijdverloop',
+        _member(_Role.speler),
+        {'starts_at': past, 'has_board': true},
+        expected: ['live'],
+        tap: 'live',
       ),
       _EventCase(
         'live wedstrijd, toeschouwer: alleen Live',

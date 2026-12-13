@@ -14,6 +14,7 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
+import '../report/report_fixtures.dart';
 import 'event_fixtures.dart';
 
 const _detail = 'GET /teams/3/events/412';
@@ -248,11 +249,17 @@ void main() {
       WidgetTester tester, {
       required Map<String, dynamic> detail,
       String role = 'player',
+      List<String>? abilities,
       void Function(FakeHttpAdapter http)? setup,
     }) async {
       final (container, backend) = await pumpSignedIn(
         tester,
-        teams: [ApiFixtures.membership(role: role)],
+        teams: [
+          ApiFixtures.membership(
+            role: role,
+            abilities: abilities ?? (role == 'trainer' ? ['lineup'] : const []),
+          ),
+        ],
         setup: (http) {
           http.on(_detail, 200, detail);
           setup?.call(http);
@@ -312,6 +319,40 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('event-duty-flag')));
       expect(find.byType(BottomSheet), findsNothing);
     });
+
+    for (final (role, abilities) in [
+      ('trainer', ['lineup']),
+      // Niet alleen de trainer: ook de speler die de wedstrijd bijhoudt.
+      ('player', ['lineup']),
+    ]) {
+      testWidgets('$role met lineup: vlaggers indelen vanaf de wedstrijd', (
+        tester,
+      ) async {
+        final (_, http) = await open(
+          tester,
+          detail: EventFixtures.eventDetail({
+            'starts_at': _future,
+            'flag': ReportFixtures.flag(),
+          }),
+          role: role,
+          abilities: abilities,
+          setup: (http) =>
+              http.routes[ReportFixtures.flagPut] = ReportFixtures.echoFlag(),
+        );
+        await scrollTo(tester, find.byKey(const ValueKey('event-duties')));
+
+        await tap(tester, find.byKey(const ValueKey('event-duty-flag')));
+        await tap(tester, find.byKey(const ValueKey('report-flag-remove-1')));
+        await tap(tester, find.byKey(const ValueKey('report-flag-save')));
+
+        expect(http.requestsTo(ReportFixtures.flagPut).single.body, {
+          'shifts': [
+            {'player_id': 37, 'user_id': null, 'from_minute': 0},
+          ],
+        });
+        expect(find.byKey(const ValueKey('report-flag-save')), findsNothing);
+      });
+    }
 
     testWidgets('geen dienstenkaart bij een training', (tester) async {
       await open(

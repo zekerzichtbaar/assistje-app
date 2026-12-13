@@ -442,84 +442,101 @@ void main() {
           find.ancestor(of: child, matching: find.byType(AppCard)),
         );
 
-    testWidgets('training: lila sticker, titel, tijd en groene chip', (
-      tester,
-    ) async {
-      await _pumpRow(
-        tester,
-        B4EventRow(
-          event: training,
-          ownTeamName: 'Vogels 3',
-          onTap: () {},
-          onRsvp: (_) {},
-        ),
-      );
+    testWidgets(
+      'training: witte sticker met lila rondje, titel, tijd, groene chip',
+      (tester) async {
+        await _pumpRow(
+          tester,
+          B4EventRow(
+            event: training,
+            ownTeamName: 'Vogels 3',
+            onTap: () {},
+            onRsvp: (_) {},
+          ),
+        );
 
-      final sticker = tester.widget<AnimatedContainer>(
-        find.byKey(const ValueKey('b4-event-sticker')),
-      );
-      final deco = sticker.decoration! as BoxDecoration;
-      expect(deco.color, AssistjeDesign.lilac);
-      expect(deco.borderRadius, BorderRadius.circular(18));
-      expect(deco.boxShadow, const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
-      ]);
-      final border =
-          (sticker.foregroundDecoration! as BoxDecoration).border! as Border;
-      expect(border.top.color, AssistjeDesign.ink);
-      expect(border.top.width, AssistjeDesign.stickerBorder);
+        final sticker = tester.widget<AnimatedContainer>(
+          find.byKey(const ValueKey('b4-event-sticker')),
+        );
+        final deco = sticker.decoration! as BoxDecoration;
+        expect(deco.color, Colors.white);
+        expect(deco.borderRadius, BorderRadius.circular(18));
+        expect(deco.boxShadow, const [
+          BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+        ]);
+        final border =
+            (sticker.foregroundDecoration! as BoxDecoration).border! as Border;
+        expect(border.top.color, AssistjeDesign.ink);
+        expect(border.top.width, AssistjeDesign.stickerBorder);
 
-      // Links de tekening, geen tijdkolom meer.
-      expect(tester.widget<Glyph>(_glyph(GlyphName.timer)).size, 34);
-      expect(find.text('TRAINING'), findsNothing);
+        // Links de tekening, geen tijdkolom meer.
+        expect(tester.widget<Glyph>(_glyph(GlyphName.timer)).size, 26);
+        final mark =
+            tester
+                    .widget<Container>(
+                      find.byKey(const ValueKey('b4-training-mark')),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(mark.color, AssistjeDesign.lilac);
+        expect((mark.border! as Border).top.color, AssistjeDesign.ink);
+        expect(find.text('TRAINING'), findsNothing);
 
-      // Titel Archivo Black 17, daaronder de tijd in smalle letters.
-      final title = tester.widget<Text>(find.text('Training')).style!;
-      expect(title.fontFamily, 'ArchivoBlack');
-      expect(title.fontSize, 17);
-      final time = tester
-          .widget<Text>(find.text('${_local('2099-10-11T20:00:00+02:00')} ·'))
-          .style!;
-      expect(time.fontFamily, 'ArchivoNarrow');
-      expect(time.fontSize, 13);
+        // Titel Archivo Black 17, daaronder de tijd in smalle letters.
+        final title = tester.widget<Text>(find.text('Training')).style!;
+        expect(title.fontFamily, 'ArchivoBlack');
+        expect(title.fontSize, 17);
+        final time = tester
+            .widget<Text>(find.text('${_local('2099-10-11T20:00:00+02:00')} ·'))
+            .style!;
+        expect(time.fontFamily, 'ArchivoNarrow');
+        expect(time.fontSize, 13);
 
-      // De chip: veldgroen, inkrand 1,5, ronding 6; VoiceOver leest
-      // "8 aanwezig", niet "8 ER".
-      final chip = find.byKey(const ValueKey('b4-there'));
-      expect(
-        find.descendant(of: chip, matching: find.text('8 ER')),
-        findsOneWidget,
-      );
-      final chipDeco =
+        // De chip: veldgroen, inkrand 1,5, ronding 6; VoiceOver leest
+        // "8 aanwezig", niet "8 ER".
+        final chip = find.byKey(const ValueKey('b4-there'));
+        expect(
+          find.descendant(of: chip, matching: find.text('8 ER')),
+          findsOneWidget,
+        );
+        final chipDeco =
+            tester
+                    .widget<Container>(
+                      find.descendant(
+                        of: chip,
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(chipDeco.color, AssistjeDesign.grass);
+        expect(chipDeco.borderRadius, BorderRadius.circular(6));
+        expect((chipDeco.border! as Border).top.width, 1.5);
+        final handle = tester.ensureSemantics();
+        // Het label valt samen met dat van de rij (één knop).
+        expect(find.bySemanticsLabel(RegExp('8 aanwezig')), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('8 ER')), findsNothing);
+        handle.dispose();
+
+        // Wat de app meer weet blijft: het balkje met "5 open", in de
+        // soortkleuren (afwezig roze, nooit rood).
+        expect(find.text('5 open'), findsOneWidget);
+        expect(
           tester
-                  .widget<Container>(
-                    find.descendant(of: chip, matching: find.byType(Container)),
-                  )
-                  .decoration!
-              as BoxDecoration;
-      expect(chipDeco.color, AssistjeDesign.grass);
-      expect(chipDeco.borderRadius, BorderRadius.circular(6));
-      expect((chipDeco.border! as Border).top.width, 1.5);
-      final handle = tester.ensureSemantics();
-      // Het label valt samen met dat van de rij (één knop).
-      expect(find.bySemanticsLabel(RegExp('8 aanwezig')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('8 ER')), findsNothing);
-      handle.dispose();
+              .widget<StickerBar>(find.byType(StickerBar))
+              .parts
+              .map((p) => p.$2),
+          [
+            AssistjeDesign.grass,
+            AssistjeDesign.chosenAbsent,
+            AssistjeDesign.ice,
+          ],
+        );
 
-      // Wat de app meer weet blijft: het balkje met "5 open", in de
-      // soortkleuren (afwezig roze, nooit rood).
-      expect(find.text('5 open'), findsOneWidget);
-      expect(
-        tester
-            .widget<StickerBar>(find.byType(StickerBar))
-            .parts
-            .map((p) => p.$2),
-        [AssistjeDesign.grass, AssistjeDesign.chosenAbsent, AssistjeDesign.ice],
-      );
-
-      // De hele rij tikt nog door.
-      expect(find.byType(B4RsvpDots), findsOneWidget);
-    });
+        // De hele rij tikt nog door.
+        expect(find.byType(B4RsvpDots), findsOneWidget);
+      },
+    );
 
     testWidgets('activiteit: witte sticker met eigen titel', (tester) async {
       await _pumpRow(
@@ -840,7 +857,7 @@ void main() {
     });
 
     testWidgets('ploegen: rondjes 46 met inkrand 1,5, wij in de clubkleur, '
-        'namen cond 12 in een kolom van 84', (tester) async {
+        'namen cond 12 in een kolom van 108', (tester) async {
       await _pumpRow(tester, row(away));
 
       final own = find.byKey(const ValueKey('b4-own-mark'));
@@ -858,7 +875,7 @@ void main() {
           find.ancestor(
             of: mark,
             matching: find.byWidgetPredicate(
-              (w) => w is SizedBox && w.width == 84,
+              (w) => w is SizedBox && w.width == 108,
             ),
           ),
           findsOneWidget,
@@ -885,18 +902,18 @@ void main() {
         AssistjeDesign.ink,
       );
 
-      // Namen cond 12 in hoofdletters, gecentreerd, hooguit twee regels.
+      // Namen cond 12 in hoofdletters, gecentreerd, op één regel.
       final name = tester.widget<Text>(find.text('VOGELS 3'));
       expect(name.style!.fontFamily, 'ArchivoNarrow');
       expect(name.style!.fontSize, 12);
       expect(name.textAlign, TextAlign.center);
-      expect(name.maxLines, 2);
+      expect(name.maxLines, 1);
       expect(find.text('Rietvink 2'), findsNothing);
-      // Een woord breekt nooit midden in: "RIETVINK" is in het testfont
-      // (elk teken 1 em) breder dan 84, dus krimpt de naam tot hij past.
+      // "RIETVINK 2" is in het testfont (elk teken 1 em) breder dan de
+      // kolom van 108, dus krimpt de naam tot hij past.
       final long = find.text('RIETVINK 2');
       expect(tester.widget<Text>(long).style!.fontSize, lessThan(12));
-      expect(tester.getSize(long).width, lessThanOrEqualTo(84));
+      expect(tester.getSize(long).width, lessThanOrEqualTo(108));
 
       // Met logo's: het logo in een wit rondje, de rand eroverheen.
       await _pumpRow(

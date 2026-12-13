@@ -15,6 +15,7 @@ import '../../../../core/widgets/network_logo.dart';
 import '../../../../core/widgets/sticker_divider.dart';
 import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../../core/widgets/sticker_tag.dart';
+import '../../../../core/widgets/team_name_line.dart';
 import '../../../../core/widgets/tilted_tile.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/agenda_items.dart';
@@ -34,8 +35,8 @@ import 'rsvp_fx.dart';
  * rij. De datum staat altijd in de dagkop, nooit in de kaart.
  *
  * Licht volgt het bord Agenda (`docs/slides/_archive/stijl-kern/ontwerp/Agenda.dc.html`):
- * elke gewone rij is een soort-sticker (training lila, dienst perzik, jarige
- * zon) met links de tekening, de titel in Archivo Black en daaronder een
+ * elke gewone rij is een sticker (training wit met een lila rondje, dienst
+ * perzik, jarige zon) met links de tekening, de titel in Archivo Black en daaronder een
  * smalle regel ("20:00 · [11 ER]"). De wedstrijd is een witte sticker met
  * het veld erboven (label "COMPETITIE · UIT", rondjes van 46, schuine aftrap)
  * en daaronder "VERZAMELEN 13:15 · [13 ER]" en wie er rijden. Donker houdt
@@ -630,7 +631,7 @@ class _TeamMark extends StatelessWidget {
   );
 
   /// Licht: `46px`, `border: 1.5px`, initialen Archivo Black 13; de naam
-  /// cond 12 in hoofdletters, gecentreerd in de kolom van 84.
+  /// op één regel ([TeamNameLine]), gecentreerd in zijn kolom.
   Widget _sticker(
     AssistjeTokens t, {
     required String? logo,
@@ -690,72 +691,8 @@ class _TeamMark extends StatelessWidget {
               : initials,
         ),
         const SizedBox(height: 6),
-        _TeamName(name),
+        TeamNameLine(name),
       ],
-    );
-  }
-}
-
-/// De naam onder een rondje op het veld (licht): cond 12 in hoofdletters,
-/// gecentreerd, hooguit twee regels. Breken mag alleen tussen woorden: past
-/// het langste woord niet in de kolom (grote tekst) of past de naam niet in
-/// twee regels, dan krimpt hij (tot 70%), zodat "VOGELS 3" nooit
-/// "VOGEL / S 3" wordt. Pas daarna kort hij af.
-class _TeamName extends StatelessWidget {
-  const _TeamName(this.name);
-
-  final String name;
-
-  static TextStyle _style(double shrink) => DesignType.cond(
-    fontSize: 12 * shrink,
-    color: AssistjeDesign.ink,
-    height: 1.15,
-    letterSpacing: 12 * 0.06 * shrink,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final text = name.toUpperCase();
-    final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final room = constraints.maxWidth;
-        TextPainter measure(String value, double shrink, {int? lines}) =>
-            TextPainter(
-              text: TextSpan(text: value, style: _style(shrink)),
-              textScaler: scaler,
-              textDirection: direction,
-              textAlign: TextAlign.center,
-              maxLines: lines,
-            );
-
-        var longest = 0.0;
-        for (final word in text.split(RegExp(r'\s+'))) {
-          final painter = measure(word, 1, lines: 1)..layout();
-          longest = math.max(longest, painter.width);
-          painter.dispose();
-        }
-        var shrink = longest > room && longest > 0
-            ? (room / longest) * 0.98
-            : 1.0;
-        while (shrink > 0.7) {
-          final painter = measure(text, shrink, lines: 2)
-            ..layout(maxWidth: room);
-          final fits = !painter.didExceedMaxLines;
-          painter.dispose();
-          if (fits) break;
-          shrink = math.max(0.7, shrink * 0.92);
-        }
-        return Text(
-          text,
-          semanticsLabel: name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: _style(shrink),
-        );
-      },
     );
   }
 }
@@ -1042,10 +979,11 @@ class B4MatchField extends StatelessWidget {
       ),
     );
 
-    // Kolommen van 84 aan de randen, het bordje in het midden. Bij grote
-    // tekst krimpen de kolommen (de namen breken), nooit het bordje.
+    // Kolommen aan de randen, het bordje in het midden. Het bord heeft 84;
+    // 108 laat "VALLEIVOGELS 3" op één regel passen. Is er minder ruimte,
+    // dan krimpen de kolommen (en de namen), nooit het bordje.
     Widget column(String name, String side) =>
-        Flexible(child: SizedBox(width: 84, child: _mark(name, side)));
+        Flexible(child: SizedBox(width: 108, child: _mark(name, side)));
 
     final label = this.label;
     return Container(
@@ -1625,8 +1563,10 @@ class _B4EventRowState extends State<B4EventRow> {
     return Opacity(opacity: e.isCancelled ? 0.5 : 1, child: tappable(row));
   }
 
-  /// Licht (bord Agenda): een training of ander event als soort-sticker.
-  /// Training lila, de rest wit (stickervel, regel 3). Links de tekening
+  /// Licht: een training of ander event als witte sticker, zodat de groene
+  /// wedstrijd eruit springt (keuze gebruiker; op het bord was de hele
+  /// training lila). Een training houdt zijn lila in het rondje om de klok.
+  /// Links de tekening
   /// (de dag staat in de dagkop), dan de titel in Archivo Black 17 met
   /// daaronder "20:00 · [11 ER]", en wat de app meer weet (afgelast, het
   /// reactiebalkje); rechts de rondjes.
@@ -1662,9 +1602,7 @@ class _B4EventRowState extends State<B4EventRow> {
       padding: EdgeInsets.fromLTRB(14, edge, edge, edge),
       transform: AppCard.pressedTransform(context, pressed: _pressed),
       decoration: BoxDecoration(
-        color: e.type == EventType.training
-            ? AssistjeDesign.lilac
-            : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
         boxShadow: AppCard.shadow(context, pressed: _pressed),
       ),
@@ -1674,7 +1612,24 @@ class _B4EventRowState extends State<B4EventRow> {
       ),
       child: Row(
         children: [
-          Glyph(glyph, size: 34),
+          if (e.type == EventType.training)
+            Container(
+              key: const ValueKey('b4-training-mark'),
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AssistjeDesign.lilac,
+                border: Border.all(
+                  color: AssistjeDesign.ink,
+                  width: AssistjeDesign.stickerBorder,
+                ),
+              ),
+              child: Glyph(glyph, size: 26),
+            )
+          else
+            Glyph(glyph, size: 34),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

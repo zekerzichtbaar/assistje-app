@@ -19,6 +19,7 @@ class EventAction {
     required this.icon,
     required this.path,
     this.primary = false,
+    this.glyph,
   });
 
   /// Sleutel in tests: `event-action-<id>`.
@@ -27,6 +28,9 @@ class EventAction {
   final IconData icon;
   final String path;
   final bool primary;
+
+  /// Het getekende icoon, als dat afwijkt van dat van [id].
+  final GlyphName? glyph;
 }
 
 /// Welke knoppen bij dit event horen voor [membership] (de rijen
@@ -52,14 +56,36 @@ List<EventAction> eventActionsFor(
 
   final actions = <EventAction>[];
   if (event.isMatch) {
-    if (event.isLive || event.hasEnded) {
+    // Wie de wedstrijd bijhoudt, start hem op het live-scherm. Die knop moet
+    // er dus al vóór de aftrap staan: vanaf twee uur ervoor, net als de
+    // klokbediening op het web (`canControlClock` in `EventDetail.tsx`).
+    final started = event.isLive || event.hasEnded;
+    final canTrack =
+        !started &&
+        canLineup &&
+        membership.hasFeature('live') &&
+        !event.isCancelled &&
+        event.startsAt.difference(now) < const Duration(hours: 2);
+    // Rond de wedstrijd zelf is dit dé knop; weken later niet meer.
+    final sinceKickoff = now.difference(event.startsAt);
+    final kickoffNear = canTrack && sinceKickoff < const Duration(hours: 3);
+    // Starten kan tot twaalf uur na de aanvang (de server negeert het
+    // daarna). Later, of zonder live voor dit team, vul je op hetzelfde
+    // scherm de doelpunten en wissels in. `has_board` zegt of dat kan.
+    final live =
+        started || (canTrack && sinceKickoff < const Duration(hours: 12));
+    if (live || event.hasBoard) {
       actions.add(
         EventAction(
           id: 'live',
-          label: l10n.eventDetailActionLive,
+          label: !live
+              ? l10n.eventDetailActionTimeline
+              : canTrack
+              ? l10n.eventDetailActionTrackLive
+              : l10n.eventDetailActionLive,
           icon: PhosphorIconsDuotone.broadcast,
           path: '$base/live',
-          primary: event.isLive,
+          primary: event.isLive || kickoffNear,
         ),
       );
     }
@@ -72,16 +98,21 @@ List<EventAction> eventActionsFor(
               : l10n.eventDetailActionViewLineup,
           icon: PhosphorIconsDuotone.courtBasketball,
           path: '$base/lineup',
-          primary: upcoming && !event.isLive,
+          primary: upcoming && !event.isLive && !kickoffNear,
         ),
       );
     }
-    if (canLineup && postMatch) {
+    // De uitslag invullen hoort bij elke sport. Alleen een sport met een
+    // statistiekenblad heeft er ook vóór de wedstrijd al iets aan.
+    if (canLineup && (postMatch || (event.hasRun(now) && !event.isCancelled))) {
       actions.add(
         EventAction(
           id: 'report',
-          label: l10n.eventDetailActionReport,
+          label: postMatch
+              ? l10n.eventDetailActionReport
+              : l10n.eventDetailActionScore,
           icon: PhosphorIconsDuotone.chartBar,
+          glyph: postMatch ? null : GlyphName.goal,
           path: '$base/report',
         ),
       );
@@ -93,7 +124,10 @@ List<EventAction> eventActionsFor(
       actions.add(
         EventAction(
           id: 'teams',
-          label: l10n.eventDetailActionTeams,
+          // Een team dat alleen punten telt, deelt niets in.
+          label: membership.hasFeature('training_teams')
+              ? l10n.eventDetailActionTeams
+              : l10n.eventDetailActionPoints,
           icon: PhosphorIconsDuotone.shuffle,
           path: '$base/teams',
         ),
@@ -132,13 +166,15 @@ class _ActionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final glyph = switch (action.id) {
-      'lineup' => GlyphName.tactics,
-      'report' => GlyphName.chart,
-      'attendance' => GlyphName.team,
-      'teams' => GlyphName.shuffle,
-      _ => null,
-    };
+    final glyph =
+        action.glyph ??
+        switch (action.id) {
+          'lineup' => GlyphName.tactics,
+          'report' => GlyphName.chart,
+          'attendance' => GlyphName.team,
+          'teams' => GlyphName.shuffle,
+          _ => null,
+        };
     return AppButtonBase(
       key: ValueKey('event-action-${action.id}'),
       label: action.label,

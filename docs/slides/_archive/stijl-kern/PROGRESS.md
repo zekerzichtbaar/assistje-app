@@ -2214,3 +2214,9 @@ Wave 6 ✓ (3 slices): Team, spelerpagina en afwezigheid (26) · Spelersbeheer e
   ploegkeuze in de scout-sheet. Vervangt het besluit van slice 23.
 - Uitzondering blijft het feedback-etiket (31): dat houdt gekozen zijn schaduw, omdat je het met nog een tik uitzet.
 - `attendance_status_sheet.dart` en zijn drie arb-keys verwijderd; de boardtest van aanwezigheid is daarop ingekort.
+
+## Na afronding (13 december 2026)
+- Tabbalk is in licht toch een sticker geworden (inkrand en harde schaduw); in deze taak was dat nog een niet-doel.
+- Trainingskaart in de agenda is wit met een lila rondje.
+- Clubnamen staan op één regel (`TeamNameLine`): eerst krimpen, dan afkappen met behoud van het teamnummer.
+- Rijen onder Meer zijn gescheiden door stippellijnen.

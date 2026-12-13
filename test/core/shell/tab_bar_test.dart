@@ -1,4 +1,5 @@
 import 'package:assistje/core/shell/glass_tab_bar.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:flutter/material.dart';
@@ -7,10 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/shell.dart';
 
-/// De tabbalk doet niet mee met stijl-kern (non-goal): in licht houdt hij de
-/// grijzen die hij had (`tabBarTokens`) en loopt hij niet mee naar de crème
-/// tokens van de rest van de app. In donker volgt hij gewoon de tokens. Deze
-/// test pint dat vast, ook wat er echt getekend wordt.
+/// De tabbalk is in licht een sticker (inkrand, harde schaduw), maar houdt
+/// binnenin zijn eigen grijzen (`tabBarTokens`) in plaats van de crème tokens
+/// van de rest van de app. In donker volgt hij gewoon de tokens, zonder
+/// schaduw. Deze test pint dat vast, ook wat er echt getekend wordt.
 void main() {
   final player = ApiFixtures.membership(
     features: {'stats': true},
@@ -69,7 +70,9 @@ void main() {
   const line = Color(0xFFE5E7EB);
   const control = Color(0xFFFFFFFF);
 
-  testWidgets('licht: de oude grijzen, niet de crème tokens', (tester) async {
+  testWidgets('licht: een sticker, met binnenin de oude grijzen', (
+    tester,
+  ) async {
     await pumpSignedIn(tester, teams: [player]);
     final context = barContext(tester);
     expect(Theme.of(context).brightness, Brightness.light);
@@ -90,11 +93,15 @@ void main() {
     expect(t.sunken, isNot(sunken));
     expect(t.ink, isNot(ink));
 
-    // De balk: wit met een grijze rand, geen schaduw.
+    // De balk: wit met inkrand en de harde schaduw van een kaart.
     final face = surfaceOf(tester);
     expect(face.color, surface);
-    expect((face.border! as Border).top.color, line);
-    expect(face.boxShadow, isNull);
+    final side = (face.border! as Border).top;
+    expect(side.color, AssistjeDesign.ink);
+    expect(side.width, AssistjeDesign.stickerBorder);
+    expect(face.boxShadow, const [
+      BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+    ]);
     // De pil onder de actieve tab: grijs vlak zonder rand.
     final pill = pillOf(tester);
     expect(pill.color, sunken);
@@ -117,6 +124,7 @@ void main() {
     final face = surfaceOf(tester);
     expect(face.color, t.surface);
     expect((face.border! as Border).top.color, t.line);
+    expect(face.boxShadow, isEmpty);
     final pill = pillOf(tester);
     expect(pill.color, t.raised);
     expect((pill.border! as Border).top.color, t.line);

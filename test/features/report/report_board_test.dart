@@ -679,7 +679,7 @@ void main() {
       await _openScout(tester);
       await audit();
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     testWidgets('HIG (390×844): doelpunten, uitslag- en vlaggers-sheet', (
       tester,
@@ -704,7 +704,7 @@ void main() {
       await _tap(tester, byKey('report-edit-flag'));
       await audit();
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     for (final scale in [2.0, 3.12]) {
       testWidgets('SE (320×568) met grote tekst ($scale×): sets-verslag, '

@@ -11,6 +11,7 @@ import '../router/app_router.dart';
 import '../router/app_routes.dart';
 import '../session/models/me.dart';
 import '../session/session_providers.dart';
+import '../shell/nav_items.dart';
 import 'deep_link_mapper.dart';
 
 /// Bron van binnenkomende links. De stream levert óók de link waarmee de app
@@ -49,7 +50,8 @@ final deepLinkNavigatorProvider = Provider<void Function(String location)>(
 ///
 /// - [OpenRoute]: wacht tot de inlogstatus bekend is en `/me` geladen is,
 ///   wisselt zo nodig eerst van team (id, of slug → id via `/me`), en gaat dan
-///   naar de route. Niet ingelogd (of `/me` faalt) → de route wordt onthouden
+///   naar de route. Kent `/me` het team niet, of is het scherm voor jouw rol
+///   dicht, dan haalt hij `/me` eerst opnieuw op. Niet ingelogd (of `/me` faalt) → de route wordt onthouden
 ///   en na het inloggen alsnog geopend.
 /// - [MagicLogin]: niet ingelogd → `signInWithToken`; lukt dat niet (link
 ///   verlopen/gebruikt) → loginscherm. Al ingelogd → link negeren, alleen het
@@ -120,7 +122,14 @@ class DeepLinkHandler {
       _pending = target;
       return;
     }
-    final teamId = _resolveTeam(me, target);
+    var teamId = _resolveTeam(me, target);
+    if (_isStale(me, target, teamId)) {
+      // De melding weet meer dan wij: een team dat wij nog niet kennen, of een
+      // scherm dat bij jouw rol nog dicht zat. Eerst `/me` opnieuw.
+      await _ref.read(meProvider.notifier).refreshQuietly();
+      final fresh = await _me();
+      if (fresh != null) teamId = _resolveTeam(fresh, target);
+    }
     if (teamId != null && teamId != _ref.read(currentTeamIdProvider)) {
       await _ref.read(currentTeamIdProvider.notifier).select(teamId);
     }
@@ -149,6 +158,19 @@ class DeepLinkHandler {
       if (!hadPending) _pending = null;
       _navigate(AppRoutes.login);
     }
+  }
+
+  /// Wijst [target] naar iets dat volgens [me] (nog) niet van jou is?
+  bool _isStale(Me me, OpenRoute target, int? teamId) {
+    final namesTeam = target.teamId != null || target.teamSlug != null;
+    if (namesTeam && teamId == null) return true;
+    final activeId = teamId ?? _ref.read(currentMembershipProvider)?.team.id;
+    for (final membership in me.teams) {
+      if (membership.team.id == activeId) {
+        return !canVisit(membership, Uri.parse(target.location).path);
+      }
+    }
+    return false;
   }
 
   /// Het team-id bij de link: [OpenRoute.teamId] als de gebruiker daar lid

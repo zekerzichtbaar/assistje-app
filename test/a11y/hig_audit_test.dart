@@ -97,6 +97,14 @@ final _screens = <AuditScreen>[
   ),
   const AuditScreen('/more'),
   AuditScreen(
+    '/more',
+    label: 'jouw-seizoen',
+    trainer: false,
+    setup: (h) => h.on('GET /teams/3/wrapped', 200, {
+      'data': {'edition': 'season', 'season': '25/26', 'opened_at': null},
+    }),
+  ),
+  AuditScreen(
     '/profile',
     trainer: false,
     setup: (h) => h.on('GET /teams/3/profile', 200, ProfileFixtures.profile()),
@@ -163,6 +171,23 @@ final _screens = <AuditScreen>[
       EventFixtures.eventDetail({
         'starts_at': '2099-10-11T14:30:00+02:00',
         'is_trainer': true,
+      }),
+    ),
+  ),
+  // Gespeeld, met alles wat wie bijhoudt erna invult: verloop, uitslag en
+  // vlaggers.
+  AuditScreen(
+    '/events/412',
+    label: 'gespeeld',
+    setup: (h) => h.on(
+      'GET /teams/3/events/412',
+      200,
+      EventFixtures.eventDetail({
+        'starts_at': '2026-10-11T14:30:00+02:00',
+        'is_trainer': true,
+        'has_board': true,
+        'home_score': 2,
+        'away_score': 1,
       }),
     ),
   ),
@@ -240,6 +265,15 @@ final _screens = <AuditScreen>[
     '/players/14',
     setup: (h) =>
         h.on('GET /teams/3/players/14', 200, RosterFixtures.playerDetail()),
+  ),
+  AuditScreen(
+    '/players/14',
+    label: 'beheer',
+    setup: (h) => h.on(
+      'GET /teams/3/players/14',
+      200,
+      RosterFixtures.managedPlayerDetail(),
+    ),
   ),
   AuditScreen(
     '/duties',

@@ -122,6 +122,9 @@ class ScheduleFormValues {
     if (!isEdit) rsvpFines = rsvpFinesDefault(next);
   }
 
+  /// Verzamelen kan bij alles behalve een training, zoals op het web.
+  bool get hasMeet => type != ScheduleType.training;
+
   /// Datum en starttijd zijn verplicht.
   bool get hasStart => date != null && start != null;
 
@@ -162,7 +165,7 @@ class ScheduleFormValues {
       type: type,
       startsAt: startsAt,
       endsAt: _endsAt,
-      meetAt: _on(meet),
+      meetAt: hasMeet ? _on(meet) : null,
       title: match ? null : title,
       venue: venue,
       notes: notes,

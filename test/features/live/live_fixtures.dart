@@ -295,11 +295,12 @@ abstract final class LiveFixtures {
   static Map<String, dynamic> membership({
     bool manager = false,
     String sport = 'football',
+    bool live = true,
   }) => {
     ...ApiFixtures.membership(
       role: manager ? 'trainer' : 'player',
       abilities: manager ? const ['lineup'] : const [],
-      features: const {'live': true, 'live_reactions': true},
+      features: {'live': live, 'live_reactions': live},
       fieldVariant: sport,
     ),
     'sport': {

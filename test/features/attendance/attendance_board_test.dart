@@ -557,7 +557,7 @@ void main() {
       await _closeSheet(tester, _key('guest-name'));
 
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     for (final scale in [2.0, 3.12]) {
       testWidgets('SE (320×568) met grote tekst ($scale×): niets loopt over', (

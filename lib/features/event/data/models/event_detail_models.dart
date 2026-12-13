@@ -294,8 +294,8 @@ abstract class FlagShift with _$FlagShift {
       _$FlagShiftFromJson(json);
 }
 
-/// De vlaggersdienst (`flag`); alleen lezen — wijzigen zit (nog) niet in
-/// de API.
+/// De vlaggersdienst (`flag`) zoals de dienstenkaart hem toont. Wijzigen
+/// gaat via `FlagDutyEdit` (`PUT …/flag`).
 @freezed
 abstract class FlagDuty with _$FlagDuty {
   const factory FlagDuty({
@@ -363,6 +363,10 @@ abstract class EventDetail with _$EventDetail {
     List<CarpoolOffer>? carpoolOffers,
     @Default(false) bool isTrainer,
     @Default(false) bool canAssignTeams,
+
+    /// Valt er op het scorebord iets te zien of in te vullen, los van de
+    /// live-functie? Ontbreekt bij een oudere server: dan `false`.
+    @Default(false) bool hasBoard,
     @Default(<EventDuty>[]) List<EventDuty> duties,
     FlagDuty? flag,
 

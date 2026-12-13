@@ -13,8 +13,9 @@ import 'nav_items.dart';
 import 'nav_presentation.dart';
 import 'shell_insets.dart';
 
-/// De zwevende tabbalk (`BottomNav.tsx`): een effen balk (`bg-surface
-/// border-line`, geen glas en geen schaduw), een vlakke pil (`bg-sunken`,
+/// De zwevende tabbalk (`BottomNav.tsx`): een effen balk, licht als sticker
+/// (wit, inkrand en de harde schaduw van een kaart), donker `bg-surface
+/// border-line` zonder schaduw; een vlakke pil (`bg-sunken`,
 /// donker `bg-raised` met een haarlijn) die met een veer naar de actieve tab
 /// schuift en kort uitrekt, en de getekende iconen (`NavGlyph.tsx`): actief in
 /// kleur en 2 px groter, niet actief de stille variant; wordt een tab actief,
@@ -96,7 +97,13 @@ class _GlassTabBarState extends State<GlassTabBar>
           decoration: BoxDecoration(
             borderRadius: radius,
             color: tokens.surface,
-            border: Border.all(color: tokens.line),
+            border: design.dark
+                ? Border.all(color: tokens.line)
+                : Border.all(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
+                  ),
+            boxShadow: design.shadow(StickerLift.card),
           ),
           child: SizedBox(
             height: ShellInsets.tabBarHeight,
@@ -419,9 +426,9 @@ class _TabHopState extends State<TabHop> with SingleTickerProviderStateMixin {
   );
 }
 
-/// De kleuren van de tabbalk. De tabbalk doet (nog) niet mee met de crème
-/// stickertaal van stijl-kern: in licht houdt hij de grijzen die hij had,
-/// los van de lichte tokens. In donker gewoon de tokens.
+/// De kleuren van de tabbalk. Licht heeft de balk de rand en schaduw van een
+/// sticker, maar binnenin houdt hij zijn eigen grijzen (pil, labels), los van
+/// de crème tokens. In donker gewoon de tokens.
 AssistjeTokens tabBarTokens(BuildContext context) {
   final t = AssistjeTokens.of(context);
   if (Theme.of(context).brightness == Brightness.dark) return t;

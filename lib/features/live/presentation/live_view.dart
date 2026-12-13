@@ -355,6 +355,16 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final sportVariant = variant is String ? variant : null;
     final event = match.event;
     final inPlay = match.clock.inPlay;
+    // Zonder de live-functie blijft het scorebord leesbaar en in te vullen;
+    // alleen de klok, de strafschoppen en het volgen horen bij die functie.
+    final liveOn = membership.hasFeature('live');
+    final canClock = match.canManage && liveOn;
+    final startsAt = event.startsAt;
+    final hasRun =
+        inPlay ||
+        match.clock.isEnded ||
+        startsAt == null ||
+        !startsAt.isAfter(_now);
     return [
       // Licht (bord Wedstrijd): de wedstrijd in hoofdletters met het zwarte
       // LIVE-label erachter zolang er gespeeld wordt.
@@ -400,7 +410,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
         child: LiveScoreboard(
           match: match,
           now: _now,
-          onToggleFollow: () => _toggleFollow(controller),
+          onToggleFollow: liveOn ? () => _toggleFollow(controller) : null,
           teamName: membership.team.name,
           logoUrl: membership.team.logoUrl,
           logoFills: membership.team.logoFills,
@@ -410,7 +420,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
               LiveShootoutBoard(
                 match: match,
                 busy: _busy,
-                onKick: match.canManage
+                onKick: canClock
                     ? (side, scored, playerId) => _run(
                         () => controller.shootoutKick(
                           side: side,
@@ -420,13 +430,13 @@ class _LiveViewState extends ConsumerState<LiveView> {
                         errorTitle: l10n.liveShootoutError,
                       )
                     : null,
-                onUndo: match.canManage
+                onUndo: canClock
                     ? () => _run(
                         controller.undoShootoutKick,
                         errorTitle: l10n.liveShootoutError,
                       )
                     : null,
-                onClear: match.canManage
+                onClear: canClock
                     ? () => _run(
                         controller.clearShootout,
                         errorTitle: l10n.liveShootoutError,
@@ -436,7 +446,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
             // Delen mag iedereen, niet alleen wie de klok bedient.
             if (canShareLive(match.event))
               LiveShareRow(event: match.event, teamName: membership.team.name),
-            if (match.canManage) ...[
+            if (canClock)
               LiveClockControls(
                 match: match,
                 now: _now,
@@ -445,6 +455,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
                 busy: _busy,
                 isCup: isCup,
               ),
+            // Vóór de aftrap valt er nog niets vast te leggen (als het web).
+            if (match.canManage && hasRun)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: LiveButton(
@@ -460,7 +472,6 @@ class _LiveViewState extends ConsumerState<LiveView> {
                       : () => _add(controller, match, membership),
                 ),
               ),
-            ],
           ],
         ),
       ),

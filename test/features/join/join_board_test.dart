@@ -548,7 +548,7 @@ void main() {
       expect(node.label, contains('Jeroen Bakker'));
       expect(node, isSemantics(isButton: true));
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     for (final scale in [2.0, 3.12]) {
       testWidgets('SE met grote tekst ($scale×): niets loopt over', (
@@ -686,8 +686,9 @@ void main() {
           ),
           findsOneWidget,
         );
-        _expectInkButton(tester, find.byKey(const Key('no-team-logout')));
+        _expectInkButton(tester, find.byKey(const Key('no-team-check')));
         _expectLink(tester, find.byKey(const Key('no-team-signup')));
+        _expectLink(tester, find.byKey(const Key('no-team-logout')));
       });
     }
 
@@ -714,6 +715,6 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('no-team-signup')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-    });
+    }, tags: 'a11y');
   });
 }

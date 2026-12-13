@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../features/wrapped/application/wrapped_status_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../router/app_routes.dart';
 import '../session/session_providers.dart';
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import '../widgets/widgets.dart';
 import 'nav_items.dart';
@@ -29,6 +31,8 @@ class MoreScreen extends ConsumerWidget {
     final tokens = AssistjeTokens.of(context);
     final membership = ref.watch(currentMembershipProvider);
     final me = ref.watch(meProvider).value;
+    // De terugblik blijft hier staan, ook als het kaartje op de agenda weg is.
+    final wrapped = ref.watch(wrappedStatusProvider).value;
     final items = membership == null
         ? const <NavItem>[]
         : buildMenuItems(membership).where((item) => !item.isTab).toList();
@@ -95,6 +99,22 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ],
+          if (wrapped != null) ...[
+            const SizedBox(height: 24),
+            _Group(
+              children: [
+                _Row(
+                  key: const ValueKey('menu-wrapped'),
+                  leading: const Glyph(GlyphName.gift, size: 28),
+                  title: wrapped.isWinter
+                      ? l10n.wrappedMenuWinter
+                      : l10n.wrappedMenuSeason,
+                  subtitle: wrapped.season,
+                  onTap: () => context.push(AppRoutes.wrapped),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 24),
           _Group(
             children: [
@@ -113,7 +133,8 @@ class MoreScreen extends ConsumerWidget {
   }
 }
 
-/// Een afgerond blok rijen met haarlijnen ertussen (iOS "inset grouped").
+/// Een afgerond blok rijen (iOS "inset grouped") met stippellijnen ertussen,
+/// zoals in elke stickergroep; donker haarlijnen.
 class _Group extends StatelessWidget {
   const _Group({required this.children, this.padding = EdgeInsets.zero});
 
@@ -130,7 +151,10 @@ class _Group extends StatelessWidget {
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)
-              Divider(height: 1, thickness: 1, indent: 60, color: tokens.line),
+              if (AssistjeDesign.of(context).dark)
+                Divider(height: 1, thickness: 1, indent: 60, color: tokens.line)
+              else
+                const StickerDivider(indent: 16, endIndent: 16),
             children[i],
           ],
         ],

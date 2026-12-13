@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
@@ -11,11 +14,79 @@ import 'models/team_membership.dart';
 /// bij elke wissel van [authControllerProvider].
 ///
 /// Geen automatische retry: een fout toont een scherm met "Opnieuw proberen".
-final meProvider = FutureProvider<Me?>((ref) async {
-  final status = ref.watch(authControllerProvider);
-  if (status != AuthStatus.signedIn) return null;
-  return ref.watch(meRepositoryProvider).fetch();
-}, retry: (retryCount, error) => null);
+final meProvider = AsyncNotifierProvider<MeNotifier, Me?>(
+  MeNotifier.new,
+  retry: (retryCount, error) => null,
+);
+
+class MeNotifier extends AsyncNotifier<Me?> {
+  DateTime? _fetchedAt;
+
+  /// Telt elke [build]: een stille verversing die nog onderweg was toen je
+  /// uitlogde of wisselde, telt dan niet meer mee.
+  int _generation = 0;
+  Future<bool>? _refreshing;
+
+  @override
+  Future<Me?> build() async {
+    final generation = ++_generation;
+    _refreshing = null;
+    _fetchedAt = null;
+    final status = ref.watch(authControllerProvider);
+    if (status != AuthStatus.signedIn) return null;
+    final me = await ref.watch(meRepositoryProvider).fetch();
+    if (generation == _generation) _fetchedAt = meClock();
+    return me;
+  }
+
+  /// Haalt `/me` opnieuw op zonder dat het scherm er iets van merkt: geen
+  /// laadstand, en bij een fout blijft staan wat er stond. `true` = gelukt.
+  ///
+  /// Rollen, teams en functies veranderen ook buiten deze app (de trainer zet
+  /// iets aan, je wordt aan een team toegevoegd). Met [ifOlderThan] alleen als
+  /// de gegevens ouder zijn dan dat.
+  Future<bool> refreshQuietly({Duration ifOlderThan = Duration.zero}) {
+    final fetchedAt = _fetchedAt;
+    // Nooit geladen (uitgelogd, bezig, of mislukt): dat is werk voor `build`.
+    if (fetchedAt == null) return Future.value(false);
+    if (meClock().difference(fetchedAt) < ifOlderThan) {
+      return Future.value(false);
+    }
+    return _refreshing ??= _refresh(_generation);
+  }
+
+  Future<bool> _refresh(int generation) async {
+    try {
+      final me = await ref.read(meRepositoryProvider).fetch();
+      if (!ref.mounted || generation != _generation) return false;
+      _fetchedAt = meClock();
+      state = AsyncData(me);
+      return true;
+    } on Object {
+      return false;
+    } finally {
+      if (generation == _generation) _refreshing = null;
+    }
+  }
+}
+
+/// Klok voor de leeftijd van `/me` (te vervangen in tests).
+@visibleForTesting
+DateTime Function() meClock = DateTime.now;
+
+/// Hoe oud `/me` mag zijn als je terugkomt in de app.
+const Duration meResumeMaxAge = Duration(minutes: 1);
+
+/// Ververst `/me` stil als de app weer naar voren komt; `AssistjeApp` houdt
+/// hem aan.
+final meResumeSyncProvider = Provider<void>((ref) {
+  final lifecycle = AppLifecycleListener(
+    onResume: () => unawaited(
+      ref.read(meProvider.notifier).refreshQuietly(ifOlderThan: meResumeMaxAge),
+    ),
+  );
+  ref.onDispose(lifecycle.dispose);
+});
 
 /// Het gekozen team-id, bewaard in shared_preferences zodat de app na een
 /// herstart bij hetzelfde team opent.

@@ -420,7 +420,7 @@ void main() {
       expect(later.label, 'Later');
       expect(later, isSemantics(isButton: true));
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     for (final scale in [2.0, 3.12]) {
       testWidgets('SE (320×568) met grote tekst ($scale×): niets loopt over', (

@@ -131,6 +131,34 @@ void main() {
     await _tap(tester, 'schedule-type-activity');
     expect(find.byKey(const ValueKey('schedule-spectators')), findsOneWidget);
     expect(find.text('NAAM'), findsOneWidget);
+    // Verzamelen kan ook bij een activiteit; alleen een training kent het
+    // niet.
+    expect(find.byKey(const ValueKey('schedule-meet')), findsOneWidget);
+    await _tap(tester, 'schedule-type-training');
+    expect(find.byKey(const ValueKey('schedule-meet')), findsNothing);
+  });
+
+  testWidgets('een fout op een veld dat niet in beeld staat zegt het '
+      'formulier zelf', (tester) async {
+    await _open(
+      tester,
+      path: '${AppRoutes.schedule}?event=498',
+      setup: (http) => http
+        ..on(
+          'GET /teams/3/events/498',
+          200,
+          ScheduleFixtures.write(ScheduleFixtures.trainingData()),
+        )
+        ..on('PATCH /teams/3/schedule/498', 422, {
+          'message': 'Ongeldig.',
+          'errors': {
+            'meet_at': ['Verzamelen kan niet na de aanvang.'],
+          },
+        }),
+    );
+    await _tap(tester, 'schedule-submit');
+    expect(find.byKey(const ValueKey('schedule-form-error')), findsOneWidget);
+    expect(find.text('Verzamelen kan niet na de aanvang.'), findsOneWidget);
   });
 
   testWidgets('bewerken: velden ingevuld, ook alle volgende → PATCH', (

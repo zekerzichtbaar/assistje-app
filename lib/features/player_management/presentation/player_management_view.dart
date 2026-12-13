@@ -22,9 +22,9 @@ import '../application/player_management_controller.dart';
 import '../application/player_sections.dart';
 import '../data/csv_file_picker.dart';
 import '../data/models/player_management_models.dart';
+import 'manage_player_flow.dart';
 import 'widgets/add_person_sheet.dart';
 import 'widgets/person_tiles.dart';
-import 'widgets/player_edit_sheet.dart';
 import 'widgets/player_manage_sheet.dart';
 import 'widgets/pm_ui.dart';
 
@@ -100,42 +100,19 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
 
   Future<void> _openPlayer(
     TeamMembership membership,
-    ManagedPlayer player,
-    SportInfo sport, {
+    ManagedPlayer player, {
     required bool readOnly,
   }) async {
     unawaited(Haptics.light());
-    final teamId = membership.team.id;
-    final l10n = _l10n;
-    final result = await showPlayerManageSheet(
+    final result = await managePlayer(
       context,
-      teamId: teamId,
-      playerId: player.id,
+      ref,
+      membership: membership,
+      player: player,
       readOnly: readOnly,
-      features: membership.features,
-      positionLabel: sport.positionLabel(player.position) ?? '',
     );
-    if (!mounted || result == null) return;
-    switch (result) {
-      case PlayerManageResult.profile:
-        unawaited(context.push(AppRoutes.player(player.id)));
-      case PlayerManageResult.deleted:
-        showPmSuccess(context, l10n.pmPlayerDeleted);
-      case PlayerManageResult.edit:
-        final latest =
-            ref
-                .read(playerManagementControllerProvider(teamId))
-                .value
-                ?.player(player.id) ??
-            player;
-        final saved = await showPlayerEditSheet(
-          context,
-          player: latest,
-          positions: sport.positions,
-          onSave: (update) =>
-              _controller(teamId).updatePlayer(player.id, update),
-        );
-        if ((saved ?? false) && mounted) showPmSuccess(context, l10n.pmSaved);
+    if (result == PlayerManageResult.profile && mounted) {
+      unawaited(context.push(AppRoutes.player(player.id)));
     }
   }
 
@@ -313,7 +290,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
       player: player,
       positionLabel: sport.positionLabel(player.position) ?? '',
       isSelf: isSelf(player),
-      onTap: () => _openPlayer(membership, player, sport, readOnly: readOnly),
+      onTap: () => _openPlayer(membership, player, readOnly: readOnly),
     );
 
     // Stippellijnen tussen de rijen; licht niet rond jouw eigen (gele) rij,

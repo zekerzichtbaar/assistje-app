@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
+import '../player_management/pm_fixtures.dart';
 import '../team/roster_fixtures.dart';
 
 const _detail = 'GET /teams/3/players/14';
@@ -120,6 +121,49 @@ void main() {
     );
     expect(find.text('dinsdag'), findsOneWidget);
     expect(find.text('donderdag'), findsOneWidget);
+  });
+
+  testWidgets('trainer: speler beheren opent bewerken, hier en nu', (
+    tester,
+  ) async {
+    final player = {...PmFixtures.linda(), 'id': 14, 'name': 'Sam de Vries'};
+    final (_, http) = await _open(
+      tester,
+      membership: RosterFixtures.membership(role: 'trainer'),
+      setup: (http) => http
+        ..on(_detail, 200, RosterFixtures.managedPlayerDetail())
+        ..on(
+          'GET /teams/3/players',
+          200,
+          PmFixtures.overview(players: [player]),
+        ),
+    );
+
+    final open = find.byKey(const ValueKey('player-manage-open'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    // Je bent al op de spelerpagina: die knop hoort hier niet.
+    expect(find.byKey(const ValueKey('pm-manage-profile')), findsNothing);
+    final before = http.requestsTo(_detail).length;
+    await tester.tap(find.byKey(const ValueKey('pm-manage-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Speler bewerken'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('Speler bewerken'))).pop();
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(_detail).length, before + 1);
+  });
+
+  testWidgets('trainer van een demo-team: geen beheerknop', (tester) async {
+    await _open(
+      tester,
+      membership: PmFixtures.trainerMembership(demo: true),
+      setup: (http) =>
+          http.on(_detail, 200, RosterFixtures.managedPlayerDetail()),
+    );
+    expect(find.byKey(const ValueKey('player-manage')), findsOneWidget);
+    expect(find.byKey(const ValueKey('player-manage-open')), findsNothing);
   });
 
   testWidgets('trainer: blessure namens de speler aanzetten', (tester) async {

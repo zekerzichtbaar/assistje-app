@@ -21,6 +21,9 @@ import '../../agenda/application/agenda_controller.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/absence_reason_sheet.dart';
 import '../../onboarding/presentation/widgets/intro_notifications.dart';
+import '../../report/application/report_controller.dart';
+import '../../report/presentation/widgets/flag_duty_sheet.dart';
+import '../../report/presentation/widgets/report_ui.dart';
 import '../../savings/data/models/savings_models.dart';
 import '../../savings/data/savings_repository.dart';
 import '../../savings/presentation/savings_form_screen.dart';
@@ -130,6 +133,38 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       closeLabel: AppLocalizations.of(context).close,
     );
     await _openPot(teamId, pot.id);
+  }
+
+  bool _flagBusy = false;
+
+  /// De vlaggers indelen: dezelfde sheet als in het verslag, met de verse
+  /// beurten en kandidaten van de server.
+  Future<void> _editFlag(int teamId) async {
+    if (_flagBusy) return;
+    _flagBusy = true;
+    unawaited(Haptics.light());
+    final provider = flagDutyControllerProvider(_key(teamId));
+    // Houdt de provider (autoDispose) vast zolang de sheet openstaat.
+    final subscription = ref.listenManual(provider, (_, _) {});
+    try {
+      final flag = await ref.read(provider.future);
+      if (!mounted || flag == null) return;
+      final saved = await showFlagDutySheet(
+        context,
+        flag: flag,
+        onSave: (shifts) => ref.read(provider.notifier).save(shifts),
+      );
+      if ((saved ?? false) && mounted) {
+        showReportSuccess(context, AppLocalizations.of(context).reportSaved);
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        _toastError(AppLocalizations.of(context).reportFlagLoadError, error);
+      }
+    } finally {
+      subscription.close();
+      _flagBusy = false;
+    }
   }
 
   Future<void> _refresh(int teamId) async {
@@ -473,6 +508,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           flag: event.flag,
           canAssign: isTrainer,
           onAssign: (row, key) => _controller(teamId).assignDuty(row, key),
+          // Niet alleen de trainer: wie de wedstrijd bijhoudt ook.
+          onFlag: membership.can('lineup') ? () => _editFlag(teamId) : null,
         ),
       if (membership.hasFeature('carpool') &&
           event.isMatch &&

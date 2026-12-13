@@ -106,7 +106,7 @@
       }
     }
   },
-  "playerDetailReadOnlyHint": "Bewerken kan voorlopig in de webapp.",
+  "playerDetailManage": "Speler beheren",
   "playerInjuryTitle": "Geblesseerd",
   "playerInjuryActive": "{name} staat als geblesseerd",
   "@playerInjuryActive": {

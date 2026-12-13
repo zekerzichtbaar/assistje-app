@@ -273,7 +273,7 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       handle.dispose();
-    });
+    }, tags: 'a11y');
 
     testWidgets('VoiceOver leest het label bij het veld', (tester) async {
       await _launch(tester);

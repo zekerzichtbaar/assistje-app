@@ -30,6 +30,8 @@ class AssistjeApp extends ConsumerWidget {
     ref.watch(pushControllerProvider);
     // Opnieuw kijken bij hervatten (toestemming net aangezet, check mislukt).
     ref.watch(pushResumeSyncProvider);
+    // Rollen, teams en functies van dit moment, niet van de laatste herstart.
+    ref.watch(meResumeSyncProvider);
     final teamColor = ref.watch(teamColorProvider);
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);

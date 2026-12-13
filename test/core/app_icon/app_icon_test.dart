@@ -65,6 +65,15 @@ class _FakeNative {
   ];
 }
 
+class _FakeMe extends MeNotifier {
+  _FakeMe(this._load);
+
+  final Future<Me?> Function() _load;
+
+  @override
+  Future<Me?> build() => _load();
+}
+
 class _FakeAuth extends AuthController {
   _FakeAuth(this.initial);
 
@@ -168,7 +177,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(shared),
           authControllerProvider.overrideWith(() => _FakeAuth(auth)),
-          meProvider.overrideWith((ref) => me.future),
+          meProvider.overrideWith(() => _FakeMe(() => me.future)),
         ],
       );
       addTearDown(container.dispose);
@@ -238,7 +247,9 @@ void main() {
               () => _FakeAuth(AuthStatus.signedIn),
             ),
             meProvider.overrideWith(
-              (ref) async => _me([_membership(teamId: 3, clubId: 12)]),
+              () => _FakeMe(
+                () async => _me([_membership(teamId: 3, clubId: 12)]),
+              ),
             ),
           ],
         );

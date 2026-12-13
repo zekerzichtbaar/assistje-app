@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
@@ -12,6 +14,9 @@ import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../player_management/application/player_management_controller.dart';
+import '../../player_management/presentation/manage_player_flow.dart';
+import '../../player_management/presentation/widgets/player_manage_sheet.dart';
 import '../../team/application/sport_info.dart';
 import '../../team/presentation/widgets/roster_ui.dart';
 import '../application/player_detail_controller.dart';
@@ -23,7 +28,8 @@ import 'widgets/player_stats_section.dart';
 /// Het spelerdetail (`/players/{player}` in de PWA): kop met avatar,
 /// rugnummer en markers, (voor trainers) e-mail/account, vakanties en vaste
 /// afwezige dagen, badges, persoonlijke statistieken (seizoen/carrière) en
-/// diensten. Alleen-lezen. Trekken = verversen.
+/// diensten. De trainer opent hier ook het beheer van de speler. Trekken =
+/// verversen.
 class PlayerDetailScreen extends ConsumerStatefulWidget {
   const PlayerDetailScreen({super.key, required this.playerId});
 
@@ -55,6 +61,55 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
         AppLocalizations.of(context).rosterRefreshFailed,
         error,
       );
+    }
+  }
+
+  bool _manageBusy = false;
+
+  /// Hetzelfde beheer als op Spelers. Daarna laadt deze pagina opnieuw; een
+  /// verwijderde speler heeft geen pagina meer.
+  Future<void> _manage(TeamMembership membership) async {
+    if (_manageBusy) return;
+    _manageBusy = true;
+    unawaited(Haptics.light());
+    final teamId = membership.team.id;
+    final provider = playerManagementControllerProvider(teamId);
+    // Houdt de provider (autoDispose) vast zolang het beheer openstaat.
+    final subscription = ref.listenManual(provider, (_, _) {});
+    try {
+      final state = await ref.read(provider.future);
+      if (!mounted) return;
+      final player = state.player(widget.playerId);
+      if (player == null) throw const NotFoundException();
+      final result = await managePlayer(
+        context,
+        ref,
+        membership: membership,
+        player: player,
+        readOnly: state.writesForbidden,
+        showProfile: false,
+      );
+      if (!mounted) return;
+      if (result == PlayerManageResult.deleted) {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRoutes.players);
+        }
+        return;
+      }
+      await _refresh(teamId);
+    } on Object catch (error) {
+      if (mounted) {
+        showRosterError(
+          context,
+          AppLocalizations.of(context).pmLoadError,
+          error,
+        );
+      }
+    } finally {
+      subscription.close();
+      _manageBusy = false;
     }
   }
 
@@ -142,7 +197,13 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
         player: player,
         positionLabel: sport.positionLabel(player.position),
       ),
-      if (detail.canManage) PlayerManageCard(player: player),
+      if (detail.canManage)
+        PlayerManageCard(
+          player: player,
+          onManage: membership.isTrainer && !membership.team.isDemo
+              ? () => _manage(membership)
+              : null,
+        ),
       // Geblesseerd melden doet een speler met een account zelf (de server
       // weigert het de trainer); fit melden mag de trainer altijd. Staat hij
       // niet geblesseerd en heeft hij een account, dan geen schakelaar.

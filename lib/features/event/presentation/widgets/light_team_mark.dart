@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/network_logo.dart';
+import '../../../../core/widgets/team_name_line.dart';
 
 /// Initialen voor een tegenstander zonder logo: "De Kwikstaarten 2" → "DK".
 String matchFieldInitials(String name) {
@@ -18,7 +19,7 @@ String matchFieldInitials(String name) {
 
 /// Een ploeg op het lichte veld (bord Wedstrijd), bovenaan het
 /// wedstrijddetail en op het live-scherm: rondje van 54 met inkrand en
-/// daaronder de naam in smalle hoofdletters. Wij in de clubkleur met witte
+/// daaronder de naam op één regel ([TeamNameLine]). Wij in de clubkleur met witte
 /// initialen (of het clublogo op wit), de tegenstander wit met zijn logo of
 /// initialen.
 class LightTeamMark extends StatelessWidget {
@@ -83,23 +84,7 @@ class LightTeamMark extends StatelessWidget {
                 ),
         ),
         const SizedBox(height: 6),
-        // De naam groeit tot 1,6× mee: groter breekt hij midden in een
-        // woord ("ARNH/EMIA"). Hij staat ook voluit in de titelbalk.
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.6,
-          child: Text(
-            name.toUpperCase(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: DesignType.cond(
-              fontSize: 12,
-              color: AssistjeDesign.ink,
-              height: 1.15,
-              letterSpacing: 0.72,
-            ),
-          ),
-        ),
+        TeamNameLine(name),
       ],
     );
   }

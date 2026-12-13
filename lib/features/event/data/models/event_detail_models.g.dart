@@ -448,6 +448,7 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
       .toList(),
   isTrainer: json['is_trainer'] as bool? ?? false,
   canAssignTeams: json['can_assign_teams'] as bool? ?? false,
+  hasBoard: json['has_board'] as bool? ?? false,
   duties:
       (json['duties'] as List<dynamic>?)
           ?.map((e) => EventDuty.fromJson(e as Map<String, dynamic>))
@@ -499,6 +500,7 @@ Map<String, dynamic> _$EventDetailToJson(_EventDetail instance) =>
       'carpool_offers': instance.carpoolOffers?.map((e) => e.toJson()).toList(),
       'is_trainer': instance.isTrainer,
       'can_assign_teams': instance.canAssignTeams,
+      'has_board': instance.hasBoard,
       'duties': instance.duties.map((e) => e.toJson()).toList(),
       'flag': instance.flag?.toJson(),
       'savings_pot': instance.savingsPot?.toJson(),

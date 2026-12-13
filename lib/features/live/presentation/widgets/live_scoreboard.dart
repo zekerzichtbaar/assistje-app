@@ -39,7 +39,7 @@ class LiveScoreboard extends StatelessWidget {
 
   final LiveMatch match;
   final DateTime now;
-  final VoidCallback onToggleFollow;
+  final VoidCallback? onToggleFollow;
 
   /// Extra secties onder de stand (klokbediening, "Gebeurtenis").
   final List<Widget> footer;
@@ -190,10 +190,8 @@ class LiveScoreboard extends StatelessWidget {
                     )
                   else
                     const SizedBox.shrink(),
-                  _FollowButton(
-                    following: match.followingLive,
-                    onTap: onToggleFollow,
-                  ),
+                  if (onToggleFollow case final onTap?)
+                    _FollowButton(following: match.followingLive, onTap: onTap),
                 ],
               ),
             ),
@@ -580,7 +578,7 @@ class _LightWatchRow extends StatelessWidget {
   const _LightWatchRow({required this.match, required this.onToggleFollow});
 
   final LiveMatch match;
-  final VoidCallback onToggleFollow;
+  final VoidCallback? onToggleFollow;
 
   @override
   Widget build(BuildContext context) {
@@ -621,7 +619,8 @@ class _LightWatchRow extends StatelessWidget {
             )
           else
             const SizedBox.shrink(),
-          _FollowButton(following: match.followingLive, onTap: onToggleFollow),
+          if (onToggleFollow case final onTap?)
+            _FollowButton(following: match.followingLive, onTap: onTap),
         ],
       ),
     );

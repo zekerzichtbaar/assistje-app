@@ -20,9 +20,7 @@ void main() {
   Glyph glyphOf(WidgetTester tester, String item) =>
       tester.widget<Glyph>(find.byKey(ValueKey('nav-glyph-$item')));
 
-  testWidgets('tabbalk: effen vlak zonder glas en zonder schaduw', (
-    tester,
-  ) async {
+  testWidgets('tabbalk: effen vlak zonder glas', (tester) async {
     await pumpSignedIn(tester, teams: [player]);
 
     final surface = tester.widget<DecoratedBox>(
@@ -31,7 +29,6 @@ void main() {
     final decoration = surface.decoration as BoxDecoration;
     final t = AssistjeTokens.of(tester.element(find.byType(GlassTabBar)));
     expect(decoration.color, t.surface);
-    expect(decoration.boxShadow, isNull);
     expect(decoration.border, isNotNull);
     expect(
       find.descendant(

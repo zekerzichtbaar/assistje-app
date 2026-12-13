@@ -21,8 +21,8 @@ const Color _amber400 = StatusColors.amber400;
 
 /// De diensten bij deze wedstrijd (`EventDutiesSection.tsx`): voor iedereen
 /// leesbaar; een trainer ([canAssign]) tikt een regel aan en kiest een
-/// persoon of groep. De vlaggersregel staat erbij maar is alleen-lezen
-/// (wijzigen zit nog niet in de API).
+/// persoon of groep. De vlaggersregel heeft een eigen sheet ([onFlag]), voor
+/// wie de wedstrijd bijhoudt.
 class EventDutiesSection extends StatelessWidget {
   const EventDutiesSection({
     super.key,
@@ -31,6 +31,7 @@ class EventDutiesSection extends StatelessWidget {
     required this.canAssign,
     required this.onAssign,
     this.flag,
+    this.onFlag,
   });
 
   final EventKey eventKey;
@@ -40,6 +41,9 @@ class EventDutiesSection extends StatelessWidget {
 
   /// Wijst optie `key` (of `null` = niemand) toe; geeft de fout terug.
   final Future<Object?> Function(EventDuty row, String? key) onAssign;
+
+  /// Opent het indelen van de vlaggers; `null` = alleen lezen.
+  final VoidCallback? onFlag;
 
   Future<void> _open(BuildContext context, EventDuty row) async {
     unawaited(Haptics.light());
@@ -60,13 +64,13 @@ class EventDutiesSection extends StatelessWidget {
     final rows = <Widget>[
       for (final row in duties)
         _DutyRow(row: row, onTap: canAssign ? () => _open(context, row) : null),
-      if (flag != null) _FlagRow(flag: flag),
+      if (flag != null) _FlagRow(flag: flag, onTap: onFlag),
     ];
     return EventSectionCard(
       key: const ValueKey('event-duties'),
       title: l10n.dutiesEventTitle,
-      // Alleen de trainer tikt een regel aan; voor de rest informeert hij.
-      lifted: canAssign,
+      // Wie iets mag indelen tikt een regel aan; voor de rest informeert hij.
+      lifted: canAssign || (flag != null && onFlag != null),
       child: Column(
         children: [
           for (final (index, row) in rows.indexed) ...[
@@ -336,9 +340,10 @@ class _DutyRow extends StatelessWidget {
 }
 
 class _FlagRow extends StatelessWidget {
-  const _FlagRow({required this.flag});
+  const _FlagRow({required this.flag, this.onTap});
 
   final FlagDuty flag;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -361,6 +366,7 @@ class _FlagRow extends StatelessWidget {
             ? l10n.dutiesEventNobody
             : flag.names.join(' → '),
         detail: switches,
+        onTap: onTap,
       ),
     );
   }
