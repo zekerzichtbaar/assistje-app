@@ -52,7 +52,8 @@ class _NoTeamScreenState extends ConsumerState<NoTeamScreen> {
       hero: DoorBoardHero(tagline: l10n.loginTagline),
       card: DoorBoardCard(
         children: [
-          DoorBoardHeading(title: l10n.noTeamTitle, text: l10n.noTeamBody),
+          DoorBoardHeading(title: l10n.noTeamTitle),
+          DoorBoardNote(text: l10n.noTeamBody),
           DoorBoardButton(
             key: const Key('no-team-check'),
             label: l10n.noTeamCheck,

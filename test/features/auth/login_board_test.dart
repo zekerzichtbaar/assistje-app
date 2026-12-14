@@ -12,6 +12,7 @@ import 'package:assistje/features/auth/presentation/widgets/door_board.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/pump.dart';
@@ -117,35 +118,36 @@ void _expectBoard(WidgetTester tester) {
     findsOneWidget,
   );
 
-  // Daan in een wit rondje van 136, inkrand, kaartschaduw, −4°.
-  final daan = find.byKey(const Key('door-daan'));
-  expect(tester.getSize(daan), const Size(136, 136));
-  final daanDeco = _decoration(tester, daan);
-  expect(daanDeco.color, Colors.white);
-  expect(daanDeco.shape, BoxShape.circle);
-  _expectInkBorder(daanDeco);
-  expect(daanDeco.boxShadow, [
+  // Het logo in een wit rondje van 136, inkrand, kaartschaduw, −4°.
+  final logo = find.byKey(const Key('door-logo'));
+  expect(tester.getSize(logo), const Size(136, 136));
+  final logoDeco = _decoration(tester, logo);
+  expect(logoDeco.color, Colors.white);
+  expect(logoDeco.shape, BoxShape.circle);
+  _expectInkBorder(logoDeco);
+  expect(logoDeco.boxShadow, [
     const BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
   ]);
-  expect(_degrees(tester, daan), closeTo(-4, 0.01));
-  final image = tester.widget<Image>(
-    find.descendant(of: daan, matching: find.byType(Image)),
+  expect(_degrees(tester, logo), closeTo(-4, 0.01));
+  final image = tester.widget<SvgPicture>(
+    find.descendant(of: logo, matching: find.byType(SvgPicture)),
   );
-  expect((image.image as AssetImage).assetName, Presenter.daan.asset);
-  expect((image.width, image.height), (72.0, 91.0));
+  expect(
+    (image.bytesLoader as SvgAssetLoader).assetName,
+    Presenter.assistje.asset,
+  );
+  expect((image.width, image.height), (66.0, 84.0));
   // Bovenkant zoals op het bord: 96 van de bovenkant van het scherm (vóór
   // het draaien).
-  expect(tester.getRect(_turn(daan)).top, 96);
+  expect(tester.getRect(_turn(logo)).top, 96);
 
-  // "Assistje" in Archivo Black 54 met een witte harde schaduw.
+  // "Assistje" in de gewone letter van de app, zonder witte rand.
   final brand = tester.widget<Text>(find.byKey(const Key('door-brand')));
   expect(brand.data, 'Assistje');
-  expect(brand.style!.fontFamily, 'ArchivoBlack');
-  expect(brand.style!.fontSize, 54);
+  expect(brand.style!.fontFamily, isNull);
+  expect(brand.style!.fontSize, 46);
   expect(brand.style!.height, 1);
-  expect(brand.style!.shadows, [
-    const Shadow(color: Colors.white, offset: Offset(3, 3)),
-  ]);
+  expect(brand.style!.shadows, isNull);
 
   // Tagline als zon-gele pil, +2°, cond 14.
   final tagline = find.byKey(const Key('door-tagline'));
@@ -180,6 +182,15 @@ void _expectBoard(WidgetTester tester) {
   final headline = tester.widget<Text>(find.text('Log in bij je team'));
   expect(headline.style!.fontFamily, 'ArchivoBlack');
   expect(headline.style!.fontSize, 24);
+
+  // Daan loodst je erdoorheen, als avatar met een ballon in de kaart.
+  expect(
+    find.descendant(
+      of: find.byKey(const Key('login-intro')),
+      matching: find.byType(PresenterFace),
+    ),
+    findsOneWidget,
+  );
 
   // Label cond 13 boven het veld (6 ertussen), geen zwevend label in het veld.
   final label = find.text('E-MAILADRES');
@@ -429,12 +440,12 @@ void main() {
         expect(visible.contains(rect.bottomRight), isTrue, reason: key);
       }
       // De held maakt plaats.
-      expect(find.byKey(const Key('door-daan')), findsNothing);
+      expect(find.byKey(const Key('door-logo')), findsNothing);
 
       // Toetsenbord dicht: de held komt terug.
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('door-daan')), findsOneWidget);
+      expect(find.byKey(const Key('door-logo')), findsOneWidget);
     });
 
     testWidgets('stap 2 in dezelfde vorm, terugknop als sticker', (
@@ -452,10 +463,10 @@ void main() {
       _expectInkBorder(cardDeco);
       expect(cardDeco.borderRadius, BorderRadius.circular(24));
 
-      // Een kleinere Daan, op de middenstip.
-      final daan = find.byKey(const Key('door-daan'));
-      expect(tester.getSize(daan), const Size(104, 104));
-      expect(tester.getCenter(daan).dy, DoorFieldPainter.centerY);
+      // Een kleiner logo, op de middenstip.
+      final logo = find.byKey(const Key('door-logo'));
+      expect(tester.getSize(logo), const Size(104, 104));
+      expect(tester.getCenter(logo).dy, DoorFieldPainter.centerY);
       expect(find.byKey(const Key('door-brand')), findsNothing);
 
       // Codeveld in de invoerstijl van stap 1, label erboven.
@@ -536,7 +547,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('door-daan')), findsOneWidget);
+      expect(find.byKey(const Key('door-logo')), findsOneWidget);
 
       await tester.tap(find.text('Opnieuw proberen'));
       await tester.pumpAndSettle();

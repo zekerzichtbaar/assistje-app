@@ -64,7 +64,8 @@ class _TermsGateState extends ConsumerState<TermsGate> {
       hero: DoorBoardHero(tagline: l10n.loginTagline),
       card: DoorBoardCard(
         children: [
-          DoorBoardHeading(title: l10n.termsTitle, text: l10n.termsBody),
+          DoorBoardHeading(title: l10n.termsTitle),
+          DoorBoardNote(text: l10n.termsBody),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [

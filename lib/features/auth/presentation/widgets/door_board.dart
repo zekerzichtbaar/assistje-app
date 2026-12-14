@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -13,9 +14,9 @@ import '../../../../core/widgets/app_spinner.dart';
 import '../../../../core/widgets/presenter.dart';
 
 // De deur volgens het bord Inloggen (`ontwerp/Inloggen.dc.html`): een veld
-// met middenlijn en middencirkel, Daan met de merknaam erboven en één witte
-// stickerkaart onderaan. Voor inloggen (beide stappen) en de laadfout bij
-// het opstarten. Meedoen, voorwaarden, geen-team, aanmelden en de intro's
+// met middenlijn en middencirkel, het logo met de merknaam eronder en één
+// witte stickerkaart onderaan, waarin Daan je er als avatar doorheen loodst.
+// Voor inloggen (beide stappen) en de laadfout bij het opstarten. Meedoen, voorwaarden, geen-team, aanmelden en de intro's
 // bouwen hierop voort (`DoorBoardScaffold`, of alleen `DoorBoardGround`).
 //
 // Altijd licht, ook in het donkere thema: alles staat in `AppTheme.light`.
@@ -247,7 +248,7 @@ class DoorBoardScaffold extends StatelessWidget {
   }
 }
 
-/// De held van het bord: Daan in een wit rondje (−4°), "Assistje" en de
+/// De held van het bord: het logo in een wit rondje (−4°), "Assistje" en de
 /// tagline als gele pil (+2°). [compact]: alleen een kleiner rondje.
 class DoorBoardHero extends StatelessWidget {
   const DoorBoardHero({this.tagline, this.compact = false, super.key});
@@ -264,13 +265,13 @@ class DoorBoardHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final daan = _DaanBadge(size: compact ? compactBadgeSize : badgeSize);
+    final logo = _LogoBadge(size: compact ? compactBadgeSize : badgeSize);
     final tagline = this.tagline;
-    if (compact) return daan;
+    if (compact) return logo;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        daan,
+        logo,
         // Gap 14 plus de 8 marge boven de kop.
         const SizedBox(height: 22),
         Semantics(
@@ -280,21 +281,18 @@ class DoorBoardHero extends StatelessWidget {
             child: Text(
               brand,
               key: const Key('door-brand'),
-              // Al 54: groeit niet verder mee met grote tekst.
+              // Al 46: groeit niet verder mee met grote tekst.
               textScaler: MediaQuery.textScalerOf(
                 context,
               ).clamp(maxScaleFactor: 1),
-              style:
-                  DesignType.wide(
-                    fontSize: 54,
-                    height: 1,
-                    color: AssistjeDesign.ink,
-                  ).copyWith(
-                    letterSpacing: -0.02 * 54,
-                    shadows: const [
-                      Shadow(color: Colors.white, offset: Offset(3, 3)),
-                    ],
-                  ),
+              // De gewone letter van de app, zonder rand of schaduw.
+              style: const TextStyle(
+                fontSize: 46,
+                height: 1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.02 * 46,
+                color: AssistjeDesign.ink,
+              ),
             ),
           ),
         ),
@@ -304,20 +302,21 @@ class DoorBoardHero extends StatelessWidget {
   }
 }
 
-/// Daan in een wit rondje met inkrand en kaartschaduw, 4° naar links.
-class _DaanBadge extends StatelessWidget {
-  const _DaanBadge({required this.size});
+/// Het logo (de mascotte) in een wit rondje met inkrand en kaartschaduw, 4°
+/// naar links.
+class _LogoBadge extends StatelessWidget {
+  const _LogoBadge({required this.size});
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    // Op het bord 72×91 in een rondje van 136.
+    // 66×84 in een rondje van 136; de tekening is 63×80.
     final scale = size / DoorBoardHero.badgeSize;
     return Transform.rotate(
       angle: -4 * math.pi / 180,
       child: Container(
-        key: const Key('door-daan'),
+        key: const Key('door-logo'),
         width: size,
         height: size,
         alignment: Alignment.center,
@@ -331,11 +330,10 @@ class _DaanBadge extends StatelessWidget {
           boxShadow: _light.shadow(StickerLift.card),
         ),
         child: ExcludeSemantics(
-          child: Image.asset(
-            Presenter.daan.asset,
-            width: (72 * scale).roundToDouble(),
-            height: (91 * scale).roundToDouble(),
-            fit: BoxFit.contain,
+          child: SvgPicture.asset(
+            Presenter.assistje.asset,
+            width: (66 * scale).roundToDouble(),
+            height: (84 * scale).roundToDouble(),
           ),
         ),
       ),

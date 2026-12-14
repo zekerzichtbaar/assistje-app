@@ -103,8 +103,8 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
           title: invite.name.isEmpty
               ? l10n.inviteHelloAnonymous
               : l10n.inviteHello(invite.name),
-          text: l10n.inviteSubtitle,
         ),
+        DoorBoardNote(text: l10n.inviteSubtitle),
         // Daan zegt wat er mis is, zonder rood vlak (regel 6).
         if (error != null) DoorBoardNote(text: error, error: true),
         DoorBoardButton(

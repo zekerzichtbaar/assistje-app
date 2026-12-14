@@ -6,14 +6,14 @@ import '../../../../core/widgets/sticker_icon_button.dart';
 import '../../../auth/presentation/widgets/door_board.dart';
 
 // Aanmelden op de deur van het bord Inloggen (`door_board.dart`): dezelfde
-// grond, Daan op de middenstip en één witte stickerkaart per stap, zoals
+// grond, het logo op de middenstip en één witte stickerkaart per stap, zoals
 // meedoen. Zo wisselt de grond niet meer tussen inloggen, meedoen en
 // aanmelden. Altijd licht, ook in het donkere thema.
 
 /// Het lichte stickerontwerp, los van het thema: de deur is altijd licht.
 const AssistjeDesign _light = AssistjeDesign(dark: false);
 
-/// Een aanmeldscherm: [leading] linksboven (sluiten of terug), Daan op de
+/// Een aanmeldscherm: [leading] linksboven (sluiten of terug), het logo op de
 /// middenstip en [card] onderaan.
 class SignupBoard extends StatelessWidget {
   const SignupBoard({required this.card, required this.leading, super.key});
@@ -22,7 +22,7 @@ class SignupBoard extends StatelessWidget {
   final Widget card;
   final Widget leading;
 
-  /// Daan ligt op de middenstip, zoals bij de inlogcode en meedoen.
+  /// Het logo ligt op de middenstip, zoals bij de inlogcode en meedoen.
   static const double heroTop =
       DoorFieldPainter.centerY - DoorBoardHero.compactBadgeSize / 2;
 

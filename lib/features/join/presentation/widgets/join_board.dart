@@ -8,7 +8,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/door_board.dart';
 
 // Meedoen (teamlink, bevestiglink, uitnodiging) op de deur van het bord
-// Inloggen (`door_board.dart`): dezelfde grond, Daan op de middenstip en één
+// Inloggen (`door_board.dart`): dezelfde grond, het logo op de middenstip en één
 // witte stickerkaart. Zo wisselt de grond niet meer tussen inloggen en
 // meedoen. Altijd licht, ook in het donkere thema.
 
@@ -16,7 +16,7 @@ import '../../../auth/presentation/widgets/door_board.dart';
 const AssistjeDesign _light = AssistjeDesign(dark: false);
 
 /// Een publiek meedoen-scherm: de sluitknop linksboven (naar de app;
-/// uitgelogd brengt de router je dan naar het loginscherm), Daan op de
+/// uitgelogd brengt de router je dan naar het loginscherm), het logo op de
 /// middenstip en [card] onderaan.
 class JoinBoard extends StatelessWidget {
   const JoinBoard({required this.card, this.onClose, super.key});
@@ -25,7 +25,7 @@ class JoinBoard extends StatelessWidget {
   final Widget card;
   final VoidCallback? onClose;
 
-  /// Daan ligt op de middenstip, zoals bij de inlogcode.
+  /// Het logo ligt op de middenstip, zoals bij de inlogcode.
   static const double heroTop =
       DoorFieldPainter.centerY - DoorBoardHero.compactBadgeSize / 2;
 

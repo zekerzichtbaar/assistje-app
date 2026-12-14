@@ -158,15 +158,13 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
           color: AssistjeDesign.ink,
         ),
       ),
-      // Daan ligt op de middenstip, als de bal bij de aftrap.
+      // Het logo ligt op de middenstip, als de bal bij de aftrap.
       hero: const DoorBoardHero(compact: true),
       heroTop: DoorFieldPainter.centerY - DoorBoardHero.compactBadgeSize / 2,
       card: DoorBoardCard(
         children: [
-          DoorBoardHeading(
-            title: l10n.loginCodeHeadline,
-            text: l10n.loginCodeIntro(widget.email),
-          ),
+          DoorBoardHeading(title: l10n.loginCodeHeadline),
+          DoorBoardNote(text: l10n.loginCodeIntro(widget.email)),
           DoorBoardField(
             label: l10n.loginCodeLabel,
             field: TextField(

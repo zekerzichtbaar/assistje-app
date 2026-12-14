@@ -108,11 +108,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       card: AutofillGroup(
         child: DoorBoardCard(
           children: [
-            DoorBoardHeading(title: l10n.loginHeadline, text: l10n.loginIntro),
+            DoorBoardHeading(title: l10n.loginHeadline),
+            // Daan loodst je erdoorheen; na een verlopen sessie vertelt hij
+            // eerst waarom je hier weer staat.
             if (ref.watch(sessionExpiredProvider))
               DoorBoardNote(
                 key: const Key('login-session-expired'),
                 text: l10n.loginSessionExpired,
+              )
+            else
+              DoorBoardNote(
+                key: const Key('login-intro'),
+                text: l10n.loginIntro,
               ),
             DoorBoardField(
               label: l10n.loginEmailLabel,

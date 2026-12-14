@@ -195,7 +195,7 @@ void _expectDoor(WidgetTester tester, {double width = 390}) {
   expect(Theme.of(tester.element(card)).brightness, Brightness.light);
 
   // Daan (compact) ligt boven de kaart, zonder merknaam.
-  final daan = find.byKey(const Key('door-daan'));
+  final daan = find.byKey(const Key('door-logo'));
   expect(daan, findsOneWidget);
   expect(find.byKey(const Key('door-brand')), findsNothing);
 }
@@ -342,7 +342,7 @@ void _expectField(WidgetTester tester, Key key, String label, {String? hint}) {
 void _expectSportStep(WidgetTester tester) {
   _expectDoor(tester);
   expect(
-    tester.getSize(find.byKey(const Key('door-daan'))),
+    tester.getSize(find.byKey(const Key('door-logo'))),
     const Size(104, 104),
   );
   expect(find.byKey(const ValueKey('signup-step-sport')), findsOneWidget);

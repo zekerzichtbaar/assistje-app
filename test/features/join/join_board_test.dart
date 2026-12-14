@@ -241,7 +241,7 @@ void _expectRoleStep(WidgetTester tester) {
   _expectDoor(tester);
 
   // Daan klein (104) op de middenstip, zonder merknaam.
-  final daan = find.byKey(const Key('door-daan'));
+  final daan = find.byKey(const Key('door-logo'));
   expect(tester.getSize(daan), const Size(104, 104));
   expect(tester.getCenter(daan).dy, closeTo(DoorFieldPainter.centerY, 0.5));
   expect(find.byKey(const Key('door-brand')), findsNothing);
@@ -598,7 +598,7 @@ void main() {
         _expectDoor(tester);
         // De volle held: Daan 136, de merknaam en de tagline.
         expect(
-          tester.getSize(find.byKey(const Key('door-daan'))),
+          tester.getSize(find.byKey(const Key('door-logo'))),
           const Size(136, 136),
         );
         expect(find.byKey(const Key('door-brand')), findsOneWidget);

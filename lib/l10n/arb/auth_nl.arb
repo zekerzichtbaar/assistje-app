@@ -8,7 +8,7 @@
   "@loginHeadline": {
     "description": "Kop op het inlogscherm (e-mailstap)"
   },
-  "loginIntro": "Vul je e-mailadres in. We mailen je een inlogcode.",
+  "loginIntro": "Hoi, ik ben Daan! Vul je e-mailadres in, dan mail ik je een inlogcode.",
   "loginSessionExpired": "Je bent uitgelogd omdat je de app een tijd niet gebruikte. Log opnieuw in met je e-mailadres.",
   "@loginSessionExpired": {
     "description": "Op het inlogscherm na een 401 (token verlopen na 90 dagen zonder gebruik, of ingetrokken)"
@@ -22,7 +22,7 @@
     "description": "429 bij het aanvragen van een inlogmail"
   },
   "loginCodeHeadline": "Vul je code in",
-  "loginCodeIntro": "We hebben een mail met een code van zes cijfers gestuurd naar {email}.",
+  "loginCodeIntro": "Ik heb een code van zes cijfers gemaild naar {email}.",
   "@loginCodeIntro": {
     "description": "Uitleg op het codescherm",
     "placeholders": {
