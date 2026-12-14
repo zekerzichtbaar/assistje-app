@@ -13,7 +13,7 @@ import 'roster_ui.dart';
 ///
 /// Licht: rij 14/10, naam Figtree 700 15, positie 13 `muted` en een
 /// inktpijltje van 14. Jouw rij ([isMe]) is een zon-gele sticker (ronding
-/// 12, schaduw 2, marge 2/6) met het scheve "Jij"-label erin; marge en
+/// 12, schaduw 2, marge 2/6) zonder "Jij"-label; marge en
 /// binnenruimte samen zijn die van een gewone rij, zodat alles recht onder
 /// elkaar blijft staan. Donker: de rij van altijd.
 class RosterPlayerTile extends StatelessWidget {
@@ -79,6 +79,10 @@ class RosterPlayerTile extends StatelessWidget {
                 children: [
                   Text(
                     p.name,
+                    // Zonder label zegt alleen de kleur dat jij het bent.
+                    semanticsLabel: isMe
+                        ? '${p.name}, ${l10n.playerDetailSelfBadge}'
+                        : null,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: rosterNameStyle(t),
@@ -95,12 +99,6 @@ class RosterPlayerTile extends StatelessWidget {
                     ),
                   if (p.isGuest)
                     RosterBadge.amber(label: l10n.rosterGuestBadge),
-                  if (isMe)
-                    YouTag(
-                      key: const ValueKey('roster-player-you'),
-                      label: l10n.playerDetailSelfBadge,
-                      fill: Colors.white,
-                    ),
                 ],
               ),
               if (positionLabel != null)

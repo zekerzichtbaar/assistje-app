@@ -263,14 +263,14 @@ void main() {
         final card = tester.widget<AppCard>(_key('poule-standing'));
         expect(card.lifted, isTrue);
         expect(card.padding, const EdgeInsets.fromLTRB(0, 4, 0, 6));
-        // Geen streep boven onze rij (die heeft een rand), wel tussen de
-        // andere ploegen.
+        // Geen streep boven of onder onze rij (die heeft een rand), wel
+        // tussen de andere ploegen.
         expect(
           find.descendant(
             of: _key('poule-standing'),
             matching: _key('sticker-divider'),
           ),
-          findsNWidgets(2),
+          findsOneWidget,
         );
 
         final own = _decoration(tester, _key('poule-standing-1'))!;

@@ -170,7 +170,7 @@ void main() {
     });
 
     testWidgets('jouw rij: zon-gele sticker met schaduw 2 en marge 2/6, '
-        'zonder stippellijn erboven, met het scheve Jij-label', (tester) async {
+        'zonder stippellijn erboven en zonder Jij-label', (tester) async {
       await _open(tester, roster: _fullRoster());
       final mine = byKey('roster-player-mine');
       expect(mine, findsOneWidget);
@@ -195,11 +195,44 @@ void main() {
         inside(byKey('roster-section-mid'), find.byType(StickerDivider)),
         findsNothing,
       );
-      final you = inside(mine, find.byType(YouTag));
-      expect(you, findsOneWidget);
-      expect(tester.widget<YouTag>(you).fill, Colors.white);
-      // Eén scheef ding op het scherm.
-      expect(find.byType(YouTag), findsOneWidget);
+      // De gele rij zegt het al; VoiceOver hoort het nog wel.
+      expect(find.byType(YouTag), findsNothing);
+      expect(
+        inside(
+          mine,
+          find.byWidgetPredicate(
+            (w) => w is Text && (w.semanticsLabel ?? '').endsWith(', jij'),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ook onder jouw rij geen stippellijn, wel tussen de rest', (
+      tester,
+    ) async {
+      Map<String, dynamic> mid(int id, int number, String name) => {
+        ..._me(),
+        'id': id,
+        'shirt_number': number,
+        'name': name,
+      };
+      await _open(
+        tester,
+        roster: RosterFixtures.roster(
+          players: [_me(), mid(21, 21, 'Lot Later'), mid(22, 22, 'Max Midden')],
+        ),
+      );
+      // Jij | Lot - - Max: alleen de streep tussen Lot en Max.
+      final divider = inside(
+        byKey('roster-section-mid'),
+        find.byType(StickerDivider),
+      );
+      expect(divider, findsOneWidget);
+      expect(
+        tester.getTopLeft(divider).dy,
+        greaterThan(tester.getTopLeft(byKey('roster-player-21')).dy),
+      );
     });
 
     testWidgets('zonder profiel staat er niemand geel', (tester) async {

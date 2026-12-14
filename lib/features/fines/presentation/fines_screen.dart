@@ -1188,7 +1188,7 @@ class _PeriodChip extends StatelessWidget {
 
 /// Per persoon (licht, bord Boetepot): één sticker met de rijen onder
 /// elkaar, gescheiden door stippellijnen. Jouw rij is een zon-gele sticker
-/// in de kaart, zonder stippellijn erboven.
+/// in de kaart, zonder stippellijn erboven of eronder.
 class _PeopleCard extends StatelessWidget {
   const _PeopleCard({required this.rows, required this.onTap});
 
@@ -1203,7 +1203,8 @@ class _PeopleCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (index, row) in rows.indexed) ...[
-          if (index > 0 && !row.isMe) const StickerDivider(),
+          if (index > 0 && !row.isMe && !rows[index - 1].isMe)
+            const StickerDivider(),
           _PersonRow(
             row: row,
             fill: _avatarFill(index),

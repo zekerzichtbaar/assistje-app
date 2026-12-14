@@ -361,7 +361,7 @@ void main() {
     });
 
     testWidgets('jouw rij: zon-gele sticker (ronding 12, schaduw 2, 2/6 '
-        'van de rand) met het scheve "Jij", zonder stippellijnen erom', (
+        'van de rand) zonder "Jij"-label en zonder stippellijnen erom', (
       tester,
     ) async {
       await _open(tester);
@@ -377,9 +377,17 @@ void main() {
       expect(box.borderRadius, BorderRadius.circular(12));
       _expectInk(box.border);
       _expectLift(box.boxShadow, 2);
-      expect(_in(self, find.byType(YouTag)), findsOneWidget);
-      // Eén scheef ding per scherm.
-      expect(find.byType(YouTag), findsOneWidget);
+      // De gele rij zegt het al; VoiceOver hoort het nog wel.
+      expect(find.byType(YouTag), findsNothing);
+      expect(
+        _in(
+          self,
+          find.byWidgetPredicate(
+            (w) => w is Text && (w.semanticsLabel ?? '').endsWith(', jij'),
+          ),
+        ),
+        findsOneWidget,
+      );
       // Tom (jij) en Anja direct onder elkaar: geen stippellijn ertussen.
       expect(
         _in(_key('pm-section-trainers'), find.byType(StickerDivider)),
@@ -407,7 +415,7 @@ void main() {
         find.ancestor(of: _key('pm-player-12'), matching: _key('pm-self-row')),
         findsNothing,
       );
-      expect(find.byType(YouTag), findsOneWidget);
+      expect(find.byType(YouTag), findsNothing);
       // Tom staat niet meer los bij de trainers (hij heeft een profiel).
       expect(_key('pm-trainer-3'), findsNothing);
       // Linda | Tom (geel) | Kees: geen stippellijnen rond de gele rij.

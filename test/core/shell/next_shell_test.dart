@@ -112,4 +112,22 @@ void main() {
       const Size(44, 44),
     );
   });
+
+  testWidgets('de knoppen bovenin staan recht boven de titel en de inhoud', (
+    tester,
+  ) async {
+    await pumpSignedIn(tester, teams: [player]);
+    final home = tester.getRect(find.byKey(const Key('shell-home')));
+    final bell = tester.getRect(find.byKey(const Key('shell-bell')));
+    final width = tester.getSize(find.byType(MaterialApp)).width;
+    expect(home.left, 18);
+    expect(width - bell.right, 18);
+
+    await tester.tap(find.byKey(const Key('tab-stats')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const Key('placeholder-title')).last).left,
+      home.left,
+    );
+  });
 }

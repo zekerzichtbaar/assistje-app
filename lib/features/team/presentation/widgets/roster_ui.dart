@@ -73,8 +73,8 @@ class RosterBadge extends StatelessWidget {
 /// Licht: het label in de smalle hoofdletter boven een stickerkaart met
 /// stippellijnen tussen de rijen. De kaart heeft alleen een schaduw als er
 /// iets in te tikken is ([lifted]); een rij uit [stickerRows] is zelf een
-/// sticker en krijgt geen stippellijn erboven. Donker: de [SectionCard] van
-/// altijd.
+/// sticker en krijgt geen stippellijn erboven of eronder. Donker: de
+/// [SectionCard] van altijd.
 class RosterSectionCard extends StatelessWidget {
   const RosterSectionCard({
     super.key,
@@ -111,7 +111,9 @@ class RosterSectionCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0 && (dark || !stickerRows.contains(i)))
+          if (i > 0 &&
+              (dark ||
+                  !(stickerRows.contains(i - 1) || stickerRows.contains(i))))
             const StickerDivider(),
           children[i],
         ],

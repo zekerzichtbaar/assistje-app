@@ -37,13 +37,15 @@ class MoreScreen extends ConsumerWidget {
         ? const <NavItem>[]
         : buildMenuItems(membership).where((item) => !item.isTab).toList();
 
+    final side = AssistjeDesign.of(context).dark ? 16.0 : 18.0;
+
     return Scaffold(
       body: ListView(
         key: const Key('more-list'),
         padding: EdgeInsets.fromLTRB(
-          16,
+          side,
           ShellInsets.top(context),
-          16,
+          side,
           ShellInsets.bottom(context),
         ),
         children: [

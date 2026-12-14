@@ -201,7 +201,7 @@ class PouleStandingTable extends StatelessWidget {
 
   /// `.stk` met `padding: 4px 0 6px`: een kopregel van 34 in smalle
   /// hoofdletters, dan de ploegen, gescheiden door stippellijnen. Onze rij
-  /// heeft een eigen rand en dus geen stippellijn erboven.
+  /// heeft een eigen rand en dus geen stippellijn erboven of eronder.
   Widget _sticker(AppLocalizations l10n, AssistjeTokens t) {
     final head = DesignType.cond(
       fontSize: 12,
@@ -232,7 +232,7 @@ class PouleStandingTable extends StatelessWidget {
             ),
           ),
           for (final (index, row) in standing.indexed) ...[
-            if (index > 0 && !row.isOwn)
+            if (index > 0 && !row.isOwn && !standing[index - 1].isOwn)
               const StickerDivider(
                 indent: _StandingColumns.rowMargin,
                 endIndent: _StandingColumns.rowMargin,
@@ -639,7 +639,9 @@ class PouleMatchDayCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, match) in day.matches.indexed) ...[
-                if (index > 0 && !_isOurs(match))
+                if (index > 0 &&
+                    !_isOurs(match) &&
+                    !_isOurs(day.matches[index - 1]))
                   const StickerDivider(
                     indent: _StandingColumns.rowMargin,
                     endIndent: _StandingColumns.rowMargin,

@@ -512,13 +512,13 @@ void main() {
         ),
         findsNothing,
       );
-      // Geen streep boven jouw rij (die heeft een rand), wel eronder.
+      // Geen streep boven of onder jouw rij (die heeft een rand).
       expect(
         find.descendant(
           of: _key('fines-people'),
           matching: _key('sticker-divider'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
 
       // Jouw rij: zon-geel, inkrand, ronding 12, schaduw 2, marge 6/2.

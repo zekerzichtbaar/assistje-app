@@ -132,8 +132,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 // de acties (⋯) naast de bel.
                 Positioned(
                   top: padding.top + ShellInsets.pillTopGap,
-                  left: padding.left + 12,
-                  right: padding.right + 12,
+                  left: padding.left + ShellInsets.side(context),
+                  right: padding.right + ShellInsets.side(context),
                   child: Row(
                     children: [
                       HomeBackPill(
