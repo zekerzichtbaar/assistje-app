@@ -110,6 +110,25 @@ class _Scene {
 
   int get totalMs => _longest(layers);
 
+  /// Een stilstaand stuk als losse tekening.
+  String svgOf(_SvgLayer layer) =>
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+      'overflow="visible">$defs${layer.body}</svg>';
+
+  /// Alle losse tekeningen waaruit het bewegingsje bestaat.
+  Iterable<String> get svgs => _svgsIn(layers);
+
+  Iterable<String> _svgsIn(List<_Layer> layers) sync* {
+    for (final layer in layers) {
+      switch (layer) {
+        case _SvgLayer():
+          yield svgOf(layer);
+        case _AnimLayer(:final children):
+          yield* _svgsIn(children);
+      }
+    }
+  }
+
   static int _longest(List<_Layer> layers) {
     var most = 0;
     for (final layer in layers) {
@@ -207,10 +226,9 @@ class _MovingGlyphState extends State<_MovingGlyph>
     return [
       for (final layer in layers)
         switch (layer) {
-          _SvgLayer(:final body) => Positioned.fill(
+          _SvgLayer() => Positioned.fill(
             child: SvgPicture.string(
-              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
-              'overflow="visible">${widget.scene.defs}$body</svg>',
+              widget.scene.svgOf(layer),
               width: widget.size,
               height: widget.size,
               clipBehavior: Clip.none,

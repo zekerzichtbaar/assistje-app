@@ -3,6 +3,7 @@ import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
@@ -129,5 +130,41 @@ void main() {
     expect(pill.color, t.raised);
     expect((pill.border! as Border).top.color, t.line);
     expect(labelColor(tester, 'stats', 'Stats'), t.muted);
+  });
+
+  // In een release-build zet flutter_svg een tekening op de achtergrond om, en
+  // is hij de eerste keer even leeg: het tabicoon knipperde bij de eerste
+  // wissel. In debug (dus ook hier) gaat dat direct, dus kijkt deze test naar
+  // de oorzaak: wisselen mag geen tekening meer voor het eerst laden.
+  testWidgets('tabiconen liggen klaar voor de eerste wissel', (tester) async {
+    await pumpSignedIn(tester, teams: [player]);
+    await tester.pumpAndSettle();
+
+    Set<BytesLoader> loadersInBar({required bool skipOffstage}) => tester
+        .widgetList<SvgPicture>(
+          find.descendant(
+            of: find.byType(GlassTabBar, skipOffstage: skipOffstage),
+            matching: find.byType(SvgPicture, skipOffstage: skipOffstage),
+            skipOffstage: skipOffstage,
+          ),
+        )
+        .map((picture) => picture.bytesLoader)
+        .toSet();
+
+    final ready = loadersInBar(skipOffstage: false);
+    final shown = <BytesLoader>{};
+    for (final tab in ['stats', 'poule', 'agenda']) {
+      await tester.tap(find.byKey(ValueKey('tab-$tab')));
+      // Beeld voor beeld, door het hele bewegingsje heen.
+      for (var frame = 0; frame < 70; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        shown.addAll(loadersInBar(skipOffstage: true));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // Meer dan de stille en gekleurde iconen: ook de bewegende onderdelen.
+    expect(shown.length, greaterThan(6));
+    expect(shown.difference(ready), isEmpty);
   });
 }

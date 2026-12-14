@@ -141,19 +141,24 @@ class Glyph extends StatelessWidget {
   static String _hex(Color c) =>
       '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
-  @override
-  Widget build(BuildContext context) {
+  static String _svgFor(
+    BuildContext context,
+    GlyphName name,
+    double size,
+    GlyphTone tone,
+  ) {
     // Op kleine maten een iets stevigere lijn, net als op het web.
     final small = size <= 18;
-    final String svg;
-    if (tone == GlyphTone.color) {
-      svg = (small ? _colorSmall : _color)[name]!;
-    } else {
-      final t = AssistjeTokens.of(context);
-      svg = (small ? _quietSmall : _quiet)[name]!
-          .replaceAll('{paper}', _hex(t.surface))
-          .replaceAll('{ink}', _hex(t.muted));
-    }
+    if (tone == GlyphTone.color) return (small ? _colorSmall : _color)[name]!;
+    final t = AssistjeTokens.of(context);
+    return (small ? _quietSmall : _quiet)[name]!
+        .replaceAll('{paper}', _hex(t.surface))
+        .replaceAll('{ink}', _hex(t.muted));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final svg = _svgFor(context, name, size, tone);
     final still = SvgPicture.string(
       svg,
       width: size,
@@ -166,5 +171,44 @@ class Glyph extends StatelessWidget {
         : still;
     if (semanticLabel == null) return ExcludeSemantics(child: picture);
     return Semantics(label: semanticLabel, image: true, child: picture);
+  }
+}
+
+/// Houdt de tekeningen van [names] klaar: in kleur, gedempt en per bewegend
+/// onderdeel. Een SVG wordt pas omgezet als hij voor het eerst in beeld komt
+/// en is dan een paar frames leeg; daardoor knipperde een tabicoon bij de
+/// eerste wissel. Zolang deze (onzichtbare) widget er staat, blijven de
+/// plaatjes in het geheugen en staat een [Glyph] er meteen.
+class GlyphWarmup extends StatelessWidget {
+  const GlyphWarmup(this.names, {super.key, required this.size});
+
+  final Iterable<GlyphName> names;
+
+  /// De maat waarop de tekeningen straks staan (kleine hebben een eigen lijn).
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final svgs = {
+      for (final name in names) ...[
+        for (final tone in GlyphTone.values)
+          Glyph._svgFor(context, name, size, tone),
+        ...?_motion[name]?.svgs,
+      ],
+    };
+    return Offstage(
+      child: Stack(
+        children: [
+          for (final svg in svgs)
+            SvgPicture.string(
+              svg,
+              key: ValueKey(svg),
+              width: size,
+              height: size,
+              clipBehavior: Clip.none,
+            ),
+        ],
+      ),
+    );
   }
 }

@@ -159,6 +159,10 @@ class _GlassTabBarState extends State<GlassTabBar>
                         ],
                       ),
                     ),
+                    GlyphWarmup([
+                      for (final item in widget.items)
+                        ?tabGlyph(widget.membership, item),
+                    ], size: _FlatTabButton._size),
                   ],
                 );
               },
