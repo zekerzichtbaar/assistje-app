@@ -300,14 +300,7 @@ class _ShiftCard extends StatelessWidget {
 
   List<AppSelectOption<String>> _options(AppLocalizations l10n) => [
     for (final c in pool)
-      AppSelectOption(
-        value: c.key,
-        label: c.guest
-            ? l10n.reportFlagGuest(c.name)
-            : c.staff
-            ? l10n.reportFlagStaff(c.name)
-            : c.name,
-      ),
+      AppSelectOption(value: c.key, label: _candidateLabel(l10n, c)),
   ];
 
   /// Licht: een crème paneel met inkrand zonder schaduw (er staan velden
@@ -426,14 +419,7 @@ class _ShiftCard extends StatelessWidget {
       errorMaxLines: 3,
       options: [
         for (final c in pool)
-          AppSelectOption(
-            value: c.key,
-            label: c.guest
-                ? l10n.reportFlagGuest(c.name)
-                : c.staff
-                ? l10n.reportFlagStaff(c.name)
-                : c.name,
-          ),
+          AppSelectOption(value: c.key, label: _candidateLabel(l10n, c)),
       ],
       onChanged: onPerson,
     );
@@ -495,4 +481,12 @@ class _ShiftCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// De naam in de keuzelijst, met erachter wie het is als het geen speler is.
+String _candidateLabel(AppLocalizations l10n, FlagCandidate c) {
+  if (c.guest) return l10n.reportFlagGuest(c.name);
+  if (c.staff) return l10n.reportFlagStaff(c.name);
+  if (c.spectator) return l10n.reportFlagSpectator(c.name);
+  return c.name;
 }

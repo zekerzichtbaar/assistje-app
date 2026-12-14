@@ -354,6 +354,47 @@ void main() {
     expect(find.text('Gijs Gast vanaf 60′'), findsOneWidget);
   });
 
+  testWidgets('een toeschouwer kan vlaggen en is herkenbaar in de lijst', (
+    tester,
+  ) async {
+    final flag = ReportFixtures.flag(
+      shifts: [
+        {'key': 'p37', 'player_id': 37, 'user_id': null, 'from_minute': 0},
+      ],
+    );
+    flag['pool'] = [
+      ...flag['pool'] as List<Object?>,
+      {
+        'key': 'u61',
+        'player_id': null,
+        'user_id': 61,
+        'name': 'Anja Ouder',
+        'guest': false,
+        'staff': false,
+        'spectator': true,
+      },
+    ];
+    final (_, http) = await _open(
+      tester,
+      data: ReportFixtures.goalsData(),
+      flag: flag,
+      setup: (http) =>
+          http.routes[ReportFixtures.flagPut] = ReportFixtures.echoFlag(),
+    );
+
+    await _tap(tester, _key('report-edit-flag'));
+    await _tap(tester, _key('report-flag-person-0'));
+    await tester.tap(find.text('Anja Ouder (toeschouwer)').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('report-flag-save'));
+
+    expect(http.requestsTo(ReportFixtures.flagPut).single.body, {
+      'shifts': [
+        {'player_id': null, 'user_id': 61, 'from_minute': 0},
+      ],
+    });
+  });
+
   testWidgets('zonder lineup-bevoegdheid: de router laat je er niet in', (
     tester,
   ) async {

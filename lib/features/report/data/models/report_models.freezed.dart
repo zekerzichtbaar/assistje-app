@@ -2856,7 +2856,7 @@ as List<ScoutRosterEntry>,
 /// @nodoc
 mixin _$FlagCandidate {
 
- String get key; int? get playerId; int? get userId; String get name; bool get guest; bool get staff;
+ String get key; int? get playerId; int? get userId; String get name; bool get guest; bool get staff; bool get spectator;
 /// Create a copy of FlagCandidate
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2869,16 +2869,16 @@ $FlagCandidateCopyWith<FlagCandidate> get copyWith => _$FlagCandidateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlagCandidate&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.guest, guest) || other.guest == guest)&&(identical(other.staff, staff) || other.staff == staff));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FlagCandidate&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.guest, guest) || other.guest == guest)&&(identical(other.staff, staff) || other.staff == staff)&&(identical(other.spectator, spectator) || other.spectator == spectator));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,guest,staff);
+int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,guest,staff,spectator);
 
 @override
 String toString() {
-  return 'FlagCandidate(key: $key, playerId: $playerId, userId: $userId, name: $name, guest: $guest, staff: $staff)';
+  return 'FlagCandidate(key: $key, playerId: $playerId, userId: $userId, name: $name, guest: $guest, staff: $staff, spectator: $spectator)';
 }
 
 
@@ -2889,7 +2889,7 @@ abstract mixin class $FlagCandidateCopyWith<$Res>  {
   factory $FlagCandidateCopyWith(FlagCandidate value, $Res Function(FlagCandidate) _then) = _$FlagCandidateCopyWithImpl;
 @useResult
 $Res call({
- String key, int? playerId, int? userId, String name, bool guest, bool staff
+ String key, int? playerId, int? userId, String name, bool guest, bool staff, bool spectator
 });
 
 
@@ -2906,7 +2906,7 @@ class _$FlagCandidateCopyWithImpl<$Res>
 
 /// Create a copy of FlagCandidate
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? guest = null,Object? staff = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? guest = null,Object? staff = null,Object? spectator = null,}) {
   return _then(_self.copyWith(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -2914,6 +2914,7 @@ as int?,userId: freezed == userId ? _self.userId : userId // ignore: cast_nullab
 as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,guest: null == guest ? _self.guest : guest // ignore: cast_nullable_to_non_nullable
 as bool,staff: null == staff ? _self.staff : staff // ignore: cast_nullable_to_non_nullable
+as bool,spectator: null == spectator ? _self.spectator : spectator // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -2999,10 +3000,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  bool guest,  bool staff)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  bool guest,  bool staff,  bool spectator)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FlagCandidate() when $default != null:
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_that.staff);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_that.staff,_that.spectator);case _:
   return orElse();
 
 }
@@ -3020,10 +3021,10 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  bool guest,  bool staff)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  bool guest,  bool staff,  bool spectator)  $default,) {final _that = this;
 switch (_that) {
 case _FlagCandidate():
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_that.staff);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_that.staff,_that.spectator);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3040,10 +3041,10 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  int? playerId,  int? userId,  String name,  bool guest,  bool staff)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  int? playerId,  int? userId,  String name,  bool guest,  bool staff,  bool spectator)?  $default,) {final _that = this;
 switch (_that) {
 case _FlagCandidate() when $default != null:
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_that.staff);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_that.staff,_that.spectator);case _:
   return null;
 
 }
@@ -3055,7 +3056,7 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.guest,_th
 @JsonSerializable()
 
 class _FlagCandidate implements FlagCandidate {
-  const _FlagCandidate({required this.key, this.playerId, this.userId, this.name = '', this.guest = false, this.staff = false});
+  const _FlagCandidate({required this.key, this.playerId, this.userId, this.name = '', this.guest = false, this.staff = false, this.spectator = false});
   factory _FlagCandidate.fromJson(Map<String, dynamic> json) => _$FlagCandidateFromJson(json);
 
 @override final  String key;
@@ -3064,6 +3065,7 @@ class _FlagCandidate implements FlagCandidate {
 @override@JsonKey() final  String name;
 @override@JsonKey() final  bool guest;
 @override@JsonKey() final  bool staff;
+@override@JsonKey() final  bool spectator;
 
 /// Create a copy of FlagCandidate
 /// with the given fields replaced by the non-null parameter values.
@@ -3078,16 +3080,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FlagCandidate&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.guest, guest) || other.guest == guest)&&(identical(other.staff, staff) || other.staff == staff));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FlagCandidate&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.guest, guest) || other.guest == guest)&&(identical(other.staff, staff) || other.staff == staff)&&(identical(other.spectator, spectator) || other.spectator == spectator));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,guest,staff);
+int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,guest,staff,spectator);
 
 @override
 String toString() {
-  return 'FlagCandidate(key: $key, playerId: $playerId, userId: $userId, name: $name, guest: $guest, staff: $staff)';
+  return 'FlagCandidate(key: $key, playerId: $playerId, userId: $userId, name: $name, guest: $guest, staff: $staff, spectator: $spectator)';
 }
 
 
@@ -3098,7 +3100,7 @@ abstract mixin class _$FlagCandidateCopyWith<$Res> implements $FlagCandidateCopy
   factory _$FlagCandidateCopyWith(_FlagCandidate value, $Res Function(_FlagCandidate) _then) = __$FlagCandidateCopyWithImpl;
 @override @useResult
 $Res call({
- String key, int? playerId, int? userId, String name, bool guest, bool staff
+ String key, int? playerId, int? userId, String name, bool guest, bool staff, bool spectator
 });
 
 
@@ -3115,7 +3117,7 @@ class __$FlagCandidateCopyWithImpl<$Res>
 
 /// Create a copy of FlagCandidate
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? guest = null,Object? staff = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? guest = null,Object? staff = null,Object? spectator = null,}) {
   return _then(_FlagCandidate(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -3123,6 +3125,7 @@ as int?,userId: freezed == userId ? _self.userId : userId // ignore: cast_nullab
 as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,guest: null == guest ? _self.guest : guest // ignore: cast_nullable_to_non_nullable
 as bool,staff: null == staff ? _self.staff : staff // ignore: cast_nullable_to_non_nullable
+as bool,spectator: null == spectator ? _self.spectator : spectator // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

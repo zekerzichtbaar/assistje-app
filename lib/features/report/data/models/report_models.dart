@@ -205,6 +205,7 @@ abstract class FlagCandidate with _$FlagCandidate {
     @Default('') String name,
     @Default(false) bool guest,
     @Default(false) bool staff,
+    @Default(false) bool spectator,
   }) = _FlagCandidate;
 
   factory FlagCandidate.fromJson(Map<String, dynamic> json) =>

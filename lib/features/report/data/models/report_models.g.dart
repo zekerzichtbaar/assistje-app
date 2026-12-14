@@ -210,6 +210,7 @@ _FlagCandidate _$FlagCandidateFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String? ?? '',
       guest: json['guest'] as bool? ?? false,
       staff: json['staff'] as bool? ?? false,
+      spectator: json['spectator'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$FlagCandidateToJson(_FlagCandidate instance) =>
@@ -220,6 +221,7 @@ Map<String, dynamic> _$FlagCandidateToJson(_FlagCandidate instance) =>
       'name': instance.name,
       'guest': instance.guest,
       'staff': instance.staff,
+      'spectator': instance.spectator,
     };
 
 _FlagDutyEdit _$FlagDutyEditFromJson(Map<String, dynamic> json) =>

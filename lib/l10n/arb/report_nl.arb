@@ -140,6 +140,14 @@
       }
     }
   },
+  "reportFlagSpectator": "{name} (toeschouwer)",
+  "@reportFlagSpectator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "reportFlagAdd": "Vlagger toevoegen",
   "reportFlagAddSwitch": "Nog een wissel",
   "reportFlagRemove": "Wissel weghalen",
