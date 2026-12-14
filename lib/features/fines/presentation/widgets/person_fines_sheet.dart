@@ -109,7 +109,7 @@ class PersonFinesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+
     final async = ref.watch(personFinesProvider(_query));
     final data = async.value;
 
@@ -138,7 +138,7 @@ class PersonFinesView extends ConsumerWidget {
         canManage &&
         row.counting &&
         overview.countingRows.any((r) => r.key == row.key);
-    final dark = AssistjeDesign.of(context).dark;
+
     void Function()? editFor(Fine fine) =>
         canManage ? () => unawaited(_edit(context, ref, fine)) : null;
 
@@ -148,9 +148,9 @@ class PersonFinesView extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (dark) _darkHeader(context, data) else _BoardHeader(data: data),
+          _BoardHeader(data: data),
           if (canGive) ...[
-            SizedBox(height: dark ? 12 : 14),
+            const SizedBox(height: 14),
             PrimaryButton(
               key: const ValueKey('person-fines-give'),
               label: l10n.finesGiveFine,
@@ -158,35 +158,16 @@ class PersonFinesView extends ConsumerWidget {
               onPressed: () => unawaited(_give(context, ref)),
             ),
           ],
-          SizedBox(height: dark ? 12 : 14),
+          const SizedBox(height: 14),
           if (data.fines.isEmpty)
-            if (dark)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  l10n.finesPersonEmpty,
-                  key: const ValueKey('person-fines-empty'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: t.muted),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: FinesDaan(
-                  l10n.finesPersonEmpty,
-                  key: const ValueKey('person-fines-empty'),
-                ),
-              )
-          else if (dark)
-            for (final fine in data.fines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: _FineTile(fine: fine, onTap: editFor(fine)),
-              )
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: FinesDaan(
+                l10n.finesPersonEmpty,
+                key: const ValueKey('person-fines-empty'),
+              ),
+            )
           else
-            // Licht: één kaart met stippellijnen (zoals "Per persoon" op de
-            // boetepot); schaduw alleen als de rijen tikbaar zijn.
             AppCard(
               key: const ValueKey('person-fines-list'),
               padding: EdgeInsets.zero,
@@ -201,61 +182,16 @@ class PersonFinesView extends ConsumerWidget {
                 ],
               ),
             ),
-          SizedBox(height: dark ? 8 : 12),
+          const SizedBox(height: 12),
         ],
       ),
     );
   }
-
-  /// De kop in donker: avatar 48, periode, totaal en wat er open staat.
-  Widget _darkHeader(BuildContext context, PersonFines data) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return Row(
-      children: [
-        AppAvatar(
-          name: data.person.name,
-          imageUrl: data.person.avatarUrl,
-          size: 48,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                data.period.name,
-                style: TextStyle(fontSize: 13, color: t.muted),
-              ),
-              Text(
-                formatCents(data.totals.allCents),
-                key: const ValueKey('person-fines-total'),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: t.ink,
-                ),
-              ),
-              if (data.totals.openCents > 0)
-                Text(
-                  l10n.finesOpenAmount(formatCents(data.totals.openCents)),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: StatusColors.red600,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
-/// De kop in licht (de taal van "Per persoon" op het bord Boetepot): avatar
-/// 48 met inkrand op lila, de periode cond 12, het totaal in Archivo Black
-/// (krimpt in plaats van af te breken) en de roze pil "€ 2,50 OPEN".
+/// De kop (de taal van "Per persoon" op het bord Boetepot): avatar 48 met
+/// inkrand op lila, de periode cond 12, het totaal in Archivo Black (krimpt in
+/// plaats van af te breken) en de roze pil "€ 2,50 OPEN".
 class _BoardHeader extends StatelessWidget {
   const _BoardHeader({required this.data});
 
@@ -303,7 +239,7 @@ class _BoardHeader extends StatelessWidget {
                   maxLines: 1,
                   style: DesignType.wide(
                     fontSize: 26,
-                    color: ink,
+                    color: t.ink,
                     height: 1.15,
                   ),
                 ),
@@ -325,9 +261,9 @@ class _BoardHeader extends StatelessWidget {
   }
 }
 
-/// Eén boete in de lijst (licht): soort 700 15, omschrijving en wanneer/door
-/// wie 13, rechts het bedrag in Archivo Black met de statuspil eronder. Met
-/// [onTap] (penningmeester) tikbaar.
+/// Eén boete in de lijst: soort 700 15, omschrijving en wanneer/door wie 13,
+/// rechts het bedrag in Archivo Black met de statuspil eronder. Met [onTap]
+/// (penningmeester) tikbaar.
 class _BoardFineRow extends StatelessWidget {
   const _BoardFineRow({required this.fine, this.onTap});
 
@@ -380,11 +316,7 @@ class _BoardFineRow extends StatelessWidget {
                 formatCents(fine.amountCents),
                 maxLines: 1,
                 softWrap: false,
-                style: DesignType.wide(
-                  fontSize: 16,
-                  color: AssistjeDesign.ink,
-                  height: 1.2,
-                ),
+                style: DesignType.wide(fontSize: 16, color: t.ink, height: 1.2),
               ),
               const SizedBox(height: 4),
               FineStatusBadge(status: fine.status),
@@ -405,72 +337,3 @@ String _fineMeta(Fine fine) => [
   if (fine.event?.startsAt ?? fine.createdAt case final date?) finesDate(date),
   if (fine.createdBy != null) fine.createdBy!,
 ].join(' · ');
-
-class _FineTile extends StatelessWidget {
-  const _FineTile({required this.fine, this.onTap});
-
-  final Fine fine;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final meta = _fineMeta(fine);
-    return AppCard(
-      key: ValueKey('fine-${fine.id}'),
-      color: t.raised,
-      padding: const EdgeInsets.all(14),
-      onTap: onTap,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  fine.typeLabel,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: t.ink,
-                  ),
-                ),
-                if (fine.description case final description?
-                    when description.isNotEmpty)
-                  Text(
-                    description,
-                    style: TextStyle(fontSize: 14, color: t.inkSoft),
-                  ),
-                if (meta.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      meta,
-                      style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatCents(fine.amountCents),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: t.ink,
-                ),
-              ),
-              const SizedBox(height: 4),
-              FineStatusBadge(status: fine.status),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}

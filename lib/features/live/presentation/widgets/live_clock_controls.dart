@@ -31,10 +31,10 @@ typedef LiveRun =
 /// Tijdens de wedstrijd kan de klok gelijkgezet worden; na de eindfluit van
 /// een gelijke beker volgen verlenging en/of strafschoppen.
 ///
-/// Licht (stickervel): correcties ("Klok gelijkzetten") zijn kleine witte
-/// stickers in plaats van onderstreepte tekst, een te lang doorgelopen rust
-/// is perzik, het volgende deel staat in een crème paneel en de bekerkeuze
-/// onder een stippellijn. Donker: de vorm van altijd.
+/// Stickervel: correcties ("Klok gelijkzetten") zijn kleine witte stickers in
+/// plaats van onderstreepte tekst, een te lang doorgelopen rust is perzik, het
+/// volgende deel staat in een crème paneel en de bekerkeuze onder een
+/// stippellijn.
 class LiveClockControls extends StatefulWidget {
   const LiveClockControls({
     super.key,
@@ -191,8 +191,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final minutes = await showAppSheet<int>(
       context: context,
       title: l10n.liveDurationTitle,
-      // Licht: met Daan erbij past hij bij grote tekst niet meer in beeld.
-      scrollable: !AssistjeDesign.of(context).dark,
+      // Met Daan erbij past hij bij grote tekst niet meer in beeld.
+      scrollable: true,
       builder: (_) => _DurationSheet(
         current: _clock.minuteAt(widget.now),
         suggestion: _fullTime(names),
@@ -236,7 +236,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final picked = await showAppSheet<({int minute, int second})>(
       context: context,
       title: l10n.liveClockSet,
-      scrollable: !AssistjeDesign.of(context).dark,
+      scrollable: true,
       builder: (_) => _ClockSheet(
         seconds: _clock.secondsAt(widget.now),
         running: _clock.running,
@@ -292,7 +292,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
   Widget _nextPart(LivePeriodNames names) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final label = names.part.isEmpty
         ? l10n.liveFromMinute
         : _inExtraTime(names)
@@ -311,63 +311,31 @@ class _LiveClockControlsState extends State<LiveClockControls> {
       background: t.primary,
       foreground: t.primaryContrast,
       tone: LiveTone.primary,
-      small: dark,
       onPressed: widget.busy ? null : () => _next(names),
     );
     // Wrap: bij grote tekst (of een lange knop als "Start 2e helft
     // verlenging") zakt de knop onder het minuutveld.
-    if (!dark) {
-      return LivePanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ExcludeSemantics(child: SettingsFieldLabel(label)),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                Semantics(label: label, textField: true, child: minute),
-                button,
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
+    return LivePanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          ExcludeSemantics(child: SettingsFieldLabel(label)),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(fontSize: 12, color: t.muted),
-                ),
-              ),
-              const SizedBox(width: 8),
-              minute,
+              Semantics(label: label, textField: true, child: minute),
+              button,
             ],
           ),
-          button,
         ],
       ),
     );
   }
 
-  /// Afgelopen (licht): speelduur, heropenen en wissen (of herstellen) als
-  /// losse stickers. Heropenen en wissen blijven bij elkaar.
+  /// Afgelopen: speelduur, heropenen en wissen (of herstellen) als losse
+  /// stickers. Heropenen en wissen blijven bij elkaar.
   Widget _endedBoard(LivePeriodNames names) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -381,8 +349,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
       key: ValueKey(key),
       label: label,
       icon: icon == null ? null : Icon(icon, size: 16),
-      background: t.surface,
-      foreground: AssistjeDesign.ink,
+      background: AssistjeDesign.of(context).chip,
+      foreground: t.ink,
       tone: LiveTone.secondary,
       onPressed: busy ? null : onPressed,
     );
@@ -413,10 +381,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
               StickerIconButton(
                 key: const ValueKey('live-reset'),
                 label: l10n.liveResetLabel,
-                icon: const Icon(
+                icon: Icon(
                   PhosphorIconsBold.trash,
                   size: 18,
-                  color: AssistjeDesign.dangerText,
+                  color: AssistjeDesign.of(context).danger,
                 ),
                 onTap: busy ? null : _resetReport,
               )
@@ -433,119 +401,15 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     );
   }
 
-  /// Afgelopen (donker).
-  Widget _ended(LivePeriodNames names) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    // Wrap: bij grote tekst zakken de knoppen onder de speelduur in plaats
-    // van die tot "A…" in te drukken.
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        OutlinedButton(
-          key: const ValueKey('live-duration'),
-          onPressed: widget.busy ? null : () => _duration(names),
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(color: t.line),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-            ),
-          ),
-          child: Text(
-            l10n.liveEndedDuration(_clock.mmssAt(widget.now)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: t.inkSoft,
-            ),
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Niet tijdens de strafschoppen: die horen bij een
-            // afgefloten wedstrijd (de server heropent dan ook niet).
-            // Eerst de serie wissen.
-            if (_clock.shootout == null) ...[
-              LiveButton(
-                key: const ValueKey('live-reopen'),
-                label: l10n.liveReopen,
-                icon: const Icon(
-                  PhosphorIconsBold.arrowCounterClockwise,
-                  size: 16,
-                ),
-                background: t.sunken,
-                foreground: t.inkSoft,
-                tone: LiveTone.secondary,
-                small: true,
-                onPressed: widget.busy ? null : () => _run(_c.reopen),
-              ),
-              const SizedBox(width: 8),
-            ],
-            if (_match.hasEntries)
-              // Eén knop voor VoiceOver: het label hoort bij de tikbare
-              // knop zelf (die heeft alleen een icoon).
-              MergeSemantics(
-                child: Semantics(
-                  label: l10n.liveResetLabel,
-                  button: true,
-                  child: LiveButton(
-                    key: const ValueKey('live-reset'),
-                    label: '',
-                    icon: const Icon(PhosphorIconsBold.trash, size: 16),
-                    background: t.surface,
-                    foreground: AssistjeDesign.dangerTextDark,
-                    tone: LiveTone.danger,
-                    small: true,
-                    onPressed: widget.busy ? null : _resetReport,
-                  ),
-                ),
-              )
-            else
-              LiveButton(
-                key: const ValueKey('live-restore'),
-                label: l10n.liveRestoreLabel,
-                icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 16),
-                background: t.sunken,
-                foreground: t.inkSoft,
-                tone: LiveTone.secondary,
-                small: true,
-                onPressed: widget.busy ? null : _restore,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
   /// Een correctie, geen handeling die bij elke wedstrijd hoort: geen volle
-  /// knop. Licht een kleine sticker, donker een onderstreepte tekstknop.
+  /// knop: een kleine sticker.
   Widget _correction({
     required Key key,
     required String label,
     required VoidCallback? onTap,
   }) {
-    final t = AssistjeTokens.of(context);
     return Center(
-      child: !AssistjeDesign.of(context).dark
-          ? LiveQuietSticker(key: key, label: label, onTap: onTap)
-          : TextButton(
-              key: key,
-              onPressed: onTap,
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: t.muted,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
+      child: LiveQuietSticker(key: key, label: label, onTap: onTap),
     );
   }
 
@@ -553,7 +417,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final names = LivePeriodNames.of(l10n, _match.rules);
     final clock = _clock;
     final now = widget.now;
@@ -594,7 +458,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           tone: LiveTone.primary,
           onPressed: busy ? null : _start,
         ),
-        if (_lateStart && !dark)
+        if (_lateStart)
           // Wrap: bij grote tekst zakt het veld onder het label.
           Wrap(
             alignment: WrapAlignment.center,
@@ -604,7 +468,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             children: [
               Text(
                 l10n.liveFromMinute.toUpperCase(),
-                style: SettingsFieldLabel.boardStyle(),
+                style: SettingsFieldLabel.boardStyle(context),
               ),
               LiveMinuteField(
                 key: const ValueKey('live-start-minute'),
@@ -649,10 +513,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             key: const ValueKey('live-pause'),
             label: names.breakLabel,
             icon: PhosphorIconsFill.pause,
-            // Te laat: perzik met inkt (licht) of amber (donker); doorgelopen
-            // wordt primary. De andere kleuren kiest [LiveTone].
-            background: dark ? StatusColors.amber700 : AssistjeDesign.peach,
-            foreground: dark ? Colors.white : AssistjeDesign.ink,
+            // Te laat: perzik met inkt; doorgelopen wordt primary. De andere
+            // kleuren kiest [LiveTone].
+            background: AssistjeDesign.peach,
+            foreground: AssistjeDesign.ink,
             tone: overdue
                 ? null
                 : overrun
@@ -680,10 +544,8 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           key: const ValueKey('live-stop'),
           label: l10n.liveStop,
           icon: PhosphorIconsFill.stop,
-          background: t.surface,
-          foreground: dark
-              ? AssistjeDesign.dangerTextDark
-              : AssistjeDesign.dangerText,
+          background: AssistjeDesign.of(context).chip,
+          foreground: AssistjeDesign.of(context).danger,
           // Danger is nooit vol rood; na een half uur te lang draagt de
           // melding erboven de urgentie.
           tone: LiveTone.danger,
@@ -702,24 +564,19 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           ),
       ]);
     } else {
-      sections.add(dark ? _ended(names) : _endedBoard(names));
+      sections.add(_endedBoard(names));
       if (_match.canDecide(isCup: widget.isCup)) {
         sections.add(
           Column(
             key: const ValueKey('live-decide'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!dark) ...[
-                const StickerDivider(),
-                const SizedBox(height: 12),
-              ],
+              ...[const StickerDivider(), const SizedBox(height: 12)],
               Text(
                 l10n.liveDecidePrompt,
-                style: dark
-                    ? TextStyle(fontSize: 12, color: t.muted)
-                    : TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
+                style: TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
               ),
-              SizedBox(height: dark ? 8 : 10),
+              const SizedBox(height: 10),
               // Wrap: bij grote tekst onder elkaar in plaats van afgekapt.
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -732,7 +589,6 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                         background: t.sunken,
                         foreground: t.inkSoft,
                         tone: LiveTone.secondary,
-                        small: dark,
                         expand: true,
                         onPressed: busy ? null : () => _extraTime(names),
                       ),
@@ -746,7 +602,6 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                       background: t.primary,
                       foreground: t.primaryContrast,
                       tone: LiveTone.primary,
-                      small: dark,
                       expand: true,
                       onPressed: busy ? null : _shootout,
                     ),
@@ -759,7 +614,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < buttons.length; i++) ...[
-                          if (i > 0) SizedBox(height: dark ? 8 : 10),
+                          if (i > 0) const SizedBox(height: 10),
                           buttons[i],
                         ],
                       ],
@@ -768,7 +623,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                   return Row(
                     children: [
                       for (var i = 0; i < buttons.length; i++) ...[
-                        if (i > 0) SizedBox(width: dark ? 8 : 10),
+                        if (i > 0) const SizedBox(width: 10),
                         Expanded(child: buttons[i]),
                       ],
                     ],
@@ -788,7 +643,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < sections.length; i++) ...[
-            if (i > 0) SizedBox(height: dark ? 8 : 12),
+            if (i > 0) const SizedBox(height: 12),
             sections[i],
           ],
         ],
@@ -839,7 +694,7 @@ class _OverrunChoice {
   final int? nextMinute;
 }
 
-/// Licht: Daan legt boven in een sheet uit wat er gebeurt (regel 6).
+/// Daan legt boven in een sheet uit wat er gebeurt (regel 6).
 class _SheetDaan extends StatelessWidget {
   const _SheetDaan(this.text);
 
@@ -856,8 +711,7 @@ class _SheetDaan extends StatelessWidget {
   );
 }
 
-/// Licht: een getalveld onder een smal label; VoiceOver leest het label bij
-/// het veld.
+/// Een getalveld onder een smal label; VoiceOver leest het label bij het veld.
 class _LabeledMinute extends StatelessWidget {
   const _LabeledMinute({required this.label, required this.child});
 
@@ -908,8 +762,8 @@ class _OverrunSheetState extends State<_OverrunSheet> {
     context,
   ).pop(_OverrunChoice(trim: _trim, nextMinute: _resumeAt));
 
-  /// Licht: Daan vraagt wat er aan de hand is; de twee antwoorden elk in een
-  /// crème paneel, even zwaar (de app raadt niet).
+  /// Daan vraagt wat er aan de hand is; de twee antwoorden elk in een crème
+  /// paneel, even zwaar (de app raadt niet).
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -926,11 +780,7 @@ class _OverrunSheetState extends State<_OverrunSheet> {
         children: [
           Text(
             title,
-            style: DesignType.wide(
-              fontSize: 16,
-              height: 1.2,
-              color: AssistjeDesign.ink,
-            ),
+            style: DesignType.wide(fontSize: 16, height: 1.2, color: t.ink),
           ),
           const SizedBox(height: 4),
           Text(
@@ -996,11 +846,7 @@ class _OverrunSheetState extends State<_OverrunSheet> {
             contentPadding: EdgeInsets.zero,
             title: Text(
               l10n.liveOverrunTrim(widget.trimCount, widget.boundary),
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: AssistjeDesign.ink,
-              ),
+              style: TextStyle(fontSize: 13, height: 1.4, color: t.ink),
             ),
           ),
         ],
@@ -1011,100 +857,7 @@ class _OverrunSheetState extends State<_OverrunSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    Widget block(List<Widget> children) => Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
-            children[i],
-          ],
-        ],
-      ),
-    );
-    final title = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.ink,
-    );
-    final body = TextStyle(fontSize: 12, height: 1.35, color: t.muted);
-
-    return Column(
-      key: const ValueKey('live-overrun-sheet'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.liveOverrunBody(widget.clock, widget.part, widget.boundary),
-          style: TextStyle(fontSize: 14, color: t.inkSoft),
-        ),
-        const SizedBox(height: 16),
-        block([
-          Text(l10n.liveOverrunBreakTitle, style: title),
-          Text(
-            l10n.liveOverrunBreakBody(widget.boundary, widget.part),
-            style: body,
-          ),
-          PrimaryButton(
-            key: const ValueKey('live-overrun-break'),
-            label: l10n.liveOverrunBreakButton(
-              widget.breakLabel,
-              widget.boundary,
-            ),
-            expand: true,
-            onPressed: _break,
-          ),
-        ]),
-        const SizedBox(height: 12),
-        block([
-          Text(l10n.liveOverrunNextTitle, style: title),
-          Text(l10n.liveOverrunNextBody, style: body),
-          Row(
-            children: [
-              Text(l10n.liveFromMinute, style: body),
-              const SizedBox(width: 8),
-              LiveMinuteField(
-                key: const ValueKey('live-overrun-minute'),
-                value: _resumeAt,
-                width: 72,
-                onChanged: (v) => setState(() => _resumeAt = v),
-              ),
-            ],
-          ),
-          LiveButton(
-            key: const ValueKey('live-overrun-next'),
-            label: widget.nextLabel,
-            background: t.primary,
-            foreground: t.primaryContrast,
-            tone: LiveTone.primary,
-            expand: true,
-            onPressed: _next,
-          ),
-        ]),
-        if (widget.trimCount > 0) ...[
-          const SizedBox(height: 12),
-          StickerCheckTile(
-            key: const ValueKey('live-overrun-trim'),
-            value: _trim,
-            onChanged: (v) => setState(() => _trim = v),
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              l10n.liveOverrunTrim(widget.trimCount, widget.boundary),
-              style: TextStyle(fontSize: 12, color: t.inkSoft),
-            ),
-          ),
-        ],
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 }
 
@@ -1172,53 +925,7 @@ class _DurationSheetState extends State<_DurationSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final suggestion = widget.suggestion;
-    return Column(
-      key: const ValueKey('live-duration-sheet'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.liveDurationBody,
-          style: TextStyle(fontSize: 14, color: t.inkSoft),
-        ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: LiveMinuteField(
-            key: ValueKey('live-duration-minutes-$_version'),
-            value: _minutes,
-            min: 1,
-            max: 300,
-            width: 112,
-            label: l10n.liveDurationMinutes,
-            onChanged: (v) => setState(() => _minutes = v),
-          ),
-        ),
-        if (suggestion != null && suggestion != _minutes) ...[
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SecondaryButton(
-              key: const ValueKey('live-duration-suggest'),
-              label: l10n.liveDurationSuggest(suggestion),
-              onPressed: () => _suggest(suggestion),
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('live-duration-save'),
-          label: l10n.liveSave,
-          expand: true,
-          onPressed: () => Navigator.of(context).pop(_minutes),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 }
 
@@ -1245,6 +952,7 @@ class _ClockSheetState extends State<_ClockSheet> {
   void _save() => Navigator.of(context).pop((minute: _minute, second: _second));
 
   Widget _board(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final minute = _LabeledMinute(
       label: l10n.liveClockMinutes,
@@ -1289,10 +997,7 @@ class _ClockSheetState extends State<_ClockSheet> {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                 child: Text(
                   ':',
-                  style: DesignType.wide(
-                    fontSize: 20,
-                    color: AssistjeDesign.ink,
-                  ),
+                  style: DesignType.wide(fontSize: 20, color: t.ink),
                 ),
               ),
               second,
@@ -1311,60 +1016,6 @@ class _ClockSheetState extends State<_ClockSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return Column(
-      key: const ValueKey('live-clock-sheet'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          widget.running
-              ? l10n.liveClockSetBodyRunning
-              : l10n.liveClockSetBodyPaused,
-          style: TextStyle(fontSize: 14, color: t.inkSoft),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            LiveMinuteField(
-              key: const ValueKey('live-clock-minute'),
-              value: _minute,
-              width: 96,
-              label: l10n.liveClockMinutes,
-              onChanged: (v) => setState(() => _minute = v),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                ':',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: t.muted,
-                ),
-              ),
-            ),
-            LiveMinuteField(
-              key: const ValueKey('live-clock-second'),
-              value: _second,
-              max: 59,
-              width: 96,
-              label: l10n.liveClockSeconds,
-              onChanged: (v) => setState(() => _second = v),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('live-clock-save'),
-          label: l10n.liveClockSetTo(_time),
-          expand: true,
-          onPressed: _save,
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 }

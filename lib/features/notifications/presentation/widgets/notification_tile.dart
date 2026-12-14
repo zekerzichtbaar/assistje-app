@@ -36,10 +36,9 @@ GlyphName notificationTypeGlyph(String type) {
 
 /// Eén melding in de inbox: icoon, titel, tekst en relatieve tijd.
 ///
-/// Licht (bord Meldingen): ongelezen = witte sticker met schaduw en een groen
-/// stipje rechtsboven; gelezen = halfdoorzichtig wit met een zachte rand,
-/// zonder schaduw. Donker: ongelezen = getinte kaart, vette titel en een
-/// stip in de teamkleur.
+/// Bord meldingen: ongelezen = witte sticker met schaduw en een groen stipje
+/// rechtsboven; gelezen = halfdoorzichtig wit met een zachte rand, zonder
+/// schaduw.
 class NotificationTile extends StatelessWidget {
   const NotificationTile({
     super.key,
@@ -52,21 +51,21 @@ class NotificationTile extends StatelessWidget {
   final DateTime now;
   final VoidCallback? onTap;
 
-  /// Het vlak van een gelezen melding (licht): wit op 55 %.
+  /// Het vlak van een gelezen melding: wit op 55 %.
   static const Color readFill = Color(0x8CFFFFFF);
 
-  /// De rand van een gelezen melding (licht): inkt op 45 %.
+  /// De rand van een gelezen melding: inkt op 45 %.
   static const Color readBorder = Color(0x730C120D);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final unread = !notification.read;
-    final dark = AssistjeDesign.of(context).dark;
+
     return Semantics(
       button: onTap != null,
       label: unread ? l10n.notificationsUnreadLabel : null,
-      child: dark ? _dark(context) : _light(context),
+      child: _light(context),
     );
   }
 
@@ -178,90 +177,6 @@ class NotificationTile extends StatelessWidget {
         onTap: onTap,
         highlightColor: cupertino ? t.ink.withValues(alpha: 0.05) : null,
         child: content,
-      ),
-    );
-  }
-
-  Widget _dark(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final l10n = AppLocalizations.of(context);
-    final unread = !notification.read;
-    final tint = unread
-        ? Color.alphaBlend(t.primary.withValues(alpha: 0.12), t.surface)
-        : null;
-    final body = _body;
-
-    return AppCard(
-      color: tint,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      onTap: onTap,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // De tekening van de soort, zonder getint vlak.
-          SizedBox(
-            width: 40,
-            height: 40,
-            child: Center(
-              child: Glyph(
-                notificationTypeGlyph(notification.type),
-                key: const ValueKey('notification-glyph'),
-                size: 30,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.3,
-                    fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
-                    color: t.ink,
-                  ),
-                ),
-                if (body.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      body,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.35,
-                        color: t.inkSoft,
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    notificationTimeLabel(l10n, notification.createdAt, now),
-                    style: TextStyle(fontSize: 12, color: t.muted),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (unread)
-            Padding(
-              padding: const EdgeInsets.only(left: 8, top: 4),
-              child: Container(
-                key: ValueKey('notification-unread-${notification.id}'),
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: t.primary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

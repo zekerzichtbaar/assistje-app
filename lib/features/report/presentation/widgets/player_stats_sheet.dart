@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -87,9 +86,9 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
   String? _fieldError(String column) =>
       reportFieldError(_error, 'stats.0.$column');
 
-  /// Licht: een eventuele formulierfout zegt Daan bovenin; per groep een
-  /// kop in cond, de vakken met hun label erboven, de groepen gescheiden
-  /// door een stippellijn; Opslaan 52 hoog.
+  /// Een eventuele formulierfout zegt Daan bovenin; per groep een kop in cond,
+  /// de vakken met hun label erboven, de groepen gescheiden door een
+  /// stippellijn; Opslaan 52 hoog.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final error = _error;
@@ -120,7 +119,7 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
               header: true,
               child: Text(
                 statGroupLabel(l10n, group).toUpperCase(),
-                style: SettingsSection.boardTitleStyle(),
+                style: SettingsSection.boardTitleStyle(context),
               ),
             ),
           ),
@@ -166,65 +165,6 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final error = _error;
-    final groups = groupStatColumns(widget.columns);
-    final fieldErrors =
-        error != null &&
-        widget.columns.any((column) => _fieldError(column) != null);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && !fieldErrors)
-          ReportFormError(
-            reportErrorText(l10n, error),
-            key: const ValueKey('report-stats-error'),
-          ),
-        for (final MapEntry(key: group, value: columns) in groups.entries) ...[
-          ReportLabel(statGroupLabel(l10n, group)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              for (final column in columns)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ReportNumberField(
-                      key: ValueKey('report-stat-$column'),
-                      controller: _fields[column]!,
-                      digits: 3,
-                      width: 72,
-                      fontSize: 16,
-                      semanticLabel: statLabel(l10n, column),
-                      errorText: _fieldError(column),
-                    ),
-                    const SizedBox(height: 2),
-                    // Het veld draagt dit label al voor VoiceOver.
-                    ExcludeSemantics(
-                      child: Text(
-                        statLabel(l10n, column),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-        ],
-        PrimaryButton(
-          key: const ValueKey('report-stats-save'),
-          label: l10n.reportSave,
-          loading: _busy,
-          expand: true,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
-    );
+    return _board(context);
   }
 }

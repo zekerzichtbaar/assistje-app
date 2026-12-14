@@ -1,6 +1,5 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/wrapped/presentation/wrapped_agenda_card.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
@@ -89,19 +88,5 @@ void main() {
       expectLift(cardShadow(tester, byKey('agenda-wrapped-card')), 4);
       expectNoForbiddenColors(tester, byKey('agenda-wrapped-card'));
     });
-  });
-
-  testWidgets('donker = de oude vorm: rand 2 in de clubkleur', (tester) async {
-    await _pump(tester, const AgendaWrapped(title: 'Jouw seizoen'), dark: true);
-    expect(byKey('agenda-wrapped-face'), findsNothing);
-    final box = tester
-        .widgetList<Container>(
-          inside(byKey('agenda-wrapped-card'), find.byType(Container)),
-        )
-        .map((c) => c.decoration)
-        .whereType<BoxDecoration>()
-        .first;
-    expect((box.border! as Border).top.width, 2);
-    expect(find.byType(AppCard), findsNothing);
   });
 }

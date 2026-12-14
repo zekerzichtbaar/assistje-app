@@ -8,10 +8,8 @@ import 'presenter.dart';
 /// stickervel: "Daan praat, het systeem niet").
 ///
 /// Zoals boven de sheet op het bord Afmelden en onder de lijst op het bord
-/// Meldingen: een witte stickerballon (rand 2,5, ronding 18 met de hoek
-/// naar Daan op 4, schaduw 3) die op zijn ooghoogte hangt, Daan rechts
-/// ernaast. In het donker een vlakke ballon met een zachte lijn, zonder
-/// schaduw.
+/// Meldingen: een witte stickerballon (rand 2,5, ronding 18 met de hoek naar
+/// Daan op 4, schaduw 3) die op zijn ooghoogte hangt, Daan rechts ernaast.
 class DaanBubble extends StatelessWidget {
   const DaanBubble({
     super.key,
@@ -47,7 +45,7 @@ class DaanBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    final dark = design.dark;
+
     final title = this.title;
     final text = this.text;
     // 15 bij de sheet, 14 bij een kleinere Daan onder een lijst.
@@ -59,11 +57,11 @@ class DaanBubble extends StatelessWidget {
           ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
           : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: dark ? t.surface : Colors.white,
+        color: t.surface,
         borderRadius: radius,
         border: Border.all(
-          color: dark ? t.line : AssistjeDesign.ink,
-          width: dark ? 1.5 : AssistjeDesign.stickerBorder,
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
         ),
         boxShadow: design.shadow(StickerLift.button),
       ),

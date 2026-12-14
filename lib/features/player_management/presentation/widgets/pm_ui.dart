@@ -99,7 +99,7 @@ String inviteStatusLabel(AppLocalizations l10n, InviteStatus status) =>
       InviteStatus.accepted || InviteStatus.unknown => l10n.pmInviteAccepted,
     };
 
-/// Kleur van het stipje bij de avatar (`statusDotClass`), donker.
+/// Kleur van het stipje bij de avatar (`statusDotClass`).
 Color inviteStatusColor(AssistjeTokens t, InviteStatus status) =>
     switch (status) {
       InviteStatus.none => t.muted.withValues(alpha: 0.6),
@@ -107,82 +107,52 @@ Color inviteStatusColor(AssistjeTokens t, InviteStatus status) =>
       InviteStatus.accepted || InviteStatus.unknown => StatusColors.emerald500,
     };
 
-/// Het stipje bij de avatar in licht: een soortkleur (stickervel, regel 3)
-/// met inkrand. Binnen = veldgroen (zoals aanwezig), uitgenodigd = zon (hij
-/// moet nog iets doen, net als het gele "nog geen app"-rondje), geen
-/// account = wit. Nooit rood.
+/// Het stipje bij de avatar: een soortkleur (stickervel, regel 3) met inkrand.
+/// Binnen = veldgroen (zoals aanwezig), uitgenodigd = zon (hij moet nog iets
+/// doen, net als het gele "nog geen app"-rondje), geen account = wit. Nooit
+/// rood.
 Color inviteStatusFill(InviteStatus status) => switch (status) {
   InviteStatus.none => Colors.white,
   InviteStatus.pending => AssistjeDesign.sun,
   InviteStatus.accepted || InviteStatus.unknown => AssistjeDesign.grass,
 };
 
-/// De ruimte opzij van `/players` en `/teamlink`: 18 in licht (zoals de
-/// borden), 12 in donker.
+/// De ruimte opzij van `/players` en `/teamlink`: 18 (zoals de borden).
 double pmSide(BuildContext context) => settingsSide(context);
 
-/// De ruimte tussen twee blokken op die schermen: 14 in licht, 12 in
-/// donker.
+/// De ruimte tussen twee blokken op die schermen: 14.
 double pmGap(BuildContext context) => settingsGap(context);
 
-/// Tussen twee delen van een sheet: licht een stippellijn met 14 erboven en
-/// eronder, donker [dark] lucht (wat er altijd stond).
-Widget pmPart(BuildContext context, {required double dark}) =>
-    AssistjeDesign.of(context).dark
-    ? SizedBox(height: dark)
-    : const Padding(
-        padding: EdgeInsets.symmetric(vertical: 14),
-        child: StickerDivider(),
-      );
+/// Tussen twee delen van een sheet: een stippellijn met 14 erboven en eronder.
+Widget pmPart() => const Padding(
+  padding: EdgeInsets.symmetric(vertical: 14),
+  child: StickerDivider(),
+);
 
-/// De foutletter onder een invoerveld: licht klein `dangerText` 600,
-/// donker die van het thema.
+/// De foutletter onder een invoerveld: klein `dangerText` 600.
 TextStyle? pmErrorStyle(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? null : SettingsHint.boardErrorStyle;
+    SettingsHint.boardErrorStyle(context);
 
-/// Een formulierfout die niet bij één veld hoort (licht: Daan zegt het
-/// bovenin, stickervel regel 6; donker de rode regel van altijd). [key]
-/// staat op de tekst (donker) of op Daan (licht).
+/// Een formulierfout die niet bij één veld hoort (Daan zegt het bovenin,
+/// stickervel regel 6). [key] staat op Daan.
 Widget pmFormError(BuildContext context, String text, {required Key key}) =>
-    AssistjeDesign.of(context).dark
-    ? Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(
-          text,
-          key: key,
-          style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-        ),
-      )
-    : Padding(
-        key: key,
-        padding: const EdgeInsets.only(bottom: 14),
-        child: SettingsDaan(text: text, inSheet: true),
-      );
+    Padding(
+      key: key,
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SettingsDaan(text: text, inSheet: true),
+    );
 
-/// Een veldfout zonder eigen invoerveld (sterkte, geboortedatum,
-/// toestemming): licht klein `dangerText` 600 (zoals onder een veld),
-/// donker 12 rood met [darkTop] erboven.
-Widget pmFieldHint(BuildContext context, String text, {double darkTop = 0}) {
-  if (!AssistjeDesign.of(context).dark) {
-    return SettingsHint(text, error: true);
-  }
-  final line = Text(
-    text,
-    style: const TextStyle(fontSize: 12, color: StatusColors.red600),
-  );
-  return darkTop == 0
-      ? line
-      : Padding(
-          padding: EdgeInsets.only(top: darkTop),
-          child: line,
-        );
+/// Een veldfout zonder eigen invoerveld (sterkte, geboortedatum, toestemming):
+/// klein `dangerText` 600 (zoals onder een veld).
+Widget pmFieldHint(BuildContext context, String text) {
+  return SettingsHint(text, error: true);
 }
 
 /// Een rij met titel, uitleg en schakelaar (`Toggle` in de PWA).
 ///
-/// Licht: de rij van [SettingsToggleRow] (12/14, titel 700 16, uitleg 13,
-/// de [StickerSwitch]); de kaart eromheen (plat: er staan schakelaars in)
-/// legt de sheet. Donker: een eigen grijs vlak zoals altijd.
+/// De rij van [SettingsToggleRow] (12/14, titel 700 16, uitleg 13, de
+/// [StickerSwitch]); de kaart eromheen (plat: er staan schakelaars in) legt de
+/// sheet.
 class PmToggleRow extends StatelessWidget {
   const PmToggleRow({
     super.key,
@@ -201,57 +171,19 @@ class PmToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      return SettingsToggleRow(
-        title: title,
-        subtitle: subtitle,
-        value: value,
-        onChanged: onChanged,
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      // Eén VoiceOver-element: titel + uitleg zijn het label van de schakelaar.
-      child: MergeSemantics(
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: t.ink,
-                    ),
-                  ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
-                    Text(
-                      subtitle!,
-                      style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                ],
-              ),
-            ),
-            appSwitch(context, value: value, onChanged: onChanged),
-          ],
-        ),
-      ),
+    return SettingsToggleRow(
+      title: title,
+      subtitle: subtitle,
+      value: value,
+      onChanged: onChanged,
     );
   }
 }
 
 /// Een melding in een gekleurd vlak (alleen-lezen, uitleg).
 ///
-/// Licht: het crème paneel met inkrand zonder schaduw van
-/// [SettingsNotice] (het informeert alleen). Donker: grijs zoals altijd.
+/// Het crème paneel met inkrand zonder schaduw van [SettingsNotice] (het
+/// informeert alleen).
 class PmNotice extends StatelessWidget {
   const PmNotice({super.key, required this.text, this.icon});
 
@@ -260,29 +192,7 @@ class PmNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      return SettingsNotice(text: text, icon: icon);
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (icon != null) ...[
-            AppIcon(icon!, size: 18, color: t.inkSoft),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Text(text, style: TextStyle(fontSize: 14, color: t.inkSoft)),
-          ),
-        ],
-      ),
-    );
+    return SettingsNotice(text: text, icon: icon);
   }
 }
 
@@ -290,8 +200,8 @@ class PmNotice extends StatelessWidget {
 bool looksLikeEmail(String value) =>
     RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim());
 
-/// Een veldlabel boven een invoerveld. Licht: smalle hoofdletters van 12
-/// in inkt, 6 tot het veld ([SettingsFieldLabel]); donker 14/500.
+/// Een veldlabel boven een invoerveld. Smalle hoofdletters van 12 in inkt, 6
+/// tot het veld ([SettingsFieldLabel]).
 class PmFieldLabel extends StatelessWidget {
   const PmFieldLabel(this.text, {super.key});
 
@@ -299,18 +209,6 @@ class PmFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return SettingsFieldLabel(text);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: t.inkSoft,
-        ),
-      ),
-    );
+    return SettingsFieldLabel(text);
   }
 }

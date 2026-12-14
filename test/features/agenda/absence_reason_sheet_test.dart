@@ -215,26 +215,6 @@ void main() {
     });
   });
 
-  testWidgets('donker: geen Daan, de oude sheet', (tester) async {
-    final results = await _open(tester, dark: true, subtitle: 'Training');
-
-    expect(_key('reason-daan'), findsNothing);
-    expect(find.text('Balen! Wat is er?'), findsNothing);
-    // De titel staat klein in de kop, zonder regel eronder.
-    expect(find.text('Waarom ben je er niet?'), findsOneWidget);
-    expect(_key('reason-title'), findsNothing);
-    expect(_key('reason-subtitle'), findsNothing);
-    expect(_key('reason-chip-face'), findsNothing);
-
-    // Ook in donker: kiezen, dan Afmelden.
-    await tester.tap(_key('reason-quick-Ziek'));
-    await tester.pumpAndSettle();
-    expect(results, isEmpty);
-    await tester.tap(_key('reason-submit'));
-    await tester.pumpAndSettle();
-    expect(results, ['Ziek']);
-  });
-
   testWidgets('regel onder de titel: soort · dag · tijd', (tester) async {
     late AppLocalizations l10n;
     await tester.pumpWidget(

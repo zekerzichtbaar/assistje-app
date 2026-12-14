@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'assistje_design.dart';
+
 /// De Assistje-designtokens als [ThemeExtension].
 ///
 /// Bron: de semantische kleurlaag in vogels3 `resources/css/app.css`
@@ -68,7 +70,9 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
     );
   }
 
-  /// Donkere tokens (`.dark` in app.css): koele ondertoon, diepte uit randen.
+  /// Donkere tokens, "avondwedstrijd": hetzelfde stickervel met het licht
+  /// uit. Een donkergroen veld, kaarten een tint lichter, en dezelfde inkt
+  /// voor rand en schaduw; letters in crème-wit.
   factory AssistjeTokens.dark({
     required Color primary,
     required Color primaryContrast,
@@ -76,24 +80,24 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
     return AssistjeTokens(
       primary: primary,
       primaryContrast: primaryContrast,
-      surface: const Color.fromARGB(255, 21, 21, 28),
-      sunken: const Color.fromARGB(255, 10, 10, 16),
-      raised: const Color.fromARGB(255, 31, 31, 41),
-      ink: const Color.fromARGB(255, 255, 255, 255),
-      inkSoft: const Color.fromARGB(255, 210, 210, 220),
-      muted: const Color.fromARGB(255, 140, 140, 155),
-      line: const Color.fromARGB(255, 46, 46, 60),
-      lineSoft: const Color.fromARGB(255, 34, 34, 44),
-      control: const Color.fromARGB(255, 62, 62, 78),
-      track: const Color.fromARGB(255, 18, 18, 25),
+      surface: const Color(0xFF2E3F35),
+      sunken: const Color(0xFF1D2B23),
+      raised: const Color(0xFF3C5044),
+      ink: const Color(0xFFF3F6EE),
+      inkSoft: const Color(0xFFDCE4DB),
+      muted: const Color(0xFFBECBC1),
+      line: const Color(0xFF4D6155),
+      lineSoft: const Color(0xFF425549),
+      control: const Color(0xFF4D6155),
+      track: const Color(0xFF25352C),
       glassFill: const Color.fromRGBO(26, 26, 34, 0.76),
       glassSheenTop: const Color.fromRGBO(255, 255, 255, 0.07),
       glassSheenBottom: const Color.fromRGBO(255, 255, 255, 0.02),
       glassEdge: const Color.fromRGBO(255, 255, 255, 0.14),
       glassRing: const Color.fromRGBO(255, 255, 255, 0.12),
       glassShadow: const Color.fromRGBO(0, 0, 0, 0.45),
-      surfaceHairline: const Color.fromRGBO(255, 255, 255, 0.055),
-      raisedHairline: const Color.fromRGBO(255, 255, 255, 0.035),
+      surfaceHairline: const Color(0x00000000),
+      raisedHairline: const Color(0x00000000),
     );
   }
 
@@ -127,7 +131,8 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
   final Color glassRing;
   final Color glassShadow;
 
-  /// Haarlijn om een `surface`/`raised`-vlak (alleen in donker zichtbaar).
+  /// Haarlijn om een `surface`/`raised`-vlak (doorzichtig: de inkrand en het
+  /// kleurverschil doen het werk).
   final Color surfaceHairline;
   final Color raisedHairline;
 
@@ -174,6 +179,16 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
 
   static AssistjeTokens of(BuildContext context) =>
       Theme.of(context).extension<AssistjeTokens>()!;
+
+  /// De tokens voor wat op een vlak in [fill] staat: op een gekleurde of
+  /// witte sticker altijd de lichte (inkt, donkergrijs), ook in het donker.
+  /// Zonder [fill] gewoon die van het thema.
+  static AssistjeTokens onFill(BuildContext context, Color? fill) {
+    final day = AssistjeDesign.of(context).daylight;
+    return day != null && fill != null && AssistjeDesign.isSticker(fill)
+        ? day.extension<AssistjeTokens>()!
+        : of(context);
+  }
 
   @override
   AssistjeTokens copyWith({

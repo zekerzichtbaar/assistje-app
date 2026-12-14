@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Eén klok voor alle skeletons in de app, zodat de glans als één golf over
@@ -203,13 +204,14 @@ class _SkeletonState extends State<Skeleton>
       decoration: BoxDecoration(color: t.line, borderRadius: radius),
     );
     if (shimmer != null && !MediaQuery.disableAnimationsOf(context)) {
-      final dark = Theme.of(context).brightness == Brightness.dark;
       block = CustomPaint(
         foregroundPainter: _ShimmerPainter(
           progress: shimmer.progress,
           box: () => context.findRenderObject() as RenderBox?,
           screen: MediaQuery.sizeOf(context),
-          highlight: Colors.white.withValues(alpha: dark ? 0.07 : 0.6),
+          highlight: Colors.white.withValues(
+            alpha: AssistjeDesign.of(context).dark ? 0.1 : 0.6,
+          ),
           radius: radius,
         ),
         child: block,

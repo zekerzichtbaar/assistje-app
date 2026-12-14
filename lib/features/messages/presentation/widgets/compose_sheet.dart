@@ -1,10 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -28,12 +25,12 @@ const bodyMaxLength = 1000;
 /// [spectatorsCount] > 0 staat er een schakelaar "Ook naar toeschouwers"
 /// (standaard uit).
 ///
-/// Licht (zoals de dienst- en boetesheets): een formulierfout zegt Daan
-/// bovenin, labels in de smalle hoofdletter, stippellijnen tussen tekst,
-/// link en toeschouwers, veldfouten in `dangerText` 600, de toeschouwers als
-/// crème vlak met schakelaar ([SettingsToggleRow]), Versturen 52 hoog en
-/// Annuleren als witte stickerknop. De bevestiging is de bevestigsheet uit
-/// de core (in licht al een sticker). Donker: zoals het was.
+/// Opzet (zoals de dienst- en boetesheets): een formulierfout zegt Daan
+/// bovenin, labels in de smalle hoofdletter, stippellijnen tussen tekst, link
+/// en toeschouwers, veldfouten in `dangerText` 600, de toeschouwers als crème
+/// vlak met schakelaar ([SettingsToggleRow]), Versturen 52 hoog en Annuleren
+/// als witte stickerknop. De bevestiging is de bevestigsheet uit de core (al
+/// een sticker).
 Future<bool?> showComposeSheet(
   BuildContext context, {
   required List<LinkTargetGroup> linkTargets,
@@ -192,7 +189,7 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
                 (_tried && _title.text.trim().isEmpty
                     ? l10n.messagesFieldTitleRequired
                     : null),
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -215,7 +212,7 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
                 (_tried && _body.text.trim().isEmpty
                     ? l10n.messagesFieldBodyRequired
                     : null),
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -244,7 +241,7 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
               counterText: '',
               hintText: l10n.messagesLinkOwnHint,
               errorText: messagesFieldError(error, 'url'),
-              errorStyle: SettingsHint.boardErrorStyle,
+              errorStyle: SettingsHint.boardErrorStyle(context),
               errorMaxLines: 3,
             ),
           ),
@@ -288,182 +285,6 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final error = _error;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && !isMessagesFieldError(error, _fields))
-          MessagesFormError(
-            messagesErrorText(l10n, error),
-            key: const ValueKey('messages-compose-error'),
-          ),
-        MessagesFieldLabel(l10n.messagesFieldTitle),
-        TextField(
-          key: const ValueKey('messages-compose-title'),
-          controller: _title,
-          enabled: !_busy,
-          maxLength: titleMaxLength,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.messagesFieldTitleHint,
-            errorText:
-                messagesFieldError(error, 'title') ??
-                (_tried && _title.text.trim().isEmpty
-                    ? l10n.messagesFieldTitleRequired
-                    : null),
-          ),
-        ),
-        const SizedBox(height: 12),
-        MessagesFieldLabel(l10n.messagesFieldBody),
-        TextField(
-          key: const ValueKey('messages-compose-body'),
-          controller: _body,
-          enabled: !_busy,
-          maxLength: bodyMaxLength,
-          minLines: 3,
-          maxLines: 8,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: l10n.messagesBodyCounter(_body.text.length),
-            hintText: l10n.messagesFieldBodyHint,
-            errorText:
-                messagesFieldError(error, 'body') ??
-                (_tried && _body.text.trim().isEmpty
-                    ? l10n.messagesFieldBodyRequired
-                    : null),
-          ),
-        ),
-        const SizedBox(height: 12),
-        MessagesFieldLabel(l10n.messagesFieldLink),
-        AppSelectField<String>(
-          key: const ValueKey('messages-compose-link'),
-          value: _choice,
-          sheetTitle: l10n.messagesFieldLink,
-          options: _linkOptions(),
-          onChanged: _busy ? null : (value) => setState(() => _choice = value),
-          errorText: _choice == _ownLink
-              ? null
-              : messagesFieldError(error, 'url'),
-        ),
-        if (_choice == _ownLink) ...[
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('messages-compose-own-url'),
-            controller: _ownUrl,
-            enabled: !_busy,
-            maxLength: 255,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: InputDecoration(
-              counterText: '',
-              hintText: l10n.messagesLinkOwnHint,
-              errorText: messagesFieldError(error, 'url'),
-            ),
-          ),
-        ],
-        if (widget.spectatorsCount > 0) ...[
-          const SizedBox(height: 12),
-          _SpectatorsSwitch(
-            count: widget.spectatorsCount,
-            value: _includeSpectators,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _includeSpectators = value),
-          ),
-        ],
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('messages-compose-send'),
-          label: _withSpectators
-              ? l10n.messagesSendWithSpectators
-              : l10n.messagesSend,
-          icon: const Icon(PhosphorIconsDuotone.paperPlaneTilt, size: 16),
-          expand: true,
-          loading: _busy,
-          onPressed: _busy ? null : _send,
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const ValueKey('messages-compose-cancel'),
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(foregroundColor: t.muted),
-          child: Text(l10n.messagesCancel),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
-}
-
-/// "Ook naar toeschouwers" met het aantal eronder; de hele rij is tikbaar.
-class _SpectatorsSwitch extends StatelessWidget {
-  const _SpectatorsSwitch({
-    required this.count,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final int count;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final onChanged = this.onChanged;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onChanged == null ? null : () => onChanged(!value),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.messagesIncludeSpectators,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: t.inkSoft,
-                      ),
-                    ),
-                    Text(
-                      l10n.messagesSpectatorsCount(count),
-                      style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              appSwitch(
-                context,
-                key: const ValueKey('messages-compose-spectators'),
-                value: value,
-                onChanged: onChanged == null
-                    ? null
-                    : (v) {
-                        unawaited(Haptics.selection());
-                        onChanged(v);
-                      },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _board(context);
   }
 }

@@ -426,90 +426,13 @@ class _Candidate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final ink = eventStickerInk(context);
-    if (!AssistjeDesign.of(context).dark) return _sticker(context);
-    return Semantics(
-      button: true,
-      selected: mine,
-      label: candidate.name,
-      container: true,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('motm-candidate-${candidate.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.all(8),
-          // Je stem is een gele sticker met inkrand en harde schaduw; de rest
-          // een rustig vlak met haarlijn.
-          decoration: BoxDecoration(
-            color: mine ? AssistjeDesign.sun : t.surface,
-            border: Border.all(color: mine ? ink : t.line, width: mine ? 2 : 1),
-            borderRadius: BorderRadius.circular(
-              AssistjeDesign.of(context).fieldCorner - 4,
-            ),
-            boxShadow: mine
-                ? AssistjeDesign.of(context).shadow(StickerLift.button)
-                : const [],
-          ),
-          child: Column(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AppAvatar(
-                    name: candidate.name,
-                    imageUrl: candidate.avatarUrl,
-                    ring: mine ? ink : null,
-                  ),
-                  if (mine)
-                    Positioned(
-                      right: -4,
-                      top: -4,
-                      child: Container(
-                        key: const ValueKey('motm-my-vote'),
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: AssistjeDesign.grass,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: ink, width: 1.5),
-                        ),
-                        child: const Icon(
-                          Icons.check,
-                          size: 11,
-                          color: AssistjeDesign.ink,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                candidate.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: mine ? FontWeight.w700 : FontWeight.w500,
-                  color: mine ? AssistjeDesign.ink : t.inkSoft,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _sticker(context);
   }
 
-  /// Licht: elke kandidaat is een witte sticker met inkrand en schaduw 3
-  /// (tikbaar, regel 2); je stem is plat en zon-geel (jij) met het groene
-  /// vinkje.
+  /// Elke kandidaat is een witte sticker met inkrand en schaduw 3 (tikbaar,
+  /// regel 2); je stem is plat en zon-geel (jij) met het groene vinkje.
   Widget _sticker(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     const ink = AssistjeDesign.ink;
     return Semantics(
       button: true,
@@ -523,7 +446,7 @@ class _Candidate extends StatelessWidget {
         child: EventChoiceSticker(
           onTap: onTap,
           chosen: mine,
-          fill: mine ? AssistjeDesign.sun : Colors.white,
+          fill: mine ? AssistjeDesign.sun : null,
           padding: const EdgeInsets.all(8),
           child: Column(
             children: [
@@ -533,7 +456,11 @@ class _Candidate extends StatelessWidget {
                   AppAvatar(
                     name: candidate.name,
                     imageUrl: candidate.avatarUrl,
-                    ring: mine ? ink : null,
+                    ring: mine
+                        ? mine
+                              ? AssistjeDesign.ink
+                              : t.ink
+                        : null,
                   ),
                   if (mine)
                     Positioned(
@@ -565,7 +492,7 @@ class _Candidate extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: mine ? FontWeight.w800 : FontWeight.w600,
-                  color: ink,
+                  color: mine ? AssistjeDesign.ink : t.ink,
                 ),
               ),
             ],

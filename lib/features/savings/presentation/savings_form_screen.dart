@@ -46,8 +46,7 @@ class SavingsFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final side = savingsSide(context);
     final query = (teamId: teamId, potId: potId, eventId: eventId);
     final async = ref.watch(savingsFormOptionsProvider(query));
@@ -97,22 +96,10 @@ class SavingsFormScreen extends ConsumerWidget {
     final title = potId == null
         ? l10n.savingsFormNewTitle
         : l10n.savingsFormEditTitle;
-    if (!dark) {
-      // Licht: de stickerkop, doorzichtig zodat de maaibanen doorlopen.
-      return Scaffold(
-        key: const ValueKey('savings-form-screen'),
-        appBar: SavingsBoardBar(title: title),
-        body: SafeArea(top: false, child: body),
-      );
-    }
+    // De stickerkop, doorzichtig zodat de maaibanen doorlopen.
     return Scaffold(
       key: const ValueKey('savings-form-screen'),
-      appBar: AppBar(
-        backgroundColor: t.sunken,
-        title: Text(
-          potId == null ? l10n.savingsFormNewTitle : l10n.savingsFormEditTitle,
-        ),
-      ),
+      appBar: SavingsBoardBar(title: title),
       body: SafeArea(top: false, child: body),
     );
   }
@@ -321,12 +308,7 @@ class _SavingsFormState extends State<_SavingsForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final label = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.inkSoft,
-    );
+
     final error = _error;
     final oneOff = _oneOff;
     final linked = _linked;
@@ -339,16 +321,14 @@ class _SavingsFormState extends State<_SavingsForm> {
     ];
     final scope = scopes.contains(_scope) ? _scope : SavingsScope.all;
     final formMessage = savingsFormMessage(l10n, error);
-    final dark = AssistjeDesign.of(context).dark;
+
     final side = savingsSide(context);
     final gap = savingsGap(context);
-    // In de kaart: 16 tussen velden (donker), 14 in licht.
-    final fieldGap = dark ? 16.0 : 14.0;
+    // In de kaart: 16 tussen velden, 14.
+    const fieldGap = 14.0;
 
     /// Het label boven een veld: licht smalle hoofdletters in inkt.
-    List<Widget> labelOf(String text) => dark
-        ? [Text(text, style: label), const SizedBox(height: 4)]
-        : [SettingsFieldLabel(text)];
+    List<Widget> labelOf(String text) => [SettingsFieldLabel(text)];
 
     Widget fieldError(String field) {
       final message = savingsFieldError(error, field);
@@ -358,15 +338,13 @@ class _SavingsFormState extends State<_SavingsForm> {
         child: Text(
           message,
           key: ValueKey('savings-form-error-$field'),
-          style: dark
-              ? const TextStyle(fontSize: 13, color: StatusColors.red600)
-              : SettingsHint.boardErrorStyle,
+          style: SettingsHint.boardErrorStyle(context),
         ),
       );
     }
 
-    // Wie er meedoet: in licht zegt Daan het bovenin (de enige Daan; een
-    // formulierfout gaat voor), in donker het groene vlak bij de keuze.
+    // Wie er meedoet: zegt Daan het bovenin (de enige Daan; een formulierfout
+    // gaat voor).
     final scopeInfo = switch (scope) {
       SavingsScope.event =>
         _withoutAmount
@@ -432,7 +410,7 @@ class _SavingsFormState extends State<_SavingsForm> {
             formMessage,
             key: const ValueKey('savings-form-message'),
           )
-        else if (!dark)
+        else
           Padding(
             padding: EdgeInsets.only(bottom: gap),
             child: SettingsDaan(
@@ -440,9 +418,9 @@ class _SavingsFormState extends State<_SavingsForm> {
               text: scopeInfo,
             ),
           ),
-        // Licht: een kaart met velden heeft geen schaduw.
+        // Een kaart met velden heeft geen schaduw.
         AppCard(
-          lifted: dark,
+          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -462,7 +440,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                 ),
               ),
               fieldError('name'),
-              SizedBox(height: fieldGap),
+              const SizedBox(height: fieldGap),
               AppTabPills<bool>(
                 key: const ValueKey('savings-form-frequency'),
                 fullWidth: true,
@@ -474,7 +452,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                 ],
               ),
               if (_activities.isNotEmpty) ...[
-                SizedBox(height: fieldGap),
+                const SizedBox(height: fieldGap),
                 ...labelOf(l10n.savingsFormActivity),
                 AppSelectField<int?>(
                   key: const ValueKey('savings-form-activity'),
@@ -495,72 +473,24 @@ class _SavingsFormState extends State<_SavingsForm> {
                 ),
                 fieldError('event_id'),
               ],
-              SizedBox(height: fieldGap),
+              const SizedBox(height: fieldGap),
               // Zonder bedrag wordt de pot een afvinklijst: dezelfde lijst,
               // zonder geld. Bv. wie zijn krat bier al inleverde na zijn
               // verjaardag.
-              if (!dark)
-                SettingsToggleRow(
-                  title: l10n.savingsFormWithoutAmount,
-                  subtitle: l10n.savingsFormWithoutAmountInfo,
-                  value: _withoutAmount,
-                  inset: true,
-                  switchKey: const ValueKey('savings-form-without-amount'),
-                  onChanged: _busy
-                      ? null
-                      : (on) {
-                          Haptics.selection();
-                          setState(() => _withoutAmount = on);
-                        },
-                )
-              else
-                AppCard(
-                  color: t.raised,
-                  radius: AssistjeTokens.radiusXl,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.savingsFormWithoutAmount,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: t.ink,
-                              ),
-                            ),
-                            Text(
-                              l10n.savingsFormWithoutAmountInfo,
-                              style: TextStyle(fontSize: 12, color: t.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        label: l10n.savingsFormWithoutAmount,
-                        child: appSwitch(
-                          context,
-                          key: const ValueKey('savings-form-without-amount'),
-                          value: _withoutAmount,
-                          onChanged: _busy
-                              ? null
-                              : (on) {
-                                  Haptics.selection();
-                                  setState(() => _withoutAmount = on);
-                                },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (!(oneOff && _withoutAmount)) SizedBox(height: fieldGap),
+              SettingsToggleRow(
+                title: l10n.savingsFormWithoutAmount,
+                subtitle: l10n.savingsFormWithoutAmountInfo,
+                value: _withoutAmount,
+                inset: true,
+                switchKey: const ValueKey('savings-form-without-amount'),
+                onChanged: _busy
+                    ? null
+                    : (on) {
+                        Haptics.selection();
+                        setState(() => _withoutAmount = on);
+                      },
+              ),
+              if (!(oneOff && _withoutAmount)) const SizedBox(height: fieldGap),
               if (oneOff) ...[
                 if (!_withoutAmount) amountField,
               ] else if (_withoutAmount)
@@ -574,7 +504,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                     Expanded(child: monthsField),
                   ],
                 ),
-              SizedBox(height: fieldGap),
+              const SizedBox(height: fieldGap),
               ...labelOf(
                 oneOff ? l10n.savingsFormMonth : l10n.savingsFormStartMonth,
               ),
@@ -586,7 +516,7 @@ class _SavingsFormState extends State<_SavingsForm> {
               fieldError('start_month'),
               // Een afvinklijst heeft geen doelbedrag.
               if (!_withoutAmount) ...[
-                SizedBox(height: fieldGap),
+                const SizedBox(height: fieldGap),
                 ...labelOf(l10n.savingsFormGoal),
                 TextField(
                   key: const ValueKey('savings-form-goal'),
@@ -608,25 +538,13 @@ class _SavingsFormState extends State<_SavingsForm> {
             ],
           ),
         ),
-        SizedBox(height: dark ? 16 : gap),
+        SizedBox(height: gap),
         AppCard(
-          lifted: dark,
+          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (dark) ...[
-                Text(
-                  l10n.savingsFormParticipants.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: t.muted,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ] else
-                SettingsFieldLabel(l10n.savingsFormParticipants),
+              SettingsFieldLabel(l10n.savingsFormParticipants),
               // Pills die doorlopen naar een volgende regel: vier keuzes
               // passen niet altijd naast elkaar.
               Wrap(
@@ -647,9 +565,8 @@ class _SavingsFormState extends State<_SavingsForm> {
                 ],
               ),
               fieldError('scope'),
-              // Licht: geen lege ruimte onderin als er niets meer volgt.
-              if (dark ||
-                  scope == SavingsScope.custom ||
+              // Geen lege ruimte onderin als er niets meer volgt.
+              if (scope == SavingsScope.custom ||
                   (scope != SavingsScope.event && people.hasGuests))
                 const SizedBox(height: 12),
               if (scope == SavingsScope.custom) ...[
@@ -670,19 +587,7 @@ class _SavingsFormState extends State<_SavingsForm> {
                 ),
                 if (people.staff.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  if (dark) ...[
-                    Text(
-                      l10n.savingsFormStaff.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                        color: t.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                  ] else
-                    SettingsFieldLabel(l10n.savingsFormStaff),
+                  SettingsFieldLabel(l10n.savingsFormStaff),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -699,98 +604,32 @@ class _SavingsFormState extends State<_SavingsForm> {
                 ],
                 fieldError('members'),
               ] else ...[
-                if (dark) ...[
-                  _InfoBox(
-                    key: const ValueKey('savings-form-scope-info'),
-                    text: scopeInfo,
-                  ),
-                ],
                 if (scope != SavingsScope.event && people.hasGuests) ...[
-                  if (dark) const SizedBox(height: 12),
-                  if (!dark)
-                    SettingsToggleRow(
-                      title: l10n.savingsFormGuests,
-                      subtitle: l10n.savingsFormGuestsInfo,
-                      value: _includeGuests,
-                      inset: true,
-                      switchKey: const ValueKey('savings-form-guests'),
-                      onChanged: (on) {
-                        Haptics.selection();
-                        setState(() => _includeGuests = on);
-                      },
-                    )
-                  else
-                    AppCard(
-                      color: t.raised,
-                      radius: AssistjeTokens.radiusXl,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.savingsFormGuests,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: t.ink,
-                                  ),
-                                ),
-                                Text(
-                                  l10n.savingsFormGuestsInfo,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: t.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Semantics(
-                            label: l10n.savingsFormGuests,
-                            child: appSwitch(
-                              context,
-                              key: const ValueKey('savings-form-guests'),
-                              value: _includeGuests,
-                              onChanged: (on) {
-                                Haptics.selection();
-                                setState(() => _includeGuests = on);
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  SettingsToggleRow(
+                    title: l10n.savingsFormGuests,
+                    subtitle: l10n.savingsFormGuestsInfo,
+                    value: _includeGuests,
+                    inset: true,
+                    switchKey: const ValueKey('savings-form-guests'),
+                    onChanged: (on) {
+                      Haptics.selection();
+                      setState(() => _includeGuests = on);
+                    },
+                  ),
                 ],
               ],
             ],
           ),
         ),
-        SizedBox(height: dark ? 16 : gap),
-        if (dark)
-          PrimaryButton(
-            key: const ValueKey('savings-form-submit'),
-            label: widget.options.pot == null
-                ? l10n.savingsFormCreate
-                : l10n.savingsFormSave,
-            expand: true,
-            loading: _busy,
-            onPressed: _busy ? null : _submit,
-          )
-        else
-          SettingsSaveButton(
-            key: const ValueKey('savings-form-submit'),
-            label: widget.options.pot == null
-                ? l10n.savingsFormCreate
-                : l10n.savingsFormSave,
-            loading: _busy,
-            onPressed: _busy ? null : _submit,
-          ),
+        SizedBox(height: gap),
+        SettingsSaveButton(
+          key: const ValueKey('savings-form-submit'),
+          label: widget.options.pot == null
+              ? l10n.savingsFormCreate
+              : l10n.savingsFormSave,
+          loading: _busy,
+          onPressed: _busy ? null : _submit,
+        ),
       ],
     );
   }
@@ -832,7 +671,7 @@ class _MonthPicker extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final bool enabled;
 
-  /// Licht: een crème vlak met inkrand zoals een invoerveld, de pijlen als
+  /// Een crème vlak met inkrand zoals een invoerveld, de pijlen als
   /// stickerknoppen (44, schaduw), de maand 700 16 in inkt.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -858,10 +697,10 @@ class _MonthPicker extends StatelessWidget {
             label: l10n.savingsFormPrevMonth,
             haptic: false,
             onTap: enabled ? () => shift(-1) : null,
-            icon: const PhosphorIcon(
+            icon: PhosphorIcon(
               PhosphorIconsBold.caretLeft,
               size: 18,
-              color: ink,
+              color: t.ink,
             ),
           ),
           const SizedBox(width: 8),
@@ -870,11 +709,11 @@ class _MonthPicker extends StatelessWidget {
               savingsMonthLong(ym),
               key: const ValueKey('savings-form-month-label'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 height: 1.25,
                 fontWeight: FontWeight.w700,
-                color: ink,
+                color: t.ink,
               ),
             ),
           ),
@@ -884,10 +723,10 @@ class _MonthPicker extends StatelessWidget {
             label: l10n.savingsFormNextMonth,
             haptic: false,
             onTap: enabled ? () => shift(1) : null,
-            icon: const PhosphorIcon(
+            icon: PhosphorIcon(
               PhosphorIconsBold.caretRight,
               size: 18,
-              color: ink,
+              color: t.ink,
             ),
           ),
         ],
@@ -897,95 +736,6 @@ class _MonthPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return AppCard(
-      key: const ValueKey('savings-form-start-month'),
-      color: t.raised,
-      radius: AssistjeTokens.radiusXl,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: Row(
-        children: [
-          IconButton(
-            key: const ValueKey('savings-form-month-prev'),
-            tooltip: l10n.savingsFormPrevMonth,
-            onPressed: enabled
-                ? () {
-                    Haptics.selection();
-                    onChanged(shiftYm(ym, -1));
-                  }
-                : null,
-            icon: Icon(PhosphorIconsBold.caretLeft, size: 18, color: t.inkSoft),
-          ),
-          Expanded(
-            child: Text(
-              savingsMonthLong(ym),
-              key: const ValueKey('savings-form-month-label'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: t.ink,
-              ),
-            ),
-          ),
-          IconButton(
-            key: const ValueKey('savings-form-month-next'),
-            tooltip: l10n.savingsFormNextMonth,
-            onPressed: enabled
-                ? () {
-                    Haptics.selection();
-                    onChanged(shiftYm(ym, 1));
-                  }
-                : null,
-            icon: Icon(
-              PhosphorIconsBold.caretRight,
-              size: 18,
-              color: t.inkSoft,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Groen uitlegvlak (wie doet er mee).
-class _InfoBox extends StatelessWidget {
-  const _InfoBox({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!dark) {
-      // Het "aanwezig"-groen van de agenda met een inkrand.
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AssistjeDesign.chosenPresent,
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          border: Border.all(color: AssistjeDesign.ink, width: 1.5),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(fontSize: 14, color: AssistjeDesign.ink),
-        ),
-      );
-    }
-    // In het donker: een zacht groen vlak.
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: StatusColors.emerald500.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 14, color: StatusColors.emerald100),
-      ),
-    );
+    return _board(context);
   }
 }

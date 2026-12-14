@@ -4,7 +4,6 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -438,38 +437,6 @@ void main() {
       // Tikken op onze uitslag opent nog steeds de activiteit.
       await _tap(tester, ours);
       expect(container.read(routerProvider).state.uri.path, '/events/812');
-    });
-
-    testWidgets('donker houdt de oude vorm', (tester) async {
-      final (container, _) = await _open(
-        tester,
-        setup: (http) => http.on(_poule, 200, PouleFixtures.poule()),
-      );
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ScreenHeader), findsNothing);
-      expect(currentTitle(tester), 'Poule');
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key('placeholder-title')))
-            .style!
-            .fontSize,
-        28,
-      );
-      expect(_key('poule-leader'), findsNothing);
-      expect(_key('poule-logo'), findsNothing);
-      expect(
-        _decoration(tester, _key('poule-standing-1'))!.color,
-        AssistjeDesign.grassDark,
-      );
-
-      await _tap(tester, find.text('UITSLAGEN'));
-      expect(find.byType(DayHeader), findsNothing);
-      expect(_key('poule-match-ours'), findsNothing);
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 }

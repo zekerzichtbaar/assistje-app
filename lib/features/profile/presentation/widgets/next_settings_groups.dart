@@ -19,6 +19,7 @@ import '../../../../core/store/store_links.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/theme/theme_providers.dart';
+import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../notifications/application/notification_preferences_controller.dart';
@@ -227,10 +228,7 @@ class _NextPushRowState extends ConsumerState<NextPushRow> {
               child: Text(
                 blocked ? l10n.profileNextPushBlockedHint : feedback!,
                 key: const ValueKey('profile-push-hint'),
-                style: TextStyle(
-                  fontSize: AssistjeDesign.of(context).dark ? 12 : 13,
-                  color: t.muted,
-                ),
+                style: TextStyle(fontSize: 13, color: t.muted),
               ),
             )
           : null,
@@ -403,8 +401,7 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
     final t = AssistjeTokens.of(context);
     final teams = ref.watch(meProvider).value?.teams ?? const [];
     final current = ref.watch(currentMembershipProvider);
-    // Licht: de rij van het bord (12/14, Figtree 700 16, 13 `muted`).
-    final dark = AssistjeDesign.of(context).dark;
+    // De rij van het bord (12/14, Figtree 700 16, 13 `muted`).
 
     return SettingsGroup(
       key: const ValueKey('profile-teams'),
@@ -414,9 +411,7 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
         for (final membership in teams)
           Padding(
             key: ValueKey('profile-teams-${membership.team.id}'),
-            padding: dark
-                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
-                : SettingsRow.boardPadding,
+            padding: SettingsRow.boardPadding,
             child: Row(
               children: [
                 _TeamLogo(team: membership.team),
@@ -430,7 +425,7 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
                           TextSpan(
                             text: '  ${l10n.profileTeamsCurrent}',
                             style: TextStyle(
-                              fontSize: dark ? 12 : 13,
+                              fontSize: 13,
                               fontWeight: FontWeight.w400,
                               color: t.muted,
                             ),
@@ -439,13 +434,7 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: dark
-                        ? TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: t.ink,
-                          )
-                        : SettingsRow.boardTitleStyle(t),
+                    style: SettingsRow.boardTitleStyle(t),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -474,7 +463,7 @@ class _TeamLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final url = team.logoUrl;
     final placeholder = DecoratedBox(
       decoration: BoxDecoration(
@@ -492,8 +481,8 @@ class _TeamLogo extends StatelessWidget {
               child: NetworkLogo(url, fallback: placeholder),
             ),
     );
-    if (dark) return logo;
-    // Licht: een inkrand eromheen, zoals de avatars.
+
+    // Een inkrand eromheen, zoals de avatars.
     return Container(
       key: const ValueKey('profile-team-logo'),
       foregroundDecoration: BoxDecoration(
@@ -635,8 +624,6 @@ class _NextAccountActionsGroupState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
 
     return SettingsGroup(
       key: const ValueKey('profile-group-account'),
@@ -674,82 +661,82 @@ class _NextAccountActionsGroupState
                   ? const SizedBox(width: double.infinity)
                   : Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      // Licht: een roze vlak met inkrand, geen schaduw (het
+                      // Een roze vlak met inkrand, geen schaduw (het
                       // informeert; de knoppen erin zijn de stickers).
                       child: Container(
                         key: const ValueKey('profile-delete-box'),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: dark
-                              ? const Color(0x26EF4444)
-                              : AssistjeDesign.chosenAbsent,
+                          color: AssistjeDesign.chosenAbsent,
                           borderRadius: BorderRadius.circular(
-                            dark
-                                ? AssistjeTokens.radiusXl
-                                : AssistjeDesign.buttonRadius,
+                            AssistjeDesign.buttonRadius,
                           ),
-                          border: dark
-                              ? Border.all(color: const Color(0x4DEF4444))
-                              : Border.all(
-                                  color: AssistjeDesign.ink,
-                                  width: AssistjeDesign.stickerBorder,
-                                ),
+                          border: Border.all(
+                            color: AssistjeDesign.ink,
+                            width: AssistjeDesign.stickerBorder,
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              l10n.profileDeleteConfirmBody(
-                                deleteAccountConfirmWord,
-                              ),
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: dark ? null : FontWeight.w600,
-                                color: dark
-                                    ? const Color(0xFFFCA5A5)
-                                    : AssistjeDesign.dangerText,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              key: const ValueKey('profile-delete-confirm'),
-                              controller: _confirm,
-                              autofocus: true,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              textCapitalization: TextCapitalization.characters,
-                              // Licht: het invoerveld van het thema (crème,
-                              // inkrand); donker het oppervlak.
-                              decoration: InputDecoration(
-                                hintText: deleteAccountConfirmWord,
-                                errorText: profileFieldError(_error, 'confirm'),
-                                filled: true,
-                                fillColor: dark ? t.surface : null,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              alignment: WrapAlignment.end,
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                SettingsButton(
-                                  key: const ValueKey('profile-delete-cancel'),
-                                  label: l10n.profileCancel,
-                                  onPressed: _busy ? null : _cancel,
+                        child: Daylight(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                l10n.profileDeleteConfirmBody(
+                                  deleteAccountConfirmWord,
                                 ),
-                                SettingsButton(
-                                  key: const ValueKey('profile-delete-submit'),
-                                  label: l10n.profileDelete,
-                                  variant: SettingsButtonVariant.danger,
-                                  loading: _busy,
-                                  onPressed: _matches && !_busy
-                                      ? _submit
-                                      : null,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AssistjeDesign.dangerText,
                                 ),
-                              ],
-                            ),
-                          ],
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                key: const ValueKey('profile-delete-confirm'),
+                                controller: _confirm,
+                                autofocus: true,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                textCapitalization:
+                                    TextCapitalization.characters,
+                                // Het invoerveld van het thema (crème, inkrand).
+                                decoration: InputDecoration(
+                                  hintText: deleteAccountConfirmWord,
+                                  errorText: profileFieldError(
+                                    _error,
+                                    'confirm',
+                                  ),
+                                  filled: true,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  SettingsButton(
+                                    key: const ValueKey(
+                                      'profile-delete-cancel',
+                                    ),
+                                    label: l10n.profileCancel,
+                                    onPressed: _busy ? null : _cancel,
+                                  ),
+                                  SettingsButton(
+                                    key: const ValueKey(
+                                      'profile-delete-submit',
+                                    ),
+                                    label: l10n.profileDelete,
+                                    variant: SettingsButtonVariant.danger,
+                                    loading: _busy,
+                                    onPressed: _matches && !_busy
+                                        ? _submit
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -8,7 +8,6 @@ import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
-import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../team/application/sport_info.dart';
@@ -104,11 +103,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         : ref.watch(profileControllerProvider(teamId));
     final profile = async?.value;
     final multiTeam = (ref.watch(meProvider).value?.teams.length ?? 0) > 1;
-    // Bord Profiel (licht): 18 van de kant en 14 tussen de blokken; een
-    // groep met een kop krijgt daar zelf 4 bij. Donker: 12 en 24.
-    final dark = AssistjeDesign.of(context).dark;
-    final side = dark ? 12.0 : 18.0;
-    final gap = dark ? 24.0 : 14.0;
+    // Bord Profiel: 18 van de kant en 14 tussen de blokken; een groep met een
+    // kop krijgt daar zelf 4 bij.
+
+    const side = 18.0;
+    const gap = 14.0;
 
     final cards = _groups(
       teamId,
@@ -143,7 +142,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final (index, card) in cards.indexed) ...[
-                    if (index > 0) SizedBox(height: gap),
+                    if (index > 0) const SizedBox(height: gap),
                     card,
                   ],
                 ],
@@ -217,12 +216,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           )
         else if (async != null)
-          Skeleton(
-            key: const ValueKey('profile-loading'),
+          const Skeleton(
+            key: ValueKey('profile-loading'),
             height: 220,
-            radius: AssistjeDesign.of(context).dark
-                ? AssistjeTokens.radius2xl
-                : AssistjeDesign.cardRadius,
+            radius: AssistjeDesign.cardRadius,
           ),
         const NextNotificationsGroup(),
         const NextThemeGroup(),

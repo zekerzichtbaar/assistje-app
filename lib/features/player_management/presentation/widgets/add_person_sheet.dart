@@ -47,10 +47,10 @@ class AddPersonActions {
 /// Geeft het soort terug dat is toegevoegd (niet bij de CSV: die toont zelf
 /// de samenvatting).
 ///
-/// Licht: de teamlink als tikbare sticker, labels in de smalle letter,
-/// delen gescheiden door een stippellijn, vinkjes als stickervakjes, een
-/// formulierfout uit Daans ballon bovenin het formulier en de hoofdknop
-/// 52 hoog.
+/// De teamlink als tikbare sticker, labels in de smalle letter, delen
+/// gescheiden door een stippellijn, vinkjes als stickervakjes, een
+/// formulierfout uit Daans ballon bovenin het formulier en de hoofdknop 52
+/// hoog.
 Future<AddPersonKind?> showAddPersonSheet(
   BuildContext context, {
   required Map<String, String> positions,
@@ -177,13 +177,13 @@ class _AddPersonFormState extends State<_AddPersonForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TeamLinkHint(onOpen: widget.actions.openTeamLink),
-        SizedBox(height: dark ? 16 : 18),
+        const SizedBox(height: 18),
         Center(
           child: AppTabPills<AddPersonKind>(
             key: const ValueKey('pm-add-tabs'),
@@ -212,7 +212,7 @@ class _AddPersonFormState extends State<_AddPersonForm> {
                   }),
           ),
         ),
-        SizedBox(height: dark ? 16 : 18),
+        const SizedBox(height: 18),
         if (_kind == AddPersonKind.csv)
           CsvImportForm(
             positions: widget.positions,
@@ -220,8 +220,6 @@ class _AddPersonFormState extends State<_AddPersonForm> {
             importCsv: widget.actions.importCsv,
             onBusyChanged: (busy) => setState(() => _busy = busy),
           )
-        else if (dark)
-          ..._personFields(l10n, t)
         else
           ..._boardPersonFields(l10n, t),
       ],
@@ -239,8 +237,8 @@ class _AddPersonFormState extends State<_AddPersonForm> {
     };
   }
 
-  /// Licht: naam | (speler) rugnummer en positie | vinkjes | e-mail, met
-  /// stippellijnen ertussen; een formulierfout zegt Daan bovenin.
+  /// Naam | (speler) rugnummer en positie | vinkjes | e-mail, met stippellijnen
+  /// ertussen; een formulierfout zegt Daan bovenin.
   List<Widget> _boardPersonFields(AppLocalizations l10n, AssistjeTokens t) {
     final error = _error;
     final errorStyle = pmErrorStyle(context);
@@ -261,7 +259,7 @@ class _AddPersonFormState extends State<_AddPersonForm> {
           errorStyle: errorStyle,
         ),
       ),
-      pmPart(context, dark: 12),
+      pmPart(),
       if (_kind == AddPersonKind.player)
         ..._boardPlayerFields(l10n, t)
       else
@@ -299,16 +297,16 @@ class _AddPersonFormState extends State<_AddPersonForm> {
     ];
   }
 
-  /// Licht: rugnummer en positie naast elkaar, dan de vinkjes als
-  /// stickervakjes (gast, uitnodiging, toestemming).
+  /// Rugnummer en positie naast elkaar, dan de vinkjes als stickervakjes (gast,
+  /// uitnodiging, toestemming).
   List<Widget> _boardPlayerFields(AppLocalizations l10n, AssistjeTokens t) {
     final errorStyle = pmErrorStyle(context);
     final consentError = _fieldErrors['consent'];
-    const label = TextStyle(
+    final label = TextStyle(
       fontSize: 15,
       height: 1.35,
       fontWeight: FontWeight.w600,
-      color: AssistjeDesign.ink,
+      color: t.ink,
     );
     return [
       Row(
@@ -360,7 +358,7 @@ class _AddPersonFormState extends State<_AddPersonForm> {
           ],
         ],
       ),
-      pmPart(context, dark: 8),
+      pmPart(),
       StickerCheckTile(
         key: const ValueKey('pm-add-guest'),
         value: _isGuest,
@@ -401,166 +399,6 @@ class _AddPersonFormState extends State<_AddPersonForm> {
       ],
     ];
   }
-
-  List<Widget> _personFields(AppLocalizations l10n, AssistjeTokens t) => [
-    if (_error != null)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(
-          _error!,
-          key: const ValueKey('pm-add-error'),
-          style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-        ),
-      ),
-    PmFieldLabel(l10n.pmFieldName),
-    TextField(
-      key: const ValueKey('pm-add-name'),
-      controller: _name,
-      maxLength: 120,
-      enabled: !_busy,
-      textCapitalization: TextCapitalization.words,
-      autocorrect: false,
-      decoration: InputDecoration(
-        counterText: '',
-        errorText: _fieldErrors['name'],
-      ),
-    ),
-    const SizedBox(height: 12),
-    if (_kind == AddPersonKind.player) ..._playerFields(l10n, t),
-    if (_kind != AddPersonKind.player)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(
-          _kind == AddPersonKind.trainer
-              ? l10n.pmTrainerHint
-              : l10n.pmSpectatorHint,
-          style: TextStyle(fontSize: 13, color: t.muted),
-        ),
-      ),
-    if (_needsEmail) ...[
-      PmFieldLabel(l10n.pmFieldEmail),
-      TextField(
-        key: const ValueKey('pm-add-email'),
-        controller: _email,
-        enabled: !_busy,
-        maxLength: 255,
-        keyboardType: TextInputType.emailAddress,
-        autocorrect: false,
-        decoration: InputDecoration(
-          counterText: '',
-          errorText: _fieldErrors['email'],
-        ),
-      ),
-      const SizedBox(height: 12),
-    ],
-    const SizedBox(height: 8),
-    PrimaryButton(
-      key: const ValueKey('pm-add-submit'),
-      label: switch (_kind) {
-        AddPersonKind.player => l10n.pmAddPlayerSubmit,
-        AddPersonKind.trainer => l10n.pmAddTrainerSubmit,
-        AddPersonKind.spectator => l10n.pmAddSpectatorSubmit,
-        // Het CSV-tabblad heeft een eigen formulier.
-        AddPersonKind.csv => l10n.pmCsvSubmit,
-      },
-      expand: true,
-      loading: _busy,
-      onPressed: _busy ? null : _submit,
-    ),
-  ];
-
-  List<Widget> _playerFields(AppLocalizations l10n, AssistjeTokens t) => [
-    Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PmFieldLabel(l10n.pmFieldShirt),
-              TextField(
-                key: const ValueKey('pm-add-shirt'),
-                controller: _shirt,
-                enabled: !_busy,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(2),
-                ],
-                decoration: InputDecoration(
-                  hintText: l10n.pmOptional,
-                  errorText: _fieldErrors['shirt_number'],
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (widget.positions.isNotEmpty) ...[
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PmFieldLabel(l10n.pmFieldPosition),
-                PositionDropdown(
-                  key: const ValueKey('pm-add-position'),
-                  positions: widget.positions,
-                  value: _position,
-                  errorText: _fieldErrors['position'],
-                  onChanged: _busy
-                      ? null
-                      : (value) => setState(() => _position = value),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    ),
-    const SizedBox(height: 8),
-    CheckboxListTile.adaptive(
-      key: const ValueKey('pm-add-guest'),
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: _isGuest,
-      onChanged: _busy ? null : (v) => setState(() => _isGuest = v ?? false),
-      title: Text(l10n.pmFieldGuest, style: const TextStyle(fontSize: 14)),
-    ),
-    CheckboxListTile.adaptive(
-      key: const ValueKey('pm-add-invite'),
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: _sendInvite,
-      onChanged: _busy ? null : (v) => setState(() => _sendInvite = v ?? false),
-      title: Text(
-        l10n.pmSendInvite,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-      ),
-      subtitle: Text(
-        l10n.pmSendInviteHint,
-        style: TextStyle(fontSize: 12, color: t.muted),
-      ),
-    ),
-    if (!_isGuest)
-      CheckboxListTile.adaptive(
-        key: const ValueKey('pm-add-consent'),
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        value: _consent,
-        onChanged: _busy ? null : (v) => setState(() => _consent = v ?? false),
-        title: Text(l10n.pmConsent, style: const TextStyle(fontSize: 14)),
-        subtitle: _fieldErrors['consent'] == null
-            ? null
-            : Text(
-                _fieldErrors['consent']!,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: StatusColors.red600,
-                ),
-              ),
-      ),
-    const SizedBox(height: 4),
-  ];
 }
 
 /// Kiest een positiecode uit het sportprofiel (of geen).
@@ -604,9 +442,8 @@ class PositionDropdown extends StatelessWidget {
   }
 }
 
-/// De snelste weg bovenin. Licht: een tikbare sticker (schaduw 4) met een
-/// veldgroen rondje, "Teamlink openen" 700 15 en de uitleg 13; donker een
-/// grijs vlak met een tekstknop.
+/// De snelste weg bovenin. Een tikbare sticker (schaduw 4) met een veldgroen
+/// rondje, "Teamlink openen" 700 15 en de uitleg 13.
 class _TeamLinkHint extends StatelessWidget {
   const _TeamLinkHint({required this.onOpen});
 
@@ -665,35 +502,6 @@ class _TeamLinkHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(l10n, t);
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Row(
-        children: [
-          PhosphorIcon(
-            PhosphorIconsDuotone.linkSimple,
-            size: 22,
-            color: t.primary,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              l10n.pmAddTeamlinkHint,
-              style: TextStyle(fontSize: 13, color: t.inkSoft),
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            key: const ValueKey('pm-add-open-teamlink'),
-            onPressed: onOpen,
-            child: Text(l10n.pmOpenTeamlink),
-          ),
-        ],
-      ),
-    );
+    return _board(l10n, t);
   }
 }

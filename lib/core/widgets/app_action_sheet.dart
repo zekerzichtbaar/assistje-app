@@ -2,9 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_sheet.dart';
-import 'status_colors.dart';
 
 /// Eén actie in [showAppActionSheet].
 class AppAction<T> {
@@ -70,7 +70,9 @@ Future<T?> showAppActionSheet<T>({
                 a.label,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: a.destructive ? StatusColors.red600 : t.ink,
+                  color: a.destructive
+                      ? AssistjeDesign.of(context).dangerRed
+                      : t.ink,
                 ),
               ),
               onTap: () => Navigator.of(sheetContext).pop(a.value),

@@ -145,9 +145,9 @@ abstract class FieldPainter extends CustomPainter {
     );
   }
 
-  /// Getekend volgens het bord Opstelling (licht): witte lijnen op de
-  /// maaibanen. Alleen het voetbalveld kent een eigen tekening; de andere
-  /// sporten tekenen in beide modi hetzelfde.
+  /// Getekend volgens het bord Opstelling: witte lijnen op de maaibanen. Alleen
+  /// het voetbalveld kent een eigen tekening; de andere sporten tekenen in
+  /// beide modi hetzelfde.
   bool get sticker => false;
 
   @override
@@ -157,7 +157,7 @@ abstract class FieldPainter extends CustomPainter {
 
 /// Kiest de veldtekening bij `field_variant`. De enige plek in de app waar de
 /// sport zelf een keuze stuurt; onbekende varianten krijgen een neutraal veld.
-/// [sticker]: de tekening van het bord Opstelling (licht).
+/// [sticker]: de tekening van het bord Opstelling.
 FieldPainter fieldPainterFor(String fieldVariant, {bool sticker = false}) =>
     switch (fieldVariant) {
       'football' => FootballFieldPainter(sticker: sticker),

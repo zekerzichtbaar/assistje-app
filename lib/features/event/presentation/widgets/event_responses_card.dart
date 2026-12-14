@@ -31,13 +31,13 @@ class EventResponsesCard extends StatelessWidget {
     this.kindColors = false,
   });
 
-  /// Schaduw onder de kaart (licht). Het wedstrijddetail zet hem uit: de
-  /// opkomst informeert alleen (regel 2 van het stickervel).
+  /// Schaduw onder de kaart. Het wedstrijddetail zet hem uit: de opkomst
+  /// informeert alleen (regel 2 van het stickervel).
   final bool lifted;
 
-  /// Licht: de balk en de stippen in de soortkleuren van de agenda
-  /// (aanwezig veldgroen, afwezig roze, kijken ijs; nooit rood), zoals
-  /// het reactiebalkje in de agenda. In het donker telt hij niet.
+  /// De balk en de stippen in de soortkleuren van de agenda (aanwezig
+  /// veldgroen, afwezig roze, kijken ijs; nooit rood), zoals het reactiebalkje
+  /// in de agenda.
   final bool kindColors;
 
   final AttendanceCounts counts;
@@ -68,7 +68,7 @@ class EventResponsesCard extends StatelessWidget {
     final extraPresent = guestsPresent + staffPresent;
     // De kleuren van het balkje in de agenda, één balk met een inkrand en
     // stippen met een inkrand in de legenda.
-    final kinds = kindColors && !AssistjeDesign.of(context).dark;
+    final kinds = kindColors;
     Color barColor(AttendanceStatus s) => kinds && s != AttendanceStatus.pending
         ? b4RsvpKindColor(s)
         : eventStickerBarColor(s);
@@ -186,20 +186,8 @@ class _Legend extends StatelessWidget {
         height: 1.1,
       ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
-    if (AssistjeDesign.of(context).dark) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          dot,
-          const SizedBox(width: 6),
-          text,
-          const SizedBox(width: 6),
-          number,
-          for (final c in chips) ...[const SizedBox(width: 6), c],
-        ],
-      );
-    }
-    // Licht: bij grote tekst zakken de chipjes onder het label.
+
+    // Bij grote tekst zakken de chipjes onder het label.
     return Wrap(
       spacing: 6,
       runSpacing: 4,

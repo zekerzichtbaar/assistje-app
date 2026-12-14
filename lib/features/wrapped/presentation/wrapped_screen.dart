@@ -10,7 +10,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_spinner.dart';
@@ -139,6 +138,7 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final url = _url;
 
@@ -175,34 +175,23 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
             SafeArea(
               child: Align(
                 alignment: Alignment.topRight,
-                child: AssistjeDesign.of(context).dark
-                    ? Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: IconButton.filledTonal(
-                          tooltip: l10n.close,
-                          onPressed: _close,
-                          icon: const Icon(PhosphorIconsBold.x),
-                        ),
-                      )
-                    // Licht: de stickerknop van de shell (44, schaduw), 18
-                    // van de rand zoals de kop van de borden.
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-                        child: Tooltip(
-                          message: l10n.close,
-                          excludeFromSemantics: true,
-                          child: StickerIconButton(
-                            tapKey: const ValueKey('wrapped-close'),
-                            label: l10n.close,
-                            onTap: _close,
-                            icon: const PhosphorIcon(
-                              PhosphorIconsBold.x,
-                              size: 20,
-                              color: AssistjeDesign.ink,
-                            ),
-                          ),
-                        ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                  child: Tooltip(
+                    message: l10n.close,
+                    excludeFromSemantics: true,
+                    child: StickerIconButton(
+                      tapKey: const ValueKey('wrapped-close'),
+                      label: l10n.close,
+                      onTap: _close,
+                      icon: PhosphorIcon(
+                        PhosphorIconsBold.x,
+                        size: 20,
+                        color: t.ink,
                       ),
+                    ),
+                  ),
+                ),
               ),
             ),
         ],
@@ -319,21 +308,14 @@ class _WrappedWebViewState extends State<_WrappedWebView> {
   Widget build(BuildContext context) => Stack(
     children: [
       Positioned.fill(child: WebViewWidget(controller: _controller)),
-      // De laadlaag dekt de webview af, dus hij moet dicht zijn. Licht: de
-      // maaibanen zelf (zoals elke pagina), zodat het laden op de grond
-      // gebeurt; donker het effen vlak van altijd.
+      // De laadlaag dekt de webview af, dus hij moet dicht zijn. De maaibanen
+      // zelf (zoals elke pagina), zodat het laden op de grond gebeurt.
       if (_covered)
-        Positioned.fill(
-          child: AssistjeDesign.of(context).dark
-              ? ColoredBox(
-                  key: const ValueKey('wrapped-cover'),
-                  color: AssistjeTokens.of(context).sunken,
-                  child: const Center(child: AppSpinner(size: 28)),
-                )
-              : const StripedBackground(
-                  key: ValueKey('wrapped-cover'),
-                  child: Center(child: AppSpinner(size: 28)),
-                ),
+        const Positioned.fill(
+          child: StripedBackground(
+            key: ValueKey('wrapped-cover'),
+            child: Center(child: AppSpinner(size: 28)),
+          ),
         ),
     ],
   );

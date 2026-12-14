@@ -108,15 +108,15 @@ class _SettleFormState extends State<SettleForm> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final l10n = AppLocalizations.of(context);
+
     final error = _error;
     final cost = _costCents;
     final diff = cost == null ? null : widget.paidCents - cost;
     final formMessage = savingsFormMessage(l10n, error);
-    final dark = AssistjeDesign.of(context).dark;
 
-    // Licht: uitleg en fouten zegt Daan, klein en links (in een sheet).
+    // Uitleg en fouten zegt Daan, klein en links (in een sheet).
     if (widget.withoutAmount) {
       return SavingsFormError(
         l10n.savingsSettleWithoutAmount,
@@ -150,28 +150,15 @@ class _SettleFormState extends State<SettleForm> {
         Text(
           l10n.savingsSettlePaid(formatCents(widget.paidCents)),
           key: const ValueKey('savings-settle-paid'),
-          style: dark
-              ? TextStyle(fontSize: 14, color: t.muted)
-              : const TextStyle(
-                  fontSize: 15,
-                  height: 1.35,
-                  fontWeight: FontWeight.w700,
-                  color: AssistjeDesign.ink,
-                ),
-        ),
-        SizedBox(height: dark ? 12 : 14),
-        if (dark) ...[
-          Text(
-            l10n.savingsSettleCostLabel,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: t.inkSoft,
-            ),
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.35,
+            fontWeight: FontWeight.w700,
+            color: t.ink,
           ),
-          const SizedBox(height: 4),
-        ] else
-          SettingsFieldLabel(l10n.savingsSettleCostLabel),
+        ),
+        const SizedBox(height: 14),
+        SettingsFieldLabel(l10n.savingsSettleCostLabel),
         TextField(
           key: const ValueKey('savings-settle-cost'),
           controller: _cost,
@@ -185,17 +172,10 @@ class _SettleFormState extends State<SettleForm> {
                 (_tried && cost == null ? l10n.savingsSettleCostInvalid : null),
           ),
         ),
-        if (diffText != null && dark) ...[
-          const SizedBox(height: 10),
-          Text(
-            diffText,
-            key: const ValueKey('savings-settle-diff'),
-            style: TextStyle(fontSize: 14, color: t.inkSoft),
-          ),
-        ],
-        // Licht: het verschil als paneel (informeert, geen schaduw): een
-        // tekort roze met schuldinkt, een overschot groen met winstinkt.
-        if (diffText != null && !dark) ...[
+
+        // Het verschil als paneel (informeert, geen schaduw): een tekort roze
+        // met schuldinkt, een overschot groen met winstinkt.
+        if (diffText != null) ...[
           const SizedBox(height: 12),
           Container(
             key: const ValueKey('savings-settle-diff-panel'),
@@ -222,22 +202,13 @@ class _SettleFormState extends State<SettleForm> {
             ),
           ),
         ],
-        SizedBox(height: dark ? 16 : 18),
-        if (dark)
-          PrimaryButton(
-            key: const ValueKey('savings-settle-submit'),
-            label: l10n.savingsSettleSubmit,
-            expand: true,
-            loading: _busy,
-            onPressed: _busy ? null : _submit,
-          )
-        else
-          SettingsSaveButton(
-            key: const ValueKey('savings-settle-submit'),
-            label: l10n.savingsSettleSubmit,
-            loading: _busy,
-            onPressed: _busy ? null : _submit,
-          ),
+        const SizedBox(height: 18),
+        SettingsSaveButton(
+          key: const ValueKey('savings-settle-submit'),
+          label: l10n.savingsSettleSubmit,
+          loading: _busy,
+          onPressed: _busy ? null : _submit,
+        ),
         const SizedBox(height: 8),
       ],
     );

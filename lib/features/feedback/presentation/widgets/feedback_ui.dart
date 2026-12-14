@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -56,9 +55,8 @@ String formatFeedbackDate(DateTime time) =>
 
 /// Een foutmelding bovenin een formulier.
 ///
-/// Licht: in een sheet zegt Daan hem (klein, links); [inline] (het
-/// reageerveld op het scherm, waar Daan al bovenaan praat) klein in
-/// `dangerText` 600. Donker: rode tekst zoals altijd.
+/// In een sheet zegt Daan hem (klein, links); [inline] (het reageerveld op het
+/// scherm, waar Daan al bovenaan praat) klein in `dangerText` 600.
 class FeedbackFormError extends StatelessWidget {
   const FeedbackFormError(this.message, {super.key, this.inline = false});
 
@@ -67,24 +65,15 @@ class FeedbackFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      if (inline) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(message, style: SettingsHint.boardErrorStyle),
-        );
-      }
+    if (inline) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: SettingsDaan(text: message, inSheet: true),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(message, style: SettingsHint.boardErrorStyle(context)),
       );
     }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        message,
-        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-      ),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SettingsDaan(text: message, inSheet: true),
     );
   }
 }

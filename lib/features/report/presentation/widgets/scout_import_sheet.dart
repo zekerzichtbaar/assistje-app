@@ -186,18 +186,15 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      return _preview == null
-          ? _inputBoard(context)
-          : _reviewBoard(context, _preview!);
-    }
-    return _preview == null ? _input(context) : _review(context, _preview!);
+    return _preview == null
+        ? _inputBoard(context)
+        : _reviewBoard(context, _preview!);
   }
 
-  /// Licht, stap 1: Daan legt uit (of zegt de fout), de PDF en het
-  /// plakveld onder smalle labels, gescheiden door een stippellijn; Lezen
-  /// 52 hoog.
+  /// Stap 1: Daan legt uit (of zegt de fout), de PDF en het plakveld onder
+  /// smalle labels, gescheiden door een stippellijn; Lezen 52 hoog.
   Widget _inputBoard(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final file = _file;
     final error = _error;
@@ -234,11 +231,7 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
             decoration: reportPanel(context),
             child: Row(
               children: [
-                const AppIcon(
-                  PhosphorIconsBold.filePdf,
-                  size: 18,
-                  color: AssistjeDesign.ink,
-                ),
+                AppIcon(PhosphorIconsBold.filePdf, size: 18, color: t.ink),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -246,10 +239,10 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
                     key: const ValueKey('report-scout-file'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AssistjeDesign.ink,
+                      color: t.ink,
                     ),
                   ),
                 ),
@@ -290,9 +283,9 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
     );
   }
 
-  /// Licht, stap 2: een eventuele fout zegt Daan bovenin; de ploegen als
-  /// keuzestickers (de onze zon-geel), de setstanden als vinkje, per regel
-  /// een paneel (perzik als hij niet herkend is); Overnemen 52 hoog.
+  /// Stap 2: een eventuele fout zegt Daan bovenin; de ploegen als keuzestickers
+  /// (de onze zon-geel), de setstanden als vinkje, per regel een paneel (perzik
+  /// als hij niet herkend is); Overnemen 52 hoog.
   Widget _reviewBoard(BuildContext context, ScoutPreview preview) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -336,11 +329,7 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
             titleText: l10n.reportScoutTakeSets(sets),
             title: Text(
               l10n.reportScoutTakeSets(sets),
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.3,
-                color: AssistjeDesign.ink,
-              ),
+              style: TextStyle(fontSize: 15, height: 1.3, color: t.ink),
             ),
           ),
         ],
@@ -378,168 +367,6 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
       ],
     );
   }
-
-  Widget _errorText() => _error == null
-      ? const SizedBox.shrink()
-      : ReportFormError(_error!, key: const ValueKey('report-scout-error'));
-
-  Widget _input(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final file = _file;
-    final canRead = !_busy && (file != null || _text.text.trim().isNotEmpty);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.reportScoutIntro,
-          style: TextStyle(fontSize: 14, color: t.inkSoft, height: 1.4),
-        ),
-        const SizedBox(height: 16),
-        ReportLabel(l10n.reportScoutPdf),
-        const SizedBox(height: 6),
-        if (file == null)
-          SecondaryButton(
-            key: const ValueKey('report-scout-pick'),
-            label: l10n.reportScoutPickPdf,
-            icon: const Icon(PhosphorIconsBold.filePdf, size: 16),
-            expand: true,
-            onPressed: _busy ? null : _pick,
-          )
-        else
-          Row(
-            children: [
-              Icon(PhosphorIconsDuotone.filePdf, color: t.inkSoft),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  file.name,
-                  key: const ValueKey('report-scout-file'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, color: t.ink),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.reportScoutRemovePdf,
-                icon: Icon(PhosphorIconsBold.x, size: 16, color: t.muted),
-                onPressed: _busy ? null : () => setState(() => _file = null),
-              ),
-            ],
-          ),
-        const SizedBox(height: 16),
-        ReportLabel(l10n.reportScoutPaste),
-        const SizedBox(height: 6),
-        TextField(
-          key: const ValueKey('report-scout-text'),
-          controller: _text,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 200000,
-          decoration: InputDecoration(
-            hintText: l10n.reportScoutPasteHint,
-            counterText: '',
-          ),
-        ),
-        const SizedBox(height: 12),
-        _errorText(),
-        PrimaryButton(
-          key: const ValueKey('report-scout-read'),
-          label: l10n.reportScoutRead,
-          loading: _busy,
-          expand: true,
-          onPressed: canRead ? _read : null,
-        ),
-      ],
-    );
-  }
-
-  Widget _review(BuildContext context, ScoutPreview preview) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final team = preview.teams.isEmpty ? null : preview.teams[_teamIndex];
-    final rows = team?.players ?? const <ScoutRow>[];
-    final linked = _links.values.whereType<int>().length;
-    final summaryColumns = headlineStatColumns(widget.report.statColumns);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ReportLabel(l10n.reportScoutWhichTeam),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (i, team) in preview.teams.indexed)
-              ChoiceChip(
-                key: ValueKey('report-scout-team-$i'),
-                label: Text(
-                  team.name.isEmpty
-                      ? l10n.reportScoutTeamFallback(i + 1)
-                      : team.name,
-                ),
-                selected: i == _teamIndex,
-                onSelected: _busy ? null : (_) => setState(() => _pickTeam(i)),
-              ),
-          ],
-        ),
-        if (_showSets) ...[
-          const SizedBox(height: 8),
-          CheckboxListTile.adaptive(
-            key: const ValueKey('report-scout-sets'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            dense: true,
-            value: _takeSets,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _takeSets = value ?? false),
-            title: Text(
-              l10n.reportScoutTakeSets(
-                preview.sets.map((s) => '${s.home}-${s.away}').join(' '),
-              ),
-              style: TextStyle(fontSize: 14, color: t.inkSoft),
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        for (final (i, row) in rows.indexed)
-          _ScoutRowTile(
-            key: ValueKey('report-scout-row-$i'),
-            index: i,
-            row: row,
-            roster: preview.roster,
-            playerId: _links[i],
-            summary: [
-              for (final c in summaryColumns)
-                '${statLabel(l10n, c)} ${row.stat(c)}',
-            ].join(' · '),
-            onChanged: _busy
-                ? null
-                : (id) => setState(() => _links = {..._links, i: id}),
-          ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.reportScoutLinked(linked, rows.length),
-          key: const ValueKey('report-scout-linked'),
-          style: TextStyle(fontSize: 12, color: t.muted),
-        ),
-        const SizedBox(height: 12),
-        _errorText(),
-        PrimaryButton(
-          key: const ValueKey('report-scout-apply'),
-          label: l10n.reportScoutApply,
-          loading: _busy,
-          expand: true,
-          onPressed: linked == 0 || _busy ? null : _apply,
-        ),
-      ],
-    );
-  }
 }
 
 class _ScoutRowTile extends StatelessWidget {
@@ -560,9 +387,9 @@ class _ScoutRowTile extends StatelessWidget {
   final String summary;
   final ValueChanged<int?>? onChanged;
 
-  /// Licht: een paneel met inkrand (crème; perzik als de regel niet
-  /// herkend is, nooit amber), nummer en naam, daaronder de koppeling als
-  /// keuzeveld en de samenvatting.
+  /// Een paneel met inkrand (crème; perzik als de regel niet herkend is, nooit
+  /// amber), nummer en naam, daaronder de koppeling als keuzeveld en de
+  /// samenvatting.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -587,7 +414,7 @@ class _ScoutRowTile extends StatelessWidget {
                   style: DesignType.wide(
                     fontSize: 15,
                     height: 1.3,
-                    color: AssistjeDesign.ink,
+                    color: t.ink,
                   ),
                 ),
               ),
@@ -596,11 +423,11 @@ class _ScoutRowTile extends StatelessWidget {
                   row.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
-                    color: AssistjeDesign.ink,
+                    color: t.ink,
                   ),
                 ),
               ),
@@ -630,7 +457,7 @@ class _ScoutRowTile extends StatelessWidget {
               fontSize: 13,
               height: 1.35,
               fontWeight: linked ? FontWeight.w400 : FontWeight.w600,
-              color: linked ? t.muted : AssistjeDesign.ink,
+              color: linked ? t.muted : t.ink,
             ),
           ),
         ],
@@ -640,86 +467,6 @@ class _ScoutRowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final linked = playerId != null;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!dark) return _board(context);
-    // Donker (licht tekent [_board]).
-    const amberBg = Color(0x26F59E0B);
-    const amberText = StatusColors.amber400;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: linked ? t.raised : amberBg,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  row.shirtNumber?.toString() ?? '—',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: t.muted,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  row.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, color: t.ink),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 150,
-                child: DropdownButton<int?>(
-                  key: ValueKey('report-scout-link-$index'),
-                  value: roster.any((r) => r.id == playerId) ? playerId : null,
-                  isExpanded: true,
-                  isDense: true,
-                  underline: const SizedBox.shrink(),
-                  style: TextStyle(fontSize: 12, color: t.ink),
-                  items: [
-                    DropdownMenuItem<int?>(child: Text(l10n.reportScoutSkip)),
-                    for (final r in roster)
-                      DropdownMenuItem<int?>(
-                        value: r.id,
-                        child: Text(
-                          r.shirtNumber == null
-                              ? r.name
-                              : '${r.shirtNumber}. ${r.name}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: onChanged,
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 28, top: 2),
-            child: Text(
-              linked ? summary : l10n.reportScoutUnmatched,
-              style: TextStyle(
-                fontSize: 12,
-                color: linked ? t.muted : amberText,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _board(context);
   }
 }

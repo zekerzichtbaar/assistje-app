@@ -10,7 +10,6 @@ import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart'
     show B4RsvpDots, b4RsvpKindColor;
-import 'package:assistje/features/attendance/presentation/widgets/attendance_row_tile.dart';
 import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
@@ -583,79 +582,5 @@ void main() {
         await _closeSheet(tester, _key('guest-name'));
       });
     }
-  });
-
-  group('aanwezigheid (donker)', () {
-    testWidgets('de oude vorm', (tester) async {
-      await _open(tester, dark: true, data: _withMe(canEdit: false));
-      expect(tester.getRect(_key('event-responses')).left, 12);
-      // Opkomst: de gewone SectionCard, balk in de oude kleuren.
-      expect(
-        find.descendant(
-          of: _key('event-responses'),
-          matching: find.byType(SectionCard),
-          matchRoot: true,
-        ),
-        findsOneWidget,
-      );
-      final bar = tester.widget<StickerBar>(
-        _in(_key('event-responses-bar'), find.byType(StickerBar)),
-      );
-      expect(bar.parts.first.$2, const Color(0xFF1FBF75));
-
-      // Op slot: de kaart met rode letters, geen Daan.
-      expect(tester.widget(_key('attendance-locked')), isA<AppCard>());
-      expect(find.byType(DaanBubble), findsNothing);
-      final notice = tester.widget<Text>(
-        find.text('Aanwezigheid kan hier niet meer gewijzigd worden.'),
-      );
-      expect(notice.style!.color, AssistjeDesign.dangerTextDark);
-
-      // Iedereen een eigen kaart, ook ik; geen stippellijnen.
-      expect(tester.widget(_key('attendance-row-staff-7')), isA<AppCard>());
-      expect(tester.widget(_key('attendance-row-player-37')), isA<AppCard>());
-      expect(
-        _in(_key('attendance-list'), find.byType(StickerDivider)),
-        findsNothing,
-      );
-      expect(
-        _in(_key('attendance-list'), find.byType(EventStickerTag)),
-        findsNothing,
-      );
-      expect(
-        find.byWidgetPredicate((w) => w is AttendanceAnswerTile && w.own),
-        findsNothing,
-      );
-    });
-
-    testWidgets('gast weghalen blijft een IconButton; gast-sheet de '
-        'oude vorm', (tester) async {
-      await _open(
-        tester,
-        dark: true,
-        setup: (http) =>
-            http.routes[_guests] = (_) =>
-                const FakeResponse(422, {'message': 'Er ging iets mis.'}),
-      );
-      expect(
-        tester.widget(_key('attendance-remove-player-88')),
-        isA<IconButton>(),
-      );
-
-      await _tap(tester, _key('attendance-add-guest'));
-      expect(find.text('Naam'), findsOneWidget);
-      expect(find.text('NAAM'), findsNothing);
-      expect(find.byType(StickerDivider), findsNothing);
-      expect(tester.widget(_key('guest-submit')), isA<PrimaryButton>());
-      expect(tester.widget(_key('guest-option-89')), isA<InkWell>());
-
-      await tester.enterText(_key('guest-name'), 'Nina');
-      await tester.pumpAndSettle();
-      await _tap(tester, _key('guest-submit'));
-      final error = tester.widget<Text>(_key('guest-error'));
-      expect(error.style!.color, StatusColors.red600);
-      expect(find.byType(DaanBubble), findsNothing);
-      await _closeSheet(tester, _key('guest-name'));
-    });
   });
 }

@@ -45,8 +45,8 @@ class _PlayerStatsSectionState extends State<PlayerStatsSection> {
     final data = _scope == StatsScope.season
         ? widget.stats.season
         : widget.stats.career;
-    // 14 tussen de blokken in licht, 12 in donker.
-    final gap = SizedBox(height: AssistjeDesign.of(context).dark ? 12 : 14);
+    // 14 tussen de blokken.
+    const gap = SizedBox(height: 14);
     return Column(
       key: const ValueKey('player-stats'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,10 +97,10 @@ String _number(num value) => NumberFormat('#,##0.#', 'nl').format(value);
 
 /// Wedstrijden + gewonnen/gelijk/verloren.
 ///
-/// Licht: een platte kaart (hij toont alleen) met vier tegels met inkrand:
-/// wedstrijden en gelijk wit, gewonnen gras, verloren roze (nooit rood),
-/// zoals de uitslagen op het bord Poule. Het cijfer in Archivo Black krimpt
-/// als het niet past, het breekt nooit.
+/// Een platte kaart (hij toont alleen) met vier tegels met inkrand: wedstrijden
+/// en gelijk wit, gewonnen gras, verloren roze (nooit rood), zoals de uitslagen
+/// op het bord Poule. Het cijfer in Archivo Black krimpt als het niet past, het
+/// breekt nooit.
 class _ResultsCard extends StatelessWidget {
   const _ResultsCard({required this.data});
 
@@ -211,83 +211,7 @@ class _ResultsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final t = AssistjeTokens.of(context);
-    final l10n = AppLocalizations.of(context);
-    Widget cell(String key, String value, String label, Color color) =>
-        Expanded(
-          child: Column(
-            children: [
-              Text(
-                value,
-                key: ValueKey(key),
-                // Het cijfer in Archivo Black, het label in de smalle
-                // hoofdletter.
-                style: DesignType.wide(
-                  fontSize: 22,
-                  color: color,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
-              Text(
-                label.toUpperCase(),
-                textAlign: TextAlign.center,
-                style: DesignType.cond(
-                  fontSize: 11,
-                  color: t.muted,
-                  height: 1.3,
-                  letterSpacing: 11 * 0.06,
-                ),
-              ),
-            ],
-          ),
-        );
-    return AppCard(
-      key: const ValueKey('player-results'),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              cell(
-                'stat-matches',
-                '${data.matchesPlayed}',
-                l10n.playerDetailMatchesPlayed,
-                t.ink,
-              ),
-              cell(
-                'stat-wins',
-                '${data.wins}',
-                l10n.playerDetailWins,
-                StatusColors.emerald600,
-              ),
-              cell(
-                'stat-draws',
-                '${data.draws}',
-                l10n.playerDetailDraws,
-                t.muted,
-              ),
-              cell(
-                'stat-losses',
-                '${data.losses}',
-                l10n.playerDetailLosses,
-                StatusColors.red600,
-              ),
-            ],
-          ),
-          if (data.matchesPlayed > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.playerDetailWinPct(_number(data.winPct)),
-              key: const ValueKey('stat-win-pct'),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+    return _board(context);
   }
 }
 
@@ -307,7 +231,7 @@ class _StatRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final cards = sport.cardTypes;
     // Bekende kaartsoorten van de sport bepalen de rijen; weet de app ze
     // niet, dan alleen kaarten die echt gegeven zijn.
@@ -380,26 +304,25 @@ class _StatRows extends StatelessWidget {
           label: l10n.playerDetailTrainingPoints,
           value: trainingPoints,
         ),
-      // Licht: de kaartjes in de stickerkleuren (gras, zon, koraal) met
-      // inkrand; donker de Tailwind-kleuren van altijd.
+      // De kaartjes in de stickerkleuren (gras, zon, koraal) met inkrand.
       if (hasCard('green', data.green))
         _StatRow(
           statKey: 'green',
-          cardColor: dark ? StatusColors.emerald500 : AssistjeDesign.grass,
+          cardColor: AssistjeDesign.grass,
           label: l10n.playerDetailGreenCards,
           value: data.green,
         ),
       if (hasCard('yellow', data.yellow))
         _StatRow(
           statKey: 'yellow',
-          cardColor: dark ? StatusColors.amber500 : AssistjeDesign.sun,
+          cardColor: AssistjeDesign.sun,
           label: l10n.playerDetailYellowCards,
           value: data.yellow,
         ),
       if (hasCard('red', data.red))
         _StatRow(
           statKey: 'red',
-          cardColor: dark ? StatusColors.red500 : AssistjeDesign.badge,
+          cardColor: AssistjeDesign.badge,
           label: l10n.playerDetailRedCards,
           value: data.red,
         ),
@@ -444,9 +367,9 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: dark ? 16 : 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
           SizedBox(
@@ -462,41 +385,31 @@ class _StatRow extends StatelessWidget {
                 : Center(
                     child: Container(
                       key: ValueKey('stat-card-$statKey'),
-                      width: dark ? 11 : 12,
-                      height: dark ? 15 : 16,
+                      width: 12,
+                      height: 16,
                       decoration: BoxDecoration(
                         color: cardColor,
-                        borderRadius: BorderRadius.circular(dark ? 2 : 3),
-                        border: dark
-                            ? null
-                            : Border.all(
-                                color: AssistjeDesign.ink,
-                                width: AssistjeDesign.stickerBorder,
-                              ),
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(
+                          color: AssistjeDesign.ink,
+                          width: AssistjeDesign.stickerBorder,
+                        ),
                       ),
                     ),
                   ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: dark ? null : 15, color: t.ink),
-            ),
+            child: Text(label, style: TextStyle(fontSize: 15, color: t.ink)),
           ),
-          if (!dark) const SizedBox(width: 8),
+          const SizedBox(width: 8),
           Text(
             '$value',
             key: ValueKey('stat-$statKey'),
-            style: dark
-                ? TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: t.ink,
-                  )
-                : DesignType.wide(fontSize: 16, color: t.ink).copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+            style: DesignType.wide(
+              fontSize: 16,
+              color: t.ink,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ],
       ),
@@ -523,24 +436,22 @@ class _AttendanceCard extends StatelessWidget {
       pct: data.attendanceTrainingRate,
       label: l10n.playerDetailAttendanceTraining,
     );
-    // Licht: twee gelijke kolommen, zodat grote tekst krimpt in plaats van
-    // de rij te laten overlopen.
-    final dark = AssistjeDesign.of(context).dark;
+    // Twee gelijke kolommen, zodat grote tekst krimpt in plaats van de rij te
+    // laten overlopen.
+
     return RosterSectionCard(
       key: const ValueKey('player-attendance'),
       title: l10n.playerDetailAttendanceTitle,
       children: [
         Padding(
-          padding: EdgeInsets.all(dark ? 20 : 16),
+          padding: const EdgeInsets.all(16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: dark
-                ? [match, training]
-                : [
-                    Expanded(child: match),
-                    const SizedBox(width: 12),
-                    Expanded(child: training),
-                  ],
+            children: [
+              Expanded(child: match),
+              const SizedBox(width: 12),
+              Expanded(child: training),
+            ],
           ),
         ),
       ],
@@ -558,9 +469,9 @@ class _Ring extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
+
     final rounded = pct.clamp(0, 100).round();
-    final edge = design.dark ? t.line : AssistjeDesign.ink;
+    const edge = AssistjeDesign.ink;
     return Column(
       children: [
         SizedBox(
@@ -574,7 +485,7 @@ class _Ring extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: design.dark ? t.track : Colors.white,
+                  color: t.surface,
                   border: Border.all(color: edge, width: 1.5),
                 ),
               ),
@@ -597,55 +508,35 @@ class _Ring extends StatelessWidget {
                   ),
                 ),
               ),
-              if (design.dark)
-                Center(
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
                     '$rounded%',
                     key: ValueKey('stat-$statKey'),
+                    maxLines: 1,
                     style: DesignType.wide(fontSize: 15, color: t.ink),
                   ),
-                )
-              else
-                // Het cijfer krimpt binnen de ring, het breekt nooit.
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$rounded%',
-                      key: ValueKey('stat-$statKey'),
-                      maxLines: 1,
-                      style: DesignType.wide(fontSize: 15, color: t.ink),
-                    ),
-                  ),
                 ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 6),
-        if (design.dark)
-          Text(
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
             label.toUpperCase(),
+            maxLines: 1,
             style: DesignType.cond(
               fontSize: 11,
-              color: t.muted,
+              color: t.ink,
+              height: 1.2,
               letterSpacing: 11 * 0.06,
             ),
-          )
-        else
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label.toUpperCase(),
-              maxLines: 1,
-              style: DesignType.cond(
-                fontSize: 11,
-                color: AssistjeDesign.ink,
-                height: 1.2,
-                letterSpacing: 11 * 0.06,
-              ),
-            ),
           ),
+        ),
       ],
     );
   }

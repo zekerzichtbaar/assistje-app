@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
+import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/presentation/widgets/event_sticker.dart';
@@ -78,8 +79,8 @@ GlyphName agreementCategoryGlyph(String key) => switch (key) {
   _ => GlyphName.scroll,
 };
 
-/// Een foutmelding bovenin een formulier. Licht: Daan zegt hem (klein,
-/// links, stickervel regel 6); donker: rode tekst zoals altijd.
+/// Een foutmelding bovenin een formulier. Daan zegt hem (klein, links,
+/// stickervel regel 6).
 class AgreementsFormError extends StatelessWidget {
   const AgreementsFormError(this.message, {super.key});
 
@@ -87,25 +88,15 @@ class AgreementsFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: SettingsDaan(text: message, inSheet: true),
-      );
-    }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        message,
-        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-      ),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SettingsDaan(text: message, inSheet: true),
     );
   }
 }
 
-/// Een keuze als sticker (licht): wit met schaduw 2, gekozen zon-geel en
-/// plat (het is al gekozen, zoals `SettingsOptionTile`). Minstens 44 hoog:
-/// het tikvlak.
+/// Een keuze als sticker: wit met schaduw 2, gekozen zon-geel en plat (het is
+/// al gekozen, zoals `SettingsOptionTile`). Minstens 44 hoog: het tikvlak.
 class AgreementsChoiceChip extends StatelessWidget {
   const AgreementsChoiceChip({
     super.key,
@@ -124,7 +115,7 @@ class AgreementsChoiceChip extends StatelessWidget {
     selected: selected,
     child: EventChoiceSticker(
       onTap: selected ? null : onTap,
-      fill: selected ? AssistjeDesign.sun : Colors.white,
+      fill: selected ? AssistjeDesign.sun : null,
       radius: 22,
       lift: StickerLift.dot,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -136,11 +127,13 @@ class AgreementsChoiceChip extends StatelessWidget {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             height: 1.25,
-            color: AssistjeDesign.ink,
+            color: selected
+                ? AssistjeDesign.ink
+                : AssistjeTokens.of(context).ink,
           ),
         ),
       ),

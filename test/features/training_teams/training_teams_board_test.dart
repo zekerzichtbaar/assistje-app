@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -609,87 +608,5 @@ void main() {
         await _walk(tester, () => expect(tester.takeException(), isNull));
       });
     }
-  });
-
-  group('partijvorm (donker)', () {
-    testWidgets('de oude vorm', (tester) async {
-      await _open(tester, dark: true);
-      final t = AssistjeTokens.of(tester.element(_key('training-board')));
-      expect(tester.getRect(_key('training-board')).left, 12);
-      expect(find.text('Indeling'), findsOneWidget);
-      expect(find.text('INDELING'), findsNothing);
-
-      final a = tester.widget<Container>(_key('training-side-a'));
-      expect(a.decoration, isNull);
-      expect(a.color, t.surface);
-      expect(tester.widget(_key('training-player-37')), isA<InkWell>());
-      expect(tester.widget(_key('training-side-header-b')), isA<InkWell>());
-      expect(tester.widget(_key('training-clear')), isA<TextButton>());
-      expect(find.byType(EventChoiceSticker), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-
-      final saved = tester.widget<Text>(_key('training-result-saved'));
-      expect(saved.style!.color, StatusColors.emerald400);
-      final won = tester.widget<Material>(
-        _in(_key('training-won-a'), find.byType(Material)).first,
-      );
-      expect(won.color, SideStyle.of(1).dot.withValues(alpha: 0.15));
-
-      await tester.scrollUntilVisible(
-        _key('training-exclude-37'),
-        300,
-        scrollable: _scrollable,
-      );
-      await tester.pumpAndSettle();
-      expect(tester.widget(_key('training-exclude-37')), isA<IconButton>());
-    });
-
-    testWidgets('nog geen indeling: de kaart met het schudicoon, geen Daan', (
-      tester,
-    ) async {
-      await _open(tester, dark: true, data: _undrawn());
-      final prompt = _key('training-draw-prompt');
-      expect(tester.widget(prompt), isA<AppCard>());
-      expect(
-        _in(
-          prompt,
-          find.byWidgetPredicate(
-            (w) => w is Glyph && w.name == GlyphName.shuffle && w.size == 40,
-          ),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(DaanBubble), findsNothing);
-    });
-
-    testWidgets('de sheets: oude knoppen, uitleg als gewone regel', (
-      tester,
-    ) async {
-      await _open(tester, dark: true);
-      await _tap(tester, _key('training-open-setup'));
-      expect(find.text('Aantal teams'), findsOneWidget);
-      expect(
-        _in(_key('training-setup-sheet'), find.byType(StickerDivider)),
-        findsNothing,
-      );
-      expect(
-        _in(_key('training-setup-count-3'), find.byType(InkWell)),
-        findsOneWidget,
-      );
-      expect(tester.widget(_key('training-basis-check')), isA<PhosphorIcon>());
-      expect(tester.widget(_key('training-setup-draw')), isA<PrimaryButton>());
-      await _closeSheet(tester, _key('training-setup-sheet'));
-
-      await _tap(tester, _key('training-open-strengths'));
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(
-        _in(_key('training-strength-sheet'), find.byType(StickerDivider)),
-        findsNothing,
-      );
-      expect(
-        _in(_key('training-strength-37-4'), find.byType(InkWell)),
-        findsOneWidget,
-      );
-    });
   });
 }

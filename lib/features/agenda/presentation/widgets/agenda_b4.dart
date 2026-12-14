@@ -34,13 +34,12 @@ import 'rsvp_fx.dart';
  * wedstrijd wijkt af: die krijgt het veld erboven, en eindigt in dezelfde
  * rij. De datum staat altijd in de dagkop, nooit in de kaart.
  *
- * Licht volgt het bord Agenda (`docs/slides/_archive/stijl-kern/ontwerp/Agenda.dc.html`):
+ * De vorm volgt het bord Agenda (`docs/slides/_archive/stijl-kern/ontwerp/Agenda.dc.html`):
  * elke gewone rij is een sticker (training wit met een lila rondje, dienst
  * perzik, jarige zon) met links de tekening, de titel in Archivo Black en daaronder een
  * smalle regel ("20:00 · [11 ER]"). De wedstrijd is een witte sticker met
  * het veld erboven (label "COMPETITIE · UIT", rondjes van 46, schuine aftrap)
- * en daaronder "VERZAMELEN 13:15 · [13 ER]" en wie er rijden. Donker houdt
- * de vorm van hierboven.
+ * en daaronder "VERZAMELEN 13:15 · [13 ER]" en wie er rijden.
  */
 
 /// Lokale kalenderdag, zodat alles van één dag onder één kop valt.
@@ -98,29 +97,9 @@ class AgendaDayHeader extends StatelessWidget {
   }
 }
 
-/// De kleuren van één antwoord in het donker (`DOT_CHOSEN` / `DOT_OPEN`).
-class _Tone {
-  const _Tone(this.darkChosenBg, this.darkFg);
-
-  final Color darkChosenBg;
-  final Color darkFg;
-
-  static _Tone of(AttendanceStatus status) => switch (status) {
-    AttendanceStatus.present => const _Tone(
-      Color(0xFF143D2A),
-      Color(0xFF7EE3A8),
-    ),
-    AttendanceStatus.absent => const _Tone(
-      Color(0xFF42191A),
-      Color(0xFFFF9D94),
-    ),
-    _ => const _Tone(Color(0xFF123A40), Color(0xFF7FE3F0)),
-  };
-}
-
 /// De soortkleur van een antwoord (stickervel, regel 3): aanwezig veldgroen,
-/// afwezig roze (nooit rood), kijken ijs. Het gekozen rondje (licht) en de
-/// vlakken in het reactiebalkje.
+/// afwezig roze (nooit rood), kijken ijs. Het gekozen rondje en de vlakken in
+/// het reactiebalkje.
 Color b4RsvpKindColor(AttendanceStatus status) => switch (status) {
   AttendanceStatus.present => AssistjeDesign.grass,
   AttendanceStatus.absent => AssistjeDesign.chosenAbsent,
@@ -129,14 +108,10 @@ Color b4RsvpKindColor(AttendanceStatus status) => switch (status) {
 
 /// De drie rondjes rechts in elke rij.
 ///
-/// Licht (bord Agenda, `.dot`): rondjes van 40 met inkrand in een tikvlak
+/// Bord Agenda (`.dot`): rondjes van 40 met inkrand in een tikvlak
 /// van 44. Gekozen = de soortkleur ([b4RsvpKindColor]) met de schaduw van een
 /// rondje; de rest wit, zonder schaduw. Iconen in inkt, ook het kruisje.
 ///
-/// Donker, drie toestanden per rondje:
-/// - gekozen: getinte vulling met een rand in de kleur van het antwoord;
-/// - een ander rondje is gekozen: stil, alleen het icoon;
-/// - nog niets gekozen: alle drie in hun eigen kleur, zodat de rij vraagt.
 /// Geen vol rood voor afwezig: dat botst met rode clubs.
 class B4RsvpDots extends StatefulWidget {
   const B4RsvpDots({
@@ -150,9 +125,8 @@ class B4RsvpDots extends StatefulWidget {
     this.gap = 5,
   });
 
-  /// Licht: de ruimte tussen twee rondjes (`gap` op het bord): 5 in een
-  /// gewone rij, 10 in de wedstrijdkaart. Donker staan ze altijd 6 uit
-  /// elkaar.
+  /// De ruimte tussen twee rondjes (`gap` op het bord): 5 in een gewone rij, 10
+  /// in de wedstrijdkaart.
   final double gap;
 
   /// Moet jij nog kiezen? Dan krijgen de knoppen een inkrand (in plaats
@@ -217,58 +191,34 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final design = AssistjeDesign.of(context);
-    final dark = design.dark;
+
     final selected = widget.selected;
     final hasChoice = selected != null && selected != AttendanceStatus.pending;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     final dots = <Widget>[];
     for (final option in widget.options) {
-      // Licht: tikvlakken van 44 om rondjes van 40, dus 4 minder dan de
-      // ruimte tussen de rondjes ([B4RsvpDots.gap]).
+      // Tikvlakken van 44 om rondjes van 40, dus 4 minder dan de ruimte tussen
+      // de rondjes ([B4RsvpDots.gap]).
       if (dots.isNotEmpty) {
-        dots.add(SizedBox(width: dark ? 6 : math.max(0, widget.gap - 4)));
+        dots.add(SizedBox(width: math.max(0, widget.gap - 4)));
       }
       final chosen = selected == option;
       final can = widget.interactive(option);
-      final tone = _Tone.of(option);
 
       final Color bg;
       final Color fg;
       final Border border;
       var shadow = const <BoxShadow>[];
-      if (!dark) {
-        // Bord Agenda (`.dot`): wit met inkrand; gekozen in de kleur van
-        // het antwoord met de schaduw van een rondje. Nooit rood.
-        bg = chosen ? b4RsvpKindColor(option) : Colors.white;
-        fg = AssistjeDesign.ink;
-        border = Border.all(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
-        );
-        if (chosen) shadow = design.shadow(StickerLift.dot);
-      } else if (chosen) {
-        // Donker: de vorm van vóór het bord.
-        bg = tone.darkChosenBg;
-        fg = tone.darkFg;
-        border = Border.all(color: tone.darkFg, width: 2);
-      } else if (hasChoice) {
-        bg = Colors.transparent;
-        fg = const Color(0xFF56615A);
-        border = Border.all(color: const Color(0xFF3A443D), width: 1.5);
-      } else if (widget.waiting) {
-        // Nog niet gekozen: de knoppen met een rand, klaar om te tikken.
-        bg = Colors.transparent;
-        fg = tone.darkFg;
-        border = Border.all(
-          color: tone.darkFg.withValues(alpha: 0.6),
-          width: 1.5,
-        );
-      } else {
-        bg = Colors.transparent;
-        fg = tone.darkFg;
-        border = Border.all(color: const Color(0xFF3A443D), width: 1.5);
-      }
+      // Bord Agenda (`.dot`): wit met inkrand; gekozen in de kleur van
+      // het antwoord met de schaduw van een rondje. Nooit rood.
+      bg = chosen ? b4RsvpKindColor(option) : design.chip;
+      fg = AssistjeDesign.inkOn(bg);
+      border = Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      );
+      if (chosen) shadow = design.shadow(StickerLift.dot);
 
       final label = rsvpLabel(l10n, option);
       final playing = _popping == option && chosen && !reduceMotion;
@@ -283,7 +233,7 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
         ),
         AttendanceStatus.absent => Icon(
           PhosphorIconsBold.x,
-          size: dark ? 18 : 15,
+          size: 15,
           color: fg,
         ),
         _ => RsvpBlink(
@@ -318,10 +268,8 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
         // De streepjes spatten alleen bij aanwezig (`-inset-3`).
         dot = RsvpBurstHost(playing: playing, playKey: _popCount, child: dot);
       }
-      // Licht: het rondje van 40 in een tikvlak van 44.
-      if (!dark) {
-        dot = SizedBox.square(dimension: 44, child: Center(child: dot));
-      }
+      // Het rondje van 40 in een tikvlak van 44.
+      dot = SizedBox.square(dimension: 44, child: Center(child: dot));
 
       void pick() {
         if (!chosen) {
@@ -387,17 +335,14 @@ class B4StatusLine extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final dark = AssistjeDesign.of(context).dark;
     final color = switch (tone) {
-      B4LineTone.present =>
-        dark ? const Color(0xFF7EE3A8) : AssistjeDesign.gainInk,
-      B4LineTone.absent =>
-        dark ? const Color(0xFFFF9D94) : AssistjeDesign.owedInk,
+      B4LineTone.present => AssistjeDesign.of(context).gain,
+      B4LineTone.absent => AssistjeDesign.of(context).owed,
       B4LineTone.nonplay =>
         dark ? const Color(0xFF7FE3F0) : const Color(0xFF0A4F57),
       B4LineTone.open =>
         dark ? const Color(0xFFE8B44A) : const Color(0xFF8A5A00),
       B4LineTone.muted => t.muted,
-      B4LineTone.alert =>
-        dark ? const Color(0xFFF87171) : AssistjeDesign.dangerText,
+      B4LineTone.alert => AssistjeDesign.of(context).danger,
     };
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -450,38 +395,24 @@ class B4RespondedLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final design = AssistjeDesign.of(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final dark = AssistjeDesign.of(context).dark;
     final total = counts.total;
-    // Licht: de soortkleuren van het bord (afwezig roze, nooit rood) op een
-    // witte baan; donker de oude kleuren.
+    // De soortkleuren van het bord (afwezig roze, nooit rood) op een witte
+    // baan.
     final parts = <(int, Color)>[
-      (
-        counts.present,
-        dark
-            ? const Color(0xFF1FBF75)
-            : b4RsvpKindColor(AttendanceStatus.present),
-      ),
-      (
-        counts.absent,
-        dark
-            ? const Color(0xFFFF6B5E)
-            : b4RsvpKindColor(AttendanceStatus.absent),
-      ),
-      (
-        counts.nonplay,
-        dark
-            ? const Color(0xFF4CC9DC)
-            : b4RsvpKindColor(AttendanceStatus.nonplay),
-      ),
+      (counts.present, b4RsvpKindColor(AttendanceStatus.present)),
+      (counts.absent, b4RsvpKindColor(AttendanceStatus.absent)),
+      (counts.nonplay, b4RsvpKindColor(AttendanceStatus.nonplay)),
     ];
 
     final bar = SizedBox(
       width: 44,
       child: StickerBar(
         height: 8,
-        track: dark ? t.line : Colors.white,
+        track: design.barTrack,
         parts: [
           if (total > 0)
             for (final (n, color) in parts) (n / total, color),
@@ -514,7 +445,7 @@ class B4RespondedLine extends StatelessWidget {
                 color: counts.pending > 0
                     ? t.muted
                     : (dark
-                          ? const Color(0xFF34D399)
+                          ? AssistjeDesign.of(context).gain
                           : const Color(0xFF138A54)),
               ),
             ),
@@ -541,10 +472,9 @@ String b4Initials(String name) {
 /// clublogo als de Sportlink-koppeling het heeft (`opponent_logo`), anders
 /// de initialen.
 ///
-/// Licht (bord Agenda): een rondje van 46 met inkrand, de naam in smalle
-/// letters eronder. Zonder logo staan wij in de clubkleur en de
-/// tegenstander wit, met de initialen in Archivo Black. Donker krijgt je
-/// eigen ploeg een ring van de clubkleur (B4: "ring om eigen logo").
+/// Bord agenda: een rondje van 46 met inkrand, de naam in smalle letters
+/// eronder. Zonder logo staan wij in de clubkleur en de tegenstander wit, met
+/// de initialen in Archivo Black.
 class _TeamMark extends StatelessWidget {
   const _TeamMark({
     required this.name,
@@ -569,69 +499,11 @@ class _TeamMark extends StatelessWidget {
     // Alleen ons eigen logo weet of het tot de rand mag; een clublogo van
     // Sportlink is een los wapen en krijgt altijd wat lucht.
     final fills = own && logoFills;
-    if (!AssistjeDesign.of(context).dark) {
-      return _sticker(t, logo: logo, fills: fills);
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          clipBehavior: Clip.antiAlias,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-          ),
-          // De ring óver het logo: eronder zou een vullend logo hem bedekken.
-          foregroundDecoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: own ? t.primary : AssistjeDesign.ink,
-              width: own ? 3 : 2,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: logo != null
-              ? Padding(
-                  // Een los wapen helemaal binnen de ring: het vierkant dat
-                  // in de binnencirkel past (≈ 30 van de 48 px).
-                  padding: EdgeInsets.all(fills ? 0 : 9),
-                  child: NetworkLogo(
-                    logo,
-                    key: ValueKey(own ? 'b4-own-logo' : 'b4-opponent-logo'),
-                    fit: fills ? BoxFit.cover : BoxFit.contain,
-                    width: double.infinity,
-                    height: double.infinity,
-                    fallback: _initials(),
-                  ),
-                )
-              : _initials(),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            height: 1.2,
-            color: AssistjeDesign.ink,
-          ),
-        ),
-      ],
-    );
+    return _sticker(t, logo: logo, fills: fills);
   }
 
-  Widget _initials() => Text(
-    b4Initials(name),
-    style: DesignType.cond(fontSize: 14, color: AssistjeDesign.ink),
-  );
-
-  /// Licht: `46px`, `border: 1.5px`, initialen Archivo Black 13; de naam
-  /// op één regel ([TeamNameLine]), gecentreerd in zijn kolom.
+  /// `46px`, `border: 1.5px`, initialen Archivo Black 13; de naam op één regel
+  /// ([TeamNameLine]), gecentreerd in zijn kolom.
   Widget _sticker(
     AssistjeTokens t, {
     required String? logo,
@@ -697,37 +569,6 @@ class _TeamMark extends StatelessWidget {
   }
 }
 
-/// Eén wit scorebordvlakje: een getal of de aftraptijd.
-class _ScoreTile extends StatelessWidget {
-  const _ScoreTile(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 48,
-    constraints: const BoxConstraints(minWidth: 40),
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: AssistjeDesign.ink, width: 2),
-      boxShadow: AssistjeDesign.of(
-        context,
-      ).shadow(StickerLift.dot, darkColor: AssistjeDesign.ink),
-    ),
-    alignment: Alignment.center,
-    child: Text(
-      text,
-      style: DesignType.cond(
-        fontSize: 32,
-        color: AssistjeDesign.ink,
-        height: 1,
-      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-    ),
-  );
-}
-
 /// De maaibanen van het veld: elke tweede baan van 32 px iets donkerder.
 class _MowPainter extends CustomPainter {
   const _MowPainter({required this.stripe});
@@ -779,8 +620,7 @@ class B4MatchField extends StatelessWidget {
   final String kickoff;
   final (int, int)? score;
 
-  /// Licht: wat het is en waar ("Competitie · uit"). Donker alleen als het
-  /// iets toevoegt (beker, oefen).
+  /// Wat het is en waar ("Competitie · uit").
   final String? label;
   final String? above;
   final String? below;
@@ -801,117 +641,8 @@ class B4MatchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final design = AssistjeDesign.of(context);
-    if (!design.dark) return _board(context, design);
-    final s = score;
-    final aboveText = above ?? (s == null ? l10n.agendaB4Kickoff : null);
-
-    final board = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: s != null
-          ? [
-              _ScoreTile('${s.$1}'),
-              const SizedBox(width: 6),
-              _ScoreTile('${s.$2}'),
-            ]
-          : [_ScoreTile(kickoff)],
-    );
-
-    return Container(
-      color: design.field,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // `.match-field`: banen van 32 px, om en om.
-          Positioned(
-            left: -14,
-            right: -14,
-            top: -14,
-            bottom: -16,
-            child: CustomPaint(
-              painter: _MowPainter(stripe: design.fieldStripe),
-            ),
-          ),
-          if (label != null)
-            Positioned(
-              left: 0,
-              top: -2,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  label!.toUpperCase(),
-                  style: DesignType.cond(
-                    fontSize: 11,
-                    color: AssistjeDesign.ink,
-                    height: 1,
-                    letterSpacing: 0.66,
-                  ),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(child: _mark(homeTeam, 'home')),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        height: 14,
-                        child: aboveText == null
-                            ? null
-                            : Text(
-                                aboveText.toUpperCase(),
-                                style: DesignType.cond(
-                                  fontSize: 12,
-                                  color: AssistjeDesign.ink,
-                                  height: 1,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                      ),
-                      const SizedBox(height: 6),
-                      board,
-                      if (below != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Opacity(
-                            opacity: 0.75,
-                            child: Text(
-                              below!.toUpperCase(),
-                              style: DesignType.cond(
-                                fontSize: 11,
-                                color: AssistjeDesign.ink,
-                                letterSpacing: 1.3,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: _mark(awayTeam, 'away')),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return _board(context, design);
   }
 
   /// Licht (bord Agenda): `padding: 12px 14px 14px`, het label op 12/10,
@@ -1141,8 +872,7 @@ class _B4EventRowState extends State<B4EventRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
+
     final e = widget.event;
     final clock = widget.now ?? DateTime.now();
     final start = e.startsAt.toLocal();
@@ -1235,42 +965,8 @@ class _B4EventRowState extends State<B4EventRow> {
           )
         : null;
 
-    // Donker: "N aanwezig" met daaronder de stand. Het getal los, zodat het
-    // kan oplichten als jij er net bij kwam (`count-bump`); alleen vóór de
-    // aftrap en met iemand erbij. Licht zegt het met de chip ([_ThereChip]).
-    Widget middle() {
-      final headlineStyle = TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        height: 1.25,
-        color: t.ink,
-      );
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (ownTitle == null && !isPast && !isLive && coming > 0)
-            _CountBump(
-              key: ValueKey('b4-bump-$_bump'),
-              playing: _bump > 0,
-              count: coming,
-              text: comingText,
-              style: headlineStyle,
-            )
-          else
-            Text(
-              ownTitle ?? comingText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: headlineStyle,
-            ),
-          status ??
-              (ownTitle != null
-                  ? B4StatusLine(tone: B4LineTone.muted, text: comingText)
-                  : const SizedBox.shrink()),
-        ],
-      );
-    }
+    // Het getal los, zodat het kan oplichten als jij er net bij kwam
+    // (`count-bump`); alleen vóór de aftrap en met iemand erbij.
 
     final semanticsLabel = l10n.agendaOpenEvent(
       typeLabel.toLowerCase(),
@@ -1310,25 +1006,20 @@ class _B4EventRowState extends State<B4EventRow> {
         'friendly' => l10n.competitionFriendly,
         _ => null,
       };
-      // Licht: wat het is en waar ("Competitie · uit"); donker alleen beker
-      // en oefen.
+      // Wat het is en waar ("Competitie · uit").
       final String? label;
-      if (design.dark) {
-        label = e.competition == 'league' ? null : competition;
-      } else {
-        final side = switch (ownSide) {
-          'home' => l10n.agendaB4Home,
-          'away' => l10n.agendaB4Away,
-          _ => null,
-        };
-        final parts = [?competition, ?side];
-        label = parts.isEmpty
-            ? null
-            : [
-                parts.first,
-                ...parts.skip(1).map((p) => p.toLowerCase()),
-              ].join(' · ');
-      }
+      final side = switch (ownSide) {
+        'home' => l10n.agendaB4Home,
+        'away' => l10n.agendaB4Away,
+        _ => null,
+      };
+      final parts = [?competition, ?side];
+      label = parts.isEmpty
+          ? null
+          : [
+              parts.first,
+              ...parts.skip(1).map((p) => p.toLowerCase()),
+            ].join(' · ');
       final field = B4MatchField(
         homeTeam: e.homeTeam ?? widget.ownTeamName,
         awayTeam: e.awayTeam ?? l10n.agendaB4Opponent,
@@ -1393,180 +1084,43 @@ class _B4EventRowState extends State<B4EventRow> {
             )
           : null;
 
-      if (!design.dark) {
-        return Opacity(
-          opacity: e.isCancelled ? 0.5 : 1,
-          child: tappable(
-            _matchSticker(
-              context,
-              field: field,
-              meetAt: meetAt,
-              coming: coming,
-              comingText: comingText,
-              drivers: drivers,
-              status: status,
-              trailing: follow ?? dots,
-              extras: [...dutyItems, ?route],
-            ),
-          ),
-        );
-      }
-
-      final infoItems = <Widget>[
-        if (meetAt != null)
-          B4InfoItem(
-            glyph: GlyphName.timer,
-            text: meetAt,
-            semanticLabel: l10n.agendaB4MeetAtLabel(meetAt),
-          ),
-        if (drivers != null)
-          B4InfoItem(
-            glyph: GlyphName.car,
-            mine: drivers.mine,
-            text: drivers.mine
-                ? (drivers.drivers > 1
-                      ? l10n.agendaB4CarpoolYouPlus(drivers.drivers - 1)
-                      : l10n.agendaB4CarpoolYou)
-                : l10n.agendaB4CarpoolDrivers(drivers.drivers),
-            semanticLabel: drivers.mine
-                ? l10n.agendaB4CarpoolYouLabel(drivers.drivers - 1)
-                : l10n.agendaB4CarpoolDrivers(drivers.drivers),
-          ),
-        ...dutyItems,
-        ?route,
-      ];
-      // Waar het veld ophoudt: wat je moet weten om er te zijn, op één
-      // rustige regel. De tekening zegt wát het is; de volledige betekenis
-      // staat in het label voor de schermlezer.
-      final info = infoItems.isEmpty
-          ? null
-          : Container(
-              color: t.raised,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                mainAxisAlignment: infoItems.length == 1
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.spaceBetween,
-                children: [
-                  for (var i = 0; i < infoItems.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    Flexible(child: infoItems[i]),
-                  ],
-                ],
-              ),
-            );
-
-      final bottom = Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        child: Row(
-          children: [
-            Expanded(child: middle()),
-            const SizedBox(width: 14),
-            ?follow ?? dots,
-          ],
-        ),
-      );
-
-      final card = AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        transform: AppCard.pressedTransform(context, pressed: _pressed),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: t.surface,
-          borderRadius: BorderRadius.circular(design.fieldCorner),
-          boxShadow: AppCard.shadow(context, pressed: _pressed),
-        ),
-        // De rand óver de inhoud: eronder dekt het veld hem in de hoeken af.
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(design.fieldCorner),
-          border: Border.all(color: t.lineSoft),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [field, ?info, bottom],
-        ),
-      );
-
-      return Opacity(opacity: e.isCancelled ? 0.5 : 1, child: tappable(card));
-    }
-
-    if (!design.dark) {
       return Opacity(
         opacity: e.isCancelled ? 0.5 : 1,
         child: tappable(
-          _sticker(
+          _matchSticker(
             context,
-            title: ownTitle ?? typeLabel,
-            time: time,
+            field: field,
+            meetAt: meetAt,
             coming: coming,
             comingText: comingText,
+            drivers: drivers,
             status: status,
-            dots: dots,
+            trailing: follow ?? dots,
+            extras: [...dutyItems, ?route],
           ),
         ),
       );
     }
 
-    final row = AnimatedContainer(
-      duration: const Duration(milliseconds: 120),
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      // Donker: een kaart met een haarlijn; ingedrukt kleurt hij iets op.
-      transform: AppCard.pressedTransform(context, pressed: _pressed),
-      decoration: BoxDecoration(
-        color: _pressed && design.dark ? t.raised : t.surface,
-        borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
-        boxShadow: AppCard.shadow(context, pressed: _pressed),
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
-        border: AppCard.border(context),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 62,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  time,
-                  style: DesignType.cond(fontSize: 22, color: t.ink, height: 1)
-                      .copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  typeLabel.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                    color: t.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-          Container(width: 1, height: 44, color: t.line),
-          const SizedBox(width: 14),
-          Expanded(child: middle()),
-          if (dots != null) ...[const SizedBox(width: 14), dots],
-        ],
+    return Opacity(
+      opacity: e.isCancelled ? 0.5 : 1,
+      child: tappable(
+        _sticker(
+          context,
+          title: ownTitle ?? typeLabel,
+          time: time,
+          coming: coming,
+          comingText: comingText,
+          status: status,
+          dots: dots,
+        ),
       ),
     );
-
-    return Opacity(opacity: e.isCancelled ? 0.5 : 1, child: tappable(row));
   }
 
-  /// Licht: een training of ander event als witte sticker, zodat de groene
-  /// wedstrijd eruit springt (keuze gebruiker; op het bord was de hele
-  /// training lila). Een training houdt zijn lila in het rondje om de klok.
-  /// Links de tekening
+  /// Een training of ander event als witte sticker, zodat de groene wedstrijd
+  /// eruit springt (keuze gebruiker; op het bord was de hele training lila).
+  /// Een training houdt zijn lila in het rondje om de klok. Links de tekening
   /// (de dag staat in de dagkop), dan de titel in Archivo Black 17 met
   /// daaronder "20:00 · [11 ER]", en wat de app meer weet (afgelast, het
   /// reactiebalkje); rechts de rondjes.
@@ -1579,6 +1133,7 @@ class _B4EventRowState extends State<B4EventRow> {
     required Widget? status,
     required Widget? dots,
   }) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final e = widget.event;
     final glyph = switch (e.type) {
@@ -1588,7 +1143,7 @@ class _B4EventRowState extends State<B4EventRow> {
     };
     final cond = DesignType.cond(
       fontSize: 13,
-      color: AssistjeDesign.ink,
+      color: t.ink,
       height: 1.25,
       letterSpacing: 13 * 0.03,
     ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
@@ -1602,7 +1157,7 @@ class _B4EventRowState extends State<B4EventRow> {
       padding: EdgeInsets.fromLTRB(14, edge, edge, edge),
       transform: AppCard.pressedTransform(context, pressed: _pressed),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: t.surface,
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
         boxShadow: AppCard.shadow(context, pressed: _pressed),
       ),
@@ -1642,7 +1197,7 @@ class _B4EventRowState extends State<B4EventRow> {
                   overflow: TextOverflow.ellipsis,
                   style: DesignType.wide(
                     fontSize: 17,
-                    color: AssistjeDesign.ink,
+                    color: t.ink,
                     height: 1.2,
                   ),
                 ),
@@ -1673,11 +1228,11 @@ class _B4EventRowState extends State<B4EventRow> {
     );
   }
 
-  /// Licht (bord Agenda): de wedstrijd als witte sticker met het veld
-  /// erboven. Daaronder links "VERZAMELEN 13:15 · [13 ER]" en wie er rijden,
-  /// rechts de rondjes (10 uit elkaar) of "Volg live". Wat de app meer weet
-  /// (afgelast, toeschouwers, het reactiebalkje) staat onder die regels;
-  /// diensten en de route onder een stippellijn.
+  /// Bord agenda: de wedstrijd als witte sticker met het veld erboven.
+  /// Daaronder links "VERZAMELEN 13:15 · [13 ER]" en wie er rijden, rechts de
+  /// rondjes (10 uit elkaar) of "Volg live". Wat de app meer weet (afgelast,
+  /// toeschouwers, het reactiebalkje) staat onder die regels; diensten en de
+  /// route onder een stippellijn.
   Widget _matchSticker(
     BuildContext context, {
     required Widget field,
@@ -1693,7 +1248,7 @@ class _B4EventRowState extends State<B4EventRow> {
     final t = AssistjeTokens.of(context);
     final cond = DesignType.cond(
       fontSize: 13,
-      color: AssistjeDesign.ink,
+      color: t.ink,
       height: 1.25,
       letterSpacing: 13 * 0.03,
     ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
@@ -1754,7 +1309,7 @@ class _B4EventRowState extends State<B4EventRow> {
       transform: AppCard.pressedTransform(context, pressed: _pressed),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: t.surface,
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
         boxShadow: AppCard.shadow(context, pressed: _pressed),
       ),
@@ -1826,7 +1381,7 @@ class _ThereChip extends StatelessWidget {
       // `border: 1.5px; border-radius: 6px; padding: 0 5px`.
       padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
-        color: filled ? AssistjeDesign.grass : Colors.white,
+        color: filled ? AssistjeDesign.grass : AssistjeDesign.of(context).chip,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: AssistjeDesign.ink,
@@ -1837,7 +1392,7 @@ class _ThereChip extends StatelessWidget {
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: style,
+        style: filled ? style.copyWith(color: AssistjeDesign.ink) : style,
       ),
     );
     if (bump > 0 && !MediaQuery.disableAnimationsOf(context)) {
@@ -1891,7 +1446,7 @@ class B4InfoItem extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final dark = AssistjeDesign.of(context).dark;
     final color = mine
-        ? (dark ? const Color(0xFF34D399) : const Color(0xFF047857))
+        ? (dark ? AssistjeDesign.of(context).gain : const Color(0xFF047857))
         : t.ink;
     final g = glyph;
     final body = Row(
@@ -1939,60 +1494,6 @@ class B4InfoItem extends StatelessWidget {
   }
 }
 
-/// "N aanwezig" met het getal los, dat oplicht in veldgroen en even wipt
-/// (`count-bump`: 1,4 s). De tekst blijft één regel, zodat hij leest als
-/// "9 aanwezig". Alleen donker; licht wipt de chip ([_ThereChip]).
-class _CountBump extends StatelessWidget {
-  const _CountBump({
-    super.key,
-    required this.playing,
-    required this.count,
-    required this.text,
-    required this.style,
-  });
-
-  final bool playing;
-  final int count;
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final number = '$count';
-    final rest = text.startsWith(number) ? text.substring(number.length) : '';
-    Widget textAt(double v) {
-      // 0–55%: mint (rgb(97 246 169 / .55)), daarna weg naar 0.
-      final alpha = v < 0.55 ? 0.55 : 0.55 * (1 - (v - 0.55) / 0.45);
-      return Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: rest.isEmpty ? text : number,
-              style: TextStyle(
-                fontFeatures: const [FontFeature.tabularFigures()],
-                backgroundColor: v >= 1
-                    ? null
-                    : AssistjeDesign.grass.withValues(alpha: alpha),
-              ),
-            ),
-            if (rest.isNotEmpty) TextSpan(text: rest),
-          ],
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: style,
-      );
-    }
-
-    if (!playing || MediaQuery.disableAnimationsOf(context)) return textAt(1);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1400),
-      builder: (context, v, _) => textAt(v),
-    );
-  }
-}
-
 /// "Volg live": primaire stickerknop, klein (`btn('primary', 'sm')`). Licht
 /// met de stickerrand (1,5) en de schaduw van een knop.
 class _FollowLiveButton extends StatelessWidget {
@@ -2017,13 +1518,11 @@ class _FollowLiveButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           decoration: BoxDecoration(
             color: t.primary,
-            borderRadius: BorderRadius.circular(design.buttonCorner),
-            border: design.dark
-                ? null
-                : Border.all(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  ),
+            borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
             boxShadow: design.shadow(StickerLift.button),
           ),
           child: Row(
@@ -2051,18 +1550,6 @@ class _FollowLiveButton extends StatelessWidget {
   }
 }
 
-/// De gewone B4-rij (donker): links wanneer en wat (62 breed), een streepje,
-/// midden de rest. Een dienst en een jarige delen dit ritme met een training.
-BoxDecoration _b4RowDecoration(BuildContext context) {
-  final t = AssistjeTokens.of(context);
-  return BoxDecoration(
-    color: t.surface,
-    borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
-    border: AppCard.border(context),
-    boxShadow: AppCard.shadow(context),
-  );
-}
-
 /// De dienst als perzik sticker (bord Agenda, regel 3: dienst = perzik):
 /// links de tekening, dan de dienst in Archivo Black 16 met daaronder in
 /// smalle hoofdletters wanneer en wie ("11:00–13:00 · SAM"), en rechts het
@@ -2079,7 +1566,7 @@ class B4DutySticker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+    final t = AssistjeTokens.onFill(context, AssistjeDesign.peach);
     final d = duty;
     final label = d.title.isEmpty ? l10n.agendaDutyFallback : d.title;
     final players = d.playerNames;
@@ -2164,9 +1651,8 @@ class B4DutySticker extends StatelessWidget {
 }
 
 /// Een dienst in de lijst op het ritme van een gewone rij (`BigDutyRow` met
-/// `hideDate`). Licht: de perzik sticker van het bord ([B4DutySticker]).
-/// Donker: links de tijd (of zonder tijd het icoon) en de soort, midden wie,
-/// rechts "Jij" en het icoon. De datum staat in de dagkop.
+/// `hideDate`). De perzik sticker van het bord ([B4DutySticker]). De datum
+/// staat in de dagkop.
 class B4DutyRow extends StatelessWidget {
   const B4DutyRow({super.key, required this.duty});
 
@@ -2174,109 +1660,7 @@ class B4DutyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return B4DutySticker(duty: duty);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final d = duty;
-    final label = d.title.isEmpty ? l10n.agendaDutyFallback : d.title;
-    final players = d.playerNames;
-    final group = d.groupName;
-    final who = group != null && group != players.join(', ') ? group : null;
-    final firstNames = players.map((n) => n.split(' ').first).join(', ');
-    final startsAt = d.startsAt;
-    final endsAt = d.endsAt;
-    final sub = who != null && firstNames.isNotEmpty
-        ? firstNames
-        : endsAt != null
-        ? l10n.agendaB4DutyUntil(endsAt)
-        : d.notes ?? '';
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      decoration: _b4RowDecoration(context),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 62,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (startsAt != null)
-                  Text(
-                    startsAt,
-                    style:
-                        DesignType.cond(
-                          fontSize: 22,
-                          color: t.ink,
-                          height: 1,
-                        ).copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                  )
-                else
-                  DutyIcon(icon: d.icon, dutyType: d.dutyType, size: 24),
-                const SizedBox(height: 4),
-                Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                    color: t.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-          Container(width: 1, height: 44, color: t.line),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  who ?? (firstNames.isNotEmpty ? firstNames : label),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    height: 1.25,
-                    color: t.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: t.muted),
-                ),
-              ],
-            ),
-          ),
-          if (d.mine) ...[
-            const SizedBox(width: 14),
-            // Het ene scheve ding: jouw dienst (bord Agenda).
-            YouTag(label: l10n.agendaDutyYou),
-          ],
-          // Rechts, waar bij een event de rondjes staan: wat voor dienst het
-          // is, in één oogopslag. Zonder tijd staat hij al links.
-          if (startsAt != null) ...[
-            const SizedBox(width: 14),
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: DutyIcon(icon: d.icon, dutyType: d.dutyType, size: 28),
-            ),
-          ],
-        ],
-      ),
-    );
+    return B4DutySticker(duty: duty);
   }
 }
 
@@ -2291,7 +1675,7 @@ class B4BirthdayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+
     final b = birthday;
     final turning = b.turning;
     final sub = turning != null
@@ -2300,108 +1684,24 @@ class B4BirthdayRow extends StatelessWidget {
               : l10n.agendaB4Turns(turning))
         : (b.isToday ? l10n.agendaB4BirthdayToday : l10n.agendaB4Birthday);
 
-    if (!AssistjeDesign.of(context).dark) {
-      // Geen bord; regel 3 zegt zon = jarig. Dezelfde opbouw als de dienst
-      // en de training: taartje, naam in Archivo Black, "WORDT 24" smal.
-      // Rechts de foto (wat de app meer weet). Alleen informatie, dus rand
-      // zonder schaduw (regel 2).
-      return AppCard(
-        key: const ValueKey('b4-birthday-sticker'),
-        tint: AssistjeDesign.sun,
-        lifted: false,
-        padding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            if (b.isToday) const Positioned.fill(child: B4ConfettiDrift()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              child: Row(
-                children: [
-                  const Glyph(GlyphName.cake, size: 34),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          b.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: DesignType.wide(
-                            fontSize: 17,
-                            color: AssistjeDesign.ink,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          sub.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: DesignType.cond(
-                            fontSize: 13,
-                            color: AssistjeDesign.ink,
-                            height: 1.25,
-                            letterSpacing: 13 * 0.03,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  ExcludeSemantics(
-                    child: AppAvatar(
-                      name: b.name,
-                      imageUrl: b.avatarUrl,
-                      size: 36,
-                      ring: AssistjeDesign.ink,
-                      ringWidth: AssistjeDesign.stickerBorder,
-                      background: Colors.white,
-                      initialsStyle: DesignType.wide(
-                        fontSize: 12,
-                        color: AssistjeDesign.ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: _b4RowDecoration(context),
+    // Geen bord; regel 3 zegt zon = jarig. Dezelfde opbouw als de dienst
+    // en de training: taartje, naam in Archivo Black, "WORDT 24" smal.
+    // Rechts de foto (wat de app meer weet). Alleen informatie, dus rand
+    // zonder schaduw (regel 2).
+    return AppCard(
+      key: const ValueKey('b4-birthday-sticker'),
+      tint: AssistjeDesign.sun,
+      lifted: false,
+      padding: EdgeInsets.zero,
       child: Stack(
         children: [
           if (b.isToday) const Positioned.fill(child: B4ConfettiDrift()),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Row(
               children: [
-                SizedBox(
-                  width: 62,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        AppAvatar(name: b.name, imageUrl: b.avatarUrl),
-                        const Positioned(
-                          left: 26,
-                          bottom: -6,
-                          child: Glyph(GlyphName.cake),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Container(width: 1, height: 44, color: t.line),
-                const SizedBox(width: 14),
+                const Glyph(GlyphName.cake, size: 34),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2411,23 +1711,40 @@ class B4BirthdayRow extends StatelessWidget {
                         b.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          height: 1.25,
-                          color: t.ink,
+                        style: DesignType.wide(
+                          fontSize: 17,
+                          color: AssistjeDesign.ink,
+                          height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        sub,
-                        style: TextStyle(
+                        sub.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DesignType.cond(
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: t.primary,
+                          color: AssistjeDesign.ink,
+                          height: 1.25,
+                          letterSpacing: 13 * 0.03,
                         ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ExcludeSemantics(
+                  child: AppAvatar(
+                    name: b.name,
+                    imageUrl: b.avatarUrl,
+                    size: 36,
+                    ring: AssistjeDesign.ink,
+                    ringWidth: AssistjeDesign.stickerBorder,
+                    background: Colors.white,
+                    initialsStyle: DesignType.wide(
+                      fontSize: 12,
+                      color: AssistjeDesign.ink,
+                    ),
                   ),
                 ),
               ],

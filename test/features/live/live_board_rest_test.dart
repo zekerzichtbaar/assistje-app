@@ -601,7 +601,7 @@ void main() {
 
   group('minuutveld', () {
     for (final dark in [false, true]) {
-      testWidgets(dark ? 'donker: Figtree 600 17' : 'licht: Archivo Black 17', (
+      testWidgets('${dark ? 'donker' : 'licht'}: Archivo Black 17', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -616,16 +616,14 @@ void main() {
         );
         final style = tester.widget<EditableText>(find.text('45')).style;
         expect(style.fontSize, 17);
-        expect(style.fontFamily, dark ? 'Figtree' : 'ArchivoBlack');
-        expect(style.fontWeight, dark ? FontWeight.w600 : FontWeight.w900);
+        expect(style.fontFamily, 'ArchivoBlack');
+        expect(style.fontWeight, FontWeight.w900);
         expect(style.fontFeatures, const [FontFeature.tabularFigures()]);
       });
 
       for (final scale in [1.0, 2.0, 3.12]) {
         testWidgets('${dark ? 'donker' : 'licht'}, tekst $scale×: '
-            '${dark ? 'vaste breedte' : 'drie cijfers passen'}', (
-          tester,
-        ) async {
+            'drie cijfers passen', (tester) async {
           Future<void> pump(double room) => tester.pumpWidget(
             MaterialApp(
               theme: dark ? AppTheme.dark(null) : AppTheme.light(null),
@@ -652,17 +650,15 @@ void main() {
 
           await pump(320);
           final width = tester.getSize(find.byType(LiveMinuteField)).width;
-          if (dark || scale == 1) {
+          if (scale == 1) {
             expect(width, 64);
           } else {
             expect(width, greaterThan(64));
           }
-          if (!dark) {
-            final editable = tester
-                .state<EditableTextState>(find.byType(EditableText))
-                .renderEditable;
-            expect(editable.maxScrollExtent, 0);
-          }
+          final editable = tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .renderEditable;
+          expect(editable.maxScrollExtent, 0);
           // Begrensd op de ruimte die er is.
           await pump(70);
           expect(
@@ -753,92 +749,5 @@ void main() {
         await everything(tester, const Size(320, 568), scale);
       });
     }
-  });
-
-  group('donker = de oude vorm', () {
-    testWidgets('penaltybord: tekstlinks en kleine knoppen, geen stickers', (
-      tester,
-    ) async {
-      final (container, _) = await _open(tester, live: _shootout(), dark: true);
-      expect(tester.widget(byKey('live-shootout-undo')), isA<TextButton>());
-      expect(tester.widget(byKey('live-shootout-clear')), isA<TextButton>());
-      expect(byKey('live-shootout-score-us'), findsNothing);
-      expect(find.byType(LivePanel), findsNothing);
-      expect(find.byType(EventChoiceSticker), findsNothing);
-      final kick = tester.widget<LiveButton>(byKey('live-kick-us-scored'));
-      expect(kick.tone, LiveTone.primary);
-      expect(kick.small, isTrue);
-      expect(
-        _box(tester, byKey('live-kick-1-scored').first).color,
-        StatusColors.emerald600,
-      );
-      await _tap(tester, byKey('live-shooter'));
-      expect(tester.widget(byKey('live-shooter-21')), isA<ListTile>());
-      await _pop(tester, 'live-shooter-list');
-      await _close(tester, container);
-    });
-
-    testWidgets('klok: tekstknop, amber rustknop, sheets zonder Daan', (
-      tester,
-    ) async {
-      final (container, _) = await _open(tester, live: _overdue(), dark: true);
-      expect(tester.widget(byKey('live-clock-set')), isA<TextButton>());
-      expect(_face(tester, 'live-pause').color, StatusColors.amber700);
-      await _tap(tester, byKey('live-overdue'));
-      expect(tester.widget(byKey('live-overrun-break')), isA<PrimaryButton>());
-      expect(tester.widget(byKey('live-overrun-next')), isA<LiveButton>());
-      expect(_daans(), 0);
-      await _pop(tester, 'live-overrun-sheet');
-      await _tap(tester, byKey('live-clock-set'));
-      expect(tester.widget(byKey('live-clock-save')), isA<PrimaryButton>());
-      expect(tester.widget<AppSheet>(_sheet).scrollable, isFalse);
-      expect(_daans(), 0);
-      await _pop(tester, 'live-clock-sheet');
-      await _close(tester, container);
-    });
-
-    testWidgets('afgelopen: speelduur met haarlijn, beslissen zonder '
-        'stippellijn', (tester) async {
-      final (container, _) = await _open(
-        tester,
-        live: _cup({...LiveFixtures.ended(), 'accumulated_seconds': 269 * 60}),
-        dark: true,
-      );
-      expect(tester.widget(byKey('live-duration')), isA<OutlinedButton>());
-      expect(tester.widget(byKey('live-reset')), isA<LiveButton>());
-      expect(
-        inside(byKey('live-decide'), find.byType(StickerDivider)),
-        findsNothing,
-      );
-      await _tap(tester, byKey('live-duration'));
-      expect(tester.widget(byKey('live-duration-save')), isA<PrimaryButton>());
-      expect(
-        tester.widget(byKey('live-duration-suggest')),
-        isA<SecondaryButton>(),
-      );
-      await _pop(tester, 'live-duration-sheet');
-      await _close(tester, container);
-    });
-
-    testWidgets('toevoegen: pillen, uitleg als tekst, kale hoofdknop', (
-      tester,
-    ) async {
-      final (container, _) = await _open(
-        tester,
-        live: LiveFixtures.response(canManage: true),
-        dark: true,
-      );
-      await _tap(tester, byKey('live-add'));
-      expect(tester.widget(byKey('live-add-submit')), isA<PrimaryButton>());
-      expect(find.byType(LivePickerSticker), findsNothing);
-      await _tap(tester, find.text('OVERIGE'));
-      expect(
-        tester.widget(byKey('live-kind-woodwork')),
-        isA<StickerChoicePill>(),
-      );
-      expect(_daans(), 0);
-      await _pop(tester, 'live-add-sheet');
-      await _close(tester, container);
-    });
   });
 }

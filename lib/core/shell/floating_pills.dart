@@ -1,52 +1,15 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../app_icon/app_icon_service.dart';
 import '../session/models/team.dart';
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import '../widgets/glyph.dart';
-import '../widgets/status_colors.dart';
 import '../widgets/sticker_icon_button.dart';
 import 'shell_bar.dart';
 import 'shell_insets.dart';
-
-/// De zwevende knoppen zijn in licht een [StickerIconButton] (`.ib`); in
-/// het donker blijven ze de ronde glazen pill.
-Widget _glass(BuildContext context, Widget child) =>
-    _PillSurface(width: ShellInsets.pillSize, child: child);
-
-/// Ronde/pilvormige glazen knopachtergrond voor de zwevende pills (donker).
-class _PillSurface extends StatelessWidget {
-  const _PillSurface({required this.child, this.width});
-
-  final Widget child;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AssistjeTokens.of(context);
-    final radius = BorderRadius.circular(AssistjeTokens.radiusFull);
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          width: width,
-          height: ShellInsets.pillSize,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            color: tokens.surface.withValues(alpha: 0.9),
-            border: Border.all(color: tokens.line),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
 
 /// Linksboven: het clublogo (→ agenda), of de terugknop als het scherm een
 /// ouder heeft. Beide vloeien in elkaar over, als één knop die van vorm
@@ -94,7 +57,6 @@ class HomeBackPill extends StatelessWidget {
                 tapKey: const Key('shell-back'),
                 label: l10n.shellBack,
                 haptic: false,
-                darkSurface: _glass,
                 onTap: onBack,
                 icon: PhosphorIcon(
                   PhosphorIconsBold.caretLeft,
@@ -107,7 +69,6 @@ class HomeBackPill extends StatelessWidget {
                 tapKey: const Key('shell-home'),
                 label: l10n.shellHome,
                 haptic: false,
-                darkSurface: _glass,
                 onTap: onHome,
                 icon: _TeamLogo(team: team, clubIcon: clubIcon),
               ),
@@ -174,7 +135,6 @@ class BellPill extends StatelessWidget {
       badgeKey: const Key('shell-bell-badge'),
       label: l10n.shellNotificationsUnread(unread),
       haptic: false,
-      darkSurface: _glass,
       badge: unread,
       onTap: onBell,
       icon: const Glyph(GlyphName.bell, key: Key('shell-bell-glyph')),
@@ -199,15 +159,13 @@ class ActionsPill extends StatelessWidget {
     final tokens = AssistjeTokens.of(context);
     final action = single;
     final enabled = action == null || action.onTap != null;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final color = action != null && action.destructive
-        ? (dark ? StatusColors.red400 : StatusColors.red600)
+        ? AssistjeDesign.of(context).danger
         : tokens.ink;
     return StickerIconButton(
       tapKey: const Key('shell-actions'),
       label: action?.label ?? l10n.shellActions,
       haptic: false,
-      darkSurface: _glass,
       onTap: enabled ? onTap : null,
       icon: action == null
           ? PhosphorIcon(

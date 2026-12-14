@@ -40,12 +40,12 @@ class PlayerManageCard extends StatelessWidget {
       account = l10n.playerDetailNotInvited;
     }
     final email = player.email;
-    final dark = AssistjeDesign.of(context).dark;
+
     return RosterSectionCard(
       key: const ValueKey('player-manage'),
       title: l10n.playerDetailManageTitle,
       icon: PhosphorIconsDuotone.userGear,
-      glyph: dark ? null : GlyphName.clipboard,
+      glyph: GlyphName.clipboard,
       children: [
         _InfoRow(
           label: l10n.playerDetailEmail,
@@ -62,9 +62,7 @@ class PlayerManageCard extends StatelessWidget {
           ),
         if (onManage != null)
           Padding(
-            padding: dark
-                ? const EdgeInsets.fromLTRB(16, 10, 16, 12)
-                : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: SecondaryButton(
               key: const ValueKey('player-manage-open'),
               label: l10n.playerDetailManage,
@@ -92,9 +90,9 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: dark ? 16 : 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -105,10 +103,7 @@ class _InfoRow extends StatelessWidget {
               value,
               key: ValueKey(valueKey),
               textAlign: TextAlign.end,
-              style: TextStyle(
-                fontWeight: dark ? FontWeight.w500 : FontWeight.w600,
-                color: t.ink,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: t.ink),
             ),
           ),
         ],
@@ -127,53 +122,22 @@ class PlayerVacationsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return RosterSectionCard(
       key: const ValueKey('player-vacations'),
       title: l10n.playerDetailVacationsTitle,
       icon: PhosphorIconsDuotone.island,
-      iconColor: dark ? StatusColors.vacation : null,
       glyph: GlyphName.vacation,
       children: [
         if (vacations.isEmpty)
           Padding(
-            padding: EdgeInsets.all(dark ? 16 : 14),
+            padding: const EdgeInsets.all(14),
             child: Text(
               l10n.playerDetailNoVacations,
-              style: TextStyle(fontSize: dark ? 12 : 13, color: t.muted),
+              style: TextStyle(fontSize: 13, color: t.muted),
             ),
           )
-        else if (dark)
-          for (final v in vacations)
-            Padding(
-              key: ValueKey('player-vacation-${v.id}'),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  Text(
-                    l10n.playerDetailVacationRange(
-                      playerDate(v.startsOn),
-                      playerDate(v.endsOn),
-                    ),
-                    style: TextStyle(fontWeight: FontWeight.w500, color: t.ink),
-                  ),
-                  if (v.note != null && v.note!.isNotEmpty) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        v.note!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: t.muted),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            )
         else
-          // Licht: de periode 700 15 met de notitie eronder (zoals de
-          // vakantiesheet op Profiel), zodat niets afgekapt hoeft.
           for (final v in vacations)
             Padding(
               key: ValueKey('player-vacation-${v.id}'),
@@ -221,22 +185,21 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return RosterSectionCard(
       key: const ValueKey('player-standing-absences'),
       title: l10n.playerDetailStandingAbsencesTitle,
       icon: PhosphorIconsDuotone.calendarX,
-      iconColor: dark ? t.primary : null,
-      glyph: dark ? null : GlyphName.agenda,
+      glyph: GlyphName.agenda,
       children: [
         Padding(
-          padding: EdgeInsets.all(dark ? 16 : 14),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 l10n.playerDetailStandingAbsencesHint(name),
-                style: TextStyle(fontSize: dark ? 12 : 13, color: t.muted),
+                style: TextStyle(fontSize: 13, color: t.muted),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -244,23 +207,11 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final weekday in absences.choices)
-                    if (dark)
-                      // Nooit vol rood, de lichte afwezig-tint
-                      // met rode letters (zoals de RSVP-rondjes).
-                      StickerChoicePill(
-                        key: ValueKey('player-absence-day-$weekday'),
-                        label: weekdayName(weekday),
-                        selected: absences.isAbsentOn(weekday),
-                        onTap: null,
-                        selectedColor: AssistjeDesign.chosenAbsent,
-                        selectedForeground: AssistjeDesign.dangerText,
-                      )
-                    else
-                      _DayTag(
-                        key: ValueKey('player-absence-day-$weekday'),
-                        label: weekdayName(weekday),
-                        absent: absences.isAbsentOn(weekday),
-                      ),
+                    _DayTag(
+                      key: ValueKey('player-absence-day-$weekday'),
+                      label: weekdayName(weekday),
+                      absent: absences.isAbsentOn(weekday),
+                    ),
                 ],
               ),
             ],
@@ -271,9 +222,9 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
   }
 }
 
-/// Een vaste dag op het spelerdetail (licht): een pil met inkrand, roze als
-/// de speler dan nooit kan (afwezig, nooit rood), anders wit. Alleen
-/// informatie, dus geen schaduw; de speler zet het zelf op Profiel.
+/// Een vaste dag op het spelerdetail: een pil met inkrand, roze als de speler
+/// dan nooit kan (afwezig, nooit rood), anders wit. Alleen informatie, dus geen
+/// schaduw; de speler zet het zelf op Profiel.
 class _DayTag extends StatelessWidget {
   const _DayTag({super.key, required this.label, required this.absent});
 
@@ -320,13 +271,13 @@ class PlayerAchievementsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return RosterSectionCard(
       key: const ValueKey('player-achievements'),
       title: l10n.playerDetailAchievementsTitle,
       children: [
         Padding(
-          padding: EdgeInsets.all(dark ? 12 : 14),
+          padding: const EdgeInsets.all(14),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -340,19 +291,17 @@ class PlayerAchievementsCard extends StatelessWidget {
                       horizontal: 10,
                       vertical: 6,
                     ),
-                    // Licht: een crème pil met inkrand, zonder schaduw (hij
-                    // toont alleen).
+                    // Een crème pil met inkrand, zonder schaduw (hij toont
+                    // alleen).
                     decoration: BoxDecoration(
                       color: t.raised,
                       borderRadius: BorderRadius.circular(
                         AssistjeTokens.radiusFull,
                       ),
-                      border: dark
-                          ? null
-                          : Border.all(
-                              color: AssistjeDesign.ink,
-                              width: AssistjeDesign.stickerBorder,
-                            ),
+                      border: Border.all(
+                        color: AssistjeDesign.ink,
+                        width: AssistjeDesign.stickerBorder,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -360,28 +309,16 @@ class PlayerAchievementsCard extends StatelessWidget {
                         // De getekende titel (`TitleIcon`).
                         TitleIcon(titleKey: a.key, emoji: a.icon, size: 18),
                         const SizedBox(width: 6),
-                        if (dark)
-                          Text(
+                        Flexible(
+                          child: Text(
                             a.label,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w700,
                               color: t.ink,
                             ),
-                          )
-                        else
-                          // Bij grote tekst breekt het label af in plaats
-                          // van uit de pil te lopen.
-                          Flexible(
-                            child: Text(
-                              a.label,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: t.ink,
-                              ),
-                            ),
                           ),
+                        ),
                         if (a.count > 1) ...[
                           const SizedBox(width: 6),
                           Text(
@@ -389,7 +326,7 @@ class PlayerAchievementsCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: dark ? t.muted : t.inkSoft,
+                              color: t.inkSoft,
                             ),
                           ),
                         ],
@@ -415,23 +352,20 @@ class PlayerDutiesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return RosterSectionCard(
       key: const ValueKey('player-duties'),
       title: l10n.playerDetailDutiesTitle,
       children: [
         for (final d in duties)
           Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: dark ? 16 : 14,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     d.name,
-                    style: TextStyle(fontSize: dark ? null : 15, color: t.ink),
+                    style: TextStyle(fontSize: 15, color: t.ink),
                   ),
                 ),
                 Text(
@@ -447,19 +381,17 @@ class PlayerDutiesCard extends StatelessWidget {
   }
 }
 
-/// Laadweergave van het detail (licht: platte kaarten met ronding 18, 14
-/// ertussen).
+/// Laadweergave van het detail (platte kaarten met ronding 18, 14 ertussen).
 class PlayerDetailSkeleton extends StatelessWidget {
   const PlayerDetailSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final dark = AssistjeDesign.of(context).dark;
-    final gap = SizedBox(height: dark ? 12 : 14);
-    return Column(
-      key: const ValueKey('player-loading'),
+    const gap = SizedBox(height: 14);
+    return const Column(
+      key: ValueKey('player-loading'),
       children: [
-        const AppCard(
+        AppCard(
           lifted: false,
           child: Row(
             children: [
@@ -479,14 +411,11 @@ class PlayerDetailSkeleton extends StatelessWidget {
           ),
         ),
         gap,
-        const Skeleton(height: 36, radius: AssistjeTokens.radiusFull),
+        Skeleton(height: 36, radius: AssistjeTokens.radiusFull),
         gap,
-        Skeleton(
-          height: 96,
-          radius: dark ? AssistjeTokens.radius2xl : AssistjeDesign.cardRadius,
-        ),
+        Skeleton(height: 96, radius: AssistjeDesign.cardRadius),
         gap,
-        const AppCard(
+        AppCard(
           padding: EdgeInsets.all(12),
           lifted: false,
           child: SkeletonList(count: 4),
@@ -500,10 +429,10 @@ class PlayerDetailSkeleton extends StatelessWidget {
 /// PWA): een schakelaar, getint zolang de speler geblesseerd staat. Geen
 /// einddatum: de trainer zet hem weer uit, of de speler meldt zich fit.
 ///
-/// Licht: een platte stickerkaart (een kaart met een schakelaar heeft geen
-/// schaduw; de [StickerSwitch] is de knop), roze zolang de speler
-/// geblesseerd staat (afwezig, nooit rood), met de getekende blessure van 26
-/// en de titel in 700 16. Donker: rood getint zoals altijd.
+/// Een platte stickerkaart (een kaart met een schakelaar heeft geen schaduw; de
+/// [StickerSwitch] is de knop), roze zolang de speler geblesseerd staat
+/// (afwezig, nooit rood), met de getekende blessure van 26 en de titel in 700
+/// 16.
 class PlayerInjuryCard extends StatelessWidget {
   const PlayerInjuryCard({
     super.key,
@@ -575,65 +504,6 @@ class PlayerInjuryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final injured = player.isInjured;
-    return AppCard(
-      key: const ValueKey('player-injury'),
-      color: injured ? const Color(0x26EF4444) : null,
-      child: MergeSemantics(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const AppIcon(
-                        PhosphorIconsDuotone.ambulance,
-                        size: 18,
-                        color: StatusColors.red500,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          injured
-                              ? l10n.playerInjuryActive(player.name)
-                              : l10n.playerInjuryTitle,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: injured ? const Color(0xFFFECACA) : t.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    player.hasAccount
-                        ? l10n.playerInjuryBodyAccount(player.name)
-                        : l10n.playerInjuryBody,
-                    style: TextStyle(fontSize: 13, color: t.muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            appSwitch(
-              context,
-              key: const ValueKey('player-injury-switch'),
-              value: injured,
-              activeTrackColor: StatusColors.red500,
-              onChanged: onChanged,
-            ),
-          ],
-        ),
-      ),
-    );
+    return _board(context);
   }
 }

@@ -10,10 +10,6 @@ import 'haptics.dart';
 /// en de knopschaduw van 3. Ingedrukt schuift hij in zijn schaduw. Met
 /// [badge] > 0 hangt rechtsboven een koraal stickertje met het aantal
 /// ("9+" boven de 9), zoals de bel op het bord Agenda.
-///
-/// In het donker blijft hij wat de knoppen daar waren: een rond knopje in het
-/// oppervlak met een haarlijn, of wat [darkSurface] tekent (de glazen pill
-/// van de shell).
 class StickerIconButton extends StatefulWidget {
   const StickerIconButton({
     super.key,
@@ -23,7 +19,6 @@ class StickerIconButton extends StatefulWidget {
     this.badge = 0,
     this.tapKey,
     this.badgeKey,
-    this.darkSurface,
     this.haptic = true,
   });
 
@@ -38,10 +33,6 @@ class StickerIconButton extends StatefulWidget {
   /// De key op het tikvlak, voor tests die erop tikken.
   final Key? tapKey;
   final Key? badgeKey;
-
-  /// Hoe de knop er in het donker uitziet, rond [child] (het icoon met de
-  /// badge). Zonder: een rond knopje in het oppervlak met een haarlijn.
-  final Widget Function(BuildContext context, Widget child)? darkSurface;
 
   /// Een licht tikje bij het tikken.
   final bool haptic;
@@ -63,9 +54,8 @@ class _StickerIconButtonState extends State<StickerIconButton> {
   @override
   Widget build(BuildContext context) {
     final design = AssistjeDesign.of(context);
-    final t = AssistjeTokens.of(context);
+
     final enabled = widget.onTap != null;
-    final dark = design.dark;
 
     final face = Stack(
       alignment: Alignment.center,
@@ -74,54 +64,35 @@ class _StickerIconButtonState extends State<StickerIconButton> {
         widget.icon,
         if (widget.badge > 0)
           Positioned(
-            // Licht: het stickertje steekt buiten de knop (`top/right -9`).
-            top: dark ? 2 : -9,
-            right: dark ? 2 : -9,
-            child: _Badge(
-              key: widget.badgeKey,
-              count: widget.badge,
-              dark: dark,
-            ),
+            // Het stickertje steekt buiten de knop (`top/right -9`).
+            top: -9,
+            right: -9,
+            child: _Badge(key: widget.badgeKey, count: widget.badge),
           ),
       ],
     );
 
     final Widget surface;
-    if (dark) {
-      surface =
-          widget.darkSurface?.call(context, face) ??
-          Container(
-            width: StickerIconButton.size,
-            height: StickerIconButton.size,
-            decoration: BoxDecoration(
-              color: t.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: t.line),
-            ),
-            child: face,
-          );
-    } else {
-      final pressed = _pressed && enabled;
-      final offset = design.pressedOffset(StickerLift.button);
-      surface = AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        width: StickerIconButton.size,
-        height: StickerIconButton.size,
-        transform: pressed
-            ? Matrix4.translationValues(offset.dx, offset.dy, 0)
-            : Matrix4.identity(),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
-          boxShadow: pressed ? const [] : design.shadow(StickerLift.button),
+    final pressed = _pressed && enabled;
+    final offset = design.pressedOffset(StickerLift.button);
+    surface = AnimatedContainer(
+      duration: const Duration(milliseconds: 90),
+      width: StickerIconButton.size,
+      height: StickerIconButton.size,
+      transform: pressed
+          ? Matrix4.translationValues(offset.dx, offset.dy, 0)
+          : Matrix4.identity(),
+      decoration: BoxDecoration(
+        color: design.chip,
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
         ),
-        child: face,
-      );
-    }
+        boxShadow: pressed ? const [] : design.shadow(StickerLift.button),
+      ),
+      child: face,
+    );
 
     void tap() {
       if (widget.haptic) unawaited(Haptics.light());
@@ -154,57 +125,35 @@ class _StickerIconButtonState extends State<StickerIconButton> {
   }
 }
 
-/// Het aantal op de knop. Licht: koraal met inkrand en Archivo Black 11
-/// (20 hoog); donker: de clubkleur met een ring in het oppervlak (18 hoog).
+/// Het aantal op de knop: koraal met inkrand en Archivo Black 11
+/// (20 hoog).
 class _Badge extends StatelessWidget {
-  const _Badge({super.key, required this.count, required this.dark});
+  const _Badge({super.key, required this.count});
 
   final int count;
-  final bool dark;
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final text = count > 9 ? '9+' : '$count';
     return MediaQuery.withNoTextScaling(
-      child: dark
-          ? Container(
-              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: t.primary,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-                border: Border.all(color: t.surface, width: 2),
-              ),
-              child: Text(
-                text,
-                style: TextStyle(
-                  color: t.primaryContrast,
-                  fontSize: 10,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
-          : Container(
-              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AssistjeDesign.badge,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-                border: Border.all(color: AssistjeDesign.ink, width: 2),
-              ),
-              child: Text(
-                text,
-                style: DesignType.wide(
-                  fontSize: 11,
-                  height: 1,
-                  color: AssistjeDesign.ink,
-                ),
-              ),
-            ),
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AssistjeDesign.badge,
+          borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+          border: Border.all(color: AssistjeDesign.ink, width: 2),
+        ),
+        child: Text(
+          text,
+          style: DesignType.wide(
+            fontSize: 11,
+            height: 1,
+            color: AssistjeDesign.ink,
+          ),
+        ),
+      ),
     );
   }
 }

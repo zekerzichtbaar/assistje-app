@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../theme/assistje_design.dart';
-
 /// Ruimte die schermen in de shell vrij moeten houden voor de zwevende pills
 /// (boven) en de glazen tabbalk (onder), inclusief de veilige zones.
 abstract final class ShellInsets {
@@ -12,9 +10,8 @@ abstract final class ShellInsets {
   static const double pillTopGap = 8;
 
   /// Afstand van de pills tot de zijkant: gelijk aan die van de inhoud, zodat
-  /// ze recht boven de titel en de kaarten staan (18 in licht, 12 in donker).
-  static double side(BuildContext context) =>
-      AssistjeDesign.of(context).dark ? 12 : 18;
+  /// ze recht boven de titel en de kaarten staan (18).
+  static double side(BuildContext context) => 18;
 
   /// Hoogte van de tabbalk zonder de veilige zone.
   static const double tabBarHeight = 64;

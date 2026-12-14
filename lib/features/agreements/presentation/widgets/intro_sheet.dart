@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -13,9 +11,8 @@ import 'agreements_ui.dart';
 /// [onSave] doet het verzoek en geeft de fout terug; bij succes sluit de
 /// sheet met `true`.
 ///
-/// Licht: Daan legt bovenin uit wat de intro is (of zegt de fout, nooit
-/// twee Daans), Opslaan is de hoofdknop van 52, Annuleren een witte
-/// stickerknop eronder. Donker: zoals het was.
+/// Daan legt bovenin uit wat de intro is (of zegt de fout, nooit twee Daans),
+/// Opslaan is de hoofdknop van 52, Annuleren een witte stickerknop eronder.
 Future<bool?> showIntroSheet(
   BuildContext context, {
   String? intro,
@@ -106,7 +103,7 @@ class _IntroFormState extends State<IntroForm> {
             hintText: l10n.agreementsIntroHint,
             hintMaxLines: 4,
             errorText: fieldError,
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -131,52 +128,6 @@ class _IntroFormState extends State<IntroForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final error = _error;
-    final fieldError = agreementsFieldError(error, 'intro');
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && fieldError == null)
-          AgreementsFormError(
-            agreementsErrorText(l10n, error),
-            key: const ValueKey('intro-form-error'),
-          ),
-        TextField(
-          key: const ValueKey('intro-form-text'),
-          controller: _intro,
-          maxLength: 2000,
-          minLines: 5,
-          maxLines: 10,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.agreementsIntroHint,
-            hintMaxLines: 4,
-            errorText: fieldError,
-          ),
-        ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('intro-form-save'),
-          label: l10n.agreementsSave,
-          expand: true,
-          loading: _busy,
-          onPressed: _busy ? null : _save,
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const ValueKey('intro-form-cancel'),
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(foregroundColor: t.muted),
-          child: Text(l10n.agreementsCancel),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 }

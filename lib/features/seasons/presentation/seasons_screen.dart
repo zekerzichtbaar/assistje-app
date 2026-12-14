@@ -9,7 +9,6 @@ import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
-import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/presentation/widgets/settings_ui.dart';
@@ -274,7 +273,7 @@ class _SeasonsScreenState extends ConsumerState<SeasonsScreen> {
     final state = async.value;
     final readOnly =
         membership.team.isDemo || (state?.writesForbidden ?? false);
-    // Licht: 18 van de kant en 14 tussen de blokken; donker 12/12.
+    // 18 van de kant en 14 tussen de blokken.
     final side = settingsSide(context);
     final gap = settingsGap(context);
 
@@ -300,12 +299,7 @@ class _SeasonsScreenState extends ConsumerState<SeasonsScreen> {
         Column(
           key: const ValueKey('seasons-loading'),
           children: [
-            Skeleton(
-              height: 96,
-              radius: AssistjeDesign.of(context).dark
-                  ? AssistjeTokens.radius2xl
-                  : AssistjeDesign.cardRadius,
-            ),
+            const Skeleton(height: 96, radius: AssistjeDesign.cardRadius),
             SizedBox(height: gap),
             const SkeletonList(),
           ],

@@ -14,13 +14,10 @@ import 'live_ui.dart';
 
 /// De tijdlijn.
 ///
-/// Licht (bord Wedstrijd): een kop "Tijdlijn" en elk moment als eigen
-/// sticker onder elkaar: minuut, icoon, wie en wat, de duimpjes rechts. Een
-/// tegendoelpunt (en een eigen doelpunt) is roze, nooit rood. Zonder
-/// momenten praat Daan.
+/// Bord wedstrijd: een kop "Tijdlijn" en elk moment als eigen sticker onder
+/// elkaar: minuut, icoon, wie en wat, de duimpjes rechts. Een tegendoelpunt (en
+/// een eigen doelpunt) is roze, nooit rood. Zonder momenten praat Daan.
 ///
-/// Donker (Forza-stijl, zoals de PWA): middenkolom met het icoon, aan de
-/// kant van wie het punt krijgt de inhoud, aan de andere kant de minuut.
 /// Thuis links, uit rechts. Duimpjes onder de regel, aan dezelfde kant.
 ///
 /// Geen losse smiley en prullenbak naast de regel (die aten de ruimte van de
@@ -50,120 +47,11 @@ class LiveTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _light(context);
-    if (feed.isEmpty) {
-      return Padding(
-        key: const ValueKey('live-timeline-empty'),
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text(
-          l10n.liveTimelineEmpty,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: t.muted),
-        ),
-      );
-    }
-    // Tikbare regels krijgen 2 pt extra vlak boven en onder (tikvlak 44 pt);
-    // de tussenruimte krimpt even hard mee, zodat de inhoud niet verschuift.
-    final tappable = match.canReact || match.canManage;
-    return AppCard(
-      key: const ValueKey('live-timeline'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-      child: Column(
-        children: [
-          for (var i = 0; i < feed.length; i++) ...[
-            if (i > 0) SizedBox(height: tappable ? 12 : 16),
-            _row(context, feed[i]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _row(BuildContext context, LiveFeedItem item) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final left = item.ours == match.event.weAreHome;
-    final minute = Text(
-      "${item.minute}'",
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: t.muted,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-    final content = _content(context, item, left ? TextAlign.right : null);
-    final reactions = match.reactions[item.itemKey] ?? const [];
-
-    Widget side(bool isContent) => isContent
-        ? content
-        : Align(
-            alignment: left ? Alignment.centerLeft : Alignment.centerRight,
-            child: minute,
-          );
-
-    Widget line = Row(
-      children: [
-        Expanded(child: side(left)),
-        SizedBox(width: 52, child: Center(child: _node(context, item))),
-        Expanded(child: side(!left)),
-      ],
-    );
-    if (match.canReact || match.canManage) {
-      line = Semantics(
-        button: true,
-        label: l10n.liveItemReact(liveFeedLabel(l10n, item)),
-        child: _PressableRow(
-          key: ValueKey('live-row-${item.itemKey}'),
-          onTap: () => onOpenPicker(item),
-          child: line,
-        ),
-      );
-    }
-
-    return Column(
-      key: ValueKey('live-item-${item.itemKey}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        line,
-        if (reactions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: left
-                      ? _ReactionRow(
-                          itemKey: item.itemKey,
-                          reactions: reactions,
-                          enabled: match.canReact,
-                          alignEnd: true,
-                          onToggle: (e) => onToggleReaction(item.itemKey, e),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                const SizedBox(width: 52),
-                Expanded(
-                  child: left
-                      ? const SizedBox.shrink()
-                      : _ReactionRow(
-                          itemKey: item.itemKey,
-                          reactions: reactions,
-                          enabled: match.canReact,
-                          alignEnd: false,
-                          onToggle: (e) => onToggleReaction(item.itemKey, e),
-                        ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
+    return _light(context);
   }
 
   Widget _light(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final heading = Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 14),
@@ -171,7 +59,7 @@ class LiveTimeline extends StatelessWidget {
         header: true,
         child: Text(
           l10n.liveTimelineTitle,
-          style: DesignType.wide(fontSize: 22, color: AssistjeDesign.ink),
+          style: DesignType.wide(fontSize: 22, color: t.ink),
         ),
       ),
     );
@@ -209,150 +97,6 @@ class LiveTimeline extends StatelessWidget {
       ],
     );
   }
-
-  Widget _node(BuildContext context, LiveFeedItem item) =>
-      liveFeedNode(context, item, sportVariant: sportVariant);
-
-  Widget _content(BuildContext context, LiveFeedItem item, TextAlign? align) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final end = align == TextAlign.right;
-    final cross = end ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-    Text line(String text, TextStyle style, {Key? key}) => Text(
-      text,
-      key: key,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: align,
-      style: style,
-    );
-    final strong = TextStyle(
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      color: t.ink,
-    );
-    // w500: dunne 11-pt-tekst is in muted anders te zwak leesbaar.
-    final small = TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w500,
-      color: t.muted,
-    );
-    final dark = Theme.of(context).brightness == Brightness.dark;
-
-    switch (item.kind) {
-      case LiveFeedKind.goal:
-        final goal = item.goal!;
-        final name = goal.scorer ?? l10n.liveOpponentGoal;
-        final details = [
-          if (goal.penalty) l10n.livePenalty,
-          if (goal.assist != null) l10n.liveAssistjeBy(goal.assist!),
-        ].join(' · ');
-        return Column(
-          crossAxisAlignment: cross,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (item.score != null) ...[
-                  Text(
-                    item.score!,
-                    style: strong.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                Flexible(child: line(name, strong)),
-                if (goal.isOwnGoal) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    // Licht: de "afwezig"-sticker (lichtrood met inkrand,
-                    // rode letters).
-                    decoration: !AssistjeDesign.of(context).dark
-                        ? BoxDecoration(
-                            color: AssistjeDesign.chosenAbsent,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: AssistjeDesign.ink,
-                              width: 1.5,
-                              strokeAlign: BorderSide.strokeAlignOutside,
-                            ),
-                          )
-                        : BoxDecoration(
-                            color: StatusColors.red100,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                    child: Text(
-                      l10n.liveOwnGoalBadge.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: StatusColors.red700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            if (details.isNotEmpty) line(details, small),
-          ],
-        );
-      case LiveFeedKind.sub:
-        final sub = item.sub!;
-        return Column(
-          crossAxisAlignment: cross,
-          children: [
-            // -700 in licht / -400 in donker: ≥ 4.5:1 op het vlak.
-            line(
-              sub.on ?? '',
-              strong.copyWith(
-                fontSize: 14,
-                color: dark ? StatusColors.emerald400 : StatusColors.emerald700,
-              ),
-            ),
-            line(
-              sub.off ?? '',
-              small.copyWith(
-                color: dark ? StatusColors.red400 : StatusColors.red700,
-              ),
-            ),
-          ],
-        );
-      case LiveFeedKind.card:
-        final card = item.card!;
-        return Column(
-          crossAxisAlignment: cross,
-          children: [
-            line(
-              card.player ?? '',
-              strong.copyWith(fontWeight: FontWeight.w500),
-            ),
-            line(match.cardLabel(card.type), small),
-          ],
-        );
-      case LiveFeedKind.moment:
-        final moment = item.moment!;
-        final label = moment.label.isEmpty ? moment.type : moment.label;
-        // Met een naam staat die bovenaan en het soort moment eronder (zoals
-        // de scorer boven de voorzet); zonder naam is het soort de regel.
-        final player = moment.player;
-        if (player == null || player.isEmpty) {
-          return line(
-            label,
-            strong.copyWith(fontWeight: FontWeight.w500, color: t.inkSoft),
-          );
-        }
-        return Column(
-          crossAxisAlignment: cross,
-          children: [
-            line(player, strong.copyWith(fontWeight: FontWeight.w500)),
-            line(label, small.copyWith(color: t.inkSoft)),
-          ],
-        );
-    }
-  }
 }
 
 /// Het rondje in de middenkolom van een regel; ook de kop van de sheet over
@@ -379,24 +123,14 @@ Widget liveFeedNode(
     case LiveFeedKind.goal:
       final goal = item.goal!;
       if (goal.isOwnGoal) {
-        if (!AssistjeDesign.of(context).dark) {
-          // Licht: het rondje als "afwezig"-sticker.
-          return circle(
-            const AppIcon(
-              PhosphorIconsDuotone.target,
-              color: AssistjeDesign.dangerText,
-            ),
-            border: AssistjeDesign.ink,
-            fill: AssistjeDesign.chosenAbsent,
-          );
-        }
+        // Het rondje als "afwezig"-sticker.
         return circle(
           const AppIcon(
             PhosphorIconsDuotone.target,
-            color: StatusColors.red600,
+            color: AssistjeDesign.dangerText,
           ),
-          border: StatusColors.red100,
-          fill: StatusColors.red50,
+          border: AssistjeDesign.ink,
+          fill: AssistjeDesign.chosenAbsent,
         );
       }
       if (goal.isOurs && goal.scorerAvatar != null) {
@@ -469,13 +203,16 @@ class _LightRowState extends State<_LightRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final item = widget.item;
     final onOpen = widget.onOpen;
     final goal = item.goal;
     // Een punt voor de tegenstander (ook een eigen doelpunt) is roze.
     final against = goal != null && !goal.isOurs;
+    final t = AssistjeTokens.onFill(
+      context,
+      against ? AssistjeDesign.chosenAbsent : null,
+    );
     final reactions = widget.match.reactions[item.itemKey] ?? const [];
     final (title, subtitle) = _texts(l10n, item);
 
@@ -489,7 +226,7 @@ class _LightRowState extends State<_LightRow> {
               "${item.minute}'",
               style: DesignType.cond(
                 fontSize: 22,
-                color: AssistjeDesign.ink,
+                color: t.ink,
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
@@ -510,7 +247,7 @@ class _LightRowState extends State<_LightRow> {
                         overflow: TextOverflow.ellipsis,
                         style: DesignType.wide(
                           fontSize: 16,
-                          color: AssistjeDesign.ink,
+                          color: t.ink,
                           height: 1.25,
                         ),
                       ),
@@ -664,11 +401,7 @@ class _LightRowState extends State<_LightRow> {
           size: 30,
         );
       case LiveFeedKind.sub:
-        return const Icon(
-          PhosphorIconsBold.arrowsLeftRight,
-          size: 22,
-          color: AssistjeDesign.ink,
-        );
+        return Icon(PhosphorIconsBold.arrowsLeftRight, size: 22, color: t.ink);
       case LiveFeedKind.card:
         return Transform.rotate(
           angle: -8 * math.pi / 180,
@@ -743,6 +476,7 @@ class _LightReactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     return Wrap(
       alignment: WrapAlignment.end,
@@ -761,7 +495,9 @@ class _LightReactions extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(6, 1, 8, 1),
                   decoration: BoxDecoration(
-                    color: r.mine ? AssistjeDesign.sun : Colors.white,
+                    color: r.mine
+                        ? AssistjeDesign.sun
+                        : AssistjeDesign.of(context).chip,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: AssistjeDesign.ink,
@@ -775,74 +511,7 @@ class _LightReactions extends StatelessWidget {
                     '${r.emoji} ${r.count}',
                     style: DesignType.cond(
                       fontSize: 13,
-                      color: AssistjeDesign.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// De duimpjes die er al staan; aantikken zet je eigen stem op die emoji.
-class _ReactionRow extends StatelessWidget {
-  const _ReactionRow({
-    required this.itemKey,
-    required this.reactions,
-    required this.enabled,
-    required this.alignEnd,
-    required this.onToggle,
-  });
-
-  final String itemKey;
-  final List<LiveReaction> reactions;
-  final bool enabled;
-  final bool alignEnd;
-  final ValueChanged<String> onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Wrap(
-      alignment: alignEnd ? WrapAlignment.end : WrapAlignment.start,
-      spacing: 4,
-      runSpacing: 4,
-      children: [
-        for (final r in reactions)
-          GestureDetector(
-            key: ValueKey('live-reaction-$itemKey-${r.emoji}'),
-            behavior: HitTestBehavior.opaque,
-            onTap: enabled ? () => onToggle(r.emoji) : null,
-            // Tikvlak minstens 44×44 pt rond het compacte chipje.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    // Je eigen reactie: getint vlak + vette tekst; geen rand
-                    // (die overstemt het contrast van de tekst).
-                    color: r.mine
-                        ? t.primary.withValues(alpha: 0.18)
-                        : t.raised,
-                    borderRadius: BorderRadius.circular(
-                      AssistjeTokens.radiusFull,
-                    ),
-                  ),
-                  child: Text(
-                    '${r.emoji} ${r.count}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: r.mine ? FontWeight.w700 : FontWeight.w500,
-                      color: r.mine ? t.ink : t.inkSoft,
+                      color: r.mine ? AssistjeDesign.ink : t.ink,
                     ),
                   ),
                 ),
@@ -879,7 +548,7 @@ String liveFeedLabel(AppLocalizations l10n, LiveFeedItem item) {
 /// Een tikbare tijdlijnregel (`ROW_TAP`): alleen een lichte vlek bij het
 /// indrukken. De duimpjes eronder vangen hun eigen tik.
 class _PressableRow extends StatefulWidget {
-  const _PressableRow({super.key, required this.onTap, required this.child});
+  const _PressableRow({required this.onTap, required this.child});
 
   final VoidCallback onTap;
   final Widget child;
@@ -1025,9 +694,6 @@ class _EmojiSticker extends StatelessWidget {
     if (!mine) {
       border = Colors.transparent;
       fill = t.raised;
-    } else if (design.dark) {
-      border = t.primary;
-      fill = Color.alphaBlend(t.primary.withValues(alpha: 0.2), t.surface);
     } else {
       border = AssistjeDesign.ink;
       fill = Color.alphaBlend(t.primary.withValues(alpha: 0.15), t.surface);
@@ -1052,7 +718,7 @@ class _EmojiSticker extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: fill,
-              borderRadius: BorderRadius.circular(design.buttonCorner),
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
               border: Border.all(color: border, width: 2),
               boxShadow: mine ? design.shadow(StickerLift.dot) : const [],
             ),

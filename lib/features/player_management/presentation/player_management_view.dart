@@ -191,19 +191,13 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     } else if (async.hasError) {
       content = [SliverToBoxAdapter(child: _errorState(teamId, async.error))];
     } else {
-      final dark = AssistjeDesign.of(context).dark;
       content = [
         SliverToBoxAdapter(
           child: Column(
             key: const ValueKey('pm-loading'),
             children: [
-              // Licht: de ronding van een kaart (18).
-              Skeleton(
-                height: 72,
-                radius: dark
-                    ? AssistjeTokens.radius2xl
-                    : AssistjeDesign.cardRadius,
-              ),
+              // De ronding van een kaart (18).
+              const Skeleton(height: 72, radius: AssistjeDesign.cardRadius),
               SizedBox(height: pmGap(context)),
               const SkeletonList(count: 6),
             ],
@@ -230,7 +224,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         key: const ValueKey('players-screen'),
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
-          // Licht 18 van de kant, zoals de borden; donker 12.
+          // 18 van de kant, zoals de borden.
           padding: EdgeInsets.fromLTRB(
             pmSide(context),
             ShellInsets.top(context),
@@ -277,7 +271,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     final data = state.data;
     final sections = PlayerSections.of(data, sport);
     final isEmpty = data.players.isEmpty && data.spectators.isEmpty;
-    final dark = AssistjeDesign.of(context).dark;
+
     final selfId = [
       for (final trainer in data.trainers)
         if (trainer.isSelf) trainer.id,
@@ -298,7 +292,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     Widget rows(List<(Widget, bool)> tiles) => Column(
       children: [
         for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0 && (dark || !(tiles[i - 1].$2 || tiles[i].$2)))
+          if (i > 0 && !(tiles[i - 1].$2 || tiles[i].$2))
             const StickerDivider(),
           tiles[i].$1,
         ],
@@ -341,7 +335,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         EventSectionCard(
           key: const ValueKey('pm-section-trainers'),
           title: l10n.pmSectionTrainers,
-          lifted: dark || sections.trainerPlayers.isNotEmpty,
+          lifted: sections.trainerPlayers.isNotEmpty,
           child: rows([
             for (final p in sections.trainerPlayers) (playerTile(p), isSelf(p)),
             for (final trainer in sections.coaches)
@@ -376,7 +370,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
           key: const ValueKey('pm-section-spectators'),
           title: l10n.pmSectionSpectators,
           count: data.spectators.length,
-          lifted: dark,
+          lifted: false,
           child: rows([
             for (final spectator in data.spectators)
               (
@@ -408,10 +402,9 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
 
 /// De kaart naar `/teamlink`, met de stand van de link.
 ///
-/// Licht: een tikbare sticker (schaduw 4) zoals "Seizoenen en periodes":
-/// een rondje met inkrand in de soortkleur (werkt = veldgroen, verlopen of
-/// ingetrokken = roze, nooit rood), titel 700 16, uitleg 13 en een
-/// inkt-pijltje. Donker: de kaart in de clubkleur van altijd.
+/// Een tikbare sticker (schaduw 4) zoals "Seizoenen en periodes": een rondje
+/// met inkrand in de soortkleur (werkt = veldgroen, verlopen of ingetrokken =
+/// roze, nooit rood), titel 700 16, uitleg 13 en een inkt-pijltje.
 class _TeamLinkCard extends StatelessWidget {
   const _TeamLinkCard({
     required this.link,
@@ -477,51 +470,6 @@ class _TeamLinkCard extends StatelessWidget {
         : state == TeamLinkState.revoked
         ? l10n.pmTeamlinkCardRevoked
         : l10n.pmTeamlinkCardExpired;
-    if (!AssistjeDesign.of(context).dark) {
-      return _board(t, l10n.pmTeamlinkCardTitle, text);
-    }
-    return AppCard(
-      key: const ValueKey('pm-teamlink-card'),
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: t.primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: PhosphorIcon(
-              link != null
-                  ? PhosphorIconsDuotone.linkSimple
-                  : PhosphorIconsDuotone.linkBreak,
-              size: 22,
-              color: t.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.pmTeamlinkCardTitle,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
-                ),
-                Text(text, style: TextStyle(fontSize: 13, color: t.muted)),
-              ],
-            ),
-          ),
-          PhosphorIcon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
-        ],
-      ),
-    );
+    return _board(t, l10n.pmTeamlinkCardTitle, text);
   }
 }

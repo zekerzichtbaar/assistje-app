@@ -3,14 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
-import '../theme/assistje_tokens.dart';
 
-/// Een rond stickertje achter een naam dat een status of rol laat opvallen:
-/// een pleister (geblesseerd), een zonnetje (vakantie) of een
-/// keepershandschoen (keeper). Zelfde taal als
-/// [StickerTag]: een vlakke huisstijltint met een inkrand en een tekening in
-/// inktlijn, geen gloed. In het donker zonder rand, met een gedempte tint en
-/// lichte lijnen. [label] is voor VoiceOver.
+/// Een rond stickertje achter een naam dat een status of rol laat opvallen: een
+/// pleister (geblesseerd), een zonnetje (vakantie) of een keepershandschoen
+/// (keeper). Zelfde taal als [StickerTag]: een vlakke huisstijltint met een
+/// inkrand en een tekening in inktlijn, geen gloed. [label] is voor VoiceOver.
 class StatusSticker extends StatelessWidget {
   const StatusSticker._({
     super.key,
@@ -77,8 +74,7 @@ class StatusSticker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = AssistjeDesign.of(context).dark;
-    final line = dark ? AssistjeTokens.of(context).ink : AssistjeDesign.ink;
+    const line = AssistjeDesign.ink;
     return Semantics(
       label: label,
       excludeSemantics: true,
@@ -86,23 +82,21 @@ class StatusSticker extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: dark ? fill.withValues(alpha: 0.22) : fill,
+          color: fill,
           shape: BoxShape.circle,
-          border: dark
-              ? null
-              : Border.all(
-                  color: AssistjeDesign.ink,
-                  width: 1.5,
-                  strokeAlign: BorderSide.strokeAlignOutside,
-                ),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: 1.5,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
         ),
         padding: EdgeInsets.all(size * 0.14),
         child: CustomPaint(
           painter: switch (kind) {
-            StatusStickerKind.injured => _PlasterPainter(line),
-            StatusStickerKind.vacation => _SunPainter(line),
-            StatusStickerKind.keeper => _GlovePainter(line),
-            StatusStickerKind.noApp => _NoAppPainter(line),
+            StatusStickerKind.injured => const _PlasterPainter(line),
+            StatusStickerKind.vacation => const _SunPainter(line),
+            StatusStickerKind.keeper => const _GlovePainter(line),
+            StatusStickerKind.noApp => const _NoAppPainter(line),
           },
         ),
       ),

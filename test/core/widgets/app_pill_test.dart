@@ -55,7 +55,7 @@ void main() {
     // ernaast; donker: de contrastletter op de clubkleur.
     final t = AssistjeTokens.of(tester.element(find.text('KOMEND')));
     final active = t.primaryContrast;
-    final idle = dark ? t.inkSoft : AssistjeDesign.ink;
+    final idle = t.ink;
     expect(tester.widget<Text>(find.text('KOMEND')).style!.color, active);
     await tester.tap(find.text('GEWEEST'));
     await tester.pumpAndSettle();

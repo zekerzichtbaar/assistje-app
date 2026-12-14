@@ -92,7 +92,7 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
 
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final firstName = player.name.trim().split(RegExp(r'\s+')).first;
 
     return Padding(
@@ -102,13 +102,8 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
         padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
         decoration: BoxDecoration(
           color: t.surface,
-          borderRadius: BorderRadius.circular(
-            AssistjeDesign.of(context).fieldCorner,
-          ),
-          border: Border.all(
-            color: dark ? t.line : AssistjeDesign.ink,
-            width: dark ? 1 : 1.5,
-          ),
+          borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
+          border: Border.all(color: AssistjeDesign.ink, width: 1.5),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

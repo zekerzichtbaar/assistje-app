@@ -24,9 +24,9 @@ AttendanceStatusStyle eventStatusStyle(
 /// Een groepskaart op de eventpagina: label met telling boven de kaart
 /// ([SectionCard]).
 ///
-/// Met [lifted] uit ligt de kaart plat (licht: rand zonder schaduw), voor
-/// een sectie die alleen informeert of haar eigen knoppen heeft (regel 2
-/// van het stickervel). In het donker maakt het niets uit.
+/// Met [lifted] uit ligt de kaart plat (rand zonder schaduw), voor een sectie
+/// die alleen informeert of haar eigen knoppen heeft (regel 2 van het
+/// stickervel).
 class EventSectionCard extends StatelessWidget {
   const EventSectionCard({
     super.key,
@@ -40,7 +40,7 @@ class EventSectionCard extends StatelessWidget {
     this.lifted = true,
   });
 
-  /// Schaduw onder de kaart (licht). Standaard aan, zoals [SectionCard].
+  /// Schaduw onder de kaart. Standaard aan, zoals [SectionCard].
   final bool lifted;
 
   /// Een telling gedempt achter het label ("AANWEZIG  15"), zoals elders.

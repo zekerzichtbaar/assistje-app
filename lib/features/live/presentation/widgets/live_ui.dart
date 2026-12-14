@@ -118,13 +118,13 @@ class LiveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final (Color bg, Color fg) = switch (tone) {
       LiveTone.primary => (t.primary, t.primaryContrast),
-      LiveTone.secondary => (t.surface, dark ? t.ink : AssistjeDesign.ink),
+      LiveTone.secondary => (AssistjeDesign.of(context).chip, t.ink),
       LiveTone.danger => (
-        t.surface,
-        dark ? AssistjeDesign.dangerTextDark : AssistjeDesign.dangerText,
+        AssistjeDesign.of(context).chip,
+        AssistjeDesign.of(context).danger,
       ),
       null => (background, foreground),
     };
@@ -210,8 +210,8 @@ class LiveMinuteField extends StatefulWidget {
   final int max;
   final int min;
 
-  /// De breedte bij gewone tekst; in licht groeit het veld mee met grotere
-  /// tekst, tot de ruimte op is.
+  /// De breedte bij gewone tekst; groeit het veld mee met grotere tekst, tot de
+  /// ruimte op is.
   final double width;
   final String? label;
 
@@ -244,11 +244,11 @@ class _LiveMinuteFieldState extends State<LiveMinuteField> {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     // Wat drie cijfers (samen zo'n twee letterhoogtes breed) erbij nodig
     // hebben door de grotere tekst. Kleinere tekst maakt het veld niet smaller.
     final scaled = MediaQuery.textScalerOf(context).scale(_fontSize);
-    final grow = dark ? 0.0 : math.max(0.0, 2 * (scaled - _fontSize));
+    final grow = math.max(0.0, 2 * (scaled - _fontSize));
     return SizedBox(
       width: widget.width + grow,
       child: TextField(
@@ -259,23 +259,19 @@ class _LiveMinuteFieldState extends State<LiveMinuteField> {
           FilteringTextInputFormatter.digitsOnly,
           LengthLimitingTextInputFormatter(3),
         ],
-        // Cijfers in Archivo Black (regel 4); donker Figtree 600.
-        style:
-            (dark
-                    ? TextStyle(
-                        fontSize: _fontSize,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
-                      )
-                    : DesignType.wide(fontSize: _fontSize, color: t.ink))
-                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        // Cijfers in Archivo Black (regel 4).
+        style: DesignType.wide(
+          fontSize: _fontSize,
+          color: t.ink,
+        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         decoration: InputDecoration(
           isDense: true,
-          // Licht: zijmarge 8 in plaats van 14, anders past "105" (verlenging)
-          // niet in het smalste veld. De hoogte blijft die van het thema.
-          contentPadding: dark
-              ? null
-              : const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+          // Zijmarge 8 in plaats van 14, anders past "105" (verlenging) niet in
+          // het smalste veld. De hoogte blijft die van het thema.
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 13,
+          ),
           labelText: widget.label,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
@@ -331,8 +327,8 @@ class LiveChip extends StatelessWidget {
   );
 }
 
-/// Een meldingsvlak (aftrap voorbij, klok doorgelopen). Licht: perzik met
-/// inkrand, met schaduw als je erop kunt tikken. Donker: amber.
+/// Een meldingsvlak (aftrap voorbij, klok doorgelopen). Perzik met inkrand, met
+/// schaduw als je erop kunt tikken.
 class LiveNotice extends StatelessWidget {
   const LiveNotice({super.key, required this.text, this.onTap});
 
@@ -342,79 +338,43 @@ class LiveNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = AssistjeDesign.of(context);
-    if (!design.dark) {
-      final box = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: AssistjeDesign.peach,
-          borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
-          boxShadow: onTap == null
-              ? const []
-              : design.shadow(StickerLift.button),
+    final box = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: AssistjeDesign.peach,
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Glyph(GlyphName.timer, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                  color: AssistjeDesign.ink,
-                ),
+        boxShadow: onTap == null ? const [] : design.shadow(StickerLift.button),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Glyph(GlyphName.timer, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+                color: AssistjeDesign.ink,
               ),
             ),
-          ],
-        ),
-      );
-      if (onTap == null) return box;
-      return Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: box,
-        ),
-      );
-    }
-    final dark = design.dark;
-    final fg = dark ? StatusColors.amber300 : StatusColors.amber800;
-    final bg = dark ? const Color(0x26F59E0B) : StatusColors.amber50;
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Glyph(GlyphName.timer, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    height: 1.35,
-                    color: fg,
-                  ),
-                ),
-              ),
-            ],
           ),
-        ),
+        ],
+      ),
+    );
+    if (onTap == null) return box;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: box,
       ),
     );
   }

@@ -335,7 +335,12 @@ void main() {
       );
       await _tap(tester, byKey('wheel-spin-31-assign'));
       final inline = tester.widget<Text>(byKey('wheel-inline-error'));
-      expect(inline.style, SettingsHint.boardErrorStyle);
+      expect(
+        inline.style,
+        SettingsHint.boardErrorStyle(
+          tester.element(find.byType(Scaffold).first),
+        ),
+      );
       expect(inline.style!.color, isNot(StatusColors.red600));
     });
 
@@ -428,57 +433,5 @@ void main() {
         );
       });
     }
-  });
-
-  group('rad (donker)', () {
-    testWidgets('de oude vorm', (tester) async {
-      await _open(tester, dark: true);
-      final t = AssistjeTokens.of(tester.element(byKey('wheel-card')));
-      expect(tester.getRect(byKey('wheel-card')).left, 12);
-      // Kaarten met schaduw-API aan (in donker zonder schaduw), hint als
-      // gewone regel, geen Daan.
-      expect(tester.widget<AppCard>(byKey('wheel-card')).lifted, isTrue);
-      expect(tester.widget(byKey('wheel-min-hint')), isA<Text>());
-      expect(_daans(), 0);
-      await tester.ensureVisible(byKey('wheel-spin-31-delete'));
-      await tester.pumpAndSettle();
-      expect(tester.widget(byKey('wheel-spin-31-delete')), isA<IconButton>());
-      expect(tester.widget(byKey('wheel-spin-31-unassign')), isA<AppPill>());
-
-      await tester.drag(_scrollable, const Offset(0, 3000));
-      await tester.pumpAndSettle();
-      await _spinWheel(tester);
-      await tester.ensureVisible(byKey('wheel-winner'));
-      await tester.pumpAndSettle();
-      // De winnaarskaart: niet scheef, haarlijn als rand, het eigen pilletje.
-      expect(byKey('wheel-winner-tilt'), findsNothing);
-      final box =
-          tester.widget<Container>(byKey('wheel-winner')).decoration!
-              as BoxDecoration;
-      expect((box.border! as Border).top.color, t.lineSoft);
-      expect(
-        inside(byKey('wheel-winner'), find.byType(EventStickerTag)),
-        findsNothing,
-      );
-    });
-
-    testWidgets('een 422 in het oude rood', (tester) async {
-      await _open(
-        tester,
-        dark: true,
-        overview: WheelFixtures.overview(
-          spins: [WheelFixtures.spin(eventId: null)],
-        ),
-        setup: (http) => http.on('POST /teams/3/wheel/spin/31/assign', 422, {
-          'message': 'Geen aankomende wedstrijd binnen 7 dagen.',
-          'errors': {
-            'wheel': ['Geen aankomende wedstrijd binnen 7 dagen.'],
-          },
-        }),
-      );
-      await _tap(tester, byKey('wheel-spin-31-assign'));
-      final inline = tester.widget<Text>(byKey('wheel-inline-error'));
-      expect(inline.style!.color, StatusColors.red600);
-    });
   });
 }

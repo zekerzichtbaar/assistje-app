@@ -705,56 +705,6 @@ void main() {
     });
   });
 
-  group('donker: de oude vorm', () {
-    testWidgets('12 van de kant, de stickerkaart met het oude veld, het '
-        'rode vlak bij afgelast', (tester) async {
-      await _open(
-        tester,
-        dark: true,
-        detail: EventFixtures.withMe({
-          'starts_at': _future,
-          'cancelled_at': '2099-10-01T10:00:00+02:00',
-        }),
-      );
-      expect(tester.getRect(_key('event-info')).left, 12);
-      expect(find.byType(MatchStickerCard), findsOneWidget);
-      expect(tester.widget(_key('match-field-board')), isA<Row>());
-      expect(_key('match-field-clock'), findsNothing);
-      expect(tester.widget(_key('event-cancelled')), isA<Text>());
-      final notice = tester.widget<Container>(_key('event-cancelled-notice'));
-      expect(
-        (notice.decoration! as BoxDecoration).color,
-        StatusColors.red500.withValues(alpha: 0.1),
-      );
-      expect(find.byType(EventChoiceSticker), findsNothing);
-    });
-
-    testWidgets('RSVP: ongekozen met de grijze lijn, zonder schaduw', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        dark: true,
-        detail: EventFixtures.withMe({'starts_at': _future}),
-      );
-      final t = AssistjeTokens.of(tester.element(_key('event-rsvp')));
-      final face =
-          tester
-                  .widget<AnimatedContainer>(
-                    _in(
-                      _key('event-rsvp-present'),
-                      find.byType(AnimatedContainer),
-                    ),
-                  )
-                  .decoration!
-              as BoxDecoration;
-      final border = face.border! as Border;
-      expect(border.top.color, t.line);
-      expect(border.top.width, 1.5);
-      expect(face.boxShadow, isEmpty);
-    });
-  });
-
   group('SE (320×568)', () {
     for (final scale in [2.0, 3.12]) {
       testWidgets('met grote tekst ($scale×): niets loopt over', (

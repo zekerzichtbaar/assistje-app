@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
@@ -112,9 +113,8 @@ class _Rows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Licht: jouw rij is een eigen sticker, dus geen stippellijn ernaast.
-    final dark = AssistjeDesign.of(context).dark;
-    bool own(int i) => !dark && players[i].isMe;
+    // Jouw rij is een eigen sticker, dus geen stippellijn ernaast.
+    bool own(int i) => players[i].isMe;
     return Column(
       children: [
         for (var i = 0; i < players.length; i++) ...[
@@ -137,9 +137,9 @@ String eventChangedAt(DateTime at) {
 /// Eén persoon in de lijst: rugnummer, avatar, naam met badges, reden. Een
 /// tik klapt uit wanneer en door wie het antwoord het laatst wijzigde.
 ///
-/// Licht: jouw rij ("Jij") is een zon-gele sticker in de kaart (ronding 12,
-/// inkrand, schaduw 2, marge 6/2), zoals jouw rij in Poule en Diensten; de
-/// namen blijven recht onder die van de andere rijen staan.
+/// Jouw rij ("Jij") is een zon-gele sticker in de kaart (ronding 12, inkrand,
+/// schaduw 2, marge 6/2), zoals jouw rij in Poule en Diensten; de namen blijven
+/// recht onder die van de andere rijen staan.
 class EventPlayerRow extends StatefulWidget {
   const EventPlayerRow({
     super.key,
@@ -172,7 +172,10 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+    final t = AssistjeTokens.onFill(
+      context,
+      widget.player.isMe ? AssistjeDesign.sun : null,
+    );
     final p = widget.player;
     final showStatus = widget.showStatus;
     final personal = p.kind == EventPlayerKind.player;
@@ -192,14 +195,12 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
               shape: BoxShape.circle,
               border: Border.all(color: eventStickerInk(context), width: 1.2),
             ),
-            child: Text(
+            child: const Text(
               'C',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: AssistjeDesign.of(context).dark
-                    ? const Color(0xFF111827)
-                    : AssistjeDesign.ink,
+                color: AssistjeDesign.ink,
               ),
             ),
           ),
@@ -224,8 +225,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
         EventStickerTag(label: l10n.eventDetailSpectatorBadge, small: true),
     ];
 
-    final dark = AssistjeDesign.of(context).dark;
-    final own = !dark && p.isMe;
+    final own = p.isMe;
     // De sticker van jouw rij: de marge gaat van de binnenruimte af (de
     // rand van een [Material] ligt óver de inhoud en kost geen ruimte).
     const marginH = 6.0;
@@ -316,34 +316,25 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
       _changedText(l10n),
       style: TextStyle(fontSize: 14, color: t.inkSoft),
     );
-    // Uitgeklapt: in donker een haarlijn erboven, in licht een stippellijn.
-    final Widget detail = dark
-        ? Container(
-            key: ValueKey('event-player-detail-$rowKey'),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.lineSoft)),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: detailText,
-          )
-        : Column(
-            key: ValueKey('event-player-detail-$rowKey'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const StickerDivider(),
-              Padding(
-                padding: own
-                    ? const EdgeInsets.fromLTRB(
-                        16 - marginH,
-                        12,
-                        16 - marginH,
-                        12 - marginV,
-                      )
-                    : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: detailText,
-              ),
-            ],
-          );
+    // Uitgeklapt: een stippellijn erboven.
+    final Widget detail = Column(
+      key: ValueKey('event-player-detail-$rowKey'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const StickerDivider(),
+        Padding(
+          padding: own
+              ? const EdgeInsets.fromLTRB(
+                  16 - marginH,
+                  12,
+                  16 - marginH,
+                  12 - marginV,
+                )
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: detailText,
+        ),
+      ],
+    );
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -389,7 +380,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
           side: const BorderSide(color: AssistjeDesign.ink, width: border),
         ),
         clipBehavior: Clip.antiAlias,
-        child: content,
+        child: Daylight(child: content),
       ),
     );
   }

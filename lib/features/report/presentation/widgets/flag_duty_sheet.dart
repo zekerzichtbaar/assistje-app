@@ -144,8 +144,8 @@ class _FlagDutyFormState extends State<FlagDutyForm> {
     return null;
   }
 
-  /// Licht: een formulierfout zegt Daan bovenin (zonder beurten legt hij
-  /// uit dat er nog niemand is); per beurt een paneel; Opslaan 52 hoog.
+  /// Een formulierfout zegt Daan bovenin (zonder beurten legt hij uit dat er
+  /// nog niemand is); per beurt een paneel; Opslaan 52 hoog.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final error = _error;
@@ -213,70 +213,7 @@ class _FlagDutyFormState extends State<FlagDutyForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final error = _error;
-    final rowErrors = [for (var i = 0; i < _shifts.length; i++) _rowError(i)];
-    final canAdd =
-        _shifts.length < maxFlagShifts &&
-        (_shifts.isEmpty || _shifts.last.key != null);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && rowErrors.every((e) => e == null))
-          ReportFormError(
-            reportFieldError(error, 'shifts') ?? reportErrorText(l10n, error),
-            key: const ValueKey('report-flag-error'),
-          ),
-        if (_shifts.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              l10n.reportFlagNone,
-              style: TextStyle(fontSize: 14, color: t.muted),
-            ),
-          ),
-        for (var i = 0; i < _shifts.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _ShiftCard(
-              key: ObjectKey(_shifts[i]),
-              index: i,
-              draft: _shifts[i],
-              pool: [
-                for (final c in widget.flag.pool)
-                  if (c.key == _shifts[i].key ||
-                      !_shifts.any((s) => s != _shifts[i] && s.key == c.key))
-                    c,
-              ],
-              error: rowErrors[i],
-              onPerson: (key) => setState(() => _shifts[i].key = key),
-              onRemove: i == 0 ? null : () => _remove(i),
-            ),
-          ),
-        if (canAdd)
-          SecondaryButton(
-            key: const ValueKey('report-flag-add'),
-            label: _shifts.isEmpty
-                ? l10n.reportFlagAdd
-                : l10n.reportFlagAddSwitch,
-            icon: const Icon(PhosphorIconsBold.plus, size: 16),
-            expand: true,
-            onPressed: _busy ? null : _add,
-          ),
-        const SizedBox(height: 12),
-        PrimaryButton(
-          key: const ValueKey('report-flag-save'),
-          label: l10n.reportSave,
-          loading: _busy,
-          expand: true,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
-    );
+    return _board(context);
   }
 }
 
@@ -303,11 +240,11 @@ class _ShiftCard extends StatelessWidget {
       AppSelectOption(value: c.key, label: _candidateLabel(l10n, c)),
   ];
 
-  /// Licht: een crème paneel met inkrand zonder schaduw (er staan velden
-  /// in); de kop in cond met rechts een icoonknop om de beurt weg te halen,
-  /// de minuut en de vlagger onder smalle labels, een veldfout klein
-  /// eronder.
+  /// Een crème paneel met inkrand zonder schaduw (er staan velden in); de kop
+  /// in cond met rechts een icoonknop om de beurt weg te halen, de minuut en de
+  /// vlagger onder smalle labels, een veldfout klein eronder.
   Widget _board(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final first = index == 0;
     final error = this.error;
@@ -330,7 +267,7 @@ class _ShiftCard extends StatelessWidget {
                             ? l10n.reportFlagFromKickoff
                             : l10n.reportFlagSwitch(index))
                         .toUpperCase(),
-                    style: SettingsSection.boardTitleStyle(),
+                    style: SettingsSection.boardTitleStyle(context),
                   ),
                 ),
               ),
@@ -368,10 +305,7 @@ class _ShiftCard extends StatelessWidget {
                             FilteringTextInputFormatter.digitsOnly,
                             LengthLimitingTextInputFormatter(3),
                           ],
-                          style: DesignType.wide(
-                            fontSize: 18,
-                            color: AssistjeDesign.ink,
-                          ),
+                          style: DesignType.wide(fontSize: 18, color: t.ink),
                         ),
                       ),
                     ),
@@ -405,81 +339,7 @@ class _ShiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final first = index == 0;
-
-    final person = AppSelectField<String>(
-      key: ValueKey('report-flag-person-$index'),
-      value: pool.any((c) => c.key == draft.key) ? draft.key : null,
-      hint: l10n.reportFlagChoose,
-      labelText: first ? l10n.reportFlagPerson : l10n.reportFlagBy,
-      errorText: error,
-      errorMaxLines: 3,
-      options: [
-        for (final c in pool)
-          AppSelectOption(value: c.key, label: _candidateLabel(l10n, c)),
-      ],
-      onChanged: onPerson,
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: ReportLabel(
-                  first
-                      ? l10n.reportFlagFromKickoff
-                      : l10n.reportFlagSwitch(index),
-                ),
-              ),
-              if (onRemove != null)
-                IconButton(
-                  key: ValueKey('report-flag-remove-$index'),
-                  tooltip: l10n.reportFlagRemove,
-                  icon: Icon(PhosphorIconsBold.x, size: 16, color: t.muted),
-                  onPressed: onRemove,
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (first)
-            person
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 96,
-                  child: TextField(
-                    key: ValueKey('report-flag-minute-$index'),
-                    controller: draft.minute,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(3),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: l10n.reportFlagFromMinute,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: person),
-              ],
-            ),
-        ],
-      ),
-    );
+    return _board(context);
   }
 }
 

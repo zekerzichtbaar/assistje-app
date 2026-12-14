@@ -11,7 +11,6 @@ import '../../data/models/lineup_models.dart';
 /// Amber van de C en de "opgepakt"-ring (amber-400).
 const Color lineupAmber = StatusColors.amber400;
 
-/// Donker amber voor tekst op wit (amber-600).
 const Color lineupAmberText = StatusColors.amber600;
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is,
@@ -76,7 +75,7 @@ String lineupPlayerSubtitle(
   return player.position.isEmpty ? '' : positionName(sport, player.position);
 }
 
-/// De C van de aanvoerder op het bord Opstelling (licht).
+/// De C van de aanvoerder op het bord Opstelling.
 const Color lineupCaptainFill = Color(0xFFFFC93C);
 
 /// Een speler als stickerrondje (bord Opstelling, licht): wit rondje van 50

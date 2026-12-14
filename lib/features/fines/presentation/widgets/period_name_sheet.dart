@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import 'fines_ui.dart';
@@ -98,8 +96,7 @@ class _PeriodNameFormState extends State<PeriodNameForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final error = _error;
     final fieldError = finesFieldError(error, 'name');
 
@@ -130,15 +127,12 @@ class _PeriodNameFormState extends State<PeriodNameForm> {
                 (_tried && _value.isEmpty ? l10n.finesNameRequired : null),
           ),
         ),
-        // Licht: Daan legt uit wat er met de periode gebeurt.
-        if (dark) ...[
-          const SizedBox(height: 6),
-          Text(widget.note, style: TextStyle(fontSize: 13, color: t.muted)),
-        ] else ...[
+        // Daan legt uit wat er met de periode gebeurt.
+        ...[
           const SizedBox(height: 14),
           FinesDaan(widget.note, key: const ValueKey('period-form-note')),
         ],
-        SizedBox(height: dark ? 16 : 20),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: const ValueKey('period-form-submit'),
           label: widget.submitLabel,

@@ -122,93 +122,12 @@ class _HofPodiumState extends State<HofPodium> {
   /// plekken vanaf 4 achter een uitklapknop.
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _light(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final rows = widget.rows;
-    final rest = rows.skip(HofPodium.previewCount).toList();
-    HofLeader? at(int index) => index < rows.length ? rows[index] : null;
-    Widget slot(int rank) => Expanded(
-      child: _PodiumSlot(
-        rank: rank,
-        row: at(rank - 1),
-        valueOf: widget.valueOf,
-        subvalueOf: widget.subvalueOf,
-        unit: widget.unit,
-        onOpenPlayer: widget.onOpenPlayer,
-      ),
-    );
-
-    return HofCard(
-      title: widget.title,
-      icon: widget.icon,
-      glyph: widget.glyph,
-      child: rows.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 36, 16, 48),
-              child: Text(
-                l10n.hallOfFameLeaderboardEmpty,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: t.muted),
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    spacing: 8,
-                    children: [slot(2), slot(1), slot(3)],
-                  ),
-                ),
-                if (rest.isNotEmpty) ...[
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: _expanded
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final (i, row) in rest.indexed) ...[
-                                const StickerDivider(),
-                                _RestRow(
-                                  key: ValueKey('hof-leader-${row.playerId}'),
-                                  rank: i + HofPodium.previewCount + 1,
-                                  row: row,
-                                  value: widget.valueOf(row),
-                                  subvalue: widget.subvalueOf?.call(row),
-                                  onTap: () =>
-                                      widget.onOpenPlayer(row.playerId),
-                                ),
-                              ],
-                            ],
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  if (_expanded) const StickerDivider(),
-                  _ExpandToggle(
-                    key: ValueKey('$_keyBase-toggle'),
-                    expanded: _expanded,
-                    label: _expanded
-                        ? l10n.hallOfFameHideRanking
-                        : l10n.hallOfFameShowFullRanking(rest.length),
-                    onTap: () {
-                      unawaited(Haptics.selection());
-                      setState(() => _expanded = !_expanded);
-                    },
-                  ),
-                ],
-              ],
-            ),
-    );
+    return _light(context);
   }
 
-  /// Licht, volgens het bord Ranglijst: een kop in Archivo Black los op de
-  /// grond, het [Podium] voor de top 3 en plek 4+ als één stickergroep
-  /// (achter de uitklapknop, zodat de ranglijsten samen kort blijven).
+  /// Volgens het bord Ranglijst: een kop in Archivo Black los op de grond, het
+  /// [Podium] voor de top 3 en plek 4+ als één stickergroep (achter de
+  /// uitklapknop, zodat de ranglijsten samen kort blijven).
   Widget _light(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -327,185 +246,6 @@ class _HofPodiumState extends State<HofPodium> {
   }
 }
 
-/// De vaste kleuren van het podium (`RANK_TONE`): geel, blauw, roze —
-/// dezelfde als het Ranking-icoon.
-Color _rankColor(int rank) => switch (rank) {
-  1 => const Color(0xFFFFC93C),
-  2 => const Color(0xFF8BE6F2),
-  _ => const Color(0xFFFFB3AB),
-};
-
-/// Eén plek op het podium (`PodiumSlot`): avatar met gekleurde inkrand,
-/// voornaam, de waarde in smalle letters, en de sokkel met het plaatsnummer.
-/// Alles staat op één bodemlijn, dus een hogere sokkel duwt de speler
-/// letterlijk naar boven.
-class _PodiumSlot extends StatelessWidget {
-  const _PodiumSlot({
-    required this.rank,
-    required this.row,
-    required this.valueOf,
-    required this.subvalueOf,
-    required this.unit,
-    required this.onOpenPlayer,
-  });
-
-  final int rank;
-  final HofLeader? row;
-  final int Function(HofLeader row) valueOf;
-  final String? Function(HofLeader row)? subvalueOf;
-  final String unit;
-  final OpenPlayer onOpenPlayer;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
-    final row = this.row;
-    final hero = rank == 1;
-    final avatarSize = hero ? 64.0 : 48.0;
-    // Zoals het web: de inkrand ook in het donker (op de vaste kleuren).
-    const ink = AssistjeDesign.ink;
-
-    final Widget avatar;
-    if (row != null) {
-      avatar = Container(
-        padding: EdgeInsets.all(hero ? 3 : 2),
-        decoration: BoxDecoration(
-          color: _rankColor(rank),
-          shape: BoxShape.circle,
-          border: Border.all(color: ink, width: AssistjeDesign.stickerBorder),
-          boxShadow: hero ? design.shadow(StickerLift.dot) : null,
-        ),
-        child: AppAvatar(
-          name: row.name,
-          imageUrl: row.avatarUrl,
-          size: avatarSize,
-        ),
-      );
-    } else {
-      avatar = Opacity(
-        opacity: 0.4,
-        child: Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(color: t.line, shape: BoxShape.circle),
-          child: AppAvatar(name: '?', size: avatarSize),
-        ),
-      );
-    }
-
-    final subvalue = row == null ? null : subvalueOf?.call(row);
-    Widget person = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        avatar,
-        const SizedBox(height: 12),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 120),
-          child: Text(
-            row == null ? '—' : row.name.split(' ').first,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: hero ? 14 : 12,
-              fontWeight: FontWeight.w600,
-              color: row == null ? t.muted : t.ink,
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        if (row == null)
-          Text('—', style: TextStyle(fontSize: 14, color: t.muted))
-        else
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '${valueOf(row)}',
-                  style: DesignType.cond(
-                    fontSize: hero ? 20 : 16,
-                    color: hero ? t.ink : t.inkSoft,
-                    height: 1.4,
-                  ),
-                ),
-                if (subvalue != null)
-                  TextSpan(
-                    text: ' $subvalue',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: t.muted,
-                    ),
-                  ),
-              ],
-            ),
-            // Het getal staat zonder eenheid (zoals het web); de
-            // schermlezer hoort hem wel.
-            semanticsLabel: [
-              row.name,
-              '${valueOf(row)} $unit',
-              ?subvalue,
-            ].join(', '),
-          ),
-      ],
-    );
-    if (row != null) {
-      person = Semantics(
-        button: true,
-        child: GestureDetector(
-          key: ValueKey('hof-leader-${row.playerId}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onOpenPlayer(row.playerId),
-          child: person,
-        ),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        person,
-        const SizedBox(height: 10),
-        ExcludeSemantics(
-          child: Container(
-            key: ValueKey('hof-podium-base-$rank'),
-            width: double.infinity,
-            height: switch (rank) {
-              1 => 64,
-              2 => 44,
-              _ => 32,
-            },
-            padding: const EdgeInsets.only(top: 4),
-            alignment: Alignment.topCenter,
-            decoration: BoxDecoration(
-              color: row == null ? t.raised : _rankColor(rank),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(12),
-              ),
-              border: Border(
-                top: _side(row == null ? t.line : ink),
-                left: _side(row == null ? t.line : ink),
-                right: _side(row == null ? t.line : ink),
-              ),
-            ),
-            child: Text(
-              '$rank',
-              style: DesignType.wide(
-                fontSize: 15,
-                height: 1,
-                color: row == null ? t.muted : AssistjeDesign.ink,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static BorderSide _side(Color color) =>
-      BorderSide(color: color, width: AssistjeDesign.stickerBorder);
-}
-
 /// Een plek vanaf 4 onder het podium.
 class _RestRow extends StatelessWidget {
   const _RestRow({
@@ -530,80 +270,14 @@ class _RestRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    if (!dark) return _light(context, t);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24,
-              child: Text(
-                '$rank',
-                textAlign: TextAlign.center,
-                style: DesignType.cond(
-                  fontSize: 16,
-                  color: t.inkSoft,
-                  height: 1,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
-            ),
-            const SizedBox(width: 10),
-            AppAvatar(
-              name: row.name,
-              imageUrl: row.avatarUrl,
-              size: 36,
-              ring: dark ? null : AssistjeDesign.ink,
-              ringWidth: 1.5,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                row.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: t.ink,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$value',
-                    style: DesignType.cond(
-                      fontSize: 18,
-                      color: t.ink,
-                      height: 1.2,
-                    ),
-                  ),
-                  if (subvalue != null)
-                    TextSpan(
-                      text: ' $subvalue',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: t.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+
+    return _light(context, t);
   }
 
   /// `.lr` van het bord Ranglijst: plek, avatar 34 met inkrand, naam,
   /// de waarde in Archivo Black; jouw rij in zon.
   Widget _light(BuildContext context, AssistjeTokens t) {
+    final t = AssistjeTokens.onFill(context, you ? AssistjeDesign.sun : null);
     final l10n = AppLocalizations.of(context);
     final subvalue = this.subvalue;
     return Semantics(
@@ -635,7 +309,7 @@ class _RestRow extends StatelessWidget {
                       style:
                           DesignType.cond(
                             fontSize: 20,
-                            color: AssistjeDesign.ink,
+                            color: t.ink,
                             height: 1,
                             letterSpacing: 0,
                           ).copyWith(
@@ -660,7 +334,7 @@ class _RestRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: you ? FontWeight.w800 : FontWeight.w600,
-                        color: AssistjeDesign.ink,
+                        color: t.ink,
                       ),
                     ),
                   ),
@@ -680,7 +354,7 @@ class _RestRow extends StatelessWidget {
                     '$value',
                     style: DesignType.wide(
                       fontSize: 18,
-                      color: AssistjeDesign.ink,
+                      color: t.ink,
                       height: 1.2,
                     ),
                   ),
@@ -894,7 +568,7 @@ class _TitleRow extends StatelessWidget {
         name: holder.name,
         imageUrl: holder.avatarUrl,
         size: 36,
-        ring: AssistjeDesign.of(context).dark ? null : AssistjeDesign.ink,
+        ring: AssistjeDesign.ink,
         ringWidth: 1.5,
       );
     }
@@ -1117,7 +791,7 @@ class HofBadgesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     const badgeText = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w500,
@@ -1185,30 +859,18 @@ class HofBadgesCard extends StatelessWidget {
                                           ),
                                           // Een gele sticker met inkrand
                                           // (de huisstijl).
-                                          decoration: !dark
-                                              ? BoxDecoration(
-                                                  color: AssistjeDesign.sun,
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        AssistjeTokens
-                                                            .radiusFull,
-                                                      ),
-                                                  border: Border.all(
-                                                    color: AssistjeDesign.ink,
-                                                    width: 1.5,
-                                                    strokeAlign: BorderSide
-                                                        .strokeAlignOutside,
-                                                  ),
-                                                )
-                                              : BoxDecoration(
-                                                  color: StatusColors.amber100
-                                                      .withValues(alpha: 0.7),
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        AssistjeTokens
-                                                            .radiusFull,
-                                                      ),
-                                                ),
+                                          decoration: BoxDecoration(
+                                            color: AssistjeDesign.sun,
+                                            borderRadius: BorderRadius.circular(
+                                              AssistjeTokens.radiusFull,
+                                            ),
+                                            border: Border.all(
+                                              color: AssistjeDesign.ink,
+                                              width: 1.5,
+                                              strokeAlign:
+                                                  BorderSide.strokeAlignOutside,
+                                            ),
+                                          ),
                                           child: Row(
                                             key: ValueKey(
                                               'hof-badge-${player.playerId}-${badge.key}',

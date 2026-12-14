@@ -27,10 +27,9 @@ typedef LiveShootoutKickCallback =
 /// Na vijf per kant loopt de rij door (sudden death); de server zegt wanneer
 /// het beslist is.
 ///
-/// Licht (stickervel): raak gras en gemist roze, allebei met inkrand; het
-/// aantal in een tegeltje, dat van ons zon-geel zoals op het scorebord; wie
-/// bijhoudt tikt per kant in een crème paneel. Niets staat scheef: dat is
-/// het scorebord al. Donker: de vorm van altijd.
+/// Stickervel: raak gras en gemist roze, allebei met inkrand; het aantal in een
+/// tegeltje, dat van ons zon-geel zoals op het scorebord; wie bijhoudt tikt per
+/// kant in een crème paneel. Niets staat scheef: dat is het scorebord al.
 class LiveShootoutBoard extends StatefulWidget {
   const LiveShootoutBoard({
     super.key,
@@ -88,41 +87,18 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
       title: l10n.liveShootoutShooter,
       scrollable: true,
       builder: (sheetContext) {
-        if (!AssistjeDesign.of(sheetContext).dark) {
-          LiveOption option(String label, int? id, Key key) => (
-            key: key,
-            label: label,
-            selected: id == _shooter,
-            onTap: () => Navigator.of(sheetContext).pop((id: id)),
-          );
-          return LiveOptionGroup(
-            key: const ValueKey('live-shooter-list'),
-            options: [
-              option(l10n.liveNone, null, const ValueKey('live-shooter-none')),
-              for (final p in players)
-                option(_playerLabel(p), p.id, ValueKey('live-shooter-${p.id}')),
-            ],
-          );
-        }
-        final t = AssistjeTokens.of(sheetContext);
-        Widget tile(String text, int? id, Key key) => ListTile(
+        LiveOption option(String label, int? id, Key key) => (
           key: key,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          title: Text(text, style: TextStyle(fontSize: 15, color: t.ink)),
-          trailing: id == _shooter
-              ? Icon(PhosphorIconsBold.check, size: 16, color: t.primary)
-              : null,
+          label: label,
+          selected: id == _shooter,
           onTap: () => Navigator.of(sheetContext).pop((id: id)),
         );
-        return Column(
+        return LiveOptionGroup(
           key: const ValueKey('live-shooter-list'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            tile(l10n.liveNone, null, const ValueKey('live-shooter-none')),
+          options: [
+            option(l10n.liveNone, null, const ValueKey('live-shooter-none')),
             for (final p in players)
-              tile(_playerLabel(p), p.id, ValueKey('live-shooter-${p.id}')),
-            const SizedBox(height: 8),
+              option(_playerLabel(p), p.id, ValueKey('live-shooter-${p.id}')),
           ],
         );
       },
@@ -139,8 +115,9 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
     return null;
   }
 
-  /// Licht: zie de klasse.
+  /// Zie de klasse.
   Widget _board(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final event = widget.match.event;
     final shootout = _shootout;
@@ -215,7 +192,7 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
               l10n.liveShootout.toUpperCase(),
               style: DesignType.cond(
                 fontSize: 13,
-                color: AssistjeDesign.ink,
+                color: t.ink,
                 height: 1.2,
                 letterSpacing: 13 * 0.06,
               ),
@@ -284,207 +261,16 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final event = widget.match.event;
-    final shootout = _shootout;
-    final weAreHome = event.weAreHome;
-    final homeName = event.homeTeam ?? l10n.liveHome;
-    final awayName = event.awayTeam ?? l10n.liveAway;
-    final ourName = weAreHome ? homeName : awayName;
-    final theirName = weAreHome ? awayName : homeName;
-    final rows = [
-      (
-        side: weAreHome ? 'us' : 'opp',
-        name: homeName,
-        kicks: weAreHome ? shootout.us : shootout.opp,
-      ),
-      (
-        side: weAreHome ? 'opp' : 'us',
-        name: awayName,
-        kicks: weAreHome ? shootout.opp : shootout.us,
-      ),
-    ];
-    final open = shootout.winner == null;
-    final busy = widget.busy;
-    final players = widget.match.pickers?.players ?? const [];
-    final shooterName = _shooterName;
-
-    Widget kickButtons(String side) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        LiveButton(
-          key: ValueKey('live-kick-$side-scored'),
-          label: l10n.liveShootoutScored,
-          icon: const Icon(PhosphorIconsBold.check, size: 14),
-          background: t.primary,
-          foreground: t.primaryContrast,
-          tone: LiveTone.primary,
-          small: true,
-          onPressed: busy ? null : () => _kick(side, true),
-        ),
-        const SizedBox(width: 8),
-        LiveButton(
-          key: ValueKey('live-kick-$side-missed'),
-          label: l10n.liveShootoutMissed,
-          icon: const Icon(PhosphorIconsBold.x, size: 14),
-          background: t.surface,
-          foreground: AssistjeDesign.dangerTextDark,
-          tone: LiveTone.danger,
-          small: true,
-          onPressed: busy ? null : () => _kick(side, false),
-        ),
-      ],
-    );
-
-    Widget panel(String side, String name, {Widget? extra}) => Container(
-      key: ValueKey('live-kick-panel-$side'),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Wrap: bij grote tekst zakken de knoppen onder de naam.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: t.inkSoft,
-                ),
-              ),
-              kickButtons(side),
-            ],
-          ),
-          if (extra != null) ...[const SizedBox(height: 8), extra],
-        ],
-      ),
-    );
-
-    final linkStyle = TextStyle(
-      fontSize: 12,
-      color: t.muted,
-      decoration: TextDecoration.underline,
-    );
-
-    return Padding(
-      key: const ValueKey('live-shootout'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.liveShootout.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: t.muted,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final row in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: _KickRow(
-                key: ValueKey('live-shootout-row-${row.side}'),
-                name: row.name,
-                kicks: row.kicks,
-                slots: shootout.slots,
-                ours: row.side == 'us',
-              ),
-            ),
-          if (shootout.winner != null) ...[
-            const SizedBox(height: 8),
-            Container(
-              key: const ValueKey('live-shootout-winner'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: shootout.winner == 'us'
-                    ? StatusColors.emerald500.withValues(alpha: 0.15)
-                    : t.raised,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-              ),
-              child: Text(
-                shootout.winner == 'us'
-                    ? l10n.liveShootoutWinUs(ourName)
-                    : l10n.liveShootoutWinThem(theirName),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: shootout.winner == 'us'
-                      ? StatusColors.emerald400
-                      : t.inkSoft,
-                ),
-              ),
-            ),
-          ],
-          if (_canEdit && open) ...[
-            const SizedBox(height: 12),
-            panel(
-              'us',
-              ourName,
-              extra: players.isEmpty
-                  ? null
-                  : _ShooterButton(
-                      key: const ValueKey('live-shooter'),
-                      text: shooterName ?? l10n.liveShootoutShooter,
-                      empty: shooterName == null,
-                      onTap: busy ? null : _pickShooter,
-                    ),
-            ),
-            const SizedBox(height: 8),
-            panel('opp', theirName),
-          ],
-          if (_canEdit) ...[
-            const SizedBox(height: 4),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              children: [
-                if (shootout.hasKicks && widget.onUndo != null)
-                  TextButton(
-                    key: const ValueKey('live-shootout-undo'),
-                    onPressed: busy ? null : widget.onUndo,
-                    child: Text(l10n.liveShootoutUndo, style: linkStyle),
-                  ),
-                if (widget.onClear != null)
-                  TextButton(
-                    key: const ValueKey('live-shootout-clear'),
-                    onPressed: busy ? null : _clear,
-                    child: Text(l10n.liveShootoutClear, style: linkStyle),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
+    return _board(context);
   }
 }
 
 String _playerLabel(LivePickerPlayer p) =>
     p.shirtNumber == null ? p.name : '${p.shirtNumber} · ${p.name}';
 
-/// Eén kant: naam, de bolletjes (raak, mis, nog te nemen) en het aantal
-/// raak. VoiceOver leest het als één regel: "Team: 3 raak". Licht: het
-/// aantal in een tegeltje, zon-geel als het van [ours] is.
+/// Eén kant: naam, de bolletjes (raak, mis, nog te nemen) en het aantal raak.
+/// VoiceOver leest het als één regel: "Team: 3 raak". Het aantal in een
+/// tegeltje, zon-geel als het van [ours] is.
 class _KickRow extends StatelessWidget {
   const _KickRow({
     super.key,
@@ -499,9 +285,10 @@ class _KickRow extends StatelessWidget {
   final int slots;
   final bool ours;
 
-  /// Licht: naam, bolletjes van 24 en het tegeltje. Bij grote tekst de
-  /// bolletjes op een eigen regel.
+  /// Naam, bolletjes van 24 en het tegeltje. Bij grote tekst de bolletjes op
+  /// een eigen regel.
   Widget _board(BuildContext context, int score) {
+    final t = AssistjeTokens.of(context);
     Widget dot(int i) {
       final kick = i < kicks.length ? kicks[i] : null;
       return Container(
@@ -541,11 +328,11 @@ class _KickRow extends StatelessWidget {
       name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
         height: 1.2,
         fontWeight: FontWeight.w700,
-        color: AssistjeDesign.ink,
+        color: t.ink,
       ),
     );
     final dots = Wrap(
@@ -607,75 +394,6 @@ class _KickRow extends StatelessWidget {
     );
   }
 
-  /// Donker: naam, bolletjes van 20 en het cijfer.
-  Widget _dark(BuildContext context, int score) {
-    final t = AssistjeTokens.of(context);
-    final dots = Wrap(
-      spacing: 4,
-      runSpacing: 4,
-      children: [
-        for (var i = 0; i < slots; i++)
-          if (i < kicks.length)
-            Container(
-              key: ValueKey(
-                'live-kick-${i + 1}-${kicks[i].scored ? 'scored' : 'missed'}',
-              ),
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: kicks[i].scored
-                    ? StatusColors.emerald600
-                    : StatusColors.red600,
-              ),
-              child: Icon(
-                kicks[i].scored ? PhosphorIconsBold.check : PhosphorIconsBold.x,
-                size: 12,
-                color: Colors.white,
-              ),
-            )
-          else
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: t.line),
-              ),
-            ),
-      ],
-    );
-    return Row(
-      children: [
-        SizedBox(
-          width: 96,
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: t.ink,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: dots),
-        const SizedBox(width: 8),
-        Text(
-          '$score',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: t.ink,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -689,61 +407,7 @@ class _KickRow extends StatelessWidget {
     return Semantics(
       label: [l10n.liveShootoutRow(name, score), ...kickLabels].join(', '),
       excludeSemantics: true,
-      child: AssistjeDesign.of(context).dark
-          ? _dark(context, score)
-          : _board(context, score),
-    );
-  }
-}
-
-/// De optionele nemer (donker): een keuzeknop die een spelerslijst opent.
-class _ShooterButton extends StatelessWidget {
-  const _ShooterButton({
-    super.key,
-    required this.text,
-    required this.empty,
-    required this.onTap,
-  });
-
-  final String text;
-  final bool empty;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Material(
-      color: t.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: t.line),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: empty ? t.muted : t.ink,
-                    ),
-                  ),
-                ),
-                Icon(PhosphorIconsBold.caretDown, size: 14, color: t.muted),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: _board(context, score),
     );
   }
 }

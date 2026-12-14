@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -109,7 +108,7 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final positionError =
         _positionError ?? profileFieldError(_error, 'position');
     final shirtError = _shirtError ?? profileFieldError(_error, 'shirt_number');
@@ -119,21 +118,11 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Licht: een label zoals in de velden van het profiel (cond 12).
-          if (dark)
-            Text(
-              l10n.profilePlayerPosition,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            )
-          else
-            Text(
-              l10n.profilePlayerPosition.toUpperCase(),
-              style: SettingsFieldRow.boardLabelStyle(t),
-            ),
+          // Een label zoals in de velden van het profiel (cond 12).
+          Text(
+            l10n.profilePlayerPosition.toUpperCase(),
+            style: SettingsFieldRow.boardLabelStyle(t),
+          ),
           const SizedBox(height: 8),
           if (widget.positions.isEmpty)
             TextField(
@@ -164,12 +153,7 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
             ),
           if (positionError != null) ...[
             const SizedBox(height: 4),
-            Text(
-              positionError,
-              style: dark
-                  ? const TextStyle(fontSize: 13, color: StatusColors.red600)
-                  : SettingsHint.boardErrorStyle,
-            ),
+            Text(positionError, style: SettingsHint.boardErrorStyle(context)),
           ],
           const SizedBox(height: 16),
           TextField(
@@ -183,7 +167,7 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
             decoration: InputDecoration(
               hintText: l10n.profilePlayerShirt,
               errorText: shirtError,
-              errorStyle: dark ? null : SettingsHint.boardErrorStyle,
+              errorStyle: SettingsHint.boardErrorStyle(context),
             ),
           ),
           const SizedBox(height: 16),

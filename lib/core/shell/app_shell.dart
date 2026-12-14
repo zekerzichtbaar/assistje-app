@@ -45,8 +45,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final membership = ref.watch(currentMembershipProvider);
     final terms = ref.watch(meProvider).value?.terms;
     final padding = MediaQuery.paddingOf(context);
-    // De kop vervaagt naar de grond (crème in licht, ook als de Scaffold
-    // zelf doorzichtig is).
+    // De kop vervaagt naar de grond (crème, ook als de Scaffold zelf
+    // doorzichtig is).
     final screenBackground = AssistjeTokens.of(context).sunken;
 
     /// Naar meldingen: vanaf een tab gepusht; vanaf een gepusht scherm

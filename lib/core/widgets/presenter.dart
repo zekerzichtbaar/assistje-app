@@ -276,9 +276,8 @@ void hidePresenterNote() {
   if (entry != null && entry.mounted) entry.remove();
 }
 
-/// Het kaartje zelf, schuift 12 px omhoog in beeld. In licht de toast van
-/// het stickervel ([DaanToast]); in donker avatar, vette regel en een zachte
-/// tweede regel in een vlak met een rand (geen schaduw).
+/// Het kaartje zelf, schuift 12 px omhoog in beeld. De toast van het stickervel
+/// ([DaanToast]).
 class PresenterNote extends StatefulWidget {
   const PresenterNote({
     super.key,
@@ -333,8 +332,6 @@ class _PresenterNoteState extends State<PresenterNote>
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final curved = CurvedAnimation(
       parent: _show,
@@ -370,57 +367,7 @@ class _PresenterNoteState extends State<PresenterNote>
                 onTap: _dismiss,
                 child: Material(
                   type: MaterialType.transparency,
-                  child: !dark
-                      ? DaanToast(title: widget.title, message: body)
-                      : Container(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-                          decoration: BoxDecoration(
-                            color: t.surface,
-                            borderRadius: BorderRadius.circular(
-                              AssistjeDesign.of(context).fieldCorner,
-                            ),
-                            // Geen schaduw: een rand is genoeg, ook boven de
-                            // inhoud.
-                            border: Border.all(color: t.line),
-                          ),
-                          child: Row(
-                            children: [
-                              PresenterAvatar(
-                                presenter: widget.presenter,
-                                size: 40,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      widget.title,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        height: 1.25,
-                                        fontWeight: FontWeight.w700,
-                                        color: t.ink,
-                                      ),
-                                    ),
-                                    if (body != null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 2),
-                                        child: Text(
-                                          body,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: t.inkSoft,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                  child: DaanToast(title: widget.title, message: body),
                 ),
               ),
             ),
@@ -433,8 +380,7 @@ class _PresenterNoteState extends State<PresenterNote>
 
 /// Daan die iets zegt: het poppetje links, rechts een tekstballon met een
 /// puntje naar hem toe. Voor de intro, waar hij je er persoonlijk doorheen
-/// loodst. Stickertaal: vlakke ballon met inkrand, in het donker een zachte
-/// lijn.
+/// loodst. Stickertaal: vlakke ballon met inkrand.
 class PresenterSays extends StatelessWidget {
   const PresenterSays({
     super.key,
@@ -454,7 +400,7 @@ class PresenterSays extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Semantics(
       label: '${Presenter.daan.name}: $text',
       excludeSemantics: true,
@@ -470,8 +416,8 @@ class PresenterSays extends StatelessWidget {
               child: CustomPaint(
                 painter: _BubblePainter(
                   fill: fill ?? t.surface,
-                  border: dark ? t.line : AssistjeDesign.ink,
-                  radius: AssistjeDesign.of(context).fieldCorner,
+                  border: AssistjeDesign.ink,
+                  radius: AssistjeDesign.cardRadius,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(

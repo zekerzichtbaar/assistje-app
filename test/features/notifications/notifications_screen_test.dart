@@ -1,7 +1,6 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/notifications/presentation/widgets/notification_tile.dart';
 import 'package:flutter/material.dart';
@@ -414,39 +413,6 @@ void main() {
         find.byKey(const ValueKey('notifications-unread-tag')),
       );
       expect((tag.decoration! as BoxDecoration).color, AssistjeDesign.sun);
-    });
-
-    testWidgets('Daan sluit de lijst af; donker niet', (tester) async {
-      final container = await openTwo(tester);
-
-      final daan = find.byKey(const ValueKey('notifications-daan'));
-      expect(daan, findsOneWidget);
-      expect(find.text('Dat was alles. Je bent bij!'), findsOneWidget);
-      // Onder de laatste melding.
-      expect(
-        tester.getTopLeft(daan).dy,
-        greaterThan(
-          tester
-              .getBottomLeft(find.byKey(const ValueKey('notification-old')))
-              .dy,
-        ),
-      );
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-      expect(daan, findsNothing);
-      expect(
-        find.byKey(const ValueKey('notifications-unread-tag')),
-        findsNothing,
-      );
-      expect(find.text('1 ongelezen'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('notification-read-face')),
-        findsNothing,
-      );
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 

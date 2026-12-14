@@ -273,8 +273,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
       ];
     }
 
-    // Licht: de zijmarge van het bord Wedstrijd (18).
-    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
+    // De zijmarge van het bord Wedstrijd (18).
+    const side = 18.0;
 
     // Titel in de topbar; zelfde key als de placeholder (de shell-tests
     // lezen hem).
@@ -348,7 +348,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
   }) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final feed = buildLiveFeed(match);
     final title = match.event.title;
     final variant = membership.sport['field_variant'];
@@ -366,9 +366,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
         startsAt == null ||
         !startsAt.isAfter(_now);
     return [
-      // Licht (bord Wedstrijd): de wedstrijd in hoofdletters met het zwarte
-      // LIVE-label erachter zolang er gespeeld wordt.
-      if (!dark && (title.isNotEmpty || inPlay))
+      // Bord wedstrijd: de wedstrijd in hoofdletters met het zwarte LIVE-label
+      // erachter zolang er gespeeld wordt.
+      if (title.isNotEmpty || inPlay)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 14),
@@ -382,7 +382,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
                           key: const ValueKey('live-event-title'),
                           style: DesignType.cond(
                             fontSize: 15,
-                            color: AssistjeDesign.ink,
+                            color: t.ink,
                             letterSpacing: 0.9,
                           ),
                         ),
@@ -475,7 +475,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
           ],
         ),
       ),
-      SliverToBoxAdapter(child: SizedBox(height: dark ? 12 : 14)),
+      const SliverToBoxAdapter(child: SizedBox(height: 14)),
       SliverToBoxAdapter(
         child: LiveTimeline(
           match: match,

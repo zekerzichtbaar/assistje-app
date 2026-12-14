@@ -76,11 +76,10 @@ Future<bool> confirmSettings(
 
 /// Kaart met een kopregel in hoofdletters (`CardTitle` in de PWA).
 ///
-/// Licht: de kop zoals de sectiekop van het bord Profiel (cond 14 in inkt,
-/// 4 van de kant, 4 extra erboven, 7 tot de kaart) en een witte kaart met
-/// inkrand zónder schaduw: er staan velden, schakelaars of uitleg in, en
-/// alleen wat erin staat is tikbaar (stickervel, regel 2). Donker: de
-/// [SectionCard] van altijd.
+/// De kop zoals de sectiekop van het bord Profiel (cond 14 in inkt, 4 van de
+/// kant, 4 extra erboven, 7 tot de kaart) en een witte kaart met inkrand zónder
+/// schaduw: er staan velden, schakelaars of uitleg in, en alleen wat erin staat
+/// is tikbaar (stickervel, regel 2).
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     super.key,
@@ -93,19 +92,16 @@ class SettingsSection extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
 
-  /// De kop in licht: cond 14 in inkt (`h2.cond` op het bord Profiel).
-  static TextStyle boardTitleStyle() => DesignType.cond(
+  /// De kop: cond 14 in inkt (`h2.cond` op het bord Profiel).
+  static TextStyle boardTitleStyle(BuildContext context) => DesignType.cond(
     fontSize: 14,
-    color: AssistjeDesign.ink,
+    color: AssistjeTokens.of(context).ink,
     height: 1,
     letterSpacing: 14 * 0.06,
   );
 
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.of(context).dark) {
-      return SectionCard(title: title, trailing: trailing, child: child);
-    }
     final end = trailing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,7 +114,10 @@ class SettingsSection extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(title.toUpperCase(), style: boardTitleStyle()),
+                  child: Text(
+                    title.toUpperCase(),
+                    style: boardTitleStyle(context),
+                  ),
                 ),
               ),
               if (end != null) ...[const SizedBox(width: 8), end],
@@ -131,17 +130,14 @@ class SettingsSection extends StatelessWidget {
   }
 }
 
-/// De ruimte opzij van de instellingenschermen: 18 in licht (zoals de
-/// borden), 12 in donker.
-double settingsSide(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? 12 : 18;
+/// De ruimte opzij van de instellingenschermen: 18 (zoals de borden).
+double settingsSide(BuildContext context) => 18;
 
-/// De ruimte tussen twee blokken: 14 in licht, 12 in donker.
-double settingsGap(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? 12 : 14;
+/// De ruimte tussen twee blokken: 14.
+double settingsGap(BuildContext context) => 14;
 
-/// De hoofdactie van een tab of sheet ([PrimaryButton] in de clubkleur):
-/// in licht 52 hoog, zoals Opslaan op het bord Profiel.
+/// De hoofdactie van een tab of sheet ([PrimaryButton] in de clubkleur): 52
+/// hoog, zoals Opslaan op het bord Profiel.
 class SettingsSaveButton extends StatelessWidget {
   const SettingsSaveButton({
     super.key,
@@ -156,9 +152,7 @@ class SettingsSaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      minHeight: AssistjeDesign.of(context).dark ? 0 : 52,
-    ),
+    constraints: const BoxConstraints(minHeight: 52),
     child: PrimaryButton(
       label: label,
       expand: true,
@@ -168,7 +162,7 @@ class SettingsSaveButton extends StatelessWidget {
   );
 }
 
-/// Daan met een ballon (licht, stickervel regel 6): de uitleg van een tab
+/// Daan met een ballon (stickervel regel 6): de uitleg van een tab
 /// of een formulierfout bovenin een sheet. Hooguit één per tab of sheet.
 /// In een sheet klein (64) en links; op een tab 80.
 class SettingsDaan extends StatelessWidget {
@@ -188,8 +182,8 @@ class SettingsDaan extends StatelessWidget {
   );
 }
 
-/// Een labeltje (licht): cond 11 in hoofdletters, inkrand, 1/7, zoals de
-/// pil van de Boetepot. Alleen informatie, dus geen schaduw.
+/// Een labeltje: cond 11 in hoofdletters, inkrand, 1/7, zoals de pil van de
+/// Boetepot. Alleen informatie, dus geen schaduw.
 class SettingsTag extends StatelessWidget {
   const SettingsTag(this.label, {super.key, this.fill = Colors.white});
 
@@ -224,10 +218,9 @@ class SettingsTag extends StatelessWidget {
 /// `null` = uitgeschakeld (alleen-lezen). Met [inset] in een eigen vlak
 /// (een sub-instelling onder een functie).
 ///
-/// Licht: zoals de rijen van het bord Profiel (12/14, titel 700 16, uitleg
-/// 13 `muted`, 12 tot de [StickerSwitch]); de [inset]-rij in een crème vlak
-/// met inkrand (ronding 14, titel 700 15), zonder schaduw. Donker: de
-/// oude maten in een grijs vlak.
+/// Zoals de rijen van het bord Profiel (12/14, titel 700 16, uitleg 13 `muted`,
+/// 12 tot de [StickerSwitch]); de [inset]-rij in een crème vlak met inkrand
+/// (ronding 14, titel 700 15), zonder schaduw.
 class SettingsToggleRow extends StatelessWidget {
   const SettingsToggleRow({
     super.key,
@@ -291,68 +284,16 @@ class SettingsToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(t);
-    // Eén knoop voor VoiceOver: de schakelaar krijgt titel + uitleg als label.
-    final row = MergeSemantics(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: inset ? 14 : 15,
-                    fontWeight: FontWeight.w500,
-                    color: t.ink,
-                  ),
-                ),
-                if (subtitle != null && subtitle!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle!,
-                      style: TextStyle(fontSize: 13, color: t.muted),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          appSwitch(
-            context,
-            key: switchKey,
-            value: value,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-    if (!inset) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-        child: row,
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: row,
-    );
+    return _board(t);
   }
 }
 
 /// Een melding in een eigen vlak (alleen-lezen, uitleg).
 ///
-/// Licht: een crème paneel met inkrand zonder schaduw (het informeert
-/// alleen); een waarschuwing is perzik in plaats van amber (stickervel,
-/// regel 3: nooit rood). Daan praat niet uit dit paneel: de hoofduitleg van
-/// een tab staat in [SettingsDaan]. Donker: grijs of amber zoals altijd.
+/// Een crème paneel met inkrand zonder schaduw (het informeert alleen); een
+/// waarschuwing is perzik in plaats van amber (stickervel, regel 3: nooit
+/// rood). Daan praat niet uit dit paneel: de hoofduitleg van een tab staat in
+/// [SettingsDaan].
 class SettingsNotice extends StatelessWidget {
   const SettingsNotice({
     super.key,
@@ -366,7 +307,7 @@ class SettingsNotice extends StatelessWidget {
   final String? title;
   final IconData? icon;
 
-  /// Amber in plaats van grijs (donker); perzik (licht).
+  /// Perzik in plaats van crème.
   final bool warning;
 
   Widget _board(AssistjeTokens t) {
@@ -387,7 +328,11 @@ class SettingsNotice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
-            AppIcon(icon, size: 18, color: AssistjeDesign.ink),
+            AppIcon(
+              icon,
+              size: 18,
+              color: warning ? AssistjeDesign.ink : t.ink,
+            ),
             const SizedBox(width: 10),
           ],
           Expanded(
@@ -399,11 +344,11 @@ class SettingsNotice extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         height: 1.3,
                         fontWeight: FontWeight.w700,
-                        color: AssistjeDesign.ink,
+                        color: warning ? AssistjeDesign.ink : t.ink,
                       ),
                     ),
                   ),
@@ -412,7 +357,11 @@ class SettingsNotice extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: warning ? AssistjeDesign.ink : t.inkSoft,
+                    color: warning
+                        ? warning
+                              ? AssistjeDesign.ink
+                              : t.ink
+                        : t.inkSoft,
                   ),
                 ),
               ],
@@ -425,60 +374,19 @@ class SettingsNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!dark) return _board(t);
-    final bg = warning
-        ? (dark ? const Color(0x26F59E0B) : StatusColors.amber50)
-        : t.raised;
-    final fg = warning
-        ? (dark ? StatusColors.amber200 : StatusColors.amber800)
-        : t.inkSoft;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (icon != null) ...[
-            AppIcon(icon!, size: 18, color: fg),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (title != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(
-                      title!,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                Text(text, style: TextStyle(fontSize: 13, color: fg)),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final t = AssistjeTokens.onFill(
+      context,
+      warning ? AssistjeDesign.peach : null,
     );
+    return _board(t);
   }
 }
 
 /// Een keuze als kaartje met titel en uitleg (radio in de PWA).
 ///
-/// Licht: een tikbare witte sticker (ronding 14, inkrand) met schaduw 2 die
-/// bij indrukken in zijn schaduw schuift; de gekozen is zon-geel zonder
-/// schaduw, zoals de app-icoontegels op Profiel. Uitgeschakeld: geen
-/// schaduw. Donker: de kaart met het groene rondje van altijd.
+/// Een tikbare witte sticker (ronding 14, inkrand) met schaduw 2 die bij
+/// indrukken in zijn schaduw schuift; de gekozen is zon-geel zonder schaduw,
+/// zoals de app-icoontegels op Profiel. Uitgeschakeld: geen schaduw.
 class SettingsOptionTile extends StatefulWidget {
   const SettingsOptionTile({
     super.key,
@@ -562,7 +470,9 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
               : Matrix4.identity(),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected ? AssistjeDesign.sun : Colors.white,
+            color: selected
+                ? AssistjeDesign.sun
+                : AssistjeDesign.of(context).chip,
             borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
             border: Border.all(color: ink, width: AssistjeDesign.stickerBorder),
             boxShadow: lifted && !pressed
@@ -580,11 +490,11 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
                   children: [
                     Text(
                       widget.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         height: 1.3,
                         fontWeight: FontWeight.w700,
-                        color: ink,
+                        color: selected ? AssistjeDesign.ink : t.ink,
                       ),
                     ),
                     if (description != null)
@@ -593,7 +503,12 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.35,
-                          color: t.muted,
+                          color: selected
+                              ? AssistjeTokens.onFill(
+                                  context,
+                                  AssistjeDesign.sun,
+                                ).muted
+                              : t.muted,
                         ),
                       ),
                   ],
@@ -610,153 +525,60 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    if (!design.dark) return _board(t, design);
-    final selected = widget.selected;
-    // Het rondje van [StickerCheckTile] (inkrand en stip in lichtgroen),
-    // de gekozen kaart met die rand; geen getint vlak.
-    const on = Color(0xFF7EE3A8);
-    final dot = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? const Color(0xFF143D2A) : Colors.transparent,
-        border: Border.all(
-          color: selected ? on : t.line,
-          width: selected ? 2 : 1.5,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: selected
-          ? Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: on,
-              ),
-            )
-          : null,
-    );
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: t.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          side: BorderSide(
-            color: selected ? on : t.line,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                dot,
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: t.ink,
-                        ),
-                      ),
-                      if (widget.description != null)
-                        Text(
-                          widget.description!,
-                          style: TextStyle(fontSize: 12, color: t.muted),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return _board(t, design);
   }
 }
 
-/// Een label boven een invoerveld, 6 erboven. Licht: smalle hoofdletters
-/// van 12 in inkt (zoals de velden op het bord Profiel); donker: 12/600 in
-/// `muted`.
+/// Een label boven een invoerveld, 6 erboven. Smalle hoofdletters van 12 in
+/// inkt (zoals de velden op het bord Profiel).
 class SettingsFieldLabel extends StatelessWidget {
   const SettingsFieldLabel(this.text, {super.key});
 
   final String text;
 
-  /// De letter van het label in licht.
-  static TextStyle boardStyle() => DesignType.cond(
+  /// De letter van het label.
+  static TextStyle boardStyle(BuildContext context) => DesignType.cond(
     fontSize: 12,
-    color: AssistjeDesign.ink,
+    color: AssistjeTokens.of(context).ink,
     height: 1.2,
     letterSpacing: 12 * 0.06,
   );
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        text.toUpperCase(),
-        style: AssistjeDesign.of(context).dark
-            ? TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
-                color: t.muted,
-              )
-            : boardStyle(),
-      ),
+      child: Text(text.toUpperCase(), style: boardStyle(context)),
     );
   }
 }
 
-/// Kleine uitlegtekst onder een veld. Licht: 13 `muted`, een fout 13/600
-/// in `dangerText`; donker: 12 `muted`, een fout 13 rood.
+/// Kleine uitlegtekst onder een veld. 13 `muted`, een fout 13/600 in
+/// `dangerText`.
 class SettingsHint extends StatelessWidget {
   const SettingsHint(this.text, {super.key, this.error = false});
 
   final String text;
   final bool error;
 
-  /// Een veldfout in licht: klein onder het veld, `dangerText` 600.
-  static const TextStyle boardErrorStyle = TextStyle(
+  /// Een veldfout: klein onder het veld, `dangerText` 600.
+  static TextStyle boardErrorStyle(BuildContext context) => TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w600,
-    color: AssistjeDesign.dangerText,
+    color: AssistjeDesign.of(context).danger,
   );
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Text(
         text,
-        style: !dark
-            ? (error
-                  ? boardErrorStyle
-                  : TextStyle(fontSize: 13, height: 1.35, color: t.muted))
-            : TextStyle(
-                fontSize: error ? 13 : 12,
-                color: error ? StatusColors.red600 : t.muted,
-              ),
+        style: (error
+            ? boardErrorStyle(context)
+            : TextStyle(fontSize: 13, height: 1.35, color: t.muted)),
       ),
     );
   }

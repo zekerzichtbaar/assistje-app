@@ -7,7 +7,6 @@ import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/player_management/data/csv_file_picker.dart';
-import 'package:assistje/features/player_management/presentation/widgets/person_tiles.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -835,83 +834,5 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-  });
-
-  group('spelersbeheer (donker)', () {
-    testWidgets('de oude vorm: 12 van de kant, kaarten met kop, kale '
-        'icoonknoppen, het stipje van de avatar', (tester) async {
-      await _open(tester, dark: true);
-      expect(tester.getRect(_key('pm-teamlink-card')).left, 12);
-      final link = tester.getRect(_key('pm-teamlink-card'));
-      final trainers = tester.getRect(_key('pm-section-trainers'));
-      expect(trainers.top - link.bottom, moreOrLessEquals(12));
-      for (final key in [
-        'pm-section-trainers',
-        'pm-section-other',
-        'pm-section-spectators',
-      ]) {
-        expect(
-          _in(_key(key), find.byType(SectionCard)),
-          findsOneWidget,
-          reason: key,
-        );
-      }
-      expect(tester.widget(_key('pm-trainer-remove-60')), isA<IconButton>());
-      expect(
-        _in(_key('players-screen'), find.byType(StickerIconButton)),
-        findsNothing,
-      );
-      expect(_key('pm-self-row'), findsNothing);
-      expect(find.byType(YouTag), findsNothing);
-      expect(_key('pm-invite-dot'), findsNothing);
-      expect(_key('app-avatar-status'), findsWidgets);
-      expect(_key('pm-teamlink-disc'), findsNothing);
-
-      final t = AssistjeTokens.of(tester.element(_key('players-screen')));
-      final captain = tester.widget<StickerTag>(
-        _in(_key('pm-captain-12'), find.byType(StickerTag)),
-      );
-      expect(captain.fill, t.primary);
-      // Jezelf houdt het oude "jij"-labeltje.
-      expect(_in(_key('pm-trainer-3'), find.byType(PmBadge)), findsOneWidget);
-    });
-
-    testWidgets('sheets: de oude vorm (geen stippellijnen, vinkjes, rode '
-        'regel bij een fout)', (tester) async {
-      await _open(
-        tester,
-        dark: true,
-        setup: (http) =>
-            http.on('POST /teams/3/players', 500, {'message': 'Kapot.'}),
-      );
-      await _openAdd(tester);
-      expect(_in(_sheet, find.byType(StickerDivider)), findsNothing);
-      expect(_in(_sheet, find.byType(CheckboxListTile)), findsNWidgets(3));
-      expect(find.text('Naam'), findsOneWidget);
-      expect(find.text('NAAM'), findsNothing);
-      expect(tester.widget(_key('pm-add-open-teamlink')), isA<TextButton>());
-      expect(tester.widget(_key('pm-add-submit')), isA<PrimaryButton>());
-
-      await tester.enterText(_key('pm-add-name'), 'Nina Nieuw');
-      await _tap(tester, _key('pm-add-consent'));
-      await _tap(tester, _key('pm-add-submit'));
-      final error = tester.widget<Text>(_key('pm-add-error'));
-      expect(error.style!.color, StatusColors.red600);
-      expect(find.byType(DaanBubble), findsNothing);
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-
-      await _tap(tester, _key('pm-player-12'));
-      expect(_key('pm-manage-roles'), findsNothing);
-      expect(
-        _in(_key('pm-toggle-captain'), find.byType(SettingsToggleRow)),
-        findsNothing,
-      );
-      expect(find.byType(SettingsSection), findsNothing);
-      await _tap(tester, _key('pm-manage-edit'));
-      expect(_key('pm-edit-form'), findsNothing);
-      expect(tester.widget(_key('pm-edit-birthdate')), isA<OutlinedButton>());
-      expect(tester.widget(_key('pm-edit-save')), isA<PrimaryButton>());
-    });
   });
 }

@@ -5,8 +5,7 @@ import '../theme/assistje_tokens.dart';
 
 /// De grote schermtitel met optionele acties rechts ervan.
 ///
-/// In licht is hij Archivo Black van 34, zonder markeerstreep. In het donker
-/// blijft hij de vette titel van 28 die hij was.
+/// Hij is Archivo Black van 34, zonder markeerstreep.
 ///
 /// Past het niet naast elkaar (grote tekst, smal toestel), dan zakken de
 /// acties onder de titel in plaats van de titel letter voor letter af te
@@ -24,14 +23,12 @@ class ScreenHeader extends StatelessWidget {
   final Key? titleKey;
   final List<Widget> actions;
 
-  /// De lettergrootte van de titel (licht): 34, kleiner dan de 46 van het
-  /// bord Agenda (keuze van de gebruiker).
+  /// De lettergrootte van de titel: 34, kleiner dan de 46 van het bord Agenda
+  /// (keuze van de gebruiker).
   final double fontSize;
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -40,17 +37,7 @@ class ScreenHeader extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: dark
-              ? Text(
-                  title,
-                  key: titleKey,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: t.ink,
-                  ),
-                )
-              : MarkedTitle(title, key: titleKey, fontSize: fontSize),
+          child: MarkedTitle(title, key: titleKey, fontSize: fontSize),
         ),
         if (actions.isNotEmpty)
           Wrap(spacing: 8, runSpacing: 8, children: actions),

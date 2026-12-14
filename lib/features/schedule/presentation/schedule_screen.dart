@@ -8,7 +8,6 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/presentation/widgets/settings_ui.dart';
@@ -115,8 +114,8 @@ class _ScheduleBody extends ConsumerWidget {
       body = const SkeletonList(key: ValueKey('schedule-loading'), count: 4);
     }
 
-    // Licht: 18 van de kant, zoals de borden; donker 16.
-    final side = AssistjeDesign.of(context).dark ? 16.0 : settingsSide(context);
+    // 18 van de kant, zoals de borden.
+    final side = settingsSide(context);
 
     // Titel in de topbar; zelfde key als de placeholder (de shell-tests
     // lezen hem).

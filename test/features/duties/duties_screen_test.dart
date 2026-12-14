@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/duties/presentation/widgets/duties_ui.dart';
 import 'package:flutter/material.dart';
@@ -823,28 +822,6 @@ void main() {
         findsOneWidget,
       );
       expect(_reads(tester, card, '14 okt'), 1);
-    });
-
-    testWidgets('donker houdt de oude vorm', (tester) async {
-      final (container, _) = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(find.text('GEPLANDE BEURTEN  1'), findsOneWidget);
-      expect(_key('duties-count'), findsNothing);
-      expect(find.byType(DutiesStickerButton), findsNothing);
-      expect(find.byType(DutiesDateBlock), findsNothing);
-      expect(tester.getRect(_key('duties-types')).left, 12);
-      // Nog steeds één kaart met rijen.
-      expect(
-        find.descendant(
-          of: _key('duties-assignments'),
-          matching: find.byType(AppCard),
-        ),
-        findsOneWidget,
-      );
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 }

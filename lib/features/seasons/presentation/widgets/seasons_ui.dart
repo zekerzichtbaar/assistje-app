@@ -104,10 +104,9 @@ Future<bool> confirmSeasons(
 
 /// Een tikbaar datumveld met label, waarde (of placeholder) en veldfout.
 ///
-/// Licht: het label in cond 12 ([SettingsFieldLabel]), het veld zoals het
-/// thema-invoerveld (crème, inkrand 1,5, ronding 14, minstens 48 hoog) met
-/// de agenda-tekening, en een fout klein eronder in `dangerText`
-/// ([SettingsHint]). Donker: de vorm van altijd.
+/// Het label in cond 12 ([SettingsFieldLabel]), het veld zoals het
+/// thema-invoerveld (crème, inkrand 1,5, ronding 14, minstens 48 hoog) met de
+/// agenda-tekening, en een fout klein eronder in `dangerText` ([SettingsHint]).
 class SeasonDateField extends StatelessWidget {
   const SeasonDateField({
     super.key,
@@ -191,10 +190,10 @@ class SeasonDateField extends StatelessWidget {
                         IconButton(
                           tooltip: clearLabel,
                           onPressed: onClear,
-                          icon: const Icon(
+                          icon: Icon(
                             PhosphorIconsBold.x,
                             size: 16,
-                            color: AssistjeDesign.ink,
+                            color: t.ink,
                           ),
                         ),
                     ],
@@ -212,81 +211,7 @@ class SeasonDateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(t);
-    final value = this.value;
-    final text = _text;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: t.inkSoft,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Semantics(
-          button: true,
-          label: label,
-          value: value == null ? null : text,
-          child: Material(
-            color: t.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: error != null ? StatusColors.red600 : t.line,
-              ),
-            ),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    AppIcon(PhosphorIconsRegular.calendarBlank, color: t.muted),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ExcludeSemantics(
-                        child: Text(
-                          text,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: value == null ? t.muted : t.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (onClear != null && value != null)
-                      IconButton(
-                        tooltip: clearLabel,
-                        onPressed: onClear,
-                        icon: Icon(
-                          PhosphorIconsBold.x,
-                          size: 16,
-                          color: t.muted,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (error != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            error!,
-            style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-          ),
-        ],
-      ],
-    );
+    return _board(t);
   }
 }
 
@@ -312,8 +237,7 @@ Future<DateTime?> pickSeasonDate(
 
 /// Een melding bovenaan een formulier (422 met alleen `message`).
 ///
-/// Licht: Daan zegt het bovenin de sheet (stickervel, regel 6); donker de
-/// rode regel van altijd.
+/// Daan zegt het bovenin de sheet (stickervel, regel 6).
 class SeasonsFormError extends StatelessWidget {
   const SeasonsFormError(this.text, {super.key});
 
@@ -322,27 +246,19 @@ class SeasonsFormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: AssistjeDesign.of(context).dark
-        ? Text(
-            text,
-            style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-          )
-        : SettingsDaan(text: text, inSheet: true),
+    child: SettingsDaan(text: text, inSheet: true),
   );
 }
 
-/// Licht: hoe de onderdelen van een sheet gescheiden zijn (een stippellijn
-/// met 14 erboven en eronder, zoals de dienstsoort-sheet); donker 16 lucht.
-Widget seasonsSheetGap(BuildContext context) => AssistjeDesign.of(context).dark
-    ? const SizedBox(height: 16)
-    : const Padding(
-        padding: EdgeInsets.symmetric(vertical: 14),
-        child: StickerDivider(),
-      );
+/// Hoe de onderdelen van een sheet gescheiden zijn (een stippellijn met 14
+/// erboven en eronder, zoals de dienstsoort-sheet).
+Widget seasonsSheetGap(BuildContext context) => const Padding(
+  padding: EdgeInsets.symmetric(vertical: 14),
+  child: StickerDivider(),
+);
 
-/// Annuleren onderaan een sheet. Licht: een witte stickerknop over de hele
-/// breedte (tikbaar = schaduw), 10 onder Opslaan; donker de tekstknop van
-/// altijd.
+/// Annuleren onderaan een sheet. Een witte stickerknop over de hele breedte
+/// (tikbaar = schaduw), 10 onder Opslaan.
 class SeasonsCancelButton extends StatelessWidget {
   const SeasonsCancelButton({super.key, required this.onPressed});
 
@@ -351,9 +267,7 @@ class SeasonsCancelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (AssistjeDesign.of(context).dark) {
-      return TextButton(onPressed: onPressed, child: Text(l10n.seasonsCancel));
-    }
+
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: SecondaryButton(

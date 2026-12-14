@@ -143,7 +143,7 @@ class _PodiumColumn extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final winner = step == _Step.first;
-    final edge = design.dark ? t.line : AssistjeDesign.ink;
+    const edge = AssistjeDesign.ink;
     final avatar =
         place.avatar ??
         Container(

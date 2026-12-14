@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -147,7 +146,7 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final readOnly = widget.readOnly;
     final consequence = widget.finesEnabled
         ? l10n.settingsRsvpConsequenceFines
@@ -172,30 +171,13 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
         error: _error,
         onChanged: readOnly ? null : (rule) => setState(() => _training = rule),
       ),
-      // Licht: de uitleg van deze tab komt uit Daans mond (stickervel,
-      // regel 6); de enige Daan op de tab.
-      if (dark)
-        SettingsSection(
-          key: const ValueKey('settings-rsvp-after'),
-          title: l10n.settingsRsvpAfterTitle,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Intro(l10n.settingsRsvpAfterBody),
-                SettingsHint(l10n.settingsRsvpAfterHint),
-              ],
-            ),
-          ),
-        )
-      else
-        SettingsDaan(
-          key: const ValueKey('settings-rsvp-after'),
-          title: l10n.settingsRsvpAfterTitle,
-          text:
-              '${l10n.settingsRsvpAfterBody}\n\n${l10n.settingsRsvpAfterHint}',
-        ),
+      // De uitleg van deze tab komt uit Daans mond (stickervel, regel 6); de
+      // enige Daan op de tab.
+      SettingsDaan(
+        key: const ValueKey('settings-rsvp-after'),
+        title: l10n.settingsRsvpAfterTitle,
+        text: '${l10n.settingsRsvpAfterBody}\n\n${l10n.settingsRsvpAfterHint}',
+      ),
       if (!readOnly)
         SettingsSaveButton(
           key: const ValueKey('settings-rsvp-save'),

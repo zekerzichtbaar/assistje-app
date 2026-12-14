@@ -37,7 +37,7 @@ class MoreScreen extends ConsumerWidget {
         ? const <NavItem>[]
         : buildMenuItems(membership).where((item) => !item.isTab).toList();
 
-    final side = AssistjeDesign.of(context).dark ? 16.0 : 18.0;
+    const side = 18.0;
 
     return Scaffold(
       body: ListView(
@@ -123,7 +123,7 @@ class MoreScreen extends ConsumerWidget {
               _Row(
                 key: const ValueKey('menu-logout'),
                 title: l10n.logout,
-                titleColor: StatusColors.red600,
+                titleColor: AssistjeDesign.of(context).dangerRed,
                 showChevron: false,
                 onTap: () => ref.read(authControllerProvider.notifier).logout(),
               ),
@@ -136,7 +136,7 @@ class MoreScreen extends ConsumerWidget {
 }
 
 /// Een afgerond blok rijen (iOS "inset grouped") met stippellijnen ertussen,
-/// zoals in elke stickergroep; donker haarlijnen.
+/// zoals in elke stickergroep.
 class _Group extends StatelessWidget {
   const _Group({required this.children, this.padding = EdgeInsets.zero});
 
@@ -145,18 +145,13 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AssistjeTokens.of(context);
     return AppCard(
       padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              if (AssistjeDesign.of(context).dark)
-                Divider(height: 1, thickness: 1, indent: 60, color: tokens.line)
-              else
-                const StickerDivider(indent: 16, endIndent: 16),
+            if (i > 0) const StickerDivider(indent: 16, endIndent: 16),
             children[i],
           ],
         ],

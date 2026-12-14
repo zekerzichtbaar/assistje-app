@@ -1,7 +1,6 @@
 import 'package:assistje/core/shell/glass_tab_bar.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,8 +10,8 @@ import '../../helpers/shell.dart';
 
 /// De tabbalk is in licht een sticker (inkrand, harde schaduw), maar houdt
 /// binnenin zijn eigen grijzen (`tabBarTokens`) in plaats van de crème tokens
-/// van de rest van de app. In donker volgt hij gewoon de tokens, zonder
-/// schaduw. Deze test pint dat vast, ook wat er echt getekend wordt.
+/// van de rest van de app. In donker volgt hij de tokens, met dezelfde
+/// rand en schaduw. Deze test pint dat vast, ook wat er echt getekend wordt.
 void main() {
   final player = ApiFixtures.membership(
     features: {'stats': true},
@@ -48,19 +47,6 @@ void main() {
       )
       .style
       ?.color;
-
-  /// De kleuren die de tabbalk uit zijn tokens haalt.
-  List<Color> colorsOf(AssistjeTokens t) => [
-    t.primary,
-    t.surface,
-    t.sunken,
-    t.raised,
-    t.ink,
-    t.inkSoft,
-    t.muted,
-    t.line,
-    t.control,
-  ];
 
   const surface = Color(0xFFFFFFFF);
   const sunken = Color(0xFFF3F4F6);
@@ -110,26 +96,6 @@ void main() {
     // Labels: actief in de clubkleur, de rest in het oude grijs.
     expect(labelColor(tester, 'agenda', 'Agenda'), t.primary);
     expect(labelColor(tester, 'stats', 'Stats'), muted);
-  });
-
-  testWidgets('donker: de tokens van de app', (tester) async {
-    final (container, _) = await pumpSignedIn(tester, teams: [player]);
-    await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-    await tester.pumpAndSettle();
-    final context = barContext(tester);
-    expect(Theme.of(context).brightness, Brightness.dark);
-
-    final t = AssistjeTokens.of(context);
-    expect(colorsOf(tabBarTokens(context)), colorsOf(t));
-
-    final face = surfaceOf(tester);
-    expect(face.color, t.surface);
-    expect((face.border! as Border).top.color, t.line);
-    expect(face.boxShadow, isEmpty);
-    final pill = pillOf(tester);
-    expect(pill.color, t.raised);
-    expect((pill.border! as Border).top.color, t.line);
-    expect(labelColor(tester, 'stats', 'Stats'), t.muted);
   });
 
   // In een release-build zet flutter_svg een tekening op de achtergrond om, en

@@ -36,27 +36,10 @@ abstract final class AppTheme {
     );
     return _build(
       Brightness.dark,
-      _stickerDark(tokens),
-      const AssistjeDesign(dark: true),
+      tokens,
+      AssistjeDesign(dark: true, daylight: light(teamColorHex)),
     );
   }
-
-  /// Het donkere palet van board "B4 · Donkere modus" (vogels3 app.css,
-  /// commit `a0d57907`): zwart met een groene ondertoon in plaats van een
-  /// blauwe.
-  static AssistjeTokens _stickerDark(AssistjeTokens t) => t.copyWith(
-    surface: const Color(0xFF1A211C),
-    sunken: const Color(0xFF0F1411),
-    raised: const Color(0xFF262E28),
-    ink: const Color(0xFFEEF2EA),
-    inkSoft: const Color(0xFFCDD4CC),
-    muted: const Color(0xFF9AA69C),
-    line: const Color(0xFF2C352F),
-    lineSoft: const Color(0xFF29312B),
-    control: const Color(0xFF2C352F),
-    track: const Color(0xFF1D241F),
-    surfaceHairline: const Color(0xFF29312B),
-  );
 
   static ThemeData _build(
     Brightness brightness,
@@ -82,11 +65,9 @@ abstract final class AppTheme {
           outlineVariant: t.lineSoft,
         );
 
-    final dark = brightness == Brightness.dark;
-    // Licht: de Scaffolds zijn doorzichtig, zodat de maaibanen onder elke
-    // pagina ([StripedPageTransitionsBuilder]) zichtbaar zijn. Donker: de
-    // effen grond.
-    final scaffold = dark ? t.sunken : Colors.transparent;
+    // De Scaffolds zijn doorzichtig, zodat de maaibanen onder elke pagina
+    // ([StripedPageTransitionsBuilder]) zichtbaar zijn.
+    const scaffold = Colors.transparent;
 
     final base = ThemeData(
       useMaterial3: true,
@@ -126,29 +107,20 @@ abstract final class AppTheme {
       // zonder eigen rand terug op het Android-streepje.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        // Licht: crème-wit (`#fffdf4`) op de witte kaart.
-        fillColor: dark ? t.surface : t.raised,
+        // Crème-wit (`#fffdf4`) op de witte kaart.
+        fillColor: t.raised,
         hintStyle: TextStyle(color: t.muted),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 13,
         ),
-        // Licht (bord Inloggen): inkrand 2,5 en ronding 14, focus in de
-        // clubkleur. Donker: de haarlijn en ronding van altijd.
-        border: dark ? _field(t.line) : _stickerField(AssistjeDesign.ink),
-        enabledBorder: dark
-            ? _field(t.line)
-            : _stickerField(AssistjeDesign.ink),
-        disabledBorder: dark
-            ? _field(t.lineSoft)
-            : _stickerField(AssistjeDesign.dashedLine),
-        focusedBorder: dark
-            ? _field(t.primary, width: 1.5)
-            : _stickerField(t.primary),
-        errorBorder: dark ? _field(_errorRed) : _stickerField(_errorRed),
-        focusedErrorBorder: dark
-            ? _field(_errorRed, width: 1.5)
-            : _stickerField(_errorRed),
+        // Bord Inloggen: inkrand en ronding 14, focus in de clubkleur.
+        border: _stickerField(AssistjeDesign.ink),
+        enabledBorder: _stickerField(AssistjeDesign.ink),
+        disabledBorder: _stickerField(AssistjeDesign.dashedLine),
+        focusedBorder: _stickerField(t.primary),
+        errorBorder: _stickerField(_errorRed),
+        focusedErrorBorder: _stickerField(_errorRed),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: t.surface,
@@ -185,12 +157,6 @@ abstract final class AppTheme {
 
   /// Foutrand van een veld (red-600, zoals `StatusColors.red600`).
   static const _errorRed = Color(0xFFDC2626);
-
-  static OutlineInputBorder _field(Color color, {double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-        borderSide: BorderSide(color: color, width: width),
-      );
 
   /// Het invoerveld als sticker: inkrand 2,5, ronding 14 (zonder schaduw:
   /// je tikt erin, maar het ligt in de kaart).

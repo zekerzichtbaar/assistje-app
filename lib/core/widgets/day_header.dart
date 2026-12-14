@@ -6,8 +6,6 @@ import '../theme/assistje_tokens.dart';
 /// De dagkop (`.day` op het bord Agenda): het dagnummer als zwart blokje
 /// (Archivo Black 18, wit op inkt, ronding 9), de dag in smalle hoofdletters
 /// en daarachter in gewone letter wat je nog moet weten ("december").
-///
-/// In het donker blijft hij wat hij was: het nummer zonder blokje, kleiner.
 class DayHeader extends StatelessWidget {
   const DayHeader({
     super.key,
@@ -32,48 +30,8 @@ class DayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final detail = this.detail;
 
-    if (dark) {
-      return Semantics(
-        header: true,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(4, first ? 2 : 16, 4, 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                number,
-                style: DesignType.wide(fontSize: 18, color: t.ink, height: 1),
-              ),
-              const SizedBox(width: 7),
-              Text(
-                label.toUpperCase(),
-                style: DesignType.cond(
-                  fontSize: 13,
-                  color: t.ink,
-                  height: 1,
-                  letterSpacing: 1.3,
-                ),
-              ),
-              if (detail != null) ...[
-                const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, height: 1, color: t.muted),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
+    final detail = this.detail;
 
     // Bord: `padding: 18px 2px 8px; gap: 8px; align-items: center`.
     return Semantics(

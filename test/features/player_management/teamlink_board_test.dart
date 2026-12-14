@@ -434,49 +434,4 @@ void main() {
       });
     }
   });
-
-  group('teamlink (donker)', () {
-    testWidgets('de oude vorm: 12 van de kant, geen Daan, uitleg in de '
-        'kaart, tekstknoppen, de QR op wit', (tester) async {
-      await _open(tester, dark: true);
-      expect(tester.getRect(_key('tl-active')).left, 12);
-      final card = tester.getRect(_key('tl-active'));
-      final joined = tester.getRect(_key('tl-joined'));
-      expect(joined.top - card.bottom, moreOrLessEquals(12));
-      expect(_key('tl-daan'), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(
-        _in(
-          _key('tl-active'),
-          find.textContaining('Plak deze link in de groepsapp.'),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.widget(_key('tl-rotate')), isA<TextButton>());
-      expect(tester.widget(_key('tl-revoke')), isA<TextButton>());
-      expect(tester.widget(_key('tl-joined')), isA<AppCard>());
-      expect(_key('tl-url-box'), findsNothing);
-
-      await _tap(tester, _key('tl-show-qr'));
-      final face = _box(tester, _key('tl-qr-face'));
-      expect(face.color, Colors.white);
-      expect(face.border, isNull);
-      expect(
-        tester.widget<QrImageView>(_key('tl-qr')).backgroundColor,
-        Colors.white,
-      );
-    });
-
-    testWidgets('ingetrokken: de uitleg in de kaart', (tester) async {
-      await _open(tester, state: 'revoked', dark: true);
-      expect(_key('tl-state-disc'), findsNothing);
-      expect(
-        _in(
-          _key('tl-revoked'),
-          find.textContaining('Niemand kan zich nog aanmelden'),
-        ),
-        findsOneWidget,
-      );
-    });
-  });
 }

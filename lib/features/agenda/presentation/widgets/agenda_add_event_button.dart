@@ -25,10 +25,9 @@ class AgendaAddEventButton extends StatelessWidget {
   }
 }
 
-/// De plusknop (`AddButton.tsx`): een rond stickertje
-/// van 40 pt in de clubkleur met een inkrand en een harde schaduw die bij het
-/// indrukken wegvalt. In het donker alleen de clubkleur. Het tikvlak is
-/// 44 pt.
+/// De plusknop (`AddButton.tsx`): een rond stickertje van 40 pt in de clubkleur
+/// met een inkrand en een harde schaduw die bij het indrukken wegvalt. Het
+/// tikvlak is 44 pt.
 class StickerAddButton extends StatefulWidget {
   const StickerAddButton({super.key, required this.label, required this.onTap});
 
@@ -50,7 +49,7 @@ class _StickerAddButtonState extends State<StickerAddButton> {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    final pressed = _pressed && !design.dark;
+    final pressed = _pressed;
     void tap() {
       unawaited(Haptics.light());
       widget.onTap();
@@ -80,10 +79,7 @@ class _StickerAddButtonState extends State<StickerAddButton> {
               decoration: BoxDecoration(
                 color: t.primary,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: design.dark ? Colors.transparent : AssistjeDesign.ink,
-                  width: 2,
-                ),
+                border: Border.all(color: AssistjeDesign.ink, width: 2),
                 boxShadow: pressed
                     ? const []
                     : design.shadow(StickerLift.button),

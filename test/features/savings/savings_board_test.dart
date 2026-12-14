@@ -424,26 +424,4 @@ void main() {
       });
     }
   });
-
-  group('donker = de oude vorm', () {
-    testWidgets('AppBar, PrimaryButton, geen stickerkop of scheef tegeltje', (
-      tester,
-    ) async {
-      await _open(tester, dark: true);
-      await _openPot(tester, 3);
-      expect(find.byType(AppBar), findsOneWidget);
-      expect(find.byType(SavingsBoardBar), findsNothing);
-      expect(byKey('savings-ring-tile'), findsNothing);
-      expect(
-        inside(byKey('savings-grid'), find.byType(StickerDivider)),
-        findsNothing,
-      );
-      Navigator.of(tester.element(_potScreen)).pop();
-      await tester.pumpAndSettle();
-      await _openForm(tester);
-      expect(tester.widget(byKey('savings-form-submit')), isA<PrimaryButton>());
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(find.byType(SettingsToggleRow), findsNothing);
-    });
-  });
 }

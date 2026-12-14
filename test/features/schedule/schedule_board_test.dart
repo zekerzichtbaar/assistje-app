@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
@@ -564,53 +563,5 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-  });
-
-  group('donker blijft zoals het was', () {
-    testWidgets('formulier: geen Daan, geen kaarten of stickers, gewone '
-        'labels, 16 van de kant', (tester) async {
-      await _open(tester, dark: true);
-      final t = AssistjeTokens.of(tester.element(_form));
-      expect(_daans(_form), 0);
-      expect(inside(_form, find.byType(AppCard)), findsNothing);
-      expect(inside(_form, find.byType(EventChoiceSticker)), findsNothing);
-      expect(inside(_form, find.byType(StickerDivider)), findsNothing);
-      expect(find.text('Datum'), findsOneWidget);
-      expect(tester.getRect(_form).left, 16);
-      final chosen = tester.widget<Material>(
-        inside(byKey('schedule-type-training'), find.byType(Material)).first,
-      );
-      expect(chosen.color, t.primary);
-      final date = tester.widget<Material>(
-        inside(byKey('schedule-date'), find.byType(Material)).first,
-      );
-      expect((date.shape! as RoundedRectangleBorder).side.color, t.line);
-
-      await _tap(tester, 'schedule-submit');
-      expect(
-        tester.widget<Text>(byKey('schedule-form-error')).style?.color,
-        StatusColors.red600,
-      );
-      expect(tester.widget(byKey('schedule-submit')), isA<PrimaryButton>());
-    });
-
-    testWidgets('import-sheet: blokken met haarlijn, platte uitleg, '
-        'onderstreepte link', (tester) async {
-      await _openImport(tester, dark: true);
-      final t = AssistjeTokens.of(tester.element(_sheet));
-      expect(_daans(_sheet), 0);
-      expect(inside(_sheet, find.byType(StickerDivider)), findsNothing);
-      expect(tester.widget(byKey('schedule-import-login-note')), isA<Text>());
-      expect(
-        tester.widget(byKey('schedule-import-send-link')),
-        isA<TextButton>(),
-      );
-      final block = tester.widget<Container>(
-        inside(byKey('schedule-import-plan'), find.byType(Container)).first,
-      );
-      final box = block.decoration! as BoxDecoration;
-      expect(box.color, t.raised);
-      expect((box.border! as Border).top.color, t.line);
-    });
   });
 }

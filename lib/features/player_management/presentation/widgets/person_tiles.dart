@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../profile/presentation/widgets/settings_group.dart';
@@ -86,60 +87,39 @@ Widget _name(
   String? spoken,
 }) {
   final t = AssistjeTokens.of(context);
-  if (!AssistjeDesign.of(context).dark) {
-    // Licht: de naam van een rij zoals op de borden (700 15); past een
-    // label er niet meer naast (smal scherm, grote tekst), dan schuift het
-    // eronder in plaats van over de rand.
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          name,
-          semanticsLabel: spoken,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: t.ink,
-          ),
-        ),
-        ...badges,
-      ],
-    );
-  }
-  return Row(
+  // De naam van een rij zoals op de borden (700 15); past een label er niet
+  // meer naast (smal scherm, grote tekst), dan schuift het eronder in plaats
+  // van over de rand.
+  return Wrap(
+    spacing: 6,
+    runSpacing: 4,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Flexible(
-        child: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: t.ink,
-          ),
+      Text(
+        name,
+        semanticsLabel: spoken,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: t.ink,
         ),
       ),
-      for (final badge in badges) ...[const SizedBox(width: 6), badge],
+      ...badges,
     ],
   );
 }
 
-/// De regel onder de naam (positie, e-mail): licht 13 `muted`, donker 12.
+/// De regel onder de naam (positie, e-mail): 13 `muted`.
 TextStyle _detailStyle(BuildContext context) {
   final t = AssistjeTokens.of(context);
-  return AssistjeDesign.of(context).dark
-      ? TextStyle(fontSize: 12, color: t.muted)
-      : SettingsRow.boardDetailStyle(t);
+  return SettingsRow.boardDetailStyle(t);
 }
 
-/// De avatar met het uitnodigingsstipje. Licht: een eigen stip in de
-/// soortkleur met inkrand (een zon-geel stipje met een witte rand verdwijnt
-/// op een witte kaart); donker het stipje van [AppAvatar].
+/// De avatar met het uitnodigingsstipje. Een eigen stip in de soortkleur met
+/// inkrand (een zon-geel stipje met een witte rand verdwijnt op een witte
+/// kaart).
 Widget _avatarWithInvite(
   BuildContext context, {
   required String name,
@@ -147,17 +127,7 @@ Widget _avatarWithInvite(
   required InviteStatus status,
 }) {
   final l10n = AppLocalizations.of(context);
-  final t = AssistjeTokens.of(context);
-  if (AssistjeDesign.of(context).dark) {
-    return Semantics(
-      label: inviteStatusLabel(l10n, status),
-      child: AppAvatar(
-        name: name,
-        imageUrl: imageUrl,
-        statusColor: inviteStatusColor(t, status),
-      ),
-    );
-  }
+
   return Semantics(
     label: inviteStatusLabel(l10n, status),
     child: Stack(
@@ -186,9 +156,9 @@ Widget _avatarWithInvite(
   );
 }
 
-/// Jouw eigen rij (licht): een zon-gele sticker in de kaart (ronding 12,
-/// schaduw 2, 2/6 van de rand), zoals "onze" rij in een stand. De rand telt
-/// mee in de padding, zodat alles recht onder de andere rijen staat.
+/// Jouw eigen rij: een zon-gele sticker in de kaart (ronding 12, schaduw 2, 2/6
+/// van de rand), zoals "onze" rij in een stand. De rand telt mee in de padding,
+/// zodat alles recht onder de andere rijen staat.
 class PmSelfRow extends StatelessWidget {
   const PmSelfRow({super.key, required this.child});
 
@@ -220,14 +190,14 @@ class PmSelfRow extends StatelessWidget {
       type: MaterialType.transparency,
       borderRadius: BorderRadius.circular(12 - AssistjeDesign.stickerBorder),
       clipBehavior: Clip.antiAlias,
-      child: child,
+      child: Daylight(child: child),
     ),
   );
 }
 
-/// Een icoonknop in een rij (weghalen, herinneren). Licht: de stickerknop
-/// van 44 met schaduw (tikbaar); de prullenbak in `dangerText`. Donker de
-/// kale [IconButton] van altijd. [tapKey] staat op het tikvlak.
+/// Een icoonknop in een rij (weghalen, herinneren). De stickerknop van 44 met
+/// schaduw (tikbaar); de prullenbak in `dangerText`. [tapKey] staat op het
+/// tikvlak.
 Widget _rowButton(
   BuildContext context, {
   required Key tapKey,
@@ -237,14 +207,6 @@ Widget _rowButton(
   bool danger = false,
 }) {
   final t = AssistjeTokens.of(context);
-  if (AssistjeDesign.of(context).dark) {
-    return IconButton(
-      key: tapKey,
-      tooltip: label,
-      onPressed: onTap,
-      icon: PhosphorIcon(icon, size: 16, color: t.muted),
-    );
-  }
   return StickerIconButton(
     tapKey: tapKey,
     label: label,
@@ -252,7 +214,7 @@ Widget _rowButton(
     icon: PhosphorIcon(
       icon,
       size: 18,
-      color: danger ? AssistjeDesign.dangerText : AssistjeDesign.ink,
+      color: danger ? AssistjeDesign.of(context).danger : t.ink,
     ),
   );
 }
@@ -261,10 +223,9 @@ Widget _rowButton(
 /// uitnodigingsstip, naam met badges, positie en het meldingen-icoon.
 /// Tikken opent het beheer van die speler.
 ///
-/// Licht: naam 700 15, positie 13, een inkt-pijltje; [isSelf] (jij speelt
-/// zelf mee) is een zon-gele sticker, zonder "Jij"-label. De
-/// aanvoerder krijgt perzik in plaats van de clubkleur (die is alleen voor
-/// de hoofdactie).
+/// Naam 700 15, positie 13, een inkt-pijltje; [isSelf] (jij speelt zelf mee) is
+/// een zon-gele sticker, zonder "Jij"-label. De aanvoerder krijgt perzik in
+/// plaats van de clubkleur (die is alleen voor de hoofdactie).
 class ManagedPlayerTile extends StatelessWidget {
   const ManagedPlayerTile({
     super.key,
@@ -278,15 +239,14 @@ class ManagedPlayerTile extends StatelessWidget {
   final String positionLabel;
   final VoidCallback onTap;
 
-  /// Jouw eigen spelersprofiel (licht: de gele sticker).
+  /// Jouw eigen spelersprofiel (de gele sticker).
   final bool isSelf;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final self = isSelf && !dark;
+
+    final self = isSelf;
     final badges = <Widget>[
       // Een stickertje dat opvalt.
       if (player.isInjured)
@@ -297,10 +257,7 @@ class ManagedPlayerTile extends StatelessWidget {
         PmBadge(
           key: ValueKey('pm-captain-${player.id}'),
           label: l10n.pmBadgeCaptain,
-          // Donker de aanvoerder in de clubkleur, met de contrastletter;
-          // licht perzik (de clubkleur is voor de hoofdactie).
-          sticker: dark ? t.primary : AssistjeDesign.peach,
-          stickerForeground: dark ? t.primaryContrast : null,
+          sticker: AssistjeDesign.peach,
         ),
       if (player.isTrainer)
         PmBadge(
@@ -311,7 +268,7 @@ class ManagedPlayerTile extends StatelessWidget {
       if (player.isGuest)
         PmBadge(label: l10n.pmBadgeGuest, sticker: AssistjeDesign.sun),
     ];
-    final side = self ? 14 - PmSelfRow.inset : (dark ? 16.0 : 14.0);
+    final side = self ? 14 - PmSelfRow.inset : 14.0;
     final tile = Semantics(
       button: true,
       child: InkWell(
@@ -368,14 +325,7 @@ class ManagedPlayerTile extends StatelessWidget {
                 hasNativeApp: player.hasNativeApp,
               ),
               const SizedBox(width: 6),
-              if (dark)
-                PhosphorIcon(
-                  PhosphorIconsBold.caretRight,
-                  size: 16,
-                  color: t.muted,
-                )
-              else
-                SettingsRow.boardChevron,
+              SettingsRow.boardChevron,
             ],
           ),
         ),
@@ -385,9 +335,9 @@ class ManagedPlayerTile extends StatelessWidget {
   }
 }
 
-/// Een trainer zonder spelersprofiel, met prullenbak (niet bij jezelf).
-/// Licht: jezelf is de zon-gele sticker (zonder "Jij"-label), de
-/// prullenbak een stickerknop van 44.
+/// Een trainer zonder spelersprofiel, met prullenbak (niet bij jezelf). Jezelf
+/// is de zon-gele sticker (zonder "Jij"-label), de prullenbak een stickerknop
+/// van 44.
 class ManagedTrainerTile extends StatelessWidget {
   const ManagedTrainerTile({super.key, required this.trainer, this.onRemove});
 
@@ -397,66 +347,56 @@ class ManagedTrainerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final self = trainer.isSelf && !dark;
+
+    final self = trainer.isSelf;
     final onRemove = this.onRemove;
-    final row = Row(
-      children: [
-        const SizedBox(width: 32),
-        AppAvatar(name: trainer.name, imageUrl: trainer.avatarUrl),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _name(
-                context,
-                trainer.name,
-                [
-                  if (trainer.isSelf && dark)
-                    PmBadge(
-                      label: l10n.pmBadgeSelf,
-                      sticker: AssistjeDesign.chosenPresent,
-                    ),
-                ],
-                spoken: self ? '${trainer.name}, ${l10n.pmBadgeSelf}' : null,
-              ),
-              if ((trainer.email ?? '').isNotEmpty)
-                Text(
-                  trainer.email!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _detailStyle(context),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        PushStatusIcon(
-          status: trainer.pushStatus,
-          hasNativeApp: trainer.hasNativeApp,
-        ),
-        if (onRemove != null) ...[
-          if (!dark) const SizedBox(width: 8),
-          _rowButton(
-            context,
-            tapKey: ValueKey('pm-trainer-remove-${trainer.id}'),
-            label: l10n.pmRemoveTrainerLabel(trainer.name),
-            icon: PhosphorIconsBold.trash,
-            danger: true,
-            onTap: onRemove,
-          ),
-        ] else if (dark)
+    // Een eigen context: op jouw gele rij gelden de lichte kleuren.
+    final row = Builder(
+      builder: (context) => Row(
+        children: [
+          const SizedBox(width: 32),
+          AppAvatar(name: trainer.name, imageUrl: trainer.avatarUrl),
           const SizedBox(width: 12),
-      ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _name(
+                  context,
+                  trainer.name,
+                  [],
+                  spoken: self ? '${trainer.name}, ${l10n.pmBadgeSelf}' : null,
+                ),
+                if ((trainer.email ?? '').isNotEmpty)
+                  Text(
+                    trainer.email!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _detailStyle(context),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          PushStatusIcon(
+            status: trainer.pushStatus,
+            hasNativeApp: trainer.hasNativeApp,
+          ),
+          if (onRemove != null) ...[
+            const SizedBox(width: 8),
+            _rowButton(
+              context,
+              tapKey: ValueKey('pm-trainer-remove-${trainer.id}'),
+              label: l10n.pmRemoveTrainerLabel(trainer.name),
+              icon: PhosphorIconsBold.trash,
+              danger: true,
+              onTap: onRemove,
+            ),
+          ],
+        ],
+      ),
     );
-    if (dark) {
-      return Padding(
-        key: ValueKey('pm-trainer-${trainer.id}'),
-        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
-        child: row,
-      );
-    }
+
     final padded = Padding(
       key: self ? null : ValueKey('pm-trainer-${trainer.id}'),
       padding: EdgeInsets.symmetric(
@@ -474,9 +414,9 @@ class ManagedTrainerTile extends StatelessWidget {
   }
 }
 
-/// Een toeschouwer: opnieuw uitnodigen (zolang open) en weghalen. Licht:
-/// beide als stickerknop van 44 (de prullenbak in `dangerText`), het
-/// uitnodigingsstipje in de soortkleur.
+/// Een toeschouwer: opnieuw uitnodigen (zolang open) en weghalen. Beide als
+/// stickerknop van 44 (de prullenbak in `dangerText`), het uitnodigingsstipje
+/// in de soortkleur.
 class ManagedSpectatorTile extends StatelessWidget {
   const ManagedSpectatorTile({
     super.key,
@@ -492,19 +432,17 @@ class ManagedSpectatorTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final pending = spectator.inviteStatus == InviteStatus.pending;
     final onResend = this.onResend;
     final onRemove = this.onRemove;
     final resend = pending && onResend != null;
     return Padding(
       key: ValueKey('pm-spectator-${spectator.id}'),
-      padding: dark
-          ? const EdgeInsets.fromLTRB(16, 10, 4, 10)
-          : EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: resend || onRemove != null ? 8 : 10,
-            ),
+      padding: EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: resend || onRemove != null ? 8 : 10,
+      ),
       child: Row(
         children: [
           const SizedBox(width: 32),
@@ -530,7 +468,7 @@ class ManagedSpectatorTile extends StatelessWidget {
             ),
           ),
           if (resend) ...[
-            if (!dark) const SizedBox(width: 8),
+            const SizedBox(width: 8),
             _rowButton(
               context,
               tapKey: ValueKey('pm-spectator-resend-${spectator.id}'),
@@ -540,7 +478,7 @@ class ManagedSpectatorTile extends StatelessWidget {
             ),
           ],
           if (onRemove != null) ...[
-            if (!dark) const SizedBox(width: 8),
+            const SizedBox(width: 8),
             _rowButton(
               context,
               tapKey: ValueKey('pm-spectator-remove-${spectator.id}'),
@@ -549,8 +487,7 @@ class ManagedSpectatorTile extends StatelessWidget {
               danger: true,
               onTap: onRemove,
             ),
-          ] else if (dark)
-            const SizedBox(width: 12),
+          ],
         ],
       ),
     );

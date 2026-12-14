@@ -243,8 +243,7 @@ class _ReportBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -257,20 +256,10 @@ class _ReportBody extends ConsumerWidget {
             onEdit: (player) => _editStats(context, ref, player),
             onImport: report.canImport ? () => _import(context, ref) : null,
           )
-        else if (!dark)
-          // Licht: Daan legt het uit (stickervel, regel 6).
+        else
           DaanBubble(
             key: const ValueKey('report-timeline-note'),
             text: l10n.reportTimelineNote,
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              l10n.reportTimelineNote,
-              key: const ValueKey('report-timeline-note'),
-              style: TextStyle(fontSize: 13, color: t.muted),
-            ),
           ),
       ],
     );
@@ -292,9 +281,9 @@ class _ScoreCard extends StatelessWidget {
       ? AssistjeDesign.chosenAbsent
       : Colors.white;
 
-  /// Licht: een platte kaart (alleen de knop is tikbaar) met de stand als
-  /// schuin groot-cijfervlak (stickervel, regel 5: één ding scheef) in de
-  /// kleur van de uitslag, en de setstanden als labeltjes.
+  /// Een platte kaart (alleen de knop is tikbaar) met de stand als schuin
+  /// groot-cijfervlak (stickervel, regel 5: één ding scheef) in de kleur van de
+  /// uitslag, en de setstanden als labeltjes.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -306,11 +295,11 @@ class _ScoreCard extends StatelessWidget {
     final theirs = event.weAreHome ? away : home;
     final sets = [...report.sets]
       ..sort((a, b) => a.setNumber.compareTo(b.setNumber));
-    const team = TextStyle(
+    final team = TextStyle(
       fontSize: 15,
       height: 1.25,
       fontWeight: FontWeight.w700,
-      color: AssistjeDesign.ink,
+      color: t.ink,
     );
     final stacked = reportStacked(context);
 
@@ -343,7 +332,9 @@ class _ScoreCard extends StatelessWidget {
               style: DesignType.wide(
                 fontSize: 34,
                 height: 1.1,
-                color: hasScore ? AssistjeDesign.ink : t.muted,
+                color: hasScore
+                    ? AssistjeDesign.ink
+                    : AssistjeTokens.onFill(context, Colors.white).muted,
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
@@ -446,101 +437,12 @@ class _ScoreCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final event = report.event;
-    final hasScore = report.homeScore != null || report.awayScore != null;
-    final team = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.ink,
-    );
-    final sets = [...report.sets]
-      ..sort((a, b) => a.setNumber.compareTo(b.setNumber));
-
-    return AppCard(
-      key: const ValueKey('report-score-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ReportLabel(l10n.reportScoreTitle),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  event.homeTeam ?? l10n.reportHome,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: team,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  hasScore
-                      ? '${report.homeScore ?? 0} - ${report.awayScore ?? 0}'
-                      : '– - –',
-                  key: const ValueKey('report-score'),
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: hasScore ? t.ink : t.muted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  event.awayTeam ?? l10n.reportAway,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: team,
-                ),
-              ),
-            ],
-          ),
-          if (report.usesSets && sets.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              key: const ValueKey('report-sets'),
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final set in sets)
-                  AppPill(
-                    label: l10n.reportSetScore(set.homePoints, set.awayPoints),
-                  ),
-              ],
-            ),
-          ],
-          if (!hasScore) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.reportNoScore,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: t.muted),
-            ),
-          ],
-          const SizedBox(height: 16),
-          SecondaryButton(
-            key: const ValueKey('report-edit-score'),
-            label: report.usesSets ? l10n.reportEditSets : l10n.reportEditScore,
-            icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
-            expand: true,
-            onPressed: onEdit,
-          ),
-        ],
-      ),
-    );
+    return _board(context);
   }
 }
 
-/// Een setstand als labeltje (licht): de kleur van de uitslag, inkrand
-/// zonder schaduw (alleen informatie), het cijfer in Archivo Black.
+/// Een setstand als labeltje: de kleur van de uitslag, inkrand zonder schaduw
+/// (alleen informatie), het cijfer in Archivo Black.
 class _SetTag extends StatelessWidget {
   const _SetTag({super.key, required this.label, required this.fill});
 
@@ -594,8 +496,8 @@ class _FlagSection extends ConsumerWidget {
     }
   }
 
-  /// Licht: een platte kaart (alleen de knop is tikbaar) met de beurten
-  /// onder elkaar, gescheiden door stippellijnen.
+  /// Een platte kaart (alleen de knop is tikbaar) met de beurten onder elkaar,
+  /// gescheiden door stippellijnen.
   Widget _board(
     BuildContext context,
     WidgetRef ref,
@@ -661,11 +563,11 @@ class _FlagSection extends ConsumerWidget {
                           (i < flag.names.length ? flag.names[i] : '—'),
                       shift.fromMinute,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.25,
                       fontWeight: FontWeight.w700,
-                      color: AssistjeDesign.ink,
+                      color: t.ink,
                     ),
                   ),
                 ),
@@ -686,78 +588,9 @@ class _FlagSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(flagDutyControllerProvider(reportKey));
     final flag = async.value;
-    if (!AssistjeDesign.of(context).dark) {
-      return _board(context, ref, flag, failed: async.hasError);
-    }
-
-    if (flag == null) {
-      if (!async.hasError) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: AppCard(
-          key: const ValueKey('report-flag-error'),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.reportFlagLoadError,
-                  style: TextStyle(fontSize: 14, color: t.inkSoft),
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    ref.invalidate(flagDutyControllerProvider(reportKey)),
-                child: Text(l10n.retry),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: AppCard(
-        key: const ValueKey('report-flag-card'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ReportLabel(l10n.reportFlagTitle),
-            const SizedBox(height: 8),
-            if (flag.shifts.isEmpty)
-              Text(
-                l10n.reportFlagNone,
-                style: TextStyle(fontSize: 14, color: t.muted),
-              )
-            else
-              for (final (i, shift) in flag.shifts.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    l10n.reportFlagShift(
-                      flag.candidate(shift.key)?.name ??
-                          (i < flag.names.length ? flag.names[i] : '—'),
-                      shift.fromMinute,
-                    ),
-                    style: TextStyle(fontSize: 14, color: t.ink),
-                  ),
-                ),
-            const SizedBox(height: 12),
-            SecondaryButton(
-              key: const ValueKey('report-edit-flag'),
-              label: l10n.reportFlagAssign,
-              icon: const AppIcon(PhosphorIconsBold.flag, size: 16),
-              expand: true,
-              onPressed: () => _edit(context, ref, flag),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _board(context, ref, flag, failed: async.hasError);
   }
 }
 
@@ -774,11 +607,12 @@ class _StatsCard extends StatelessWidget {
   final ValueChanged<ReportPlayer> onEdit;
   final VoidCallback? onImport;
 
-  /// Licht: zonder opstelling een crème paneel (alleen informatie); de
-  /// spelers in één kaart met schaduw (elke rij opent het blad), gescheiden
-  /// door stippellijnen; Daan sluit de lijst af met de uitleg, of zegt het
-  /// als er nog niemand is.
+  /// Zonder opstelling een crème paneel (alleen informatie); de spelers in één
+  /// kaart met schaduw (elke rij opent het blad), gescheiden door
+  /// stippellijnen; Daan sluit de lijst af met de uitleg, of zegt het als er
+  /// nog niemand is.
   Widget _board(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final players = report.players;
     final headline = headlineStatColumns(report.statColumns);
@@ -796,20 +630,16 @@ class _StatsCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AppIcon(
-                  PhosphorIconsBold.info,
-                  size: 18,
-                  color: AssistjeDesign.ink,
-                ),
+                AppIcon(PhosphorIconsBold.info, size: 18, color: t.ink),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     l10n.reportStatsNoLineup,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
-                      color: AssistjeDesign.ink,
+                      color: t.ink,
                     ),
                   ),
                 ),
@@ -840,7 +670,7 @@ class _StatsCard extends StatelessWidget {
                   header: true,
                   child: Text(
                     l10n.reportStatsIntro.toUpperCase(),
-                    style: SettingsSection.boardTitleStyle(),
+                    style: SettingsSection.boardTitleStyle(context),
                   ),
                 ),
                 if (onImport != null)
@@ -904,116 +734,7 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final players = report.players;
-    final headline = headlineStatColumns(report.statColumns);
-    final small = TextStyle(fontSize: 12, color: t.muted);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!dark) return _board(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (report.lineup.isEmpty)
-          Container(
-            key: const ValueKey('report-no-lineup'),
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            // Een gele sticker (huisstijlgeel met inkrand).
-            decoration: BoxDecoration(
-              color: dark
-                  ? AssistjeDesign.sun.withValues(alpha: 0.18)
-                  : AssistjeDesign.sun,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-              border: dark
-                  ? null
-                  : Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    ),
-            ),
-            child: Text(
-              l10n.reportStatsNoLineup,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: dark ? t.ink : AssistjeDesign.ink,
-              ),
-            ),
-          ),
-        AppCard(
-          key: const ValueKey('report-stats-card'),
-          padding: EdgeInsets.zero,
-          child: players.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    l10n.reportStatsEmpty,
-                    key: const ValueKey('report-stats-empty'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: t.muted),
-                  ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.reportStatsIntro,
-                              style: TextStyle(fontSize: 14, color: t.inkSoft),
-                            ),
-                          ),
-                          if (onImport != null)
-                            TextButton(
-                              key: const ValueKey('report-import'),
-                              onPressed: onImport,
-                              child: Text(l10n.reportStatsImport),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const StickerDivider(),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: Row(
-                        children: [
-                          Expanded(child: ReportLabel(l10n.reportStatsPlayer)),
-                          for (final column in headline)
-                            SizedBox(
-                              width: 48,
-                              child: Center(
-                                key: ValueKey('report-col-$column'),
-                                child: ReportLabel(statLabel(l10n, column)),
-                              ),
-                            ),
-                          const SizedBox(width: 20),
-                        ],
-                      ),
-                    ),
-                    for (final player in players)
-                      _StatsRow(
-                        player: player,
-                        columns: headline,
-                        values: report.statsFor(player.id),
-                        onTap: () => onEdit(player),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Text(
-                        '${l10n.reportStatsEditHint} ${l10n.reportStatsFootnote}',
-                        style: small,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ],
-    );
+    return _board(context);
   }
 }
 
@@ -1033,12 +754,12 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return InkWell(
       key: ValueKey('report-player-${player.id}'),
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: dark ? 10 : 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             Expanded(
@@ -1048,52 +769,32 @@ class _StatsRow extends StatelessWidget {
                     : '${player.shirtNumber}. ${player.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: dark
-                    ? TextStyle(fontSize: 14, color: t.ink)
-                    : const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AssistjeDesign.ink,
-                      ),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
+                ),
               ),
             ),
             for (final column in columns)
               SizedBox(
                 width: 48,
-                child: dark
-                    ? Text(
-                        '${values[column] ?? 0}',
-                        key: ValueKey('report-value-${player.id}-$column'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${values[column] ?? 0}',
+                    key: ValueKey('report-value-${player.id}-$column'),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style:
+                        DesignType.wide(
+                          fontSize: 15,
                           color: (values[column] ?? 0) == 0 ? t.muted : t.ink,
+                        ).copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                      )
-                    // Licht: cijfers in Archivo Black; ze krimpen, breken
-                    // nooit.
-                    : FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${values[column] ?? 0}',
-                          key: ValueKey('report-value-${player.id}-$column'),
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          style:
-                              DesignType.wide(
-                                fontSize: 15,
-                                color: (values[column] ?? 0) == 0
-                                    ? t.muted
-                                    : AssistjeDesign.ink,
-                              ).copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                      ),
+                  ),
+                ),
               ),
             Icon(PhosphorIconsBold.caretRight, size: 14, color: t.muted),
             const SizedBox(width: 6),

@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -125,8 +123,7 @@ class _SeasonFormState extends State<_SeasonForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final labelError = _labelError ?? seasonsFieldError(_error, ['label']);
     final fromError = seasonsFieldError(_error, ['starts_on']);
     final toError = seasonsFieldError(_error, ['ends_on']);
@@ -134,7 +131,7 @@ class _SeasonFormState extends State<_SeasonForm> {
         ? seasonsErrorText(l10n, _error)
         : null;
     final datesError = _datesError;
-    // Licht: naam | datums | uitleg, gescheiden door een stippellijn.
+    // Naam | datums | uitleg, gescheiden door een stippellijn.
     final gap = seasonsSheetGap(context);
 
     return Padding(
@@ -148,18 +145,7 @@ class _SeasonFormState extends State<_SeasonForm> {
               formError,
               key: const ValueKey('season-form-error'),
             ),
-          if (dark) ...[
-            Text(
-              l10n.seasonsLabel,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            ),
-            const SizedBox(height: 6),
-          ] else
-            SettingsFieldLabel(l10n.seasonsLabel),
+          SettingsFieldLabel(l10n.seasonsLabel),
           TextField(
             key: const ValueKey('season-label'),
             controller: _label,
@@ -170,7 +156,7 @@ class _SeasonFormState extends State<_SeasonForm> {
             decoration: InputDecoration(
               hintText: l10n.seasonsLabelHint,
               errorText: labelError,
-              errorStyle: dark ? null : SettingsHint.boardErrorStyle,
+              errorStyle: SettingsHint.boardErrorStyle(context),
             ),
           ),
           gap,
@@ -192,58 +178,25 @@ class _SeasonFormState extends State<_SeasonForm> {
             onTap: _busy ? null : () => _pick(from: false),
           ),
           if (datesError != null)
-            if (dark) ...[
-              const SizedBox(height: 6),
-              Text(
-                datesError,
-                key: const ValueKey('season-dates-error'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: StatusColors.red600,
-                ),
-              ),
-            ] else
-              SettingsHint(
-                datesError,
-                key: const ValueKey('season-dates-error'),
-                error: true,
-              ),
+            SettingsHint(
+              datesError,
+              key: const ValueKey('season-dates-error'),
+              error: true,
+            ),
           gap,
-          // Licht: een crème paneel met inkrand zonder schaduw (het
-          // informeert alleen).
-          if (dark)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: t.raised,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-              ),
-              child: Text(
-                l10n.seasonsSeasonFormNote,
-                style: TextStyle(fontSize: 13, color: t.inkSoft),
-              ),
-            )
-          else
-            SettingsNotice(
-              key: const ValueKey('season-form-note'),
-              text: l10n.seasonsSeasonFormNote,
-            ),
-          SizedBox(height: dark ? 16 : 20),
-          if (dark)
-            PrimaryButton(
-              key: const ValueKey('season-save'),
-              label: l10n.seasonsSave,
-              expand: true,
-              loading: _busy,
-              onPressed: _busy ? null : _submit,
-            )
-          else
-            SettingsSaveButton(
-              key: const ValueKey('season-save'),
-              label: l10n.seasonsSave,
-              loading: _busy,
-              onPressed: _busy ? null : _submit,
-            ),
+          // Een crème paneel met inkrand zonder schaduw (het informeert
+          // alleen).
+          SettingsNotice(
+            key: const ValueKey('season-form-note'),
+            text: l10n.seasonsSeasonFormNote,
+          ),
+          const SizedBox(height: 20),
+          SettingsSaveButton(
+            key: const ValueKey('season-save'),
+            label: l10n.seasonsSave,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
           SeasonsCancelButton(
             key: const ValueKey('season-cancel'),
             onPressed: _busy ? null : () => Navigator.of(context).pop(false),

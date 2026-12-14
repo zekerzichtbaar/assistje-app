@@ -3,9 +3,7 @@ import 'dart:math' as math;
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
-import 'package:assistje/features/event/presentation/widgets/event_match_field.dart';
 import 'package:assistje/features/event/presentation/widgets/light_team_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -357,24 +355,6 @@ void main() {
         findsOneWidget,
       );
 
-      await _close(tester, container);
-    });
-
-    testWidgets('donker blijft de oude kaart', (tester) async {
-      final (container, _) = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MatchStickerCard), findsOneWidget);
-      expect(find.byType(EventMatchField), findsOneWidget);
-      expect(find.byType(LightTeamMark), findsNothing);
-      expect(_key('live-clock'), findsNothing);
-      expect(_key('live-chip'), findsNothing);
-      expect(find.text('Tijdlijn'), findsNothing);
-      // Het oude speeltijdlabel boven het bordje.
-      expect(tester.widget<Text>(_key('match-field-above')).data, "12'");
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
       await _close(tester, container);
     });
   });

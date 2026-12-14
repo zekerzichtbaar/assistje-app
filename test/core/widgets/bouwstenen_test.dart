@@ -36,14 +36,6 @@ void main() {
       expect(find.byKey(const ValueKey('title')), findsOneWidget);
       expect(find.bySemanticsLabel('Agenda'), findsOneWidget);
     });
-
-    testWidgets('donker: de vette titel van 28, zonder streep', (tester) async {
-      await pumpThemed(tester, const ScreenHeader(title: 'Agenda'), dark: true);
-      expect(find.byType(MarkedTitle), findsNothing);
-      final text = tester.widget<Text>(find.text('Agenda'));
-      expect(text.style!.fontSize, 28);
-      expect(text.style!.fontWeight, FontWeight.w700);
-    });
   });
 
   group('icoonknop', () {
@@ -132,27 +124,6 @@ void main() {
         0.4,
       );
     });
-
-    testWidgets('donker: rond knopje met haarlijn, geen schaduw', (
-      tester,
-    ) async {
-      await pumpThemed(tester, button(onTap: () {}), dark: true);
-      expect(find.byType(AnimatedContainer), findsNothing);
-      final deco =
-          tester
-                  .widget<Container>(
-                    find
-                        .descendant(
-                          of: find.byKey(const ValueKey('ib')),
-                          matching: find.byType(Container),
-                        )
-                        .first,
-                  )
-                  .decoration!
-              as BoxDecoration;
-      expect(deco.shape, BoxShape.circle);
-      expect(deco.boxShadow, isNull);
-    });
   });
 
   group('dagkop', () {
@@ -179,16 +150,6 @@ void main() {
       expect(label.style!.fontSize, 15);
       expect(find.text('december'), findsOneWidget);
     });
-
-    testWidgets('donker: het nummer zonder blokje', (tester) async {
-      await pumpThemed(
-        tester,
-        const DayHeader(number: '12', label: 'Donderdag'),
-        dark: true,
-      );
-      expect(find.byKey(const ValueKey('day-header-number')), findsNothing);
-      expect(find.text('12'), findsOneWidget);
-    });
   });
 
   group('stickergroep', () {
@@ -209,16 +170,6 @@ void main() {
         AssistjeDesign.dashedLine,
       );
       expect(find.byType(Divider), findsNothing);
-    });
-
-    testWidgets('donker: de haarlijn', (tester) async {
-      await pumpThemed(
-        tester,
-        const Column(children: [Text('a'), StickerDivider(), Text('b')]),
-        dark: true,
-      );
-      expect(find.byKey(const ValueKey('sticker-divider')), findsNothing);
-      expect(find.byType(Divider), findsOneWidget);
     });
   });
 
@@ -248,43 +199,6 @@ void main() {
       expect(deco.color, AssistjeDesign.sun);
       expect(deco.border!.top.color, AssistjeDesign.ink);
       expect(find.text('JIJ'), findsOneWidget);
-    });
-
-    testWidgets('donker: recht', (tester) async {
-      await pumpThemed(tester, const YouTag(label: 'Jij'), dark: true);
-      expect(
-        find.descendant(
-          of: find.byType(YouTag),
-          matching: find.byType(Transform),
-        ),
-        findsNothing,
-      );
-      expect(find.text('Jij'), findsOneWidget);
-    });
-  });
-
-  group('invoerveld', () {
-    testBothThemes('licht inkrand 1,5 en ronding 14, donker haarlijn', (
-      tester,
-      dark,
-    ) async {
-      await pumpThemed(
-        tester,
-        const Padding(padding: EdgeInsets.all(16), child: TextField()),
-        dark: dark,
-      );
-      final theme = Theme.of(tester.element(find.byType(TextField)));
-      final border =
-          theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
-      expect(theme.inputDecorationTheme.fillColor, isNotNull);
-      if (dark) {
-        expect(border.borderSide.width, 1);
-      } else {
-        expect(theme.inputDecorationTheme.fillColor, const Color(0xFFFFFDF4));
-        expect(border.borderSide.color, AssistjeDesign.ink);
-        expect(border.borderSide.width, AssistjeDesign.stickerBorder);
-        expect(border.borderRadius, BorderRadius.circular(14));
-      }
     });
   });
 
@@ -332,26 +246,24 @@ void main() {
       );
       expect(tester.getCenter(knob).dy, tester.getCenter(track).dy);
     });
+  });
 
-    testWidgets('donker: 48×28 zonder inkrand, bolletje op 4 van boven, '
-        'onder en 3 van de kant', (tester) async {
+  group('invoerveld', () {
+    testBothThemes('inkrand 1,5 en ronding 14', (tester, dark) async {
       await pumpThemed(
         tester,
-        Center(child: StickerSwitch(value: true, onChanged: (_) {})),
-        dark: true,
+        const Padding(padding: EdgeInsets.all(16), child: TextField()),
+        dark: dark,
       );
-      final track = find.byKey(const ValueKey('sticker-switch-track'));
-      expect(tester.getSize(track), const Size(48, 28));
-      final deco =
-          tester.widget<AnimatedContainer>(track).decoration! as BoxDecoration;
-      expect(deco.border!.top.color, Colors.transparent);
-      final rect = tester.getRect(track);
-      final knob = tester.getRect(
-        find.byKey(const ValueKey('sticker-switch-knob')),
-      );
-      expect(knob.top - rect.top, 4);
-      expect(rect.bottom - knob.bottom, 4);
-      expect(rect.right - knob.right, 3);
+      final theme = Theme.of(tester.element(find.byType(TextField)));
+      final border =
+          theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
+      if (!dark) {
+        expect(theme.inputDecorationTheme.fillColor, const Color(0xFFFFFDF4));
+      }
+      expect(border.borderSide.color, AssistjeDesign.ink);
+      expect(border.borderSide.width, AssistjeDesign.stickerBorder);
+      expect(border.borderRadius, BorderRadius.circular(14));
     });
   });
 }

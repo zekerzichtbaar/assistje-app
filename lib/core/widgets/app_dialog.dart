@@ -110,9 +110,7 @@ class _ConfirmSheetBody extends StatelessWidget {
             foregroundColor: t.muted,
             minimumSize: const Size.fromHeight(40),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                AssistjeDesign.of(context).buttonCorner,
-              ),
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
             ),
             textStyle: const TextStyle(
               // Een knopstijl erft het lettertype van het thema niet.

@@ -11,7 +11,6 @@ import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../player_management/application/player_management_controller.dart';
@@ -163,10 +162,9 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
       content = const [SliverToBoxAdapter(child: PlayerDetailSkeleton())];
     }
 
-    // Titel in de topbar. Zelfde key als de placeholder: de shell-tests
-    // lezen de titel via `placeholder-title`. Opzij 18 in licht (zoals de
-    // borden), 12 in donker.
-    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
+    // Titel in de topbar. Zelfde key als de placeholder: de shell-tests lezen
+    // de titel via `placeholder-title`. Opzij 18 (zoals de borden).
+    const side = 18.0;
     return ShellBar(
       title: l10n.screenPlayer,
       titleKey: const Key('placeholder-title'),
@@ -233,13 +231,13 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
       if (detail.duties.isNotEmpty) PlayerDutiesCard(duties: detail.duties),
     ];
 
-    // 14 tussen de blokken in licht, 12 in donker.
-    final gap = AssistjeDesign.of(context).dark ? 12.0 : 14.0;
+    // 14 tussen de blokken.
+    const gap = 14.0;
     return [
       SliverList.separated(
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => SizedBox(height: gap),
+        separatorBuilder: (context, index) => const SizedBox(height: gap),
       ),
     ];
   }

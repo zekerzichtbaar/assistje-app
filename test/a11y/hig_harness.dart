@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
+import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/striped_background.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,10 @@ const _devices = [
 
 /// Tekstgroottes: standaard en AX5 (Body 53 pt / 17 pt).
 const _scales = {'1x': 1.0, 'ax5': 3.12};
+
+/// Het thema: licht op elke tekstgrootte, donker alleen op de standaardgrootte
+/// (de indeling is dezelfde, alleen de kleuren verschillen).
+const _modes = {'': ThemeMode.light, 'donker-': ThemeMode.dark};
 
 /// Eén audit-geval: een scherm, en optioneel een handeling die er een sheet
 /// of dialoog op opent ([open]); [label] onderscheidt die gevallen.
@@ -178,124 +183,177 @@ Future<void> auditTap(WidgetTester tester, Finder finder) async {
   await pumpAuditFrames(tester);
 }
 
-/// Registreert per toestel × tekstgrootte × [screens] een audit-test.
+/// Registreert per toestel × thema × tekstgrootte × [screens] een audit-test.
+/// Waar alles op het scherm staat: per render-object het soort en de plek.
+/// Zonder de keuze licht/donker op Profiel: die wijst zelf het thema aan.
+List<String> _layoutOf(WidgetTester tester) {
+  final out = <String>[];
+  final choice = find.byKey(const ValueKey('profile-theme-pills')).evaluate();
+  final skip = choice.isEmpty ? null : choice.first.renderObject;
+  void visit(RenderObject node) {
+    if (node == skip) return;
+    if (node is RenderBox && node.hasSize && node.attached) {
+      final at = node.localToGlobal(Offset.zero);
+      final text = node is RenderParagraph
+          ? ' "${node.text.toPlainText()}"'
+          : '';
+      out.add(
+        '${node.runtimeType}$text ${at.dx.toStringAsFixed(1)},'
+        '${at.dy.toStringAsFixed(1)} ${node.size.width.toStringAsFixed(1)}x'
+        '${node.size.height.toStringAsFixed(1)}',
+      );
+    }
+    node.visitChildren(visit);
+  }
+
+  visit(tester.renderObject(find.byType(AssistjeApp)));
+  return out;
+}
+
 void registerAudit(List<AuditScreen> screens) {
   setUpAll(_loadFonts);
 
   for (final device in _devices) {
-    for (final scale in _scales.entries) {
-      for (final screen in screens) {
-        final name =
-            '${device.name}-${scale.key}${screen.path.replaceAll('/', '_')}'
-            '${screen.label == null ? '' : '+${screen.label}'}';
-        testWidgets(name, (tester) async {
-          debugDefaultTargetPlatformOverride = screen.platform;
-          tester.view
-            ..physicalSize = device.size * device.ratio
-            ..devicePixelRatio = device.ratio
-            ..padding = FakeViewPadding(
-              top: device.top * device.ratio,
-              bottom: device.bottom * device.ratio,
-            )
-            ..viewPadding = FakeViewPadding(
-              top: device.top * device.ratio,
-              bottom: device.bottom * device.ratio,
+    for (final MapEntry(key: prefix, value: mode) in _modes.entries) {
+      for (final scale in _scales.entries) {
+        if (mode == ThemeMode.dark && scale.value != 1) continue;
+        for (final screen in screens) {
+          final name =
+              '$prefix${device.name}-${scale.key}${screen.path.replaceAll('/', '_')}'
+              '${screen.label == null ? '' : '+${screen.label}'}';
+          testWidgets(name, (tester) async {
+            debugDefaultTargetPlatformOverride = screen.platform;
+            tester.view
+              ..physicalSize = device.size * device.ratio
+              ..devicePixelRatio = device.ratio
+              ..padding = FakeViewPadding(
+                top: device.top * device.ratio,
+                bottom: device.bottom * device.ratio,
+              )
+              ..viewPadding = FakeViewPadding(
+                top: device.top * device.ratio,
+                bottom: device.bottom * device.ratio,
+              );
+            tester.platformDispatcher.textScaleFactorTestValue = scale.value;
+            addTearDown(() {
+              tester.view.reset();
+              tester.platformDispatcher.clearTextScaleFactorTestValue();
+            });
+
+            // Effen grond in de donkerste maaibaan: de contrastmeting kent maar
+            // één achtergrondkleur en zou anders de twee banen verwarren.
+            StripedBackground.debugSolidGround = true;
+            addTearDown(() => StripedBackground.debugSolidGround = false);
+
+            // Layoutfouten verzamelen in plaats van meteen te falen.
+            final layoutErrors = <String>[];
+            final previous = FlutterError.onError;
+            FlutterError.onError = (details) {
+              layoutErrors.add(details.exceptionAsString().split('\n').first);
+            };
+
+            final membership = ApiFixtures.membership(
+              role: screen.trainer ? 'trainer' : 'player',
+              abilities: screen.trainer
+                  ? const ['lineup', 'training_points', 'fines']
+                  : const [],
+              features: auditFeatures,
+              hasPoule: true,
             );
-          tester.platformDispatcher.textScaleFactorTestValue = scale.value;
-          addTearDown(() {
-            tester.view.reset();
-            tester.platformDispatcher.clearTextScaleFactorTestValue();
-          });
+            final backend = TestBackend(token: '12|abc');
+            await backend.init();
+            backend.http
+              ..on('GET /me', 200, ApiFixtures.meResponse(teams: [membership]))
+              ..on(
+                'GET /teams/3/agenda',
+                200,
+                ApiFixtures.emptyAgendaResponse(),
+              )
+              // Profiel toont de pushvoorkeuren inline.
+              ..on(
+                'GET /notification-preferences',
+                200,
+                NotificationFixtures.preferences(),
+              );
+            screen.setup?.call(backend.http);
+            final container = backend.container();
+            if (mode == ThemeMode.dark) {
+              await container.read(themeModeProvider.notifier).set(mode);
+            }
 
-          // Effen grond in de donkerste maaibaan: de contrastmeting kent maar
-          // één achtergrondkleur en zou anders de twee banen verwarren.
-          StripedBackground.debugSolidGround = true;
-          addTearDown(() => StripedBackground.debugSolidGround = false);
-
-          // Layoutfouten verzamelen in plaats van meteen te falen.
-          final layoutErrors = <String>[];
-          final previous = FlutterError.onError;
-          FlutterError.onError = (details) {
-            layoutErrors.add(details.exceptionAsString().split('\n').first);
-          };
-
-          final membership = ApiFixtures.membership(
-            role: screen.trainer ? 'trainer' : 'player',
-            abilities: screen.trainer
-                ? const ['lineup', 'training_points', 'fines']
-                : const [],
-            features: auditFeatures,
-            hasPoule: true,
-          );
-          final backend = TestBackend(token: '12|abc');
-          await backend.init();
-          backend.http
-            ..on('GET /me', 200, ApiFixtures.meResponse(teams: [membership]))
-            ..on('GET /teams/3/agenda', 200, ApiFixtures.emptyAgendaResponse())
-            // Profiel toont de pushvoorkeuren inline.
-            ..on(
-              'GET /notification-preferences',
-              200,
-              NotificationFixtures.preferences(),
-            );
-          screen.setup?.call(backend.http);
-          final container = backend.container();
-
-          final findings = <String>[];
-          try {
-            await tester.pumpWidget(
-              RepaintBoundary(
-                key: _shotKey,
-                child: UncontrolledProviderScope(
-                  container: container,
-                  child: const AssistjeApp(),
+            final findings = <String>[];
+            try {
+              await tester.pumpWidget(
+                RepaintBoundary(
+                  key: _shotKey,
+                  child: UncontrolledProviderScope(
+                    container: container,
+                    child: const AssistjeApp(),
+                  ),
                 ),
-              ),
-            );
-            await pumpAuditFrames(tester);
-            container.read(routerProvider).go(screen.path);
-            await pumpAuditFrames(tester);
-            await screen.open?.call(tester);
+              );
+              await pumpAuditFrames(tester);
+              container.read(routerProvider).go(screen.path);
+              await pumpAuditFrames(tester);
+              await screen.open?.call(tester);
 
-            await _screenshot(tester, name);
-            findings.addAll(layoutErrors.toSet());
-            FlutterError.onError = previous;
+              await _screenshot(tester, name);
+              findings.addAll(layoutErrors.toSet());
+              FlutterError.onError = previous;
 
-            for (final guideline in [
-              iOSTapTargetGuideline,
-              labeledTapTargetGuideline,
-              if (scale.value == 1) textContrastGuideline,
-            ]) {
-              final result = await guideline.evaluate(tester);
-              if (result.passed) continue;
-              final reason = guideline == textContrastGuideline
-                  ? _withoutContrastFor(result.reason!, [
-                      ...screen.contrastFalsePositives,
-                      ..._globalContrastFalsePositives,
-                    ])
-                  : result.reason;
-              if (reason != null) findings.add(reason);
+              for (final guideline in [
+                iOSTapTargetGuideline,
+                labeledTapTargetGuideline,
+                if (scale.value == 1) textContrastGuideline,
+              ]) {
+                final result = await guideline.evaluate(tester);
+                if (result.passed) continue;
+                final reason = guideline == textContrastGuideline
+                    ? _withoutContrastFor(result.reason!, [
+                        ...screen.contrastFalsePositives,
+                        ..._globalContrastFalsePositives,
+                      ])
+                    : result.reason;
+                if (reason != null) findings.add(reason);
+              }
+              if (_unreachableButtons(tester) case final reason?) {
+                findings.add(reason);
+              }
+              // Donker is licht met andere kleuren: alles staat op dezelfde
+              // plek.
+              if (mode == ThemeMode.dark) {
+                final inDark = _layoutOf(tester);
+                await container
+                    .read(themeModeProvider.notifier)
+                    .set(ThemeMode.light);
+                await pumpAuditFrames(tester);
+                final inLight = _layoutOf(tester);
+                for (var i = 0; i < inDark.length || i < inLight.length; i++) {
+                  final a = i < inDark.length ? inDark[i] : 'niets';
+                  final b = i < inLight.length ? inLight[i] : 'niets';
+                  if (a == b) continue;
+                  findings.add('Andere indeling in donker: $a, licht: $b');
+                  break;
+                }
+              }
+            } finally {
+              // Altijd opruimen, ook als `open` faalt: anders blijft de
+              // foutafhandeling omgeleid en hangt de test.
+              FlutterError.onError = previous;
+              // Timers (polling) stoppen voordat de test eindigt.
+              await tester.pumpWidget(const SizedBox.shrink());
+              container.dispose();
+              debugDefaultTargetPlatformOverride = null;
             }
-            if (_unreachableButtons(tester) case final reason?) {
-              findings.add(reason);
-            }
-          } finally {
-            // Altijd opruimen, ook als `open` faalt: anders blijft de
-            // foutafhandeling omgeleid en hangt de test.
-            FlutterError.onError = previous;
-            // Timers (polling) stoppen voordat de test eindigt.
-            await tester.pumpWidget(const SizedBox.shrink());
-            container.dispose();
-            debugDefaultTargetPlatformOverride = null;
-          }
 
-          if (_shotsDir != null) {
-            File('$_shotsDir/$name.txt')
-              ..createSync(recursive: true)
-              ..writeAsStringSync(findings.join('\n---\n'));
-          }
-          expect(findings, isEmpty, reason: findings.join('\n'));
-        });
+            if (_shotsDir != null) {
+              File('$_shotsDir/$name.txt')
+                ..createSync(recursive: true)
+                ..writeAsStringSync(findings.join('\n---\n'));
+            }
+            expect(findings, isEmpty, reason: findings.join('\n'));
+          });
+        }
       }
     }
   }

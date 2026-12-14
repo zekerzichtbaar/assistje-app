@@ -83,18 +83,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testBothThemes('titel: Archivo Black 20, donker de titel van altijd', (
-    tester,
-    dark,
-  ) async {
+  testBothThemes('titel: Archivo Black 20', (tester, dark) async {
     await pumpThemed(tester, _opener(), dark: dark);
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
     final style = tester.widget<Text>(find.text('Titel')).style!;
-    expect(style.fontFamily, dark ? isNull : 'ArchivoBlack');
-    expect(style.fontSize, dark ? 16 : 20);
-    expect(style.fontWeight, dark ? FontWeight.w600 : FontWeight.w900);
+    expect(style.fontFamily, 'ArchivoBlack');
+    expect(style.fontSize, 20);
+    expect(style.fontWeight, FontWeight.w900);
   });
 
   testBothThemes('lange titel met actie past op 320 bij grote tekst', (
@@ -151,7 +148,7 @@ void main() {
     final view = tester.getRect(scroll);
     expect(
       view.right - inner.right,
-      dark ? 0 : greaterThanOrEqualTo(StickerLift.card.depth),
+      greaterThanOrEqualTo(StickerLift.card.depth),
     );
     // Nog steeds geknipt, dus niets scrolt over de greep of de titel.
     expect(

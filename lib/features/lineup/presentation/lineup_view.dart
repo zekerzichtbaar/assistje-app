@@ -268,7 +268,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
         textAlign: TextAlign.center,
         style: changed
             ? style.copyWith(
-                // Licht: amber-300 valt weg op crème.
+                // Amber-300 valt weg op crème.
                 color: AssistjeDesign.of(context).dark
                     ? StatusColors.amber300
                     : StatusColors.amber800,
@@ -291,15 +291,15 @@ class _LineupViewState extends ConsumerState<LineupView> {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final teamId = membership.team.id;
-    final design = AssistjeDesign.of(context);
-    final painter = fieldPainterFor(lineup.fieldVariant, sticker: !design.dark);
+
+    final painter = fieldPainterFor(lineup.fieldVariant, sticker: true);
     // Een lichte kop zoals elk scherm, met het veld als sticker eronder
     // (inkrand, net als de wedstrijdkaart).
     final chrome = FieldChrome(
       shell: t.sunken,
       header: t.sunken,
-      track: design.dark ? t.track : t.surface,
-      trackBorder: design.dark ? null : t.line,
+      track: t.surface,
+      trackBorder: t.line,
       subtle: t.muted,
       foreground: t.ink,
     );
@@ -402,94 +402,25 @@ class _LineupViewState extends ConsumerState<LineupView> {
       foreground: chrome.foreground,
       child: Scaffold(
         key: const ValueKey('lineup-screen'),
-        // Licht: doorzichtig, zodat de maaibanen eronder te zien zijn.
-        backgroundColor: design.dark ? chrome.shell : null,
-        body: !design.dark
-            ? _stickerBody(
-                headerLine: _headerLine(lineup, chrome, opponent: opponent),
-                picker: picker,
-                field: _StickerField(
-                  lifted: canEdit,
-                  status: fieldStatus,
-                  child: field,
-                ),
-                bench: benchWidget,
-              )
-            : Column(
-                children: [
-                  // Kop: de groene band onder de zwevende pills, met de naam van
-                  // de wedstrijd; daaronder formatie + stand. Groeit mee met grote
-                  // tekst.
-                  Container(
-                    width: double.infinity,
-                    color: chrome.header,
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      ShellInsets.top(context) - 8,
-                      16,
-                      ShellInsets.pillTopGap,
-                    ),
-                    child: _headerLine(lineup, chrome, opponent: opponent),
-                  ),
-                  // Formatiekiezer over de volle breedte; teller en opslagstatus
-                  // staan klein op het veld.
-                  if (picker != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                      child: picker,
-                    ),
-                  Expanded(
-                    // Het veld is een tekening met vaste maten (tokens, namen):
-                    // tekst schaalt daar niet mee; VoiceOver leest de spelers voor.
-                    child: MediaQuery.withNoTextScaling(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(child: _FieldFrame(child: field)),
-                          // Klein en stil rechtsboven op het gras: hoeveel er
-                          // staan en of het is opgeslagen (kijkers: de formatie).
-                          Positioned(
-                            top: 14,
-                            right: 22,
-                            child: IgnorePointer(child: fieldStatus),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: t.surface,
-                      border: Border(top: BorderSide(color: t.lineSoft)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0F000000),
-                          blurRadius: 16,
-                          offset: Offset(0, -4),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: ShellInsets.bottom(context),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [benchWidget],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+        body: _stickerBody(
+          headerLine: _headerLine(lineup, chrome, opponent: opponent),
+          picker: picker,
+          field: _StickerField(
+            lifted: canEdit,
+            status: fieldStatus,
+            child: field,
+          ),
+          bench: benchWidget,
+        ),
       ),
     );
   }
 
-  /// Licht (bord Opstelling): alles 18 van de kant, 14 ertussen, op de
-  /// maaibanen. Het veld heeft de verhouding van het bord (350 hoog bij 354
-  /// breed) en krimpt als de bank er anders niet onder past; de ruimte die
-  /// overblijft valt onder de bank. Lager dan [_minFieldHeight] wordt het
-  /// niet: dan schuift de pagina (grote tekst op een klein toestel).
+  /// Bord opstelling: alles 18 van de kant, 14 ertussen, op de maaibanen. Het
+  /// veld heeft de verhouding van het bord (350 hoog bij 354 breed) en krimpt
+  /// als de bank er anders niet onder past; de ruimte die overblijft valt onder
+  /// de bank. Lager dan [_minFieldHeight] wordt het niet: dan schuift de pagina
+  /// (grote tekst op een klein toestel).
   Widget _stickerBody({
     required Widget? headerLine,
     required Widget? picker,
@@ -548,7 +479,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
     );
   }
 
-  /// Onder deze hoogte staan de spelers te dicht op elkaar (licht).
+  /// Onder deze hoogte staan de spelers te dicht op elkaar.
   static const double _minFieldHeight = 230;
 }
 
@@ -609,28 +540,20 @@ class _FieldStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = AssistjeDesign.of(context).dark;
-    // Licht (bord Opstelling): smalle hoofdletters van 11, rand 1,5.
-    final style = dark
-        ? const TextStyle(
-            fontSize: 11,
-            color: AssistjeDesign.ink,
-            fontWeight: FontWeight.w600,
-            fontFeatures: [FontFeature.tabularFigures()],
-          )
-        : DesignType.cond(
-            fontSize: 11,
-            color: AssistjeDesign.ink,
-            height: 1.2,
-            letterSpacing: 11 * 0.06,
-          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    // Bord opstelling: smalle hoofdletters van 11, rand 1,5.
+    final style = DesignType.cond(
+      fontSize: 11,
+      color: AssistjeDesign.ink,
+      height: 1.2,
+      letterSpacing: 11 * 0.06,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(filled, key: const ValueKey('lineup-filled'), style: style),
         Text(' · ', style: style),
         Text(
-          dark ? status : status.toUpperCase(),
+          status.toUpperCase(),
           key: const ValueKey('lineup-status'),
           style: busy ? style.copyWith(color: StatusColors.amber800) : style,
         ),
@@ -638,31 +561,13 @@ class _FieldStatus extends StatelessWidget {
     );
     // Een wit labeltje op het gras, net als "AFTRAP".
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: dark ? 3 : 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
         border: Border.all(color: AssistjeDesign.ink, width: 1.5),
       ),
       child: row,
-    );
-  }
-}
-
-/// Het veld in donker: marge en ronding, geknipt; geen rand.
-class _FieldFrame extends StatelessWidget {
-  const _FieldFrame({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(
-      AssistjeDesign.of(context).buttonCorner + 6,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      child: ClipRRect(borderRadius: radius, child: child),
     );
   }
 }
@@ -683,137 +588,27 @@ class _FormationPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    // Licht (bord Opstelling): de segmentenplank, actieve formatie in de
-    // clubkleur, smalle letters van 15. Past het niet (meer dan vier), dan
-    // schuift de plank.
-    if (!AssistjeDesign.of(context).dark) {
-      return Semantics(
-        label: l10n.lineupFormations,
-        container: true,
-        child: AppTabPills<String>(
-          key: const ValueKey('lineup-formations'),
-          tabs: [
-            for (final formation in formations)
-              AppTabPill(
-                value: formation.key,
-                label: formation.label.isEmpty
-                    ? formation.key
-                    : formation.label,
-              ),
-          ],
-          selected: current,
-          fullWidth: formations.length <= 4,
-          labelSize: 15,
-          onChanged: (key) {
-            if (key != current) onChanged(key);
-          },
-        ),
-      );
-    }
-    Widget chip(FormationOption formation) => _FormationChip(
-      option: formation,
-      active: formation.key == current,
-      onTap: () => onChanged(formation.key),
-    );
+    // Bord opstelling: de segmentenplank, actieve formatie in de clubkleur,
+    // smalle letters van 15. Past het niet (meer dan vier), dan schuift de
+    // plank.
     return Semantics(
       label: l10n.lineupFormations,
       container: true,
-      child: Container(
-        height: 44,
-        decoration: BoxDecoration(
-          color: chrome.track,
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-        ),
-        // De rand als voorgrond: een gewone rand duwt de chips naar binnen
-        // en maakt ze lager dan het tikvlak van 44 pt.
-        foregroundDecoration: chrome.trackBorder == null
-            ? null
-            : BoxDecoration(
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-                border: Border.all(color: chrome.trackBorder!),
-              ),
-        // Past het, dan gelijk verdeeld over de breedte; anders scrollen.
-        child: formations.length <= 4
-            ? Padding(
-                key: const ValueKey('lineup-formations'),
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Row(
-                  children: [
-                    for (final formation in formations)
-                      Expanded(child: chip(formation)),
-                  ],
-                ),
-              )
-            : ListView(
-                key: const ValueKey('lineup-formations'),
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                children: [for (final formation in formations) chip(formation)],
-              ),
-      ),
-    );
-  }
-}
-
-class _FormationChip extends StatelessWidget {
-  const _FormationChip({
-    required this.option,
-    required this.active,
-    required this.onTap,
-  });
-
-  final FormationOption option;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // De actieve formatie zoals de actieve pil op het dashboard
-    // (AppTabPills): clubkleur met contrastletter, inkrand en harde schaduw;
-    // in het donker alleen de clubkleur.
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
-    final fill = t.primary;
-    final text = t.primaryContrast;
-    final idle = t.inkSoft;
-    final shadow = design.shadow(StickerLift.button);
-    final border = !design.dark
-        ? Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          )
-        : null;
-    return Semantics(
-      button: true,
-      selected: active,
-      child: GestureDetector(
-        key: ValueKey('lineup-formation-${option.key}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: active ? null : onTap,
-        // De baan-marge hoort bij het tikvlak: samen 44 pt hoog.
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? fill : Colors.transparent,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-              border: active ? border : null,
-              boxShadow: active ? shadow : null,
+      child: AppTabPills<String>(
+        key: const ValueKey('lineup-formations'),
+        tabs: [
+          for (final formation in formations)
+            AppTabPill(
+              value: formation.key,
+              label: formation.label.isEmpty ? formation.key : formation.label,
             ),
-            child: Text(
-              option.label.isEmpty ? option.key : option.label,
-              style: DesignType.cond(
-                fontSize: 14,
-                color: active ? text : idle,
-                height: 1.2,
-                letterSpacing: 0.4,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-          ),
-        ),
+        ],
+        selected: current,
+        fullWidth: formations.length <= 4,
+        labelSize: 15,
+        onChanged: (key) {
+          if (key != current) onChanged(key);
+        },
       ),
     );
   }

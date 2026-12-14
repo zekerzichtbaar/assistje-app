@@ -4,7 +4,6 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/event/presentation/widgets/event_match_field.dart';
 import 'package:assistje/features/fines/presentation/widgets/fines_ui.dart';
@@ -686,28 +685,6 @@ void main() {
       );
       expect(tester.widget<AppCard>(_key('fines-pot')).lifted, isTrue);
       expect(_key('fines-close-period'), findsOneWidget);
-    });
-
-    testWidgets('donker: de oude vorm', (tester) async {
-      final (container, _) = await _open(tester, membership: _player);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(StickerChoicePill), findsNWidgets(2));
-      expect(find.byType(MatchStickerCard), findsOneWidget);
-      expect(_key('fines-summary-band'), findsNothing);
-      expect(find.text('Deze periode · Q4 2026'), findsOneWidget);
-      expect(_key('fines-people'), findsNothing);
-      expect(tester.widget<AppCard>(_key('fines-row-p17')).onTap, isNotNull);
-      expect(
-        find.descendant(of: _key('fines-pot'), matching: find.byType(Glyph)),
-        findsNothing,
-      );
-      expect(find.text('PER PERSOON'), findsOneWidget);
-      expect(tester.getRect(_key('fines-summary')).left, 12);
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 

@@ -6,8 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'widget_harness.dart';
 
 void main() {
-  testBothThemes('kaart: radius 18 en inkrand in licht, radius 16 en haarlijn '
-      'in donker, tikbaar', (tester, dark) async {
+  testBothThemes('kaart: radius 18 en inkrand, tikbaar', (tester, dark) async {
     var taps = 0;
     await pumpThemed(
       tester,
@@ -21,13 +20,9 @@ void main() {
           .first,
     );
     final shape = material.shape! as RoundedRectangleBorder;
-    expect(shape.borderRadius, BorderRadius.circular(dark ? 16 : 18));
-    if (dark) {
-      expect(shape.side.width, 1);
-    } else {
-      expect(shape.side.color, AssistjeDesign.ink);
-      expect(shape.side.width, AssistjeDesign.stickerBorder);
-    }
+    expect(shape.borderRadius, BorderRadius.circular(18));
+    expect(shape.side.color, AssistjeDesign.ink);
+    expect(shape.side.width, AssistjeDesign.stickerBorder);
     expect(material.elevation, 0);
 
     await tester.tap(find.text('Kaart'));
@@ -66,27 +61,5 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(transform(tester).getTranslation().x, 0);
-  });
-
-  testWidgets('donker: deukt in onder je vinger', (tester) async {
-    await pumpThemed(
-      tester,
-      AppCard(onTap: () {}, child: const Text('Kaart')),
-      dark: true,
-      platform: TargetPlatform.iOS,
-    );
-    double scale() =>
-        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale;
-    expect(scale(), 1);
-
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Kaart')),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(scale(), AppCard.pressedScale);
-
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(scale(), 1);
   });
 }

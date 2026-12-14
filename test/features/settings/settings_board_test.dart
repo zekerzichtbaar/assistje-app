@@ -2,7 +2,6 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
@@ -580,72 +579,6 @@ void main() {
       final error = tester.widget<Text>(find.text('Deze naam bestaat al.'));
       expect(error.style!.color, AssistjeDesign.dangerText);
       expect(error.style!.fontWeight, FontWeight.w600);
-    });
-
-    testWidgets('donker: de oude vorm', (tester) async {
-      final (container, _) = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(tester.getRect(_key('settings-team-card')).left, 12);
-      expect(
-        find.descendant(
-          of: _key('settings-team-card'),
-          matching: find.byType(SectionCard),
-        ),
-        findsOneWidget,
-      );
-      final label = tester.widget<Text>(find.text('TEAMNAAM'));
-      expect(label.style!.fontFamily, isNot('ArchivoNarrow'));
-      expect(label.style!.fontWeight, FontWeight.w600);
-      expect(tester.getSize(_key('settings-team-save')).height, 44);
-      expect(
-        find.descendant(
-          of: _key('settings-ical-card'),
-          matching: find.byType(StickerIconButton),
-        ),
-        findsNothing,
-      );
-      expect(
-        tester.widget(_key('settings-ical-copy-events')),
-        isA<IconButton>(),
-      );
-
-      await _tab(tester, 'Deadlines');
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(_key('settings-option-face'), findsNothing);
-      expect(
-        find.descendant(
-          of: _key('settings-rsvp-after'),
-          matching: find.byType(SectionCard),
-        ),
-        findsOneWidget,
-      );
-
-      await _tab(tester, 'Functies');
-      final title = tester.widget<Text>(
-        find.descendant(
-          of: _key('settings-category-Geld'),
-          matching: find.text('Boetepot'),
-        ),
-      );
-      expect(title.style!.fontSize, 15);
-      expect(title.style!.fontWeight, FontWeight.w500);
-      expect(_key('settings-toggle-inset'), findsNothing);
-
-      await _tab(tester, 'Diensten');
-      expect(find.text('Bij wedstrijd'), findsOneWidget);
-      expect(find.byType(SettingsTag), findsNothing);
-      await _tap(tester, _key('settings-duty-12'));
-      expect(
-        find.descendant(
-          of: _key('settings-duty-form'),
-          matching: find.byType(StickerDivider),
-        ),
-        findsNothing,
-      );
-      expect(find.text('Als de ingedeelde zich afmeldt'), findsOneWidget);
-      expect(_key('settings-duty-icon-face'), findsNothing);
     });
   });
 }

@@ -400,42 +400,4 @@ void main() {
       });
     }
   });
-
-  group('spelerdetail (donker)', () {
-    testWidgets('de oude vorm', (tester) async {
-      await _open(tester, detail: _managed(), trainer: true, dark: true);
-      expect(tester.getRect(byKey('player-header')).left, 12);
-      final name = tester.widget<Text>(byKey('player-name')).style!;
-      expect(name.fontFamily, isNot('ArchivoBlack'));
-      expect(byKey('stat-wins-tile'), findsNothing);
-      expect(
-        tester.widget<Text>(byKey('stat-wins')).style!.color,
-        StatusColors.emerald600,
-      );
-      expect(
-        tester.widget<Text>(byKey('stat-losses')).style!.color,
-        StatusColors.red600,
-      );
-      expect(_tagFill(tester, 'player-captain'), AssistjeDesign.sun);
-      await tester.scrollUntilVisible(
-        byKey('player-injury'),
-        200,
-        scrollable: _scrollable,
-      );
-      expect(_cardFill(tester, 'player-injury'), const Color(0x26EF4444));
-      expect(byKey('player-injury-glyph'), findsNothing);
-      await tester.scrollUntilVisible(
-        byKey('player-standing-absences'),
-        200,
-        scrollable: _scrollable,
-      );
-      expect(find.byType(StickerChoicePill), findsNWidgets(2));
-    });
-
-    testWidgets('jezelf: "Jij" blijft het rechte groene label', (tester) async {
-      await _open(tester, detail: _self(), dark: true);
-      expect(find.byType(YouTag), findsNothing);
-      expect(_tagFill(tester, 'player-self'), AssistjeDesign.chosenPresent);
-    });
-  });
 }

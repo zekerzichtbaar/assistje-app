@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/haptics.dart';
-import '../widgets/status_colors.dart';
 
 /// Eén actie van een scherm, achter de ⋯-knop in de topbar.
 class ShellAction {
@@ -273,9 +273,8 @@ class _ActionList extends StatelessWidget {
           Builder(
             builder: (context) {
               final enabled = a.onTap != null;
-              final dark = Theme.of(context).brightness == Brightness.dark;
               final color = a.destructive
-                  ? (dark ? StatusColors.red400 : StatusColors.red600)
+                  ? AssistjeDesign.of(context).danger
                   : t.ink;
               return Opacity(
                 opacity: enabled ? 1 : 0.4,
@@ -349,7 +348,7 @@ class _InlineBar extends StatelessWidget {
                         a.icon,
                         size: 20,
                         color: a.destructive
-                            ? StatusColors.red600
+                            ? AssistjeDesign.of(context).dangerRed
                             : (data.foreground ?? t.ink),
                       ),
                     ),

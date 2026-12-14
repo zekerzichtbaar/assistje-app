@@ -352,37 +352,4 @@ void main() {
       });
     }
   });
-
-  group('team (donker)', () {
-    testWidgets('de oude vorm: 12 opzij, SectionCard, geen gele rij, '
-        'grijs pijltje, gast in geel', (tester) async {
-      await _open(tester, roster: _fullRoster(), dark: true);
-      expect(tester.getRect(byKey('roster-agreements')).left, 12);
-      expect(
-        inside(byKey('roster-section-mid'), find.byType(SectionCard)),
-        findsOneWidget,
-      );
-      expect(byKey('roster-player-mine'), findsNothing);
-      expect(find.byType(YouTag), findsNothing);
-      // Tussen Sam en jou gewoon een lijn.
-      expect(
-        inside(byKey('roster-section-mid'), find.byType(StickerDivider)),
-        findsOneWidget,
-      );
-      final chevron = tester.widget<Icon>(
-        inside(byKey('roster-player-14'), find.byType(Icon)).last,
-      );
-      expect(chevron.size, 16);
-      final guest = tester.widget<StickerTag>(
-        inside(byKey('roster-player-31'), find.byType(StickerTag)),
-      );
-      expect(guest.fill, AssistjeDesign.sun);
-      expect(byKey('roster-agreements-tile'), findsOneWidget);
-      expect(tester.getSize(byKey('roster-agreements-tile')).width, 36);
-      final avatar = tester.widget<AppAvatar>(
-        inside(byKey('roster-player-14'), find.byType(AppAvatar)),
-      );
-      expect(avatar.ring, isNull);
-    });
-  });
 }

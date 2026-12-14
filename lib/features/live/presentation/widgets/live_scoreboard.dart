@@ -17,14 +17,10 @@ import 'live_ui.dart';
 
 /// Het scorebord bovenaan (`LiveScoreboard` in `EventDetail.tsx`).
 ///
-/// Licht (bord Wedstrijd, `ontwerp/Wedstrijd.dc.html`): het veld als eigen
+/// Bord Wedstrijd (`ontwerp/Wedstrijd.dc.html`): het veld als eigen
 /// sticker met het schuine bordje en de zwarte klok, daaronder een witte
 /// kaart met meekijkers en volgen en de secties van [footer], gescheiden
 /// door stippellijnen.
-///
-/// Donker: één stickerkaart met bovenin hetzelfde veld als de kaart in de
-/// agenda (wie erop tikt, landt op wat hij net zag), daaronder meekijkers en
-/// volgen, bij een set-scoremodel de setstanden en de secties van [footer].
 class LiveScoreboard extends StatelessWidget {
   const LiveScoreboard({
     super.key,
@@ -53,7 +49,7 @@ class LiveScoreboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+
     final clock = match.clock;
     final event = match.event;
     final inPlay = clock.inPlay;
@@ -74,170 +70,59 @@ class LiveScoreboard extends StatelessWidget {
         ? liveResultSuffixText(l10n, clock.resultSuffix)
         : null;
 
-    if (!AssistjeDesign.of(context).dark) {
-      final sections = [
-        if (inPlay)
-          _LightWatchRow(match: match, onToggleFollow: onToggleFollow),
-        ...footer,
-      ];
-      return Column(
-        key: const ValueKey('live-scoreboard'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LiveField(
-            homeTeam: homeTeam,
-            awayTeam: awayTeam,
-            ownSide: weAreHome ? 'home' : 'away',
-            ownLogoUrl: logoUrl,
-            ownLogoFills: logoFills,
-            opponentLogo: event.opponentLogo,
-            label: matchFieldLabel(l10n, event.competition),
-            score: hasScore
-                ? (event.homeScore ?? 0, event.awayScore ?? 0)
-                : null,
-            kickoff: kickoff,
-            // De klok loopt in minuten en seconden (het bord: `67:12`).
-            clock: inPlay
-                ? clock.mmssAt(now)
-                : hasScore
-                ? l10n.agendaB4Final
-                : l10n.agendaB4Kickoff,
-            below: below,
-            sets: [
-              for (final set in event.sets)
-                '${set.homePoints}-${set.awayPoints}',
-            ],
-          ),
-          if (sections.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            AppCard(
-              key: const ValueKey('live-panel'),
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < sections.length; i++) ...[
-                    if (i > 0) const StickerDivider(),
-                    sections[i],
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
-      );
-    }
-
-    return MatchStickerCard(
+    final sections = [
+      if (inPlay) _LightWatchRow(match: match, onToggleFollow: onToggleFollow),
+      ...footer,
+    ];
+    return Column(
       key: const ValueKey('live-scoreboard'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          EventMatchField(
-            homeTeam: homeTeam,
-            awayTeam: awayTeam,
-            ownSide: weAreHome ? 'home' : 'away',
-            ownLogoUrl: logoUrl,
-            ownLogoFills: logoFills,
-            opponentLogo: event.opponentLogo,
-            label: matchFieldLabel(l10n, event.competition),
-            score: hasScore
-                ? (event.homeScore ?? 0, event.awayScore ?? 0)
-                : null,
-            kickoff: kickoff,
-            // Boven het bordje alleen de speeltijd: de lopende klok zegt al
-            // dat het live is.
-            above: inPlay
-                ? clock.labelAt(now)
-                : hasScore
-                ? l10n.agendaB4Final
-                : null,
-            // Na verlenging zegt de stand alleen niet genoeg: een 3–2 in 120
-            // minuten is een andere avond dan in 90.
-            below: below,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LiveField(
+          homeTeam: homeTeam,
+          awayTeam: awayTeam,
+          ownSide: weAreHome ? 'home' : 'away',
+          ownLogoUrl: logoUrl,
+          ownLogoFills: logoFills,
+          opponentLogo: event.opponentLogo,
+          label: matchFieldLabel(l10n, event.competition),
+          score: hasScore ? (event.homeScore ?? 0, event.awayScore ?? 0) : null,
+          kickoff: kickoff,
+          // De klok loopt in minuten en seconden (het bord: `67:12`).
+          clock: inPlay
+              ? clock.mmssAt(now)
+              : hasScore
+              ? l10n.agendaB4Final
+              : l10n.agendaB4Kickoff,
+          below: below,
+          sets: [
+            for (final set in event.sets) '${set.homePoints}-${set.awayPoints}',
+          ],
+        ),
+        if (sections.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          AppCard(
+            key: const ValueKey('live-panel'),
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < sections.length; i++) ...[
+                  if (i > 0) const StickerDivider(),
+                  sections[i],
+                ],
+              ],
+            ),
           ),
-          if (inPlay)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  // Pas vanaf twee: "1 kijkt mee" tegen de enige kijker is
-                  // geen gezelschap, dat is een spiegel.
-                  if (match.liveViewers >= 2)
-                    Row(
-                      key: const ValueKey('live-viewers'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          PhosphorIconsDuotone.eye,
-                          size: 15,
-                          color: t.muted,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          l10n.liveViewers(match.liveViewers),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: t.muted,
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  if (onToggleFollow case final onTap?)
-                    _FollowButton(following: match.followingLive, onTap: onTap),
-                ],
-              ),
-            ),
-          if (event.sets.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final set in event.sets)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: t.raised,
-                        borderRadius: BorderRadius.circular(
-                          AssistjeTokens.radiusFull,
-                        ),
-                      ),
-                      child: Text(
-                        '${set.homePoints}-${set.awayPoints}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: t.muted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          for (final section in footer) ...[const StickerDivider(), section],
         ],
-      ),
+      ],
     );
   }
 }
 
-/// Volgen: een stickerknop met een vinkje als de meldingen aan staan.
-/// Licht (bord Wedstrijd): 44 hoog met de getekende bel, zon-geel als hij
-/// aan staat ("jij"), anders wit. Donker: de kleine maat, primary als hij
-/// aan staat, anders secondary.
+/// Volgen: een stickerknop met een vinkje als de meldingen aan staan. Bord
+/// wedstrijd: 44 hoog met de getekende bel, zon-geel als hij aan staat ("jij"),
+/// anders wit.
 class _FollowButton extends StatelessWidget {
   const _FollowButton({required this.following, required this.onTap});
 
@@ -248,35 +133,7 @@ class _FollowButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    if (!dark) {
-      return Semantics(
-        toggled: following,
-        child: AppButtonBase(
-          key: const ValueKey('live-follow'),
-          label: l10n.liveFollowOff,
-          icon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Glyph(GlyphName.bell, size: 20),
-              if (following) ...[
-                const SizedBox(width: 4),
-                const Icon(
-                  PhosphorIconsBold.check,
-                  size: 13,
-                  color: AssistjeDesign.ink,
-                ),
-              ],
-            ],
-          ),
-          background: following ? AssistjeDesign.sun : t.surface,
-          foreground: AssistjeDesign.ink,
-          horizontalPadding: 14,
-          onPressed: onTap,
-        ),
-      );
-    }
-    final fg = following ? t.primaryContrast : t.ink;
+
     return Semantics(
       toggled: following,
       child: AppButtonBase(
@@ -285,33 +142,32 @@ class _FollowButton extends StatelessWidget {
         icon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              following
-                  ? PhosphorIconsFill.bellRinging
-                  : PhosphorIconsDuotone.bell,
-              size: 15,
-              color: fg,
-            ),
+            const Glyph(GlyphName.bell, size: 20),
             if (following) ...[
               const SizedBox(width: 4),
-              Icon(PhosphorIconsBold.check, size: 13, color: fg),
+              Icon(
+                PhosphorIconsBold.check,
+                size: 13,
+                color: following ? AssistjeDesign.ink : t.ink,
+              ),
             ],
           ],
         ),
-        background: following ? t.primary : t.surface,
-        foreground: fg,
+        background: following
+            ? AssistjeDesign.sun
+            : AssistjeDesign.of(context).chip,
+        foreground: following ? AssistjeDesign.ink : t.ink,
         horizontalPadding: 14,
-        height: 36,
         onPressed: onTap,
       ),
     );
   }
 }
 
-/// Het veld van het bord Wedstrijd (licht): een eigen sticker in
-/// veldgroen met maaibanen, links en rechts de ploegen als rondje van 54,
-/// in het midden het bordje (twee tegels van 54×64, die van ons zon-geel)
-/// 2° scheef, en daaronder de klok: een zwart blokje met groene cijfers.
+/// Het veld van het bord Wedstrijd: een eigen sticker in veldgroen met
+/// maaibanen, links en rechts de ploegen als rondje van 54, in het midden het
+/// bordje (twee tegels van 54×64, die van ons zon-geel) 2° scheef, en daaronder
+/// de klok: een zwart blokje met groene cijfers.
 ///
 /// Het bordje is het ene scheve ding van het scherm (regel 5). Dezelfde
 /// keys als [EventMatchField], zodat het scherm in beide modi hetzelfde
@@ -582,6 +438,7 @@ class _LightWatchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
@@ -599,20 +456,20 @@ class _LightWatchRow extends StatelessWidget {
               key: const ValueKey('live-viewers'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                const PhosphorIcon(
+                PhosphorIcon(
                   PhosphorIconsDuotone.eye,
                   size: 20,
-                  color: AssistjeDesign.ink,
+                  color: t.ink,
                   duotoneSecondaryColor: AssistjeDesign.ice,
                   duotoneSecondaryOpacity: 1,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   l10n.liveViewers(match.liveViewers),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AssistjeDesign.ink,
+                    color: t.ink,
                   ),
                 ),
               ],

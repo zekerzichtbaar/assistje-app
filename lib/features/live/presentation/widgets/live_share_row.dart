@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -49,22 +48,18 @@ class LiveShareRow extends ConsumerWidget {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final ended = event.live.isEnded;
-    // Licht (bord Wedstrijd): zin in 14, de knop op volle hoogte (44).
-    final light = !AssistjeDesign.of(context).dark;
+    // Bord wedstrijd: zin in 14, de knop op volle hoogte (44).
+
     return Padding(
       key: const ValueKey('live-share-row'),
-      padding: light
-          ? const EdgeInsets.fromLTRB(14, 10, 12, 10)
-          : const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
       child: Row(
         children: [
           Expanded(
             child: Text(
               ended ? l10n.liveShareEndedPrompt : l10n.liveShareLivePrompt,
               key: const ValueKey('live-share-label'),
-              style: light
-                  ? TextStyle(fontSize: 14, color: t.inkSoft)
-                  : TextStyle(fontSize: 13, color: t.muted),
+              style: TextStyle(fontSize: 14, color: t.inkSoft),
             ),
           ),
           const SizedBox(width: 8),
@@ -76,7 +71,6 @@ class LiveShareRow extends ConsumerWidget {
               background: StatusColors.emerald700,
               foreground: Colors.white,
               tone: LiveTone.primary,
-              small: !light,
               onPressed: () => _share(buttonContext, ref),
             ),
           ),

@@ -22,9 +22,8 @@ import 'onboarding_ui.dart';
 /// Laden, een laadfout of een checklist waarin alles al gedaan is: geen kaart.
 /// De agenda wacht er nooit op.
 ///
-/// Licht: een tikbare sticker (schaduw 4, stickervel regel 2) met de
-/// tekening in een crème vak met inkrand, de titel 700 16 en een
-/// inkt-pijltje. Donker: de kaart van altijd.
+/// Een tikbare sticker (schaduw 4, stickervel regel 2) met de tekening in een
+/// crème vak met inkrand, de titel 700 16 en een inkt-pijltje.
 class OnboardingProgressCard extends ConsumerWidget {
   const OnboardingProgressCard({super.key, required this.membership});
 
@@ -73,7 +72,7 @@ class OnboardingProgressCard extends ConsumerWidget {
 
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final step = onboarding.steps[onboarding.currentIndex];
     final title = l10n.onboardingCardTitle(onboarding.left);
     final action = nextAction(l10n, onboarding);
@@ -84,7 +83,7 @@ class OnboardingProgressCard extends ConsumerWidget {
     }
 
     return Padding(
-      padding: EdgeInsets.only(bottom: dark ? 12 : 14),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Semantics(
         container: true,
         button: true,
@@ -93,9 +92,7 @@ class OnboardingProgressCard extends ConsumerWidget {
         excludeSemantics: true,
         child: AppCard(
           key: const ValueKey('onboarding-progress-card'),
-          padding: dark
-              ? const EdgeInsets.fromLTRB(14, 14, 12, 14)
-              : const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(14),
           onTap: open,
           child: Row(
             children: [
@@ -105,21 +102,14 @@ class OnboardingProgressCard extends ConsumerWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: t.raised,
-                  borderRadius: BorderRadius.circular(
-                    dark ? AssistjeTokens.radiusXl : 12,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
                   ),
-                  border: dark
-                      ? null
-                      : Border.all(
-                          color: AssistjeDesign.ink,
-                          width: AssistjeDesign.stickerBorder,
-                        ),
                 ),
                 alignment: Alignment.center,
-                child: Glyph(
-                  onboardingStepGlyph(step.key),
-                  size: dark ? 30 : 28,
-                ),
+                child: Glyph(onboardingStepGlyph(step.key), size: 28),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -131,8 +121,8 @@ class OnboardingProgressCard extends ConsumerWidget {
                       key: const ValueKey('onboarding-progress-title'),
                       style: TextStyle(
                         fontSize: 16,
-                        height: dark ? null : 1.25,
-                        fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
                         color: t.ink,
                       ),
                     ),
@@ -157,19 +147,12 @@ class OnboardingProgressCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (dark)
-                PhosphorIcon(
-                  PhosphorIconsRegular.caretRight,
-                  size: 18,
-                  color: t.muted,
-                )
-              else
-                const PhosphorIcon(
-                  PhosphorIconsBold.caretRight,
-                  key: ValueKey('onboarding-progress-chevron'),
-                  size: 14,
-                  color: AssistjeDesign.ink,
-                ),
+              PhosphorIcon(
+                PhosphorIconsBold.caretRight,
+                key: const ValueKey('onboarding-progress-chevron'),
+                size: 14,
+                color: t.ink,
+              ),
             ],
           ),
         ),

@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 
 /// De stickertaal van de eventpagina, zodat elke sectie
 /// dezelfde labels, balken en tinten gebruikt als de agenda en het veld.
 
-/// De inkt van een sticker: zwart, in het donker een zachte lichte lijn.
-Color eventStickerInk(BuildContext context) => AssistjeDesign.of(context).dark
-    ? Colors.white.withValues(alpha: 0.7)
-    : AssistjeDesign.ink;
+/// De inkt van een sticker.
+Color eventStickerInk(BuildContext context) => AssistjeDesign.ink;
 
 /// De balkkleur per antwoord, dezelfde als het balkje onder "N aanwezig" in
 /// de agenda ([B4RespondedLine]).
@@ -23,32 +22,22 @@ Color eventStickerBarColor(AttendanceStatus status) => switch (status) {
 };
 
 /// De lichte tint per antwoord, zoals een gekozen RSVP-rondje in de agenda.
-Color eventStickerTint(BuildContext context, AttendanceStatus status) {
-  final dark = AssistjeDesign.of(context).dark;
-  return switch (status) {
-    AttendanceStatus.present =>
-      dark ? const Color(0xFF143D2A) : AssistjeDesign.chosenPresent,
-    AttendanceStatus.absent =>
-      dark ? const Color(0xFF42191A) : AssistjeDesign.chosenAbsent,
-    AttendanceStatus.nonplay =>
-      dark ? const Color(0xFF123A40) : AssistjeDesign.chosenWatching,
-    AttendanceStatus.pending => AssistjeTokens.of(context).sunken,
-  };
-}
+Color eventStickerTint(BuildContext context, AttendanceStatus status) =>
+    switch (status) {
+      AttendanceStatus.present => AssistjeDesign.chosenPresent,
+      AttendanceStatus.absent => AssistjeDesign.chosenAbsent,
+      AttendanceStatus.nonplay => AssistjeDesign.chosenWatching,
+      AttendanceStatus.pending => AssistjeTokens.of(context).sunken,
+    };
 
 /// De tekstkleur bij [eventStickerTint] (haalt AA op de tint).
-Color eventStickerTintInk(BuildContext context, AttendanceStatus status) {
-  final dark = AssistjeDesign.of(context).dark;
-  return switch (status) {
-    AttendanceStatus.present =>
-      dark ? const Color(0xFF7EE3A8) : AssistjeDesign.gainInk,
-    AttendanceStatus.absent =>
-      dark ? const Color(0xFFFF9D94) : AssistjeDesign.owedInk,
-    AttendanceStatus.nonplay =>
-      dark ? const Color(0xFF7FE3F0) : const Color(0xFF0A4F57),
-    AttendanceStatus.pending => AssistjeTokens.of(context).inkSoft,
-  };
-}
+Color eventStickerTintInk(BuildContext context, AttendanceStatus status) =>
+    switch (status) {
+      AttendanceStatus.present => AssistjeDesign.gainInk,
+      AttendanceStatus.absent => AssistjeDesign.owedInk,
+      AttendanceStatus.nonplay => const Color(0xFF0A4F57),
+      AttendanceStatus.pending => AssistjeTokens.of(context).inkSoft,
+    };
 
 /// Een label als sticker: wit (of [background]) met een inkrand en smalle
 /// hoofdletters, zoals het WINTERSTOP-pilletje en de naamlabels op het veld.
@@ -72,9 +61,7 @@ class EventStickerTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final fg = foreground ?? (dark ? t.ink : AssistjeDesign.ink);
+    final fg = foreground ?? (AssistjeDesign.ink);
     final size = small ? 10.0 : 12.0;
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -84,7 +71,7 @@ class EventStickerTag extends StatelessWidget {
         small ? 2 : 4,
       ),
       decoration: BoxDecoration(
-        color: background ?? (dark ? t.surface : Colors.white),
+        color: background ?? (Colors.white),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: eventStickerInk(context),
@@ -167,20 +154,20 @@ class EventStickerDot extends StatelessWidget {
   );
 }
 
-/// Een keuze als sticker (licht): wit of [fill] met een inkrand van 1,5 en
-/// de harde schaduw van [lift]. Regel 2 van het stickervel: wat je kunt
-/// aantikken ligt op de grond. Ingedrukt schuift hij in zijn schaduw.
-/// Zonder [onTap] (vast) informeert hij alleen: geen schaduw. Ook je keuze
-/// zelf ([chosen]) is plat, zoals overal in de app; hij blijft wel te tikken.
+/// Een keuze als sticker: wit of [fill] met een inkrand van 1,5 en de harde
+/// schaduw van [lift]. Regel 2 van het stickervel: wat je kunt aantikken ligt
+/// op de grond. Ingedrukt schuift hij in zijn schaduw. Zonder [onTap] (vast)
+/// informeert hij alleen: geen schaduw. Ook je keuze zelf ([chosen]) is plat,
+/// zoals overal in de app; hij blijft wel te tikken.
 ///
 /// De RSVP-pillen, de kandidaten van de stemming en de carpoolkeuzes van
-/// het wedstrijddetail; in het donker tekenen die hun oude vorm zelf.
+/// het wedstrijddetail.
 class EventChoiceSticker extends StatefulWidget {
   const EventChoiceSticker({
     super.key,
     required this.child,
     required this.onTap,
-    this.fill = Colors.white,
+    this.fill,
     this.radius = AssistjeDesign.buttonRadius,
     this.padding = EdgeInsets.zero,
     this.constraints,
@@ -194,7 +181,9 @@ class EventChoiceSticker extends StatefulWidget {
 
   /// Is dit de huidige keuze uit de rij? Dan plat.
   final bool chosen;
-  final Color fill;
+
+  /// Standaard het vlak van het thema (wit).
+  final Color? fill;
   final double radius;
   final EdgeInsetsGeometry padding;
   final BoxConstraints? constraints;
@@ -224,6 +213,7 @@ class _EventChoiceStickerState extends State<EventChoiceSticker> {
     final tappable = widget.onTap != null && !widget.chosen;
     final pressed = _pressed && tappable;
     final offset = design.pressedOffset(widget.lift);
+    final fill = widget.fill ?? design.chip;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
@@ -241,7 +231,7 @@ class _EventChoiceStickerState extends State<EventChoiceSticker> {
         alignment: widget.alignment,
         padding: widget.padding,
         decoration: BoxDecoration(
-          color: widget.fill,
+          color: fill,
           borderRadius: BorderRadius.circular(widget.radius),
           border: Border.all(
             color: AssistjeDesign.ink,
@@ -251,7 +241,10 @@ class _EventChoiceStickerState extends State<EventChoiceSticker> {
               ? design.shadow(widget.lift)
               : const [],
         ),
-        child: widget.child,
+        child: Daylight(
+          enabled: AssistjeDesign.isSticker(fill),
+          child: widget.child,
+        ),
       ),
     );
   }

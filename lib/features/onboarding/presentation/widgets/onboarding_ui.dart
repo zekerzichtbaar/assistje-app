@@ -21,7 +21,7 @@ GlyphName onboardingStepGlyph(String key) => switch (key) {
   _ => GlyphName.calendarPlus,
 };
 
-/// Fouttoast (met trilling); in licht praat Daan uit de toast.
+/// Fouttoast (met trilling); praat Daan uit de toast.
 void showOnboardingError(BuildContext context, String title, Object? error) {
   final l10n = AppLocalizations.of(context);
   Haptics.error();

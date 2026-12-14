@@ -13,10 +13,9 @@ import 'seasons_ui.dart';
 /// "Lopend seizoen": label, grenzen, aantal wedstrijden, stand en de
 /// waarschuwing als de einddatum voorbij is.
 ///
-/// Licht: het seizoen in Archivo Black 22 met de stand als labeltje, en
-/// "Bewerken" als [StickerIconButton] van 44 rechts in de kaart; zo blijft
-/// de sectiekop laag (geen knop van 48 in de kop). Donker: de tekstknop in
-/// de kop, zoals altijd.
+/// Het seizoen in Archivo Black 22 met de stand als labeltje, en "Bewerken" als
+/// [StickerIconButton] van 44 rechts in de kaart; zo blijft de sectiekop laag
+/// (geen knop van 48 in de kop).
 class CurrentSeasonCard extends StatelessWidget {
   const CurrentSeasonCard({
     super.key,
@@ -33,26 +32,14 @@ class CurrentSeasonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final s = season;
     final onEdit = s != null ? this.onEdit : null;
     return SettingsSection(
       key: const ValueKey('seasons-current-card'),
       title: l10n.seasonsCurrentTitle,
-      trailing: dark && onEdit != null
-          ? TextButton(
-              key: const ValueKey('seasons-edit'),
-              onPressed: onEdit,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: Text(l10n.seasonsEdit),
-            )
-          : null,
       child: Padding(
-        padding: dark
-            ? const EdgeInsets.all(16)
-            : EdgeInsets.fromLTRB(14, 14, onEdit != null ? 12 : 14, 14),
+        padding: EdgeInsets.fromLTRB(14, 14, onEdit != null ? 12 : 14, 14),
         child: s == null
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,13 +47,7 @@ class CurrentSeasonCard extends StatelessWidget {
                   Text(
                     l10n.seasonsNone,
                     key: const ValueKey('seasons-none'),
-                    style: dark
-                        ? TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: t.ink,
-                          )
-                        : SettingsRow.boardTitleStyle(t),
+                    style: SettingsRow.boardTitleStyle(t),
                   ),
                   SettingsHint(l10n.seasonsNoneHint),
                 ],
@@ -74,55 +55,40 @@ class CurrentSeasonCard extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (dark) ...[
-                    Row(
-                      children: [
-                        Expanded(child: _label(t, s, dark: true)),
-                        ?_tag(l10n, s),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: _range(l10n, t, s, dark: true),
-                    ),
-                  ] else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Het labeltje direct achter het seizoen; bij
-                              // grote tekst zakt het eronder.
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  _label(t, s, dark: false),
-                                  ?_tag(l10n, s),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              _range(l10n, t, s, dark: false),
-                            ],
-                          ),
-                        ),
-                        if (onEdit != null) ...[
-                          const SizedBox(width: 12),
-                          StickerIconButton(
-                            tapKey: const ValueKey('seasons-edit'),
-                            label: l10n.seasonsEdit,
-                            icon: const Icon(
-                              PhosphorIconsBold.pencilSimple,
-                              size: 20,
-                              color: AssistjeDesign.ink,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Het labeltje direct achter het seizoen; bij
+                            // grote tekst zakt het eronder.
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [_label(t, s), ?_tag(l10n, s)],
                             ),
-                            onTap: onEdit,
+                            const SizedBox(height: 4),
+                            _range(l10n, t, s),
+                          ],
+                        ),
+                      ),
+                      if (onEdit != null) ...[
+                        const SizedBox(width: 12),
+                        StickerIconButton(
+                          tapKey: const ValueKey('seasons-edit'),
+                          label: l10n.seasonsEdit,
+                          icon: Icon(
+                            PhosphorIconsBold.pencilSimple,
+                            size: 20,
+                            color: t.ink,
                           ),
-                        ],
+                          onTap: onEdit,
+                        ),
                       ],
-                    ),
+                    ],
+                  ),
                   if (s.expired) ...[
                     const SizedBox(height: 12),
                     SettingsNotice(
@@ -141,31 +107,21 @@ class CurrentSeasonCard extends StatelessWidget {
     );
   }
 
-  /// Het seizoen: licht Archivo Black 22 (een cijfer schreeuwt), donker
-  /// 17/700.
-  Widget _label(AssistjeTokens t, Season s, {required bool dark}) => Text(
+  /// Het seizoen: Archivo Black 22 (een cijfer schreeuwt).
+  Widget _label(AssistjeTokens t, Season s) => Text(
     s.label,
     key: const ValueKey('seasons-label'),
-    style: dark
-        ? TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: t.ink)
-        : DesignType.wide(fontSize: 22, height: 1.1, color: t.ink),
+    style: DesignType.wide(fontSize: 22, height: 1.1, color: t.ink),
   );
 
-  Widget _range(
-    AppLocalizations l10n,
-    AssistjeTokens t,
-    Season s, {
-    required bool dark,
-  }) => Text(
+  Widget _range(AppLocalizations l10n, AssistjeTokens t, Season s) => Text(
     l10n.seasonsRange(
       formatSeasonDate(s.startsOn),
       formatSeasonDate(s.endsOn),
       s.matchCount,
     ),
     key: const ValueKey('seasons-range'),
-    style: dark
-        ? TextStyle(fontSize: 13, color: t.muted)
-        : SettingsRow.boardDetailStyle(t),
+    style: SettingsRow.boardDetailStyle(t),
   );
 
   Widget? _tag(AppLocalizations l10n, Season s) {
@@ -355,7 +311,7 @@ class PeriodsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return SettingsSection(
       key: const ValueKey('seasons-periods-card'),
       title: l10n.seasonsPeriodsTitle,
@@ -380,28 +336,15 @@ class PeriodsCard extends StatelessWidget {
           if (mode == PeriodMode.dates && onAdd != null) ...[
             const StickerDivider(),
             Padding(
-              padding: dark
-                  ? const EdgeInsets.fromLTRB(8, 4, 8, 4)
-                  : const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: dark
-                    ? TextButton.icon(
-                        key: const ValueKey('seasons-period-add'),
-                        onPressed: onAdd,
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.plus,
-                          size: 16,
-                        ),
-                        label: Text(l10n.seasonsPeriodAdd),
-                      )
-                    // Licht: een witte stickerknop (tikbaar = schaduw).
-                    : SecondaryButton(
-                        key: const ValueKey('seasons-period-add'),
-                        icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                        label: l10n.seasonsPeriodAdd,
-                        onPressed: onAdd,
-                      ),
+                child: SecondaryButton(
+                  key: const ValueKey('seasons-period-add'),
+                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                  label: l10n.seasonsPeriodAdd,
+                  onPressed: onAdd,
+                ),
               ),
             ),
           ],
@@ -449,7 +392,7 @@ class _PeriodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final p = period;
     final end = p.endsOn == null
         ? l10n.seasonsPeriodOpenEnd
@@ -467,27 +410,12 @@ class _PeriodTile extends StatelessWidget {
     final Widget? menu;
     if (onAction == null) {
       menu = null;
-    } else if (dark) {
-      menu = IconButton(
-        key: ValueKey('seasons-period-menu-${p.id}'),
-        tooltip: l10n.seasonsPeriodActions(p.name),
-        icon: PhosphorIcon(
-          PhosphorIconsBold.dotsThree,
-          size: 20,
-          color: t.muted,
-        ),
-        onPressed: () => _menu(context),
-      );
     } else {
-      // Licht: de icoonknop van de borden (44, schaduw 3).
+      // De icoonknop van de borden (44, schaduw 3).
       menu = StickerIconButton(
         tapKey: ValueKey('seasons-period-menu-${p.id}'),
         label: l10n.seasonsPeriodActions(p.name),
-        icon: const Icon(
-          PhosphorIconsBold.dotsThree,
-          size: 20,
-          color: AssistjeDesign.ink,
-        ),
+        icon: Icon(PhosphorIconsBold.dotsThree, size: 20, color: t.ink),
         onTap: () => _menu(context),
       );
     }
@@ -498,10 +426,8 @@ class _PeriodTile extends StatelessWidget {
           ? null
           : () => onAction!(p, PeriodAction.edit),
       child: Padding(
-        // Licht: de rij van het bord Profiel (12/14); met de knop 10 rechts.
-        padding: dark
-            ? const EdgeInsets.fromLTRB(16, 10, 4, 10)
-            : EdgeInsets.fromLTRB(14, 12, menu == null ? 14 : 12, 12),
+        // De rij van het bord Profiel (12/14); met de knop 10 rechts.
+        padding: EdgeInsets.fromLTRB(14, 12, menu == null ? 14 : 12, 12),
         child: Row(
           children: [
             Expanded(
@@ -514,15 +440,9 @@ class _PeriodTile extends StatelessWidget {
                         child: Text(
                           p.name,
                           overflow: TextOverflow.ellipsis,
-                          style: dark
-                              ? TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: t.ink,
-                                )
-                              : SettingsRow.boardTitleStyle(
-                                  t,
-                                ).copyWith(fontSize: 15),
+                          style: SettingsRow.boardTitleStyle(
+                            t,
+                          ).copyWith(fontSize: 15),
                         ),
                       ),
                       if (p.isClosed) ...[
@@ -535,21 +455,15 @@ class _PeriodTile extends StatelessWidget {
                       ],
                     ],
                   ),
-                  SizedBox(height: dark ? 2 : 1),
+                  const SizedBox(height: 1),
                   Text(
                     parts.join(' · '),
-                    style: dark
-                        ? TextStyle(fontSize: 12, color: t.muted)
-                        : SettingsRow.boardDetailStyle(t),
+                    style: SettingsRow.boardDetailStyle(t),
                   ),
                 ],
               ),
             ),
-            if (menu != null) ...[
-              if (!dark) const SizedBox(width: 12),
-              menu,
-            ] else if (dark)
-              const SizedBox(width: 12),
+            if (menu != null) ...[const SizedBox(width: 12), menu],
           ],
         ),
       ),
@@ -635,9 +549,8 @@ class SeasonAdminCard extends StatelessWidget {
   }
 }
 
-/// Een statuslabel, geen knop. Licht: een [SettingsTag] in de tint van de
-/// stand (cond 11, inkrand); donker het oppervlak met een haarlijn, zoals
-/// altijd.
+/// Een statuslabel, geen knop. Een [SettingsTag] in de tint van de stand (cond
+/// 11, inkrand).
 class _StatusTag extends StatelessWidget {
   const _StatusTag({super.key, required this.label, required this.color});
 
@@ -646,30 +559,6 @@ class _StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      return SettingsTag(label, fill: color);
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-        border: Border.all(
-          color: t.lineSoft,
-          width: 1.5,
-          strokeAlign: BorderSide.strokeAlignOutside,
-        ),
-      ),
-      child: Text(
-        label.toUpperCase(),
-        style: DesignType.cond(
-          fontSize: 12,
-          height: 1.1,
-          letterSpacing: 0.6,
-          color: t.ink,
-        ),
-      ),
-    );
+    return SettingsTag(label, fill: color);
   }
 }

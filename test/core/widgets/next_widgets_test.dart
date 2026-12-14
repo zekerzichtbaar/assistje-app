@@ -1,10 +1,8 @@
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'widget_harness.dart';
 
@@ -46,25 +44,6 @@ void main() {
       await tester.tap(find.text('Verwijderen'));
       await tester.pumpAndSettle();
       expect(taps, 1);
-    });
-
-    testWidgets('danger in donker: oppervlak, dunne rand, zachtrood', (
-      tester,
-    ) async {
-      await pumpThemed(
-        tester,
-        Center(
-          child: DangerButton(label: 'Weg', onPressed: () {}),
-        ),
-        dark: true,
-      );
-      final t = AssistjeTokens.of(tester.element(find.text('Weg')));
-      final box = boxOf(tester, 'Weg');
-      expect(box.color, t.surface);
-      expect((box.border! as Border).top.color, t.line);
-      expect(box.boxShadow, isEmpty);
-      final text = tester.widget<Text>(find.text('Weg'));
-      expect(text.style!.color, AssistjeDesign.dangerTextDark);
     });
 
     testWidgets('sm: h-9 en text-sm, md: h-11 en 15 px', (tester) async {
@@ -200,42 +179,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(result(), isFalse);
       expect(find.byType(AppSheet), findsNothing);
-    });
-  });
-
-  // In licht praat Daan (`empty_state_test`); het icoon is donker-only.
-  group('lege staat (donker)', () {
-    testWidgets('de getekende versie wint van het icoon', (tester) async {
-      await pumpThemed(
-        tester,
-        const EmptyState(
-          icon: PhosphorIconsDuotone.calendarBlank,
-          glyph: GlyphName.agenda,
-          title: 'Nog niets gepland',
-        ),
-        dark: true,
-      );
-      final glyph = tester.widget<Glyph>(
-        find.byKey(const ValueKey('empty-state-glyph')),
-      );
-      expect(glyph.name, GlyphName.agenda);
-      expect(glyph.size, 46);
-      expect(find.byType(PhosphorIcon), findsNothing);
-    });
-
-    testWidgets('zonder glyph en zonder tekening bij het icoon: Phosphor', (
-      tester,
-    ) async {
-      await pumpThemed(
-        tester,
-        const EmptyState(
-          icon: PhosphorIconsDuotone.pencilSimple,
-          title: 'Nog niets gepland',
-        ),
-        dark: true,
-      );
-      expect(find.byType(Glyph), findsNothing);
-      expect(find.byType(PhosphorIcon), findsOneWidget);
     });
   });
 

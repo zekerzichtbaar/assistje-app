@@ -73,13 +73,10 @@ class _RosterViewState extends ConsumerState<RosterView> {
         ? ref.watch(provider)
         : const AsyncLoading<TeamRoster>();
     final roster = async.value;
-    final dark = AssistjeDesign.of(context).dark;
-    // Jouw speler (uit je profiel, zoals de Ranglijst), voor de zon-gele
-    // rij in licht. Zonder profiel (laden, fout, toeschouwer) staat er
-    // niemand geel; in donker blijft de lijst zoals hij was.
-    final meId = dark
-        ? null
-        : ref.watch(profileControllerProvider(teamId)).value?.player?.id;
+
+    // Jouw speler (uit je profiel, zoals de Ranglijst), voor de zon-gele rij.
+    // Zonder profiel (laden, fout, toeschouwer) staat er niemand geel.
+    final meId = ref.watch(profileControllerProvider(teamId)).value?.player?.id;
 
     final List<Widget> content;
     if (roster != null) {
@@ -115,10 +112,9 @@ class _RosterViewState extends ConsumerState<RosterView> {
       content = const [SliverToBoxAdapter(child: RosterSkeleton())];
     }
 
-    // Titel in de topbar. Zelfde key als de placeholder: de shell-tests
-    // lezen de titel via `placeholder-title`. Opzij 18 in licht (zoals de
-    // borden), 12 in donker.
-    final side = dark ? 12.0 : 18.0;
+    // Titel in de topbar. Zelfde key als de placeholder: de shell-tests lezen
+    // de titel via `placeholder-title`. Opzij 18 (zoals de borden).
+    const side = 18.0;
     return ShellBar(
       title: widget.title,
       titleKey: const Key('placeholder-title'),
@@ -154,8 +150,8 @@ class _RosterViewState extends ConsumerState<RosterView> {
       isMe: meId != null && p.id == meId,
     );
 
-    // Een kaart met spelers: tikbaar, dus met schaduw (licht); jouw rij is
-    // zelf een sticker en krijgt geen stippellijn erboven.
+    // Een kaart met spelers: tikbaar, dus met schaduw; jouw rij is zelf een
+    // sticker en krijgt geen stippellijn erboven.
     Widget players(String key, String title, List<RosterPlayer> list) =>
         RosterSectionCard(
           key: ValueKey(key),
@@ -204,8 +200,8 @@ class _RosterViewState extends ConsumerState<RosterView> {
 
 /// Link naar de teamafspraken (feature `agreements`), zoals in de PWA.
 ///
-/// Licht: een tikbare stickerkaart (schaduw 4) met de rol in een crème vak
-/// van 40 met inkrand, titel 700 16, uitleg 13 `muted` en een inktpijltje.
+/// Een tikbare stickerkaart (schaduw 4) met de rol in een crème vak van 40 met
+/// inkrand, titel 700 16, uitleg 13 `muted` en een inktpijltje.
 class _AgreementsLink extends StatelessWidget {
   const _AgreementsLink();
 
@@ -213,12 +209,10 @@ class _AgreementsLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return AppCard(
       key: const ValueKey('roster-agreements'),
-      padding: dark
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
-          : const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(14),
       onTap: () {
         unawaited(Haptics.selection());
         unawaited(context.push(AppRoutes.agreements));
@@ -227,23 +221,16 @@ class _AgreementsLink extends StatelessWidget {
         children: [
           Container(
             key: const ValueKey('roster-agreements-tile'),
-            width: dark ? 36 : 40,
-            height: dark ? 36 : 40,
-            decoration: dark
-                ? BoxDecoration(
-                    color: t.raised,
-                    borderRadius: BorderRadius.circular(
-                      AssistjeTokens.radiusXl,
-                    ),
-                  )
-                : BoxDecoration(
-                    color: t.raised,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    ),
-                  ),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: t.raised,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
             // De getekende rol (`<Glyph name="scroll" />`).
             child: const Center(
               child: Glyph(
@@ -260,32 +247,23 @@ class _AgreementsLink extends StatelessWidget {
               children: [
                 Text(
                   l10n.navAgreements,
-                  style: dark
-                      ? TextStyle(fontWeight: FontWeight.w600, color: t.ink)
-                      : TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                          color: t.ink,
-                        ),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    color: t.ink,
+                  ),
                 ),
                 Text(
                   l10n.rosterAgreementsSubtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: dark
-                      ? TextStyle(fontSize: 12, color: t.muted)
-                      : rosterDetailStyle(t),
+                  style: rosterDetailStyle(t),
                 ),
               ],
             ),
           ),
-          if (dark)
-            Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted)
-          else ...[
-            const SizedBox(width: 8),
-            rosterChevron,
-          ],
+          ...[const SizedBox(width: 8), rosterChevron],
         ],
       ),
     );

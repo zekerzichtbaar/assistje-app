@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/widgets.dart';
 
-/// Plaatshouders in de vorm van de eventpagina: infokaart met RSVP-knoppen,
-/// de opkomst en een spelerslijst. Licht: info en opkomst plat, de lijst
-/// met schaduw, net als de pagina zelf.
+/// Plaatshouders in de vorm van de eventpagina: infokaart met RSVP-knoppen, de
+/// opkomst en een spelerslijst. Info en opkomst plat, de lijst met schaduw, net
+/// als de pagina zelf.
 class EventDetailSkeleton extends StatelessWidget {
   const EventDetailSkeleton({super.key});
 

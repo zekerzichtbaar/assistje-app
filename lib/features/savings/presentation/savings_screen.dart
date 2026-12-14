@@ -215,13 +215,13 @@ class _PotTile extends StatelessWidget {
         : l10n.savingsListSaved;
   }
 
-  /// Licht: een tikbare stickerkaart (schaduw 4) zoals de rijen op het bord
-  /// Boetepot: de getekende pot, de naam in Archivo Black, eronder wie en
-  /// hoeveel; na een stippellijn het bedrag in Archivo Black (krimpt bij
-  /// grote tekst) en de stickerbalk.
+  /// Een tikbare stickerkaart (schaduw 4) zoals de rijen op het bord Boetepot:
+  /// de getekende pot, de naam in Archivo Black, eronder wie en hoeveel; na een
+  /// stippellijn het bedrag in Archivo Black (krimpt bij grote tekst) en de
+  /// stickerbalk.
   Widget _board(BuildContext context, AppLocalizations l10n) {
     final t = AssistjeTokens.of(context);
-    const ink = AssistjeDesign.ink;
+
     final pct = pot.progressPercent;
     final noMoney = pot.withoutAmount;
     return AppCard(
@@ -251,7 +251,7 @@ class _PotTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: DesignType.wide(
                           fontSize: 16,
-                          color: ink,
+                          color: t.ink,
                           height: 1.2,
                         ),
                       ),
@@ -290,7 +290,7 @@ class _PotTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(PhosphorIconsBold.caretRight, size: 16, color: ink),
+                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.ink),
               ],
             ),
           ),
@@ -319,7 +319,7 @@ class _PotTile extends StatelessWidget {
                           softWrap: false,
                           style: DesignType.wide(
                             fontSize: 20,
-                            color: ink,
+                            color: t.ink,
                             height: 1.1,
                           ),
                         ),
@@ -355,124 +355,6 @@ class _PotTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(context, l10n);
-    final t = AssistjeTokens.of(context);
-    final pct = pot.progressPercent;
-    // Een afvinklijst: geen geld, de voortgang is het aantal vinkjes.
-    final noMoney = pot.withoutAmount;
-    final meta = _meta(l10n);
-
-    return AppCard(
-      key: ValueKey('savings-pot-${pot.id}'),
-      padding: EdgeInsets.zero,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                // De getekende pot of afvinklijst, zonder gekleurd rondje.
-                SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Center(
-                    child: Glyph(
-                      noMoney ? GlyphName.clipboard : GlyphName.piggy,
-                      key: ValueKey('savings-pot-${pot.id}-glyph'),
-                      size: 30,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pot.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: t.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsBold.users,
-                            size: 13,
-                            color: t.muted,
-                            semanticLabel: l10n.savingsMemberCount(
-                              '${pot.memberCount}',
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              '${pot.memberCount} · $meta',
-                              key: ValueKey('savings-pot-${pot.id}-meta'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: t.muted),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
-              ],
-            ),
-          ),
-          const StickerDivider(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        noMoney
-                            ? l10n.savingsListCheckedOf(
-                                pot.checkedCount,
-                                pot.cellsTotal,
-                              )
-                            : formatCents(pot.savedCents),
-                        key: ValueKey('savings-pot-${pot.id}-saved'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: t.ink,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                    Text(
-                      _goalLine(l10n),
-                      key: ValueKey('savings-pot-${pot.id}-goal'),
-                      style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                  ],
-                ),
-                if (pct != null) ...[
-                  const SizedBox(height: 8),
-                  SavingsProgressBar(value: pct / 100),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return _board(context, l10n);
   }
 }

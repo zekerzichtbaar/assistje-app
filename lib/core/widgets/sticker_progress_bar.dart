@@ -4,8 +4,7 @@ import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Een voortgangsbalk: een witte baan met inkrand en een vulling in de
-/// clubkleur, zoals de opkomstbalk in de agenda (in het donker zonder
-/// inkrand).
+/// clubkleur, zoals de opkomstbalk in de agenda.
 class StickerProgressBar extends StatelessWidget {
   const StickerProgressBar({super.key, required this.value});
 
@@ -15,16 +14,11 @@ class StickerProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
+
     final v = value.clamp(0.0, 1.0);
     return Semantics(
       value: '${(v * 100).round()}%',
-      child: StickerBar(
-        height: 10,
-        parts: [(v, t.primary)],
-        edge: design.dark ? t.lineSoft : null,
-        track: design.dark ? t.raised : null,
-      ),
+      child: StickerBar(height: 10, parts: [(v, t.primary)]),
     );
   }
 }
@@ -49,10 +43,10 @@ class StickerBar extends StatelessWidget {
   final List<(double, Color)> parts;
   final double height;
 
-  /// De baan; standaard wit (in het donker de verzonken tint).
+  /// De baan; standaard wit.
   final Color? track;
 
-  /// De rand; standaard inkt (in het donker een zachte lijn).
+  /// De rand; standaard inkt.
   final Color? edge;
 
   @override
@@ -70,9 +64,7 @@ class StickerBar extends StatelessWidget {
         parts: shown,
         grow: f,
         track: track ?? (dark ? t.sunken : Colors.white),
-        edge:
-            edge ??
-            (dark ? Colors.white.withValues(alpha: 0.7) : AssistjeDesign.ink),
+        edge: edge ?? AssistjeDesign.ink,
         stroke: height >= 10 ? 1.5 : 1.2,
       ),
     );

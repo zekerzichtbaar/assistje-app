@@ -46,7 +46,7 @@ class SettingsDutyTypesTab extends StatelessWidget {
               ),
       );
     }
-    // Licht: de rijen zijn tikbaar (wijzigen), dus de kaart heeft schaduw;
+    // De rijen zijn tikbaar (wijzigen), dus de kaart heeft schaduw;
     // alleen-lezen ligt hij plat.
     return AppCard(
       key: const ValueKey('settings-duty-list'),
@@ -95,10 +95,9 @@ class _DutyTypeTile extends StatelessWidget {
       type.mode == DutyMode.individual &&
       type.onUnavailable == DutyOnUnavailable.notify;
 
-  /// Licht: de rij van het bord Profiel (12/14): de tekening in een crème
-  /// vak met inkrand, naam 700 16, de soorten als labeltjes met inkrand
-  /// (automatisch = veldgroen, melden = perzik; nooit amber), de
-  /// prullenbak in `dangerText`.
+  /// De rij van het bord Profiel (12/14): de tekening in een crème vak met
+  /// inkrand, naam 700 16, de soorten als labeltjes met inkrand (automatisch =
+  /// veldgroen, melden = perzik; nooit amber), de prullenbak in `dangerText`.
   Widget _board(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
     return InkWell(
       key: ValueKey('settings-duty-${type.id}'),
@@ -155,10 +154,10 @@ class _DutyTypeTile extends StatelessWidget {
                 key: ValueKey('settings-duty-delete-${type.id}'),
                 tooltip: l10n.settingsRemove,
                 onPressed: onDelete,
-                icon: const PhosphorIcon(
+                icon: PhosphorIcon(
                   PhosphorIconsBold.trash,
                   size: 18,
-                  color: AssistjeDesign.dangerText,
+                  color: AssistjeDesign.of(context).danger,
                 ),
               ),
           ],
@@ -171,111 +170,7 @@ class _DutyTypeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!dark) return _board(context, l10n, t);
 
-    Widget badge(String text, {Color? bg, Color? fg}) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg ?? t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: fg ?? t.inkSoft,
-        ),
-      ),
-    );
-
-    return InkWell(
-      key: ValueKey('settings-duty-${type.id}'),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: t.raised,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-              ),
-              child: Glyph(dutyGlyphFor(type.icon, type.slug), size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    type.name,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: t.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      badge(switch (type.mode) {
-                        DutyMode.individual => l10n.settingsDutyBadgeIndividual,
-                        DutyMode.multi => l10n.settingsDutyBadgeMulti,
-                        DutyMode.group => l10n.settingsDutyBadgeGroup,
-                      }),
-                      badge(switch (type.scope) {
-                        DutyScope.match when type.awayOnly =>
-                          l10n.settingsDutyBadgeAway,
-                        DutyScope.match => l10n.settingsDutyBadgeMatch,
-                        DutyScope.free => l10n.settingsDutyBadgeFree,
-                      }),
-                      if (type.autoRotate)
-                        badge(
-                          l10n.settingsDutyBadgeAuto,
-                          bg: dark
-                              ? StatusColors.emerald500.withValues(alpha: 0.15)
-                              : StatusColors.emerald50,
-                          fg: dark
-                              ? StatusColors.emerald400
-                              : StatusColors.emerald700,
-                        ),
-                      if (type.mode == DutyMode.individual &&
-                          type.onUnavailable == DutyOnUnavailable.notify)
-                        badge(
-                          l10n.settingsDutyBadgeNotify,
-                          bg: dark
-                              ? const Color(0x26F59E0B)
-                              : StatusColors.amber50,
-                          fg: dark
-                              ? StatusColors.amber400
-                              : StatusColors.amber700,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (onDelete != null)
-              IconButton(
-                key: ValueKey('settings-duty-delete-${type.id}'),
-                tooltip: l10n.settingsRemove,
-                onPressed: onDelete,
-                icon: const PhosphorIcon(
-                  PhosphorIconsBold.trash,
-                  size: 18,
-                  color: StatusColors.red500,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+    return _board(context, l10n, t);
   }
 }

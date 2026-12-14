@@ -23,12 +23,11 @@ const feedbackBodyMaxLength = 2000;
 /// de PWA. [onSubmit] doet het verzoek en geeft de fout terug; bij succes
 /// sluit de sheet met `true`.
 ///
-/// Licht (zoals de dienst- en boetesheets): een formulierfout zegt Daan
-/// bovenin; de etiketten als stickers met hun tekening (gekozen zon-geel,
-/// tik nog eens = uit, dus ook gekozen met schaduw); stippellijnen tussen
-/// etiket, tekst en afbeelding; de uitleg klein onder het veld; veldfouten
-/// in `dangerText` 600; Versturen 52 hoog en Annuleren als witte
-/// stickerknop. Donker: zoals het was.
+/// Opzet (zoals de dienst- en boetesheets): een formulierfout zegt Daan
+/// bovenin; de etiketten als stickers met hun tekening (gekozen zon-geel, tik
+/// nog eens = uit, dus ook gekozen met schaduw); stippellijnen tussen etiket,
+/// tekst en afbeelding; de uitleg klein onder het veld; veldfouten in
+/// `dangerText` 600; Versturen 52 hoog en Annuleren als witte stickerknop.
 Future<bool?> showFeedbackComposeSheet(
   BuildContext context, {
   required FeedbackImagePicker picker,
@@ -185,7 +184,7 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
             counterText: '',
             hintText: l10n.feedbackBodyHint,
             errorText: feedbackFieldError(error, 'body'),
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -236,130 +235,7 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final error = _error;
-    final imageError = _imageProblem ?? feedbackFieldError(error, 'image');
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && !isFeedbackFieldError(error, _fields))
-          FeedbackFormError(
-            feedbackErrorText(l10n, error),
-            key: const ValueKey('feedback-compose-error'),
-          ),
-        // Etiket is optioneel: de drempel moet zo laag mogelijk blijven.
-        Row(
-          children: [
-            Expanded(
-              child: _KindOption(
-                key: const ValueKey('feedback-kind-issue'),
-                label: l10n.feedbackKindIssue,
-                icon: PhosphorIconsDuotone.bug,
-                selected: _kind == FeedbackKind.issue,
-                onTap: _busy ? null : () => _toggleKind(FeedbackKind.issue),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _KindOption(
-                key: const ValueKey('feedback-kind-idea'),
-                label: l10n.feedbackKindIdea,
-                icon: PhosphorIconsDuotone.lightbulb,
-                selected: _kind == FeedbackKind.idea,
-                onTap: _busy ? null : () => _toggleKind(FeedbackKind.idea),
-              ),
-            ),
-          ],
-        ),
-        if (feedbackFieldError(error, 'kind') case final kindError?)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              kindError,
-              style: const TextStyle(fontSize: 12, color: StatusColors.red600),
-            ),
-          ),
-        const SizedBox(height: 16),
-        TextField(
-          key: const ValueKey('feedback-compose-body'),
-          controller: _body,
-          enabled: !_busy,
-          autofocus: true,
-          maxLength: feedbackBodyMaxLength,
-          minLines: 4,
-          maxLines: 10,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.feedbackBodyHint,
-            errorText: feedbackFieldError(error, 'body'),
-            errorMaxLines: 3,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.feedbackContextNote,
-          style: TextStyle(fontSize: 12, height: 1.4, color: t.muted),
-        ),
-        const SizedBox(height: 16),
-        if (_image case final image?)
-          _ImagePreview(
-            image: image,
-            onRemove: _busy
-                ? null
-                : () => setState(() {
-                    _image = null;
-                    _imageProblem = null;
-                  }),
-          )
-        else
-          OutlinedButton.icon(
-            key: const ValueKey('feedback-add-image'),
-            onPressed: _busy ? null : _pickImage,
-            icon: const Icon(PhosphorIconsDuotone.image, size: 16),
-            label: Text(l10n.feedbackAddImage),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: t.inkSoft,
-              side: BorderSide(color: t.line),
-              minimumSize: const Size.fromHeight(44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-              ),
-            ),
-          ),
-        if (imageError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              imageError,
-              key: const ValueKey('feedback-image-error'),
-              style: const TextStyle(fontSize: 12, color: StatusColors.red600),
-            ),
-          ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('feedback-compose-send'),
-          label: l10n.feedbackSend,
-          icon: const Icon(PhosphorIconsDuotone.paperPlaneTilt, size: 16),
-          expand: true,
-          loading: _busy,
-          onPressed: _canSend ? _send : null,
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const ValueKey('feedback-compose-cancel'),
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(foregroundColor: t.muted),
-          child: Text(l10n.feedbackCancel),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 
   void _toggleKind(FeedbackKind kind) {
@@ -368,67 +244,8 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
   }
 }
 
-/// Eén etiket-knop ("Er gaat iets mis" / "Ik heb een idee").
-class _KindOption extends StatelessWidget {
-  const _KindOption({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected
-            ? t.primary.withValues(alpha: 0.06)
-            : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          side: BorderSide(color: selected ? t.primary : t.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AppIcon(icon, size: 16, color: selected ? t.ink : t.inkSoft),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: selected ? t.ink : t.inkSoft,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Eén etiket in licht: een sticker met de tekening van de soort, gekozen
-/// zon-geel. Tik nog eens = uit, dus ook gekozen houdt hij zijn schaduw.
+/// Eén etiket: een sticker met de tekening van de soort, gekozen zon-geel. Tik
+/// nog eens = uit, dus ook gekozen houdt hij zijn schaduw.
 class _BoardKindOption extends StatelessWidget {
   const _BoardKindOption({
     super.key,
@@ -449,7 +266,7 @@ class _BoardKindOption extends StatelessWidget {
     selected: selected,
     child: EventChoiceSticker(
       onTap: onTap,
-      fill: selected ? AssistjeDesign.sun : Colors.white,
+      fill: selected ? AssistjeDesign.sun : null,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       constraints: const BoxConstraints(minHeight: 52),
       child: Row(
@@ -461,11 +278,13 @@ class _BoardKindOption extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.25,
                 fontWeight: FontWeight.w700,
-                color: AssistjeDesign.ink,
+                color: selected
+                    ? AssistjeDesign.ink
+                    : AssistjeTokens.of(context).ink,
               ),
             ),
           ),
@@ -475,9 +294,8 @@ class _BoardKindOption extends StatelessWidget {
   );
 }
 
-/// Voorbeeld van de gekozen afbeelding in licht: een crème paneel met
-/// inkrand (het informeert), het plaatje met inkrand en weghalen als
-/// stickerknop van 44.
+/// Voorbeeld van de gekozen afbeelding: een crème paneel met inkrand (het
+/// informeert), het plaatje met inkrand en weghalen als stickerknop van 44.
 class _BoardImagePreview extends StatelessWidget {
   const _BoardImagePreview({required this.image, required this.onRemove});
 
@@ -519,7 +337,7 @@ class _BoardImagePreview extends StatelessWidget {
                 errorBuilder: (context, _, _) => Container(
                   width: 56,
                   height: 56,
-                  color: Colors.white,
+                  color: t.surface,
                   child: const Center(child: Glyph(GlyphName.camera, size: 26)),
                 ),
               ),
@@ -541,68 +359,8 @@ class _BoardImagePreview extends StatelessWidget {
           StickerIconButton(
             tapKey: const ValueKey('feedback-remove-image'),
             label: l10n.feedbackRemoveImage,
-            icon: const Icon(
-              PhosphorIconsBold.x,
-              size: 16,
-              color: AssistjeDesign.ink,
-            ),
+            icon: Icon(PhosphorIconsBold.x, size: 16, color: t.ink),
             onTap: onRemove,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Voorbeeld van de gekozen afbeelding met een verwijderknop.
-class _ImagePreview extends StatelessWidget {
-  const _ImagePreview({required this.image, required this.onRemove});
-
-  final PickedFeedbackImage image;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return Container(
-      key: const ValueKey('feedback-image-preview'),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        border: Border.all(color: t.line),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-            child: Image.memory(
-              image.bytes,
-              width: 56,
-              height: 56,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (context, _, _) => Container(
-                width: 56,
-                height: 56,
-                color: t.sunken,
-                child: Icon(PhosphorIconsDuotone.image, color: t.muted),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              image.name,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: t.inkSoft),
-            ),
-          ),
-          IconButton(
-            key: const ValueKey('feedback-remove-image'),
-            tooltip: l10n.feedbackRemoveImage,
-            onPressed: onRemove,
-            icon: Icon(PhosphorIconsBold.x, size: 16, color: t.muted),
           ),
         ],
       ),

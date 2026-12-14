@@ -142,8 +142,7 @@ class _PotEntryFormState extends State<PotEntryForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
 
@@ -184,7 +183,7 @@ class _PotEntryFormState extends State<PotEntryForm> {
                 (_tried && _cents == null ? l10n.finesPotAmountInvalid : null),
           ),
         ),
-        SizedBox(height: dark ? 12 : 14),
+        const SizedBox(height: 14),
         FinesFieldLabel(l10n.finesPotDescription),
         SizedBox(height: fieldGap),
         TextField(
@@ -201,30 +200,17 @@ class _PotEntryFormState extends State<PotEntryForm> {
                     : null),
           ),
         ),
-        SizedBox(height: dark ? 12 : 14),
+        const SizedBox(height: 14),
         FinesFieldLabel(l10n.finesPotDate),
         SizedBox(height: fieldGap),
-        if (dark)
-          AppCard(
-            key: const ValueKey('pot-form-date'),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            color: t.raised,
-            radius: AssistjeTokens.radiusXl,
-            onTap: _busy ? null : _pickDate,
-            child: Text(
-              finesDate(_date),
-              style: TextStyle(fontSize: 15, color: t.ink),
-            ),
-          )
-        else
-          _DateField(
-            key: const ValueKey('pot-form-date'),
-            label: finesDate(_date),
-            onTap: _busy ? null : _pickDate,
-          ),
+        _DateField(
+          key: const ValueKey('pot-form-date'),
+          label: finesDate(_date),
+          onTap: _busy ? null : _pickDate,
+        ),
         if (finesFieldError(error, 'occurred_on') case final dateError?)
           FinesFieldError(dateError),
-        SizedBox(height: dark ? 16 : 20),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: const ValueKey('pot-form-save'),
           label: l10n.finesSave,
@@ -234,22 +220,12 @@ class _PotEntryFormState extends State<PotEntryForm> {
         ),
         if (widget.onDelete != null) ...[
           const SizedBox(height: 8),
-          if (dark)
-            SecondaryButton(
-              key: const ValueKey('pot-form-delete'),
-              label: l10n.finesDelete,
-              expand: true,
-              onPressed: _busy ? null : _delete,
-            )
-          else
-            // Licht: de danger-sticker (wit, rode letters), zoals bij een
-            // boete.
-            DangerButton(
-              key: const ValueKey('pot-form-delete'),
-              label: l10n.finesDelete,
-              expand: true,
-              onPressed: _busy ? null : _delete,
-            ),
+          DangerButton(
+            key: const ValueKey('pot-form-delete'),
+            label: l10n.finesDelete,
+            expand: true,
+            onPressed: _busy ? null : _delete,
+          ),
         ],
         const SizedBox(height: 8),
       ],
@@ -257,9 +233,8 @@ class _PotEntryFormState extends State<PotEntryForm> {
   }
 }
 
-/// De datum als invoerveld (licht): het crème vlak met inkrand en ronding
-/// 14 van het thema-invoerveld, de agenda-tekening rechts. Tik opent de
-/// datumkiezer.
+/// De datum als invoerveld: het crème vlak met inkrand en ronding 14 van het
+/// thema-invoerveld, de agenda-tekening rechts. Tik opent de datumkiezer.
 class _DateField extends StatelessWidget {
   const _DateField({super.key, required this.label, required this.onTap});
 

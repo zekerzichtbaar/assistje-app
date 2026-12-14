@@ -45,10 +45,10 @@ String eventDetailFullDate(DateTime date) =>
 /// locatie, notities, afgelast en de bond-info. RSVP en knoppen komen eronder
 /// als [children].
 ///
-/// Licht: een platte sticker (rand zonder schaduw; de knoppen erin zijn de
-/// stickers), datum en tijden in de smalle hoofdletter (stickervel, regel 4:
-/// labels en tijd), "Afgelast" als roze label naast het type (nooit rood)
-/// en de bond-labels in smalle hoofdletters.
+/// Een platte sticker (rand zonder schaduw; de knoppen erin zijn de stickers),
+/// datum en tijden in de smalle hoofdletter (stickervel, regel 4: labels en
+/// tijd), "Afgelast" als roze label naast het type (nooit rood) en de
+/// bond-labels in smalle hoofdletters.
 class EventInfoCard extends StatelessWidget {
   const EventInfoCard({
     super.key,
@@ -64,25 +64,19 @@ class EventInfoCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final e = event;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final soft = dark
-        ? TextStyle(fontSize: 14, color: t.inkSoft)
-        : DesignType.cond(
-            fontSize: 14,
-            color: t.ink,
-            height: 1.3,
-            letterSpacing: 14 * 0.06,
-          );
-    final strong = TextStyle(
-      fontWeight: FontWeight.w600,
+
+    final soft = DesignType.cond(
+      fontSize: 14,
       color: t.ink,
-      fontFeatures: const [FontFeature.tabularFigures()],
+      height: 1.3,
+      letterSpacing: 14 * 0.06,
     );
+
     String time(DateTime d) => DateTile.timeLabel(d.toLocal());
-    // Licht: labels in hoofdletters (de tijden blijven cijfers), vast aan
-    // hun tijd, zodat bij grote tekst "EIND" niet los van "16:15" staat.
-    String label(String text) => dark ? text : text.toUpperCase();
-    final gap = dark ? ' ' : '\u00A0';
+    // Labels in hoofdletters (de tijden blijven cijfers), vast aan hun tijd,
+    // zodat bij grote tekst "EIND" niet los van "16:15" staat.
+    String label(String text) => text.toUpperCase();
+    const gap = '\u00A0';
 
     // Bij een wedstrijd staat het veld erboven (stand, datum en
     // verzameltijd); hier alleen nog start en eind.
@@ -92,21 +86,21 @@ class EventInfoCard extends StatelessWidget {
     final times = <InlineSpan>[
       if (e.meetAt != null && !heroOnTop) ...[
         TextSpan(text: '${label(l10n.eventDetailMeetAt)}$gap'),
-        TextSpan(text: time(e.meetAt!), style: dark ? strong : null),
+        TextSpan(text: time(e.meetAt!)),
         TextSpan(
           text: '  ·  ',
           style: TextStyle(color: t.muted),
         ),
       ],
       TextSpan(text: '${label(l10n.eventDetailStartsAt)}$gap'),
-      TextSpan(text: time(e.startsAt), style: dark ? strong : null),
+      TextSpan(text: time(e.startsAt)),
       if (e.endsAt != null) ...[
         TextSpan(
           text: '  ·  ',
           style: TextStyle(color: t.muted),
         ),
         TextSpan(text: '${label(l10n.eventDetailEndsAt)}$gap'),
-        TextSpan(text: time(e.endsAt!), style: dark ? strong : null),
+        TextSpan(text: time(e.endsAt!)),
       ],
     ];
 
@@ -131,7 +125,7 @@ class EventInfoCard extends StatelessWidget {
                       ? l10n.eventDetailHome
                       : l10n.eventDetailAway,
                 ),
-              if (e.isCancelled && !dark)
+              if (e.isCancelled)
                 EventStickerTag(
                   key: const ValueKey('event-cancelled'),
                   label: l10n.eventDetailCancelled,
@@ -177,18 +171,7 @@ class EventInfoCard extends StatelessWidget {
               ],
             ),
           ],
-          if (e.isCancelled && dark) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.eventDetailCancelled,
-              key: const ValueKey('event-cancelled'),
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: StatusColors.red400,
-              ),
-            ),
-          ],
+
           if (e.notes != null && e.notes!.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
             const StickerDivider(),
@@ -226,11 +209,13 @@ class _SportlinkRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    // Licht: het label in de smalle hoofdletter van 12, in inkt.
-    final labelStyle = dark
-        ? TextStyle(fontSize: 14, color: t.muted)
-        : DesignType.cond(fontSize: 12, color: t.ink, letterSpacing: 12 * 0.06);
+
+    // Het label in de smalle hoofdletter van 12, in inkt.
+    final labelStyle = DesignType.cond(
+      fontSize: 12,
+      color: t.ink,
+      letterSpacing: 12 * 0.06,
+    );
     final rows = <(String, String?)>[
       (l10n.eventDetailSportlinkField, info.field),
       (l10n.eventDetailSportlinkDressingRoom, info.dressingRoom),
@@ -245,18 +230,13 @@ class _SportlinkRows extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Row(
-                // Licht: het smalle label op de lijn van de waarde.
-                crossAxisAlignment: dark
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.baseline,
+                // Het smalle label op de lijn van de waarde.
+                crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   SizedBox(
                     width: 96,
-                    child: Text(
-                      dark ? label : label.toUpperCase(),
-                      style: labelStyle,
-                    ),
+                    child: Text(label.toUpperCase(), style: labelStyle),
                   ),
                   Expanded(
                     child: Text(

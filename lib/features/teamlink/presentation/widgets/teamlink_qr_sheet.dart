@@ -28,9 +28,8 @@ Future<void> showTeamLinkQrSheet(
 /// De QR op een witte ondergrond (ook in dark mode: een QR op een donker
 /// vlak leest geen camera).
 ///
-/// Licht: het witte vlak als sticker met inkrand (ronding 18) zonder
-/// schaduw: je tikt er niet op, je houdt hem op. De uitleg eronder 14 in
-/// `inkSoft`.
+/// Het witte vlak als sticker met inkrand (ronding 18) zonder schaduw: je tikt
+/// er niet op, je houdt hem op. De uitleg eronder 14 in `inkSoft`.
 class TeamLinkQr extends StatelessWidget {
   const TeamLinkQr({super.key, required this.url, required this.teamName});
 
@@ -41,24 +40,20 @@ class TeamLinkQr extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           key: const ValueKey('tl-qr-face'),
-          padding: EdgeInsets.all(dark ? 12 : 14),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(
-              dark ? AssistjeTokens.radius2xl : AssistjeDesign.cardRadius,
+            borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
             ),
-            border: dark
-                ? null
-                : Border.all(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  ),
           ),
           child: QrImageView(
             key: const ValueKey('tl-qr'),
@@ -70,15 +65,11 @@ class TeamLinkQr extends StatelessWidget {
             semanticsLabel: l10n.pmTlQrLabel(teamName),
           ),
         ),
-        SizedBox(height: dark ? 12 : 14),
+        const SizedBox(height: 14),
         Text(
           l10n.pmTlQrHint,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14,
-            height: dark ? null : 1.4,
-            color: dark ? t.muted : t.inkSoft,
-          ),
+          style: TextStyle(fontSize: 14, height: 1.4, color: t.inkSoft),
         ),
       ],
     );

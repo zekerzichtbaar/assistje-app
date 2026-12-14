@@ -143,10 +143,9 @@ class DutiesCard extends StatelessWidget {
   );
 }
 
-/// De kop van een blok op het bord Diensten (licht): het label in smalle
-/// hoofdletters van 14, het aantal als zwart pilletje erachter en rechts de
-/// stickerknoppen, 8 uit elkaar. `SectionLabel` blijft voor de andere
-/// schermen zoals hij is.
+/// De kop van een blok op het bord Diensten: het label in smalle hoofdletters
+/// van 14, het aantal als zwart pilletje erachter en rechts de stickerknoppen,
+/// 8 uit elkaar. `SectionLabel` blijft voor de andere schermen zoals hij is.
 class DutiesSectionTitle extends StatelessWidget {
   const DutiesSectionTitle(
     this.title, {
@@ -160,7 +159,7 @@ class DutiesSectionTitle extends StatelessWidget {
   final List<Widget> actions;
 
   /// De letter van het label en het aantal.
-  static TextStyle style({Color color = AssistjeDesign.ink}) => DesignType.cond(
+  static TextStyle style(Color color) => DesignType.cond(
     fontSize: 14,
     color: color,
     height: 1.2,
@@ -205,7 +204,7 @@ class DutiesSectionTitle extends StatelessWidget {
                               child: MediaQuery.withNoTextScaling(
                                 child: Text(
                                   '$count',
-                                  style: style(color: Colors.white),
+                                  style: style(Colors.white),
                                 ),
                               ),
                             ),
@@ -214,7 +213,7 @@ class DutiesSectionTitle extends StatelessWidget {
                       ),
                   ],
                 ),
-                style: style(),
+                style: style(AssistjeTokens.of(context).ink),
               ),
             ),
           ),
@@ -225,19 +224,19 @@ class DutiesSectionTitle extends StatelessWidget {
   }
 }
 
-/// Een stickerknop van het bord Diensten (licht): een vlak in [fill] met
-/// inkrand 1,5 en de harde schaduw van [lift], met een tikvlak van minstens
-/// 44 × 44 eromheen. Het vlak zelf mag kleiner zijn (de 40 × 40 van
-/// wijzigen en verwijderen); het tikvlak groeit, niet de sticker.
-/// Ingedrukt schuift hij in zijn schaduw; uitgeschakeld is hij half
-/// doorzichtig en zonder schaduw. `StickerIconButton` is altijd wit en 44.
+/// Een stickerknop van het bord Diensten: een vlak in [fill] met inkrand 1,5 en
+/// de harde schaduw van [lift], met een tikvlak van minstens 44 × 44 eromheen.
+/// Het vlak zelf mag kleiner zijn (de 40 × 40 van wijzigen en verwijderen); het
+/// tikvlak groeit, niet de sticker. Ingedrukt schuift hij in zijn schaduw;
+/// uitgeschakeld is hij half doorzichtig en zonder schaduw. `StickerIconButton`
+/// is altijd wit en 44.
 class DutiesStickerButton extends StatefulWidget {
   const DutiesStickerButton({
     super.key,
     required this.label,
     required this.child,
     required this.onTap,
-    this.fill = Colors.white,
+    this.fill,
     this.width,
     this.height = 44,
     this.radius = AssistjeDesign.buttonRadius,
@@ -252,7 +251,9 @@ class DutiesStickerButton extends StatefulWidget {
 
   /// `null` = uitgeschakeld.
   final VoidCallback? onTap;
-  final Color fill;
+
+  /// Standaard het vlak van het thema (wit).
+  final Color? fill;
 
   /// Vaste breedte van het vlak; zonder: zo breed als [child] en [padding].
   final double? width;
@@ -292,6 +293,7 @@ class _DutiesStickerButtonState extends State<DutiesStickerButton> {
     final enabled = widget.onTap != null;
     final pressed = _pressed && enabled;
     final offset = design.pressedOffset(widget.lift);
+    final fill = widget.fill ?? design.chip;
     final face = AnimatedContainer(
       duration: const Duration(milliseconds: 90),
       width: widget.width,
@@ -301,7 +303,7 @@ class _DutiesStickerButtonState extends State<DutiesStickerButton> {
           ? Matrix4.translationValues(offset.dx, offset.dy, 0)
           : Matrix4.identity(),
       decoration: BoxDecoration(
-        color: widget.fill,
+        color: fill,
         borderRadius: BorderRadius.circular(widget.radius),
         border: Border.all(
           color: AssistjeDesign.ink,
@@ -349,46 +351,33 @@ class _DutiesStickerButtonState extends State<DutiesStickerButton> {
   }
 }
 
-/// Klein label boven een formulierveld. Licht: smalle hoofdletters van 12 in
-/// inkt, 6 boven het veld (zoals VAN/TOT in de vakantiesheet). Donker: de
-/// oude 12/600 in `muted`.
+/// Klein label boven een formulierveld. Smalle hoofdletters van 12 in inkt, 6
+/// boven het veld (zoals VAN/TOT in de vakantiesheet).
 class DutiesFieldLabel extends StatelessWidget {
   const DutiesFieldLabel(this.text, {super.key});
 
   final String text;
 
-  /// De letter van het label in licht.
-  static TextStyle boardStyle() => DesignType.cond(
+  /// De letter van het label.
+  static TextStyle boardStyle(BuildContext context) => DesignType.cond(
     fontSize: 12,
-    color: AssistjeDesign.ink,
+    color: AssistjeTokens.of(context).ink,
     height: 1.2,
     letterSpacing: 12 * 0.06,
   );
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
     return Padding(
-      padding: EdgeInsets.only(bottom: dark ? 4 : 6),
-      child: Text(
-        text.toUpperCase(),
-        style: dark
-            ? TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
-                color: t.muted,
-              )
-            : boardStyle(),
-      ),
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(text.toUpperCase(), style: boardStyle(context)),
     );
   }
 }
 
-/// Een foutmelding (bovenin een formulier of onder een veld). Licht: een
-/// melding bovenin komt uit Daans mond ([DutiesDaan]); onder een veld
-/// (`bottom: 0`) blijft het een regel in `dangerText`. Donker: rode tekst.
+/// Een foutmelding (bovenin een formulier of onder een veld). Een melding
+/// bovenin komt uit Daans mond ([DutiesDaan]); onder een veld (`bottom: 0`)
+/// blijft het een regel in `dangerText`.
 class DutiesErrorText extends StatelessWidget {
   const DutiesErrorText(this.message, {super.key, this.bottom = 12});
 
@@ -397,22 +386,16 @@ class DutiesErrorText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = AssistjeDesign.of(context).dark;
     final underField = bottom == 0;
     return Padding(
       padding: EdgeInsets.only(bottom: bottom, top: underField ? 4 : 0),
-      child: dark
+      child: underField
           ? Text(
               message,
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-            )
-          : underField
-          ? Text(
-              message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AssistjeDesign.dangerText,
+                color: AssistjeDesign.of(context).danger,
               ),
             )
           : DutiesDaan(message),
@@ -420,9 +403,9 @@ class DutiesErrorText extends StatelessWidget {
   }
 }
 
-/// Daan met een ballon in een dienstsheet (licht): meldingen en uitleg in
-/// de sheet komen uit zijn mond (stickervel, regel 6). Klein (64) en links,
-/// zodat hij in de sheet past.
+/// Daan met een ballon in een dienstsheet: meldingen en uitleg in de sheet
+/// komen uit zijn mond (stickervel, regel 6). Klein (64) en links, zodat hij in
+/// de sheet past.
 class DutiesDaan extends StatelessWidget {
   const DutiesDaan(this.text, {super.key});
 
@@ -436,10 +419,9 @@ class DutiesDaan extends StatelessWidget {
       DaanBubble(text: text, size: size, alignment: MainAxisAlignment.start);
 }
 
-/// Een lijst om aan te vinken (wie er staat, de leden van een groep). Licht:
-/// een witte kaart met inkrand zonder schaduw (hij toont alleen; de vakjes
-/// zijn de knoppen) en stippellijnen tussen de regels. Donker: een kader
-/// met haarlijn, zoals altijd.
+/// Een lijst om aan te vinken (wie er staat, de leden van een groep). Een witte
+/// kaart met inkrand zonder schaduw (hij toont alleen; de vakjes zijn de
+/// knoppen) en stippellijnen tussen de regels.
 class DutiesCheckList extends StatelessWidget {
   const DutiesCheckList({super.key, required this.children});
 
@@ -448,15 +430,7 @@ class DutiesCheckList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (AssistjeDesign.of(context).dark) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: t.line),
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-        ),
-        child: Column(children: children),
-      );
-    }
+
     const radius = BorderRadius.all(Radius.circular(AssistjeDesign.cardRadius));
     return Container(
       key: const ValueKey('duties-check-list'),
@@ -483,10 +457,10 @@ class DutiesCheckList extends StatelessWidget {
   }
 }
 
-/// Licht: het datumblok van een beurt (zoals op het bord Diensten). 52
-/// breed, inkrand, ronding 10; een band in [band] met de weekdag (smal 11),
-/// het dagcijfer in Archivo Black 20 en de maand (12) eronder. Grote tekst
-/// krimpt binnen het blok. VoiceOver leest de datum als "zo 8 nov".
+/// Het datumblok van een beurt (zoals op het bord Diensten). 52 breed, inkrand,
+/// ronding 10; een band in [band] met de weekdag (smal 11), het dagcijfer in
+/// Archivo Black 20 en de maand (12) eronder. Grote tekst krimpt binnen het
+/// blok. VoiceOver leest de datum als "zo 8 nov".
 ///
 /// Op `/duties` met een zon-gele band, op `/duties/overview` met perzik.
 class DutiesDateBlock extends StatelessWidget {

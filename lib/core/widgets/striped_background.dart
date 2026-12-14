@@ -4,11 +4,10 @@ import '../theme/assistje_tokens.dart';
 
 /// De grond van het stickervel (stijl-kern, regel 1): crème met vage,
 /// gelijkmatige maaibanen van 32 breed (`repeating-linear-gradient(90deg,
-/// #f6f1e1 0 32px, #f2ecda 32px 64px)`). Alleen in licht; in donker laat hij
-/// [child] ongemoeid en tekent de Scaffold zijn eigen grond.
+/// #f6f1e1 0 32px, #f2ecda 32px 64px)`), in het donker hetzelfde veld in donkergroen.
 ///
 /// Elke pagina krijgt hem via [StripedPageTransitionsBuilder] onder zich, en
-/// de Scaffolds zijn in licht doorzichtig. De banen liggen dus achter de
+/// de Scaffolds zijn doorzichtig. De banen liggen dus achter de
 /// scrollende inhoud en staan vast aan het scherm.
 class StripedBackground extends StatelessWidget {
   const StripedBackground({super.key, required this.child});
@@ -18,6 +17,10 @@ class StripedBackground extends StatelessWidget {
   /// De lichtere en de donkerdere baan.
   static const Color ground = Color(0xFFF6F1E1);
   static const Color stripe = Color(0xFFF2ECDA);
+
+  /// Dezelfde twee banen in het donker.
+  static const Color groundDark = Color(0xFF1D2B23);
+  static const Color stripeDark = Color(0xFF213027);
 
   /// Breedte van één maaibaan.
   static const double bandWidth = 32;
@@ -30,40 +33,41 @@ class StripedBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (Theme.of(context).brightness == Brightness.dark) return child;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return CustomPaint(
       key: const ValueKey('striped-background'),
-      painter: _StripesPainter(AssistjeTokens.of(context).sunken),
+      painter: _StripesPainter(
+        ground: AssistjeTokens.of(context).sunken,
+        stripe: dark ? stripeDark : stripe,
+      ),
       child: child,
     );
   }
 }
 
 class _StripesPainter extends CustomPainter {
-  const _StripesPainter(this.ground);
+  const _StripesPainter({required this.ground, required this.stripe});
 
   final Color ground;
+  final Color stripe;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (StripedBackground.debugSolidGround) {
-      canvas.drawRect(
-        Offset.zero & size,
-        Paint()..color = StripedBackground.stripe,
-      );
+      canvas.drawRect(Offset.zero & size, Paint()..color = stripe);
       return;
     }
     canvas.drawRect(Offset.zero & size, Paint()..color = ground);
-    final stripe = Paint()..color = StripedBackground.stripe;
+    final band2 = Paint()..color = stripe;
     const band = StripedBackground.bandWidth;
     for (var x = band; x < size.width; x += band * 2) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, band, size.height), stripe);
+      canvas.drawRect(Rect.fromLTWH(x, 0, band, size.height), band2);
     }
   }
 
   @override
   bool shouldRepaint(_StripesPainter oldDelegate) =>
-      oldDelegate.ground != ground;
+      oldDelegate.ground != ground || oldDelegate.stripe != stripe;
 }
 
 /// Legt [StripedBackground] onder elke pagina en laat de overgang zelf aan

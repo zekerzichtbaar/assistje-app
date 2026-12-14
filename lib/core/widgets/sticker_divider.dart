@@ -1,31 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
-import '../theme/assistje_tokens.dart';
 
-/// De scheiding tussen rijen in een stickergroep (`.fld` op het bord
-/// Profiel: `border-top: 2px dashed rgba(12,18,13,.35)`): een gestippelde
-/// inktlijn van 2. In het donker de haarlijn die er al stond.
+/// De scheiding tussen rijen in een stickergroep (`.fld` op het bord Profiel:
+/// `border-top: 2px dashed rgba(12,18,13,.35)`): een gestippelde inktlijn van
+/// 2.
 class StickerDivider extends StatelessWidget {
   const StickerDivider({super.key, this.indent = 0, this.endIndent = 0});
 
   final double indent;
   final double endIndent;
 
-  /// De dikte van de lijn (licht).
+  /// De dikte van de lijn.
   static const double thickness = 2;
 
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.of(context).dark) {
-      return Divider(
-        height: 1,
-        thickness: 1,
-        indent: indent,
-        endIndent: endIndent,
-        color: AssistjeTokens.of(context).lineSoft,
-      );
-    }
     return Padding(
       padding: EdgeInsetsDirectional.only(start: indent, end: endIndent),
       child: const SizedBox(

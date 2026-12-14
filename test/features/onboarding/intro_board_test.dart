@@ -557,29 +557,5 @@ void main() {
       await _tap(tester, _key('push-prompt-later'));
       expect(_key('push-prompt-sheet'), findsNothing);
     });
-
-    testWidgets('donker: de oude vorm, zonder Daan erboven', (tester) async {
-      await rsvp(tester, dark: true);
-
-      expect(_key('app-sheet-above'), findsNothing);
-      expect(_key('push-prompt-daan'), findsNothing);
-      final sheet = _key('push-prompt-sheet');
-      expect(
-        find.descendant(of: sheet, matching: find.byType(IntroBadge)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: sheet, matching: find.byType(IntroHeading)),
-        findsOneWidget,
-      );
-      expect(_key('push-prompt-title'), findsNothing);
-      for (final key in ['push-prompt-enable', 'push-prompt-later']) {
-        final face = find.descendant(
-          of: _key(key),
-          matching: find.byType(AnimatedContainer),
-        );
-        expect(tester.getSize(face).height, 44);
-      }
-    });
   });
 }

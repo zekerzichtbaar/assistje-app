@@ -37,8 +37,8 @@ GlyphName scheduleTypeGlyph(ScheduleType type) => switch (type) {
 /// [onSubmit] verstuurt; bij succes roept het formulier [onSaved] aan.
 /// Veldfouten (422) komen bij het veld, andere fouten als toast.
 ///
-/// Licht: Daan bovenin (uitleg of formulierfout), daaronder platte kaarten
-/// met velden, de schakelaars elk in hun eigen kaart, en Opslaan van 52.
+/// Daan bovenin (uitleg of formulierfout), daaronder platte kaarten met velden,
+/// de schakelaars elk in hun eigen kaart, en Opslaan van 52.
 class ScheduleEventForm extends StatefulWidget {
   const ScheduleEventForm({
     super.key,
@@ -259,10 +259,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     }
   }
 
-  /// Licht: terug naar boven, waar Daan de formulierfout zegt; Opslaan staat
-  /// onderaan, dus anders zie je hem niet.
+  /// Terug naar boven, waar Daan de formulierfout zegt; Opslaan staat onderaan,
+  /// dus anders zie je hem niet.
   void _showDaan() {
-    if (AssistjeDesign.of(context).dark) return;
     final position = Scrollable.maybeOf(context)?.position;
     if (position == null) return;
     unawaited(
@@ -274,12 +273,11 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     );
   }
 
-  // --- Velden die licht en donker delen -------------------------------------
+  // --- Velden -------------------------------------
 
-  /// Licht: de veldfout klein in `dangerText`; donker de stijl van het thema.
-  TextStyle? get _errorStyle =>
-      AssistjeDesign.of(context).dark ? null : SettingsHint.boardErrorStyle;
-  int? get _errorMaxLines => AssistjeDesign.of(context).dark ? null : 3;
+  /// De veldfout klein in `dangerText`.
+  TextStyle? get _errorStyle => SettingsHint.boardErrorStyle(context);
+  int? get _errorMaxLines => 3;
 
   Widget _venueField(AppLocalizations l10n) => TextField(
     key: const ValueKey('schedule-venue'),
@@ -491,11 +489,11 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           ),
           child: Text(
             _options.teamName,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.25,
               fontWeight: FontWeight.w700,
-              color: AssistjeDesign.ink,
+              color: t.ink,
             ),
           ),
         ),
@@ -645,263 +643,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final type = _values.type;
-    final match = type == ScheduleType.match;
-    final enabled = !_busy;
-    final canFollowing = _values.canApplyToFollowing(
-      isEdit: _isEdit,
-      originalType: _event?.scheduleType,
-    );
-    final dateText = _values.date == null
-        ? null
-        : DateFormat('EEEE d MMMM y', 'nl').format(_values.date!);
-    String? clock(ClockTime? time) =>
-        time == null ? null : formatClockTime(time);
-
-    const gap = SizedBox(height: 16);
-
-    final children = <Widget>[
-      if (_localError != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            _localError!,
-            key: const ValueKey('schedule-form-error'),
-            style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-          ),
-        ),
-      ScheduleFieldLabel(l10n.scheduleTypeLabel),
-      ScheduleSegmented<ScheduleType>(
-        keyPrefix: 'schedule-type',
-        keyOf: (v) => v.apiValue,
-        selected: type,
-        onChanged: enabled
-            ? (v) => _update(() => _values.chooseType(v, isEdit: _isEdit))
-            : null,
-        segments: [
-          for (final v in _options.knownTypes)
-            ScheduleSegment(
-              value: v,
-              label: _options.typeLabel(v),
-              glyph: scheduleTypeGlyph(v),
-            ),
-        ],
-      ),
-      ScheduleFieldError(_fieldError('type')),
-      gap,
-      SchedulePickerField(
-        key: const ValueKey('schedule-date'),
-        label: l10n.scheduleDateLabel,
-        icon: PhosphorIconsRegular.calendarBlank,
-        value: dateText,
-        placeholder: l10n.schedulePickDate,
-        error: _fieldError('starts_at'),
-        onTap: enabled ? _chooseDate : null,
-      ),
-      gap,
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: SchedulePickerField(
-              key: const ValueKey('schedule-start'),
-              label: l10n.scheduleStartLabel,
-              icon: PhosphorIconsRegular.clock,
-              value: clock(_values.start),
-              placeholder: l10n.schedulePickTime,
-              onTap: enabled ? () => _chooseTime('start') : null,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SchedulePickerField(
-              key: const ValueKey('schedule-end'),
-              label: l10n.scheduleEndLabel,
-              icon: PhosphorIconsRegular.clock,
-              value: clock(_values.end),
-              placeholder: l10n.schedulePickTime,
-              error: _fieldError('ends_at'),
-              clearLabel: l10n.scheduleClearTime,
-              onClear: enabled ? () => _update(() => _values.end = null) : null,
-              onTap: enabled ? () => _chooseTime('end') : null,
-            ),
-          ),
-        ],
-      ),
-      if (_values.hasMeet) ...[
-        gap,
-        SchedulePickerField(
-          key: const ValueKey('schedule-meet'),
-          label: l10n.scheduleMeetLabel,
-          icon: PhosphorIconsRegular.usersThree,
-          value: clock(_values.meet),
-          placeholder: l10n.schedulePickTime,
-          error: _fieldError('meet_at'),
-          clearLabel: l10n.scheduleClearTime,
-          onClear: enabled ? () => _update(() => _values.meet = null) : null,
-          onTap: enabled ? () => _chooseTime('meet') : null,
-        ),
-      ],
-      gap,
-      ScheduleFieldLabel(l10n.scheduleVenueLabel),
-      _venueField(l10n),
-      if (match) ...[
-        gap,
-        ScheduleFieldLabel(l10n.scheduleOurTeam),
-        Container(
-          key: const ValueKey('schedule-team-name'),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: t.raised,
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-            border: Border.all(color: t.line),
-          ),
-          child: Text(
-            _options.teamName,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: t.inkSoft,
-            ),
-          ),
-        ),
-        gap,
-        ScheduleFieldLabel(l10n.scheduleWePlay),
-        ScheduleSegmented<bool>(
-          keyPrefix: 'schedule-home',
-          selected: _values.isHome,
-          onChanged: enabled ? (v) => _update(() => _values.isHome = v) : null,
-          segments: [
-            ScheduleSegment(value: true, label: l10n.scheduleHome),
-            ScheduleSegment(value: false, label: l10n.scheduleAway),
-          ],
-        ),
-        if (_options.competitions.isNotEmpty) ...[
-          gap,
-          ScheduleFieldLabel(l10n.scheduleCompetitionLabel),
-          ScheduleSegmented<String>(
-            keyPrefix: 'schedule-competition',
-            selected: _values.competition,
-            onChanged: enabled
-                ? (v) => _update(() => _values.competition = v)
-                : null,
-            segments: [
-              for (final c in _options.competitions)
-                ScheduleSegment(value: c.value, label: c.label),
-            ],
-          ),
-          ScheduleFieldError(_fieldError('competition')),
-        ],
-        gap,
-        ScheduleFieldLabel(l10n.scheduleOpponentLabel),
-        _opponentField(l10n),
-      ] else ...[
-        gap,
-        ScheduleFieldLabel(
-          type == ScheduleType.activity
-              ? l10n.scheduleNameLabel
-              : l10n.scheduleTitleLabel,
-        ),
-        _titleField(l10n),
-      ],
-      gap,
-      ScheduleFieldLabel(l10n.scheduleNotesLabel),
-      _notesField(l10n),
-      if (!_isEdit && type == ScheduleType.training) ...[
-        gap,
-        ScheduleToggleCard(
-          key: const ValueKey('schedule-recur-card'),
-          switchKey: const ValueKey('schedule-recurring'),
-          icon: PhosphorIconsDuotone.repeat,
-          title: l10n.scheduleRecurTitle,
-          body: l10n.scheduleRecurBody,
-          value: _values.recurring,
-          onChanged: enabled
-              ? (v) => _update(() => _values.recurring = v)
-              : null,
-          child: SchedulePickerField(
-            key: const ValueKey('schedule-recur-until'),
-            label: l10n.scheduleRecurUntil,
-            icon: PhosphorIconsRegular.calendarBlank,
-            value: _values.recurUntil == null
-                ? null
-                : DateFormat('EEEE d MMMM y', 'nl').format(_values.recurUntil!),
-            placeholder: l10n.schedulePickDate,
-            error: _fieldError('recur_until'),
-            onTap: enabled ? _chooseRecurUntil : null,
-          ),
-        ),
-      ],
-      if (type == ScheduleType.activity) ...[
-        gap,
-        ScheduleToggleCard(
-          switchKey: const ValueKey('schedule-spectators'),
-          icon: PhosphorIconsDuotone.binoculars,
-          glyph: GlyphName.binoculars,
-          title: l10n.scheduleSpectatorsTitle,
-          body: l10n.scheduleSpectatorsBody,
-          value: _values.spectatorsCanRsvp,
-          onChanged: enabled
-              ? (v) => _update(() => _values.spectatorsCanRsvp = v)
-              : null,
-        ),
-      ],
-      if (widget.finesEnabled) ...[
-        gap,
-        ScheduleToggleCard(
-          switchKey: const ValueKey('schedule-rsvp-fines'),
-          icon: PhosphorIconsDuotone.coins,
-          glyph: GlyphName.coins,
-          title: l10n.scheduleRsvpFinesTitle,
-          body: l10n.scheduleRsvpFinesBody,
-          value: _values.rsvpFines,
-          onChanged: enabled
-              ? (v) => _update(() => _values.rsvpFines = v)
-              : null,
-        ),
-      ],
-      if (canFollowing) ...[
-        gap,
-        ScheduleFieldLabel(l10n.scheduleAppliesTo),
-        ScheduleSegmented<bool>(
-          keyPrefix: 'schedule-following',
-          selected: _values.applyToFollowing,
-          onChanged: enabled
-              ? (v) => _update(() => _values.applyToFollowing = v)
-              : null,
-          segments: [
-            ScheduleSegment(value: false, label: l10n.scheduleOnlyThis),
-            ScheduleSegment(value: true, label: l10n.scheduleAlsoFollowing),
-          ],
-        ),
-        if (_values.applyToFollowing && _event != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              l10n.scheduleFollowingHint(_seriesSlot(l10n, _event!)),
-              key: const ValueKey('schedule-following-hint'),
-              style: TextStyle(fontSize: 12, color: t.muted),
-            ),
-          ),
-      ],
-      const SizedBox(height: 24),
-      PrimaryButton(
-        key: const ValueKey('schedule-submit'),
-        label: _isEdit ? l10n.scheduleSave : l10n.scheduleCreate,
-        expand: true,
-        loading: _busy,
-        onPressed: enabled ? _submit : null,
-      ),
-    ];
-
-    return Column(
-      key: const ValueKey('schedule-form'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
-    );
+    return _board(context);
   }
 
   /// `dinsdag om 19:30`: de dag en tijd van de reeks.

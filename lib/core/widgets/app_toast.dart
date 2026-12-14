@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/assistje_design.dart';
-import '../theme/assistje_tokens.dart';
-import 'glyph.dart';
 import 'presenter.dart';
 
-/// Soort toast; bepaalt alleen de soortkleur (licht) of het icoon (donker).
+/// Soort toast; bepaalt alleen de soortkleur.
 enum AppToastVariant {
   /// Veldgroen: gelukt.
   success(AssistjeDesign.grass),
@@ -30,7 +28,7 @@ enum AppToastVariant {
 /// met ronding 16 en een harde schaduw 4 in de soortkleur, links Daan in
 /// een vakje van die kleur (32×40, ronding 10), de tekst wit en vet.
 ///
-/// Ook het kaartje van [showPresenterNote] in licht.
+/// Ook het kaartje van [showPresenterNote].
 class DaanToast extends StatelessWidget {
   const DaanToast({
     super.key,
@@ -243,7 +241,6 @@ class _ToastHostState extends State<_ToastHost>
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final mq = MediaQuery.of(context);
     final top = mq.viewPadding.top > 16 ? mq.viewPadding.top : 16.0;
     final curved = CurvedAnimation(
@@ -251,7 +248,6 @@ class _ToastHostState extends State<_ToastHost>
       curve: const Cubic(0.16, 1, 0.3, 1),
     );
 
-    final dark = AssistjeDesign.of(context).dark;
     final close = Semantics(
       container: true,
       button: true,
@@ -261,72 +257,25 @@ class _ToastHostState extends State<_ToastHost>
         behavior: HitTestBehavior.opaque,
         onTap: dismiss,
         // Tikvlak 44×44 pt; het kruisje zelf blijft klein.
-        child: SizedBox.square(
+        child: const SizedBox.square(
           dimension: 44,
           child: Center(
             child: PhosphorIcon(
               PhosphorIconsRegular.x,
               size: 18,
-              color: dark ? t.muted : const Color(0xB3FFFFFF),
+              color: Color(0xB3FFFFFF),
             ),
           ),
         ),
       ),
     );
 
-    final card = !dark
-        ? DaanToast(
-            title: widget.title,
-            message: widget.message,
-            accent: widget.variant.accent,
-            trailing: close,
-          )
-        : Container(
-            constraints: const BoxConstraints(maxWidth: 384),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: t.surface,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
-              border: Border.all(color: t.line),
-              boxShadow: AssistjeTokens.shadowMd,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Getekend: vinkje, geschrokken gezichtje, lampje.
-                Glyph(switch (widget.variant) {
-                  AppToastVariant.success => GlyphName.done,
-                  AppToastVariant.error => GlyphName.oops,
-                  AppToastVariant.info => GlyphName.lightbulb,
-                }, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: t.ink,
-                        ),
-                      ),
-                      if (widget.message != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            widget.message!,
-                            style: TextStyle(fontSize: 14, color: t.inkSoft),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                close,
-              ],
-            ),
-          );
+    final card = DaanToast(
+      title: widget.title,
+      message: widget.message,
+      accent: widget.variant.accent,
+      trailing: close,
+    );
 
     return Positioned(
       top: top,

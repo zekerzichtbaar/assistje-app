@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/stats/presentation/widgets/stats_ui.dart';
 import 'package:flutter/material.dart';
@@ -313,40 +312,6 @@ void main() {
         (_decoration(tester, dots.last).border! as Border).top.color,
         AssistjeDesign.ink,
       );
-    });
-
-    testWidgets('donker houdt de oude vorm', (tester) async {
-      final container = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(StatsScreenTitle), findsOneWidget);
-      expect(_key('stats-filters'), findsNothing);
-      expect(_key('app-option-picker-chip'), findsNothing);
-      expect(find.text('Periode: Heel seizoen'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: _key('stats-export'),
-          matching: find.text('Exporteer'),
-        ),
-        findsOneWidget,
-      );
-      // Tekeningen bij de balken, oude tegels, oude "Jij".
-      final sam = _key('stats-row-14');
-      expect(
-        find.descendant(of: sam, matching: _glyph(GlyphName.trophy)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: sam, matching: _glyph(GlyphName.tactics)),
-        findsOneWidget,
-      );
-      expect(find.byType(YouTag), findsNothing);
-      expect(tester.widget<AppCard>(sam).color, isNotNull);
-      expect(_key('stats-avatar-14'), findsNothing);
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 

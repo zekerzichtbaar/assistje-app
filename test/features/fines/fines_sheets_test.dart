@@ -4,7 +4,6 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/fines/presentation/widgets/fine_form_sheet.dart';
 import 'package:assistje/features/fines/presentation/widgets/fines_ui.dart';
@@ -68,12 +67,6 @@ Future<void> _manage(WidgetTester tester, [String? action]) async {
   await tester.tap(find.byKey(const Key('shell-actions')));
   await tester.pumpAndSettle();
   if (action != null) await _tap(tester, _key(action));
-}
-
-/// Sluit de bovenste sheet via de backdrop.
-Future<void> _closeSheet(WidgetTester tester) async {
-  await tester.tapAt(const Offset(20, 20));
-  await tester.pumpAndSettle();
 }
 
 Finder _key(String key) => find.byKey(ValueKey(key));
@@ -487,69 +480,6 @@ void main() {
         ),
         findsOneWidget,
       );
-    });
-
-    testWidgets('donker: de oude vorm', (tester) async {
-      final (container, _) = await _open(
-        tester,
-        setup: (http) =>
-            http.on(_player17, 200, FinesFixtures.player(canManage: true)),
-      );
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      // Uitdelen: geen Daan, de uitleg en gewone labels in de sheet.
-      await _tap(tester, _key('fines-give'));
-      expect(_key('fine-form-daan'), findsNothing);
-      expect(
-        find.text('Nieuwe boetes komen altijd in de lopende periode.'),
-        findsOneWidget,
-      );
-      expect(find.text('Wie'), findsOneWidget);
-      expect(find.text('WIE'), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byType(FineForm),
-          matching: find.byType(StickerDivider),
-        ),
-        findsNothing,
-      );
-      await _tap(tester, _key('fine-form-submit'));
-      expect(
-        _style(tester, _key('fine-form-no-person')).color,
-        StatusColors.red600,
-      );
-      await _closeSheet(tester);
-
-      // Persoon: losse tegels, geen kaart.
-      await _tap(tester, _key('fines-row-p17'));
-      expect(_key('person-fines-list'), findsNothing);
-      expect(_key('person-fines-open'), findsNothing);
-      expect(tester.widget<AppCard>(_key('fine-501')).onTap, isNotNull);
-      expect(
-        _style(tester, _key('person-fines-total')).fontFamily,
-        isNot('ArchivoBlack'),
-      );
-      await _closeSheet(tester);
-
-      // Beheer: kale rijen zonder sticker.
-      await _manage(tester);
-      expect(
-        find.descendant(
-          of: _key('fines-manage-types'),
-          matching: find.byType(AppCard),
-        ),
-        findsNothing,
-      );
-      await _tap(tester, _key('fines-manage-types'));
-      expect(find.byType(FinesInfoCard), findsNothing);
-      expect(_key('fine-types-note'), findsNothing);
-      expect(tester.widget(_key('fine-types-add')), isA<TextButton>());
-      expect(find.text('AUTOMATISCH'), findsOneWidget);
-      await _closeSheet(tester);
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 }

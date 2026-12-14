@@ -2,19 +2,37 @@ import 'package:flutter/material.dart';
 
 /// De stickertokens als [ThemeExtension], naast `AssistjeTokens`.
 ///
-/// Widgets lezen `AssistjeDesign.of(context)` voor inkt, harde schaduw en het
-/// veld; in het donker vallen inkt en schaduw weg.
+/// Licht en donker hebben dezelfde vorm: dezelfde stickers met een inkrand en
+/// een harde schaduw, alleen met het licht uit ("avondwedstrijd"). De vlakken
+/// en letters wisselen mee via `AssistjeTokens`; de gekleurde stickers (zon,
+/// gras, de RSVP-tinten) houden hun kleur, met inkt erop. Voor een letter op
+/// een vlak dat beide kan zijn: [inkOn].
 ///
 /// Bron: `resources/js/lib/buttonStyles.ts`, `tailwind.config.js` en
 /// `resources/css/app.css` in vogels3.
 @immutable
 class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
-  const AssistjeDesign({required this.dark});
+  const AssistjeDesign({required this.dark, this.daylight});
 
-  /// Donker thema. In het donker vallen inkt en harde schaduw weg (board
-  /// "B4 · Donkere modus"): dan een dunne lichte rand, of bij primary alleen
-  /// de clubkleur.
+  /// Donker thema. Alleen voor kleuren: de indeling en de maten zijn in beide
+  /// thema's gelijk.
   final bool dark;
+
+  /// Het lichte thema, voor een gekleurde sticker in het donker (zie
+  /// `Daylight`); `null` in het lichte thema zelf.
+  final ThemeData? daylight;
+
+  /// De lichte letter op een donker vlak (`ink` van de donkere tokens).
+  static const Color paper = Color(0xFFF3F6EE);
+
+  /// Inkt of [paper], wat op [fill] leesbaar is: inkt op een gekleurde of
+  /// witte sticker, licht op een vlak in het donker.
+  static Color inkOn(Color fill) => isSticker(fill) ? ink : paper;
+
+  /// Is [fill] een lichte sticker (geel, gras, wit, …), waar inkt op hoort?
+  /// Een (half) doorzichtig vlak telt niet.
+  static bool isSticker(Color fill) =>
+      fill.a > 0.5 && fill.computeLuminance() > 0.3;
 
   /// De inkt van de stickertaal (`#0c120d`): randen, harde schaduw, cijfers.
   static const Color ink = Color(0xFF0C120D);
@@ -54,7 +72,7 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
 
   /// Danger: nooit vol rood (botst met rode clubs), alleen rode letters.
   static const Color dangerText = Color(0xFFB91C1C); // red-700
-  static const Color dangerTextDark = Color(0xFFFF9D94);
+  static const Color dangerTextDark = Color(0xFFFFB4AC);
 
   /// Groene letters in licht (bord Boetepot): aanwezig, gedaan, betaald of
   /// de pot in. Leesbaar op [chosenPresent] en wit.
@@ -71,34 +89,34 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const double cardRadius = 18;
   static const double buttonRadius = 14;
 
-  /// De ronding in deze modus, voor alles wat ook in het donker tekent: daar
-  /// blijven een kaart (16), een knop (12) en een veldkaart (20) zoals ze
-  /// waren. De vaste maten hierboven zijn die van het stickervel (licht).
-  double get cardCorner => dark ? 16 : cardRadius;
-  double get buttonCorner => dark ? 12 : buttonRadius;
-
-  /// Een kaart met een veld of een vlak in kleur erin (wedstrijd, winnaar).
-  double get fieldCorner => dark ? 20 : cardRadius;
-
-  /// De rand van een stickerknop in deze modus.
-  Color stickerBorderColor(Color darkLine) => dark ? darkLine : ink;
-
   /// De harde schaduw naar rechtsonder, zonder blur: 4 onder een kaart,
-  /// 3 onder een knop, 2 onder een rondje. In het donker geen schaduw, of
-  /// met [darkColor] het smalle randje van 1 recht omlaag dat daar al stond.
-  List<BoxShadow> shadow(StickerLift lift, {Color? darkColor}) {
-    if (dark) {
-      return darkColor == null
-          ? const []
-          : [BoxShadow(color: darkColor, offset: const Offset(0, 1))];
-    }
-    return [BoxShadow(color: ink, offset: Offset(lift.depth, lift.depth))];
-  }
+  /// 3 onder een knop, 2 onder een rondje.
+  List<BoxShadow> shadow(StickerLift lift) => [
+    BoxShadow(color: ink, offset: Offset(lift.depth, lift.depth)),
+  ];
 
-  /// Ingedrukt schuift de sticker in zijn schaduw; in het donker blijft hij
-  /// staan.
-  Offset pressedOffset(StickerLift lift) =>
-      dark ? Offset.zero : Offset(lift.depth, lift.depth);
+  /// Ingedrukt schuift de sticker in zijn schaduw.
+  Offset pressedOffset(StickerLift lift) => Offset(lift.depth, lift.depth);
+
+  /// Groene, rode en waarschuwende letters direct op een vlak van het thema.
+  /// Op een gekleurde sticker de vaste kleuren ([gainInk], [owedInk],
+  /// [dangerText]).
+  Color get gain => dark ? const Color(0xFF8BEBB4) : gainInk;
+  Color get owed => dark ? dangerTextDark : owedInk;
+  Color get danger => dark ? dangerTextDark : dangerText;
+
+  /// Het rood van "Uitloggen" en "Verwijderen" in een lijst.
+  Color get dangerRed => dark ? dangerTextDark : const Color(0xFFDC2626);
+
+  /// De lege baan van een voortgangsbalk of ring.
+  Color get barTrack => dark ? const Color(0xFF1D2B23) : Colors.white;
+
+  /// Een knop of ongekozen keuze: wit, in het donker een tint lichter dan de
+  /// kaart eronder (`raised`).
+  Color get chip => dark ? const Color(0xFF3C5044) : Colors.white;
+
+  /// De stippellijn op een vlak van het thema.
+  Color get dashes => dark ? const Color(0x4DF3F6EE) : dashedLine;
 
   Color get field => dark ? grassDark : grass;
   Color get fieldStripe => dark ? grassDarkStripe : grassStripe;
@@ -110,8 +128,10 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
       const AssistjeDesign(dark: false);
 
   @override
-  AssistjeDesign copyWith({bool? dark}) =>
-      AssistjeDesign(dark: dark ?? this.dark);
+  AssistjeDesign copyWith({bool? dark, ThemeData? daylight}) => AssistjeDesign(
+    dark: dark ?? this.dark,
+    daylight: daylight ?? this.daylight,
+  );
 
   @override
   AssistjeDesign lerp(covariant AssistjeDesign? other, double t) =>

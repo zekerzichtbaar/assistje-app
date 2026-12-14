@@ -66,8 +66,8 @@ class AppIconChoices extends ConsumerWidget {
 /// Eén keuze: icoonvoorbeeld (afgeronde hoeken zoals op het beginscherm),
 /// label en een rand + vinkje als hij gekozen is.
 ///
-/// Licht: een sticker met inkrand (ronding 14). De andere keuze is te
-/// tikken en heeft schaduw 2; de gekozen is zon-geel zonder schaduw.
+/// Een sticker met inkrand (ronding 14). De andere keuze is te tikken en heeft
+/// schaduw 2; de gekozen is zon-geel zonder schaduw.
 class _AppIconOption extends StatelessWidget {
   const _AppIconOption({
     super.key,
@@ -84,7 +84,8 @@ class _AppIconOption extends StatelessWidget {
 
   static const double _size = 60;
 
-  Widget _board(AssistjeDesign design) {
+  Widget _board(BuildContext context, AssistjeDesign design) {
+    final t = AssistjeTokens.of(context);
     const ink = AssistjeDesign.ink;
     final radius = BorderRadius.circular(AssistjeDesign.buttonRadius);
     return Semantics(
@@ -103,7 +104,9 @@ class _AppIconOption extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           decoration: BoxDecoration(
-            color: selected ? AssistjeDesign.sun : Colors.white,
+            color: selected
+                ? AssistjeDesign.sun
+                : AssistjeDesign.of(context).chip,
             borderRadius: radius,
             border: Border.all(color: ink, width: AssistjeDesign.stickerBorder),
             boxShadow: selected ? null : design.shadow(StickerLift.dot),
@@ -134,7 +137,7 @@ class _AppIconOption extends StatelessWidget {
                         ? PhosphorIconsFill.checkCircle
                         : PhosphorIconsRegular.circle,
                     size: 18,
-                    color: ink,
+                    color: selected ? AssistjeDesign.ink : t.ink,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -142,10 +145,10 @@ class _AppIconOption extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: ink,
+                        color: selected ? AssistjeDesign.ink : t.ink,
                       ),
                     ),
                   ),
@@ -160,87 +163,8 @@ class _AppIconOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    if (!design.dark) return _board(design);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: label,
-      container: true,
-      onTap: selected ? null : onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: selected ? null : onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-            decoration: BoxDecoration(
-              color: selected ? t.primary.withValues(alpha: 0.08) : t.sunken,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: selected ? t.primary : t.line,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: _size,
-                  height: _size,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(_size * 0.225),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(_size * 0.225),
-                    child: preview,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      selected
-                          ? PhosphorIconsFill.checkCircle
-                          : PhosphorIconsRegular.circle,
-                      size: 18,
-                      color: selected ? t.primary : t.muted,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: t.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return _board(context, design);
   }
 }
 

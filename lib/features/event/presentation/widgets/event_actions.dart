@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/models/team_membership.dart';
+import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -182,7 +183,7 @@ class _ActionPill extends StatelessWidget {
           ? Glyph(glyph, size: 18)
           : AppIcon(action.icon, size: 16),
       onPressed: () => context.push(action.path),
-      background: action.primary ? t.primary : t.surface,
+      background: action.primary ? t.primary : AssistjeDesign.of(context).chip,
       foreground: action.primary ? t.primaryContrast : t.ink,
       size: AppButtonSize.sm,
     );

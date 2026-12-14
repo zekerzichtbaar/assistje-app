@@ -134,8 +134,8 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       ];
     }
 
-    // Licht 18 van de kant, zoals de borden en het wedstrijddetail; donker 12.
-    final side = AssistjeDesign.of(context).dark ? 12.0 : 18.0;
+    // 18 van de kant, zoals de borden en het wedstrijddetail.
+    const side = 18.0;
     // Titel in de topbar; de naam van het event blijft als ondertitel boven
     // de inhoud staan.
     return ShellBar(
@@ -233,13 +233,13 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
   /// De opkomst en daaronder één lijst met iedereen in de volgorde van de
   /// server, elk met de antwoordknoppen eronder.
   ///
-  /// Licht: afgelast of op slot zegt Daan (stickervel, regel 6; nooit rood);
-  /// de opkomst ligt plat in de soortkleuren; iedereen in één platte kaart,
+  /// Afgelast of op slot zegt Daan (stickervel, regel 6; nooit rood); de
+  /// opkomst ligt plat in de soortkleuren; iedereen in één platte kaart,
   /// gescheiden door stippellijnen, jouw eigen rij als zon-gele sticker.
   List<Widget> _list(int teamId, EventAttendance attendance, SportInfo sport) {
     final l10n = _l10n;
     final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+
     final editable = _editable(attendance);
     final options = [
       for (final s in attendance.event.settableStatuses)
@@ -247,7 +247,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     ];
     final rows = attendance.rows;
     final meId = ref.watch(meProvider).value?.user.id;
-    bool own(int i) => !dark && meId != null && rows[i].userId == meId;
+    bool own(int i) => meId != null && rows[i].userId == meId;
 
     Widget tile(int i) => AttendanceAnswerTile(
       row: rows[i],
@@ -265,7 +265,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     );
 
     final children = <Widget>[
-      if (!editable && !dark)
+      if (!editable)
         DaanBubble(
           key: const ValueKey('attendance-locked'),
           text: attendance.event.isCancelled
@@ -273,8 +273,6 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
               : l10n.attendanceLockedNotice,
         )
       else if (!editable)
-        // Donker: een kaart met slotje en rode letters (nooit een rood vlak:
-        // dat botst met rode clubs).
         AppCard(
           key: const ValueKey('attendance-locked'),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -304,17 +302,17 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           ),
         ),
       EventResponsesCard(
-        // Licht: de opkomst informeert (plat) in de soortkleuren.
-        lifted: dark,
+        // De opkomst informeert (plat) in de soortkleuren.
+        lifted: false,
         kindColors: true,
         counts: attendance.counts,
         playerCounts: attendance.playerCounts,
         guestsPresent: attendance.guestsPresent,
         staffPresent: attendance.staffPresent,
       ),
-      // Licht: Daan zegt dat de lijst leeg is, tenzij hij al over het slot
-      // praat (hooguit één Daan per scherm).
-      if (rows.isEmpty && !dark && editable)
+      // Daan zegt dat de lijst leeg is, tenzij hij al over het slot praat
+      // (hooguit één Daan per scherm).
+      if (rows.isEmpty && editable)
         DaanBubble(
           key: const ValueKey('attendance-empty'),
           text: l10n.attendanceNoRows,
@@ -329,9 +327,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
             style: TextStyle(fontSize: 14, color: t.muted),
           ),
         )
-      else if (!dark)
-        // Licht: één platte kaart (alleen de rondjes zijn tikbaar), rijen
-        // gescheiden door een stippellijn; naast jouw sticker-rij geen lijn.
+      else
         AppCard(
           key: const ValueKey('attendance-list'),
           padding: EdgeInsets.zero,
@@ -345,18 +341,6 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
               ],
             ],
           ),
-        )
-      else
-        // Iedereen een eigen kaart, zoals de agenda.
-        Column(
-          key: const ValueKey('attendance-list'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const SizedBox(height: 8),
-              tile(i),
-            ],
-          ],
         ),
     ];
 
@@ -364,7 +348,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       SliverList.separated(
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],
-        separatorBuilder: (context, index) => SizedBox(height: dark ? 12 : 14),
+        separatorBuilder: (context, index) => const SizedBox(height: 14),
       ),
     ];
   }

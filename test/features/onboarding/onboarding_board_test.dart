@@ -4,7 +4,6 @@ import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -364,56 +363,5 @@ void main() {
         }
       });
     }
-  });
-
-  group('Aan de slag (donker)', () {
-    testWidgets('de oude vorm', (tester) async {
-      await _open(tester, dark: true);
-
-      expect(tester.getRect(_key('onboarding-steps')).left, 16);
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(_key('onboarding-team-logo'), findsNothing);
-      final caption = tester.widget<Text>(
-        find.text('EERSTE STAPPEN · 2 VAN 3'),
-      );
-      expect(caption.style!.fontFamily, isNot('ArchivoNarrow'));
-      expect(caption.style!.fontSize, 13);
-      expect(
-        tester.widget<AppCard>(_key('onboarding-steps')).radius,
-        AssistjeTokens.radiusXl,
-      );
-      expect(
-        find.descendant(
-          of: _key('onboarding-steps'),
-          matching: find.byType(StickerDivider),
-        ),
-        findsNothing,
-      );
-      expect(_key('onboarding-step-team-tile'), findsNothing);
-      expect(
-        tester.widget<Icon>(_key('onboarding-step-team-done')).icon,
-        PhosphorIconsFill.checkCircle,
-      );
-      expect(
-        tester.widget<AppCard>(_key('onboarding-next-match')).radius,
-        AssistjeTokens.radiusXl,
-      );
-      expect(tester.widget(_key('onboarding-skip')), isA<TextButton>());
-    });
-
-    testWidgets('voortgangskaart: de tegel zonder rand', (tester) async {
-      final (container, _) = await pumpSignedIn(
-        tester,
-        teams: [_trainer()],
-        setup: (http) => http.on(_show, 200, OnboardingFixtures.checklist()),
-      );
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(_box(tester, _key('onboarding-progress-tile')).border, isNull);
-      expect(_key('onboarding-progress-chevron'), findsNothing);
-      final title = tester.widget<Text>(_key('onboarding-progress-title'));
-      expect(title.style!.fontWeight, FontWeight.w600);
-    });
   });
 }

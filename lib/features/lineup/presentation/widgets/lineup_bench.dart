@@ -99,152 +99,15 @@ class LineupBench extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _sticker(context, l10n, t);
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-      child: Row(
-        children: [
-          // De bank is van Daan (hij zat er zelf jaren): zijn gezichtje
-          // voor de kop. Sier, de kop zegt het al.
-          const ExcludeSemantics(child: PresenterFace(size: 36)),
-          const SizedBox(width: 10),
-          // Kop met de uitleg eronder: naast elkaar past het niet op een
-          // klein scherm.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  (canEdit
-                          ? l10n.lineupBench(bench.length)
-                          : l10n.lineupSubstitutes(bench.length))
-                      .toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  // De smalle sectiekop van de agenda.
-                  style: DesignType.cond(
-                    fontSize: 13,
-                    color: t.ink,
-                    height: 1.2,
-                    letterSpacing: 13 * 0.1,
-                  ),
-                ),
-                if (hint != null)
-                  Text(
-                    hint!,
-                    key: const ValueKey('lineup-hint'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: pickedId != null
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: pickedId != null ? lineupAmberText : t.muted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-
-    final Widget list;
-    if (bench.isEmpty) {
-      list = Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: SizedBox(
-          height: 72,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              poolEmpty ? l10n.lineupPoolEmpty : l10n.lineupBenchEmpty,
-              key: const ValueKey('lineup-bench-empty'),
-              style: TextStyle(fontSize: 14, color: t.muted),
-            ),
-          ),
-        ),
-      );
-    } else {
-      final names = benchNames(bench);
-      Widget tile(LineupPlayer player) {
-        final card = _BenchCard(
-          player: player,
-          shortName: names[player.id] ?? player.name,
-          // Geen positie meer onder de naam: alleen waar een gast vandaan
-          // komt.
-          subtitle: player.isGuest
-              ? lineupPlayerSubtitle(l10n, sport, player)
-              : '',
-          picked: pickedId == player.id,
-        );
-        return _draggable(player, card);
-      }
-
-      final hasGuest = bench.any((p) => p.isGuest);
-      // Vaste tegels (zelfde tokens als op het veld): geen tekstschaling.
-      // De spelers zitten op een houten bank die met de rij mee scrollt.
-      list = SizedBox(
-        height: hasGuest ? 102 : 88,
-        child: MediaQuery.withNoTextScaling(
-          child: SingleChildScrollView(
-            key: const ValueKey('lineup-bench-list'),
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Positioned(
-                  left: -6,
-                  right: -6,
-                  top: 30,
-                  height: 16,
-                  child: _BenchPlank(),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < bench.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 6),
-                      tile(bench[i]),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final content = Column(
-      key: const ValueKey('lineup-bench'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        // Onder het gezichtje (16 + 36/2) het puntje.
-        _tipSlot(l10n, padding: const EdgeInsets.fromLTRB(16, 8, 16, 0)),
-        list,
-      ],
-    );
-    return _dropTarget(
-      (over) => AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        color: over ? lineupAmber.withValues(alpha: 0.12) : Colors.transparent,
-        child: content,
-      ),
-    );
+    return _sticker(context, l10n, t);
   }
 
-  /// Licht (bord Opstelling): een witte stickergroep. Kop met Daan als heel
-  /// poppetje (36×45), "Bij Daan op de bank (N)" in smalle hoofdletters van
-  /// 14 en de uitleg in Figtree 13. Daaronder de perzik plank (16 hoog, op
-  /// 22 van de bovenkant van de rondjes) met de wissels als dezelfde
-  /// stickerrondjes als op het veld. Sleep je een speler van het veld
-  /// erboven, dan kleurt de groep zon-geel.
+  /// Bord opstelling: een witte stickergroep. Kop met Daan als heel poppetje
+  /// (36×45), "Bij Daan op de bank (N)" in smalle hoofdletters van 14 en de
+  /// uitleg in Figtree 13. Daaronder de perzik plank (16 hoog, op 22 van de
+  /// bovenkant van de rondjes) met de wissels als dezelfde stickerrondjes als
+  /// op het veld. Sleep je een speler van het veld erboven, dan kleurt de groep
+  /// zon-geel.
   Widget _sticker(
     BuildContext context,
     AppLocalizations l10n,
@@ -272,7 +135,7 @@ class LineupBench extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: DesignType.cond(
                   fontSize: 14,
-                  color: AssistjeDesign.ink,
+                  color: t.ink,
                   height: 1.2,
                   letterSpacing: 14 * 0.06,
                 ),
@@ -431,8 +294,6 @@ class _BenchTip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
     return Semantics(
       container: true,
       button: onTap != null,
@@ -449,13 +310,8 @@ class _BenchTip extends StatelessWidget {
             key: const ValueKey('lineup-bench-tip'),
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: BoxDecoration(
-              color: dark
-                  ? AssistjeDesign.sun.withValues(alpha: 0.14)
-                  : AssistjeDesign.sun,
-              border: Border.all(
-                color: dark ? t.line : AssistjeDesign.ink,
-                width: 1.5,
-              ),
+              color: AssistjeDesign.sun,
+              border: Border.all(color: AssistjeDesign.ink, width: 1.5),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(4),
                 topRight: Radius.circular(14),
@@ -465,11 +321,11 @@ class _BenchTip extends StatelessWidget {
             ),
             child: Text(
               text,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 13,
                 height: 1.3,
                 fontWeight: FontWeight.w600,
-                color: dark ? t.ink : AssistjeDesign.ink,
+                color: AssistjeDesign.ink,
               ),
             ),
           ),
@@ -486,34 +342,15 @@ class _BenchPlank extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Licht (bord Opstelling): perzik met inkrand, ronding 6, verder kaal.
-    if (!AssistjeDesign.of(context).dark) {
-      return ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AssistjeDesign.peach,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: AssistjeDesign.ink,
-              width: AssistjeDesign.stickerBorder,
-            ),
-          ),
-        ),
-      );
-    }
-    final edge = Colors.white.withValues(alpha: 0.5);
+    // Bord opstelling: perzik met inkrand, ronding 6, verder kaal.
     return ExcludeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF6B4A2B),
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: edge, width: 1.5),
-        ),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Container(height: 1.5, color: edge.withValues(alpha: 0.35)),
+          color: AssistjeDesign.peach,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
           ),
         ),
       ),
@@ -539,100 +376,25 @@ class _BenchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final number = player.shirtNumber;
-    if (!AssistjeDesign.of(context).dark) {
-      return Semantics(
-        label: player.name,
-        excludeSemantics: true,
-        child: SizedBox(
-          key: ValueKey('lineup-bench-player-${player.id}'),
-          width: 90,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PlayerDot(
-                player: player,
-                ring: picked ? lineupAmber : AssistjeDesign.ink,
-                ringWidth: picked ? 3 : AssistjeDesign.stickerBorder,
-              ),
-              const SizedBox(height: 4),
-              NamePill(shortName),
-              if (subtitle.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: t.muted, height: 1.2),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
+
     return Semantics(
       label: player.name,
       excludeSemantics: true,
       child: SizedBox(
         key: ValueKey('lineup-bench-player-${player.id}'),
-        width: 64,
+        width: 90,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 50,
-              height: 46,
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  AppAvatar(
-                    name: player.name,
-                    imageUrl: player.avatarUrl,
-                    size: 44,
-                    ring: picked ? lineupAmber : AssistjeDesign.ink,
-                    ringWidth: picked ? 3 : 1.5,
-                  ),
-                  if (number != null)
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      child: ShirtBadge(number: number, size: 18),
-                    ),
-                ],
-              ),
+            PlayerDot(
+              player: player,
+              ring: picked ? lineupAmber : AssistjeDesign.ink,
+              ringWidth: picked ? 3 : AssistjeDesign.stickerBorder,
             ),
             const SizedBox(height: 4),
-            // Hetzelfde witte label met inkrand als op het veld. De rand valt
-            // buiten het vak, de verticale marge is 1: samen past het in de
-            // vaste hoogte van de banklijst.
-            Container(
-              constraints: const BoxConstraints(maxWidth: 62),
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: AssistjeDesign.ink,
-                  width: 1.5,
-                  strokeAlign: BorderSide.strokeAlignOutside,
-                ),
-              ),
-              child: Text(
-                shortName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AssistjeDesign.ink,
-                  height: 1.2,
-                ),
-              ),
-            ),
+            NamePill(shortName),
             if (subtitle.isNotEmpty) ...[
-              const SizedBox(height: 1),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
                 maxLines: 1,

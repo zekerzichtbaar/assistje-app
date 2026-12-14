@@ -63,16 +63,12 @@ void main() {
       );
     });
 
-    testWidgets('donker: geen banen, de effen donkere grond', (tester) async {
+    testWidgets('donker: dezelfde banen in donkergroen', (tester) async {
       await tester.pumpWidget(_app(dark: true));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('striped-background')), findsNothing);
-      final theme = AppTheme.dark(_hex);
-      expect(
-        theme.scaffoldBackgroundColor,
-        theme.extension<AssistjeTokens>()!.sunken,
-      );
+      expect(find.byKey(const ValueKey('striped-background')), findsWidgets);
+      expect(AppTheme.dark(_hex).scaffoldBackgroundColor, Colors.transparent);
     });
 
     testWidgets('een gepusht scherm krijgt ook de banen', (tester) async {
@@ -112,15 +108,18 @@ void main() {
       expect(light.pressedOffset(StickerLift.button), const Offset(3, 3));
     });
 
-    test('donker: geen schaduw en niet schuiven', () {
+    test('donker: dezelfde schaduw en dezelfde afstand', () {
       const dark = AssistjeDesign(dark: true);
-      expect(dark.shadow(StickerLift.card), isEmpty);
-      expect(dark.pressedOffset(StickerLift.card), Offset.zero);
+      const light = AssistjeDesign(dark: false);
+      for (final lift in StickerLift.values) {
+        expect(dark.shadow(lift), light.shadow(lift));
+        expect(dark.pressedOffset(lift), light.pressedOffset(lift));
+      }
     });
 
     for (final dark in [false, true]) {
       testWidgets(
-        'ronding van kaart en knop: ${dark ? 'donker 16 en 12' : 'licht 18 en 14'}',
+        'ronding van kaart en knop 18 en 14 (${dark ? 'donker' : 'licht'})',
         (tester) async {
           await tester.pumpWidget(
             MaterialApp(
@@ -155,8 +154,8 @@ void main() {
                           as BoxDecoration)
                       .borderRadius
                   as BorderRadius?;
-          final card = BorderRadius.circular(dark ? 16 : 18);
-          final button = BorderRadius.circular(dark ? 12 : 14);
+          final card = BorderRadius.circular(AssistjeDesign.cardRadius);
+          final button = BorderRadius.circular(AssistjeDesign.buttonRadius);
           expect(of('Kaart'), card);
           expect(of('Eigen ronding'), BorderRadius.circular(10));
           expect(of('Opslaan'), button);
@@ -186,8 +185,6 @@ void main() {
                 .borderRadius,
             card,
           );
-          // Een kaart met een veld of kleurvlak: in donker 20.
-          expect(AssistjeDesign(dark: dark).fieldCorner, dark ? 20 : 18);
         },
       );
     }

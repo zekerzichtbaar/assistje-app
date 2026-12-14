@@ -16,12 +16,11 @@ import '../../data/models/attendance_models.dart';
 /// rondjes uit de agenda (vinkje, kruis, oog). Op een smal scherm staan de
 /// rondjes onder de naam. De trainer zet het antwoord met één tik.
 ///
-/// Licht: een rij in de lijstkaart (geen eigen kaart; de rijen staan
-/// gescheiden door een stippellijn, zie [AttendanceView]). Jouw eigen rij
-/// ([own]) is een zon-gele sticker in de kaart (ronding 12, inkrand,
-/// schaduw 2, marge 6/2), zoals jouw rij op het wedstrijddetail. Labels
-/// als smalle stickers, weghalen als icoonknop van 44. Donker: een eigen
-/// kaart per persoon, zoals altijd.
+/// Een rij in de lijstkaart (geen eigen kaart; de rijen staan gescheiden door
+/// een stippellijn, zie [AttendanceView]). Jouw eigen rij ([own]) is een
+/// zon-gele sticker in de kaart (ronding 12, inkrand, schaduw 2, marge 6/2),
+/// zoals jouw rij op het wedstrijddetail. Labels als smalle stickers, weghalen
+/// als icoonknop van 44.
 class AttendanceAnswerTile extends StatelessWidget {
   const AttendanceAnswerTile({
     super.key,
@@ -33,7 +32,7 @@ class AttendanceAnswerTile extends StatelessWidget {
     this.own = false,
   });
 
-  /// Licht: dit ben jij (de trainer zelf). Telt niet in het donker.
+  /// Dit ben jij (de trainer zelf).
   final bool own;
 
   final AttendanceRow row;
@@ -54,10 +53,8 @@ class AttendanceAnswerTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    final dark = design.dark;
-    final badges = dark
-        ? _attendanceBadges(context, row)
-        : _boardBadges(context, row);
+
+    final badges = _boardBadges(context, row);
     final onAnswer = this.onAnswer;
     final number = row.shirtNumber;
 
@@ -140,18 +137,14 @@ class AttendanceAnswerTile extends StatelessWidget {
             ],
           ),
         ),
-        if (onRemove != null && !dark) ...[
+        if (onRemove != null) ...[
           const SizedBox(width: 8),
           StickerIconButton(
             label: l10n.attendanceRemoveGuest,
             tapKey: ValueKey('attendance-remove-${row.key}'),
             haptic: false,
             onTap: onRemove,
-            icon: const PhosphorIcon(
-              PhosphorIconsBold.trash,
-              size: 18,
-              color: AssistjeDesign.ink,
-            ),
+            icon: PhosphorIcon(PhosphorIconsBold.trash, size: 18, color: t.ink),
           ),
         ] else if (onRemove != null)
           IconButton(
@@ -189,91 +182,53 @@ class AttendanceAnswerTile extends StatelessWidget {
       },
     );
 
-    if (!dark) {
-      final key = ValueKey('attendance-row-${row.key}');
-      if (!own) {
-        return Padding(
-          key: key,
-          padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
-          child: body,
-        );
-      }
-      // Jouw rij: de marge gaat van de binnenruimte af, zodat de namen
-      // recht onder elkaar blijven staan; de rand kost geen ruimte.
-      const marginH = 6.0;
-      const marginV = 2.0;
-      final radius = BorderRadius.circular(12);
-      return Container(
+    final key = ValueKey('attendance-row-${row.key}');
+    if (!own) {
+      return Padding(
         key: key,
-        margin: const EdgeInsets.symmetric(
-          horizontal: marginH,
-          vertical: marginV,
-        ),
-        padding: const EdgeInsets.fromLTRB(
-          16 - marginH,
-          12 - marginV,
-          14 - marginH,
-          12 - marginV,
-        ),
-        decoration: BoxDecoration(
-          color: AssistjeDesign.sun,
-          borderRadius: radius,
-          boxShadow: design.shadow(StickerLift.dot),
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
-        ),
-        child: KeyedSubtree(
-          key: const ValueKey('attendance-row-own'),
-          child: body,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        child: body,
       );
     }
-
-    return AppCard(
-      key: ValueKey('attendance-row-${row.key}'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      child: body,
+    // Jouw rij: de marge gaat van de binnenruimte af, zodat de namen
+    // recht onder elkaar blijven staan; de rand kost geen ruimte.
+    const marginH = 6.0;
+    const marginV = 2.0;
+    final radius = BorderRadius.circular(12);
+    return Container(
+      key: key,
+      margin: const EdgeInsets.symmetric(
+        horizontal: marginH,
+        vertical: marginV,
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        16 - marginH,
+        12 - marginV,
+        14 - marginH,
+        12 - marginV,
+      ),
+      decoration: BoxDecoration(
+        color: AssistjeDesign.sun,
+        borderRadius: radius,
+        boxShadow: design.shadow(StickerLift.dot),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+      ),
+      child: KeyedSubtree(
+        key: const ValueKey('attendance-row-own'),
+        child: body,
+      ),
     );
   }
 }
 
-/// De labels achter de naam: stickertjes in de huisstijlkleuren met inkt
-/// (gast geel, staf lila, vakantie ijsblauw, vaste dag wit).
-List<Widget> _attendanceBadges(BuildContext context, AttendanceRow row) {
-  final l10n = AppLocalizations.of(context);
-  final vacation = row.vacationNote;
-  return <Widget>[
-    if (row.isGuest)
-      _Badge(label: l10n.attendanceGuestBadge, background: AssistjeDesign.sun),
-    if (row.isStaff)
-      _Badge(
-        label: l10n.attendanceStaffBadge,
-        background: AssistjeDesign.lilac,
-      ),
-    if (vacation != null && vacation.isNotEmpty)
-      _Badge(
-        key: ValueKey('attendance-vacation-${row.key}'),
-        label: vacation,
-        icon: PhosphorIconsBold.island,
-        background: AssistjeDesign.ice,
-      ),
-    if (row.standingAbsent)
-      _Badge(
-        key: ValueKey('attendance-standing-${row.key}'),
-        label: l10n.attendanceStandingBadge,
-        icon: PhosphorIconsBold.calendarX,
-        background: Colors.white,
-      ),
-  ];
-}
-
-/// Licht: dezelfde labels als smalle stickertjes ([EventStickerTag], cond
-/// in hoofdletters), in dezelfde tinten.
+/// Dezelfde labels als smalle stickertjes ([EventStickerTag], cond in
+/// hoofdletters), in dezelfde tinten.
 List<Widget> _boardBadges(BuildContext context, AttendanceRow row) {
   final l10n = AppLocalizations.of(context);
   final vacation = row.vacationNote;
@@ -308,51 +263,4 @@ List<Widget> _boardBadges(BuildContext context, AttendanceRow row) {
         small: true,
       ),
   ];
-}
-
-/// Een sticker met dunne inkrand en inktletter.
-class _Badge extends StatelessWidget {
-  const _Badge({
-    super.key,
-    required this.label,
-    required this.background,
-    this.icon,
-  });
-
-  final String label;
-  final Color background;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusSm + 2),
-        border: Border.all(color: AssistjeDesign.ink),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            AppIcon(icon!, size: 11, color: AssistjeDesign.ink),
-            const SizedBox(width: 3),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AssistjeDesign.ink,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

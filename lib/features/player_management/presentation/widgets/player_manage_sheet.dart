@@ -22,9 +22,9 @@ enum PlayerManageResult { profile, edit, deleted }
 /// beheerders-rechten, losse bevoegdheden en de uitnodiging. De sheet volgt
 /// de controller, dus schakelaars zie je meteen omgaan.
 ///
-/// Licht: de naam in Archivo Black, delen gescheiden door een stippellijn,
-/// de schakelaars als rijen in een platte kaart (er staan schakelaars in,
-/// dus geen schaduw) en "Mag ook" als sectiekop in de smalle letter.
+/// De naam in Archivo Black, delen gescheiden door een stippellijn, de
+/// schakelaars als rijen in een platte kaart (er staan schakelaars in, dus geen
+/// schaduw) en "Mag ook" als sectiekop in de smalle letter.
 Future<PlayerManageResult?> showPlayerManageSheet(
   BuildContext context, {
   required int teamId,
@@ -220,7 +220,6 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
           ability,
     ];
 
-    final dark = AssistjeDesign.of(context).dark;
     return Column(
       key: ValueKey('pm-manage-${player.id}'),
       mainAxisSize: MainAxisSize.min,
@@ -237,20 +236,14 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                   Text(
                     player.name,
                     key: const ValueKey('pm-manage-name'),
-                    // Licht: titels schreeuwen (Archivo Black 22).
-                    style: dark
-                        ? TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: t.ink,
-                          )
-                        : DesignType.wide(
-                            fontSize: 22,
-                            color: AssistjeDesign.ink,
-                            height: 1.15,
-                          ),
+                    // Titels schreeuwen (Archivo Black 22).
+                    style: DesignType.wide(
+                      fontSize: 22,
+                      color: t.ink,
+                      height: 1.15,
+                    ),
                   ),
-                  if (!dark) const SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     [
                       if (player.shirtNumber != null) '#${player.shirtNumber}',
@@ -259,7 +252,7 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                     ].join(' · '),
                     style: TextStyle(
                       fontSize: 13,
-                      height: dark ? null : 1.35,
+                      height: 1.35,
                       color: t.muted,
                     ),
                   ),
@@ -268,7 +261,7 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
             ),
           ],
         ),
-        pmPart(context, dark: 16),
+        pmPart(),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -298,10 +291,8 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                 key: const ValueKey('pm-manage-delete'),
                 label: l10n.pmDelete,
                 icon: const PhosphorIcon(PhosphorIconsDuotone.trash, size: 16),
-                background: t.surface,
-                foreground: AssistjeDesign.of(context).dark
-                    ? AssistjeDesign.dangerTextDark
-                    : AssistjeDesign.dangerText,
+                background: AssistjeDesign.of(context).chip,
+                foreground: AssistjeDesign.of(context).danger,
                 horizontalPadding: 16,
                 onPressed: _busy ? null : () => _delete(player),
               ),
@@ -310,10 +301,7 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
         ),
         if (!readOnly) ..._inviteSection(player, l10n, t),
         if (!player.isGuest)
-          if (dark)
-            ..._darkToggles(player, l10n, abilities, isSelf, enabled)
-          else
-            ..._boardToggles(player, l10n, abilities, isSelf, enabled),
+          ..._boardToggles(player, l10n, abilities, isSelf, enabled),
       ],
     );
   }
@@ -358,37 +346,8 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
     onChanged: enabled ? (v) => _ability(player, ability, v) : null,
   );
 
-  /// Donker: losse grijze vlakken, zoals altijd.
-  List<Widget> _darkToggles(
-    ManagedPlayer player,
-    AppLocalizations l10n,
-    List<String> abilities,
-    bool isSelf,
-    bool enabled,
-  ) => [
-    const SizedBox(height: 16),
-    _captainRow(player, l10n, enabled),
-    const SizedBox(height: 10),
-    if (!player.hasAccount)
-      PmNotice(
-        key: const ValueKey('pm-trainer-no-account'),
-        text: l10n.pmTrainerRoleNoAccount,
-      )
-    else
-      _trainerRow(player, l10n, isSelf, enabled),
-    if (player.hasAccount && !player.isTrainer && abilities.isNotEmpty) ...[
-      const SizedBox(height: 14),
-      // De smalle sectiekop van de agenda.
-      SectionLabel(l10n.pmAbilitiesHeader),
-      for (final ability in abilities) ...[
-        _abilityRow(player, l10n, ability, enabled),
-        const SizedBox(height: 8),
-      ],
-    ],
-  ];
-
-  /// Licht: de schakelaars als rijen in een platte kaart met stippellijnen
-  /// (zoals Functies in de teaminstellingen); "Mag ook" als sectiekop.
+  /// De schakelaars als rijen in een platte kaart met stippellijnen (zoals
+  /// Functies in de teaminstellingen); "Mag ook" als sectiekop.
   List<Widget> _boardToggles(
     ManagedPlayer player,
     AppLocalizations l10n,
@@ -412,7 +371,7 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
     );
 
     return [
-      pmPart(context, dark: 16),
+      pmPart(),
       card(const ValueKey('pm-manage-roles'), [
         _captainRow(player, l10n, enabled),
         if (player.hasAccount) _trainerRow(player, l10n, isSelf, enabled),
@@ -448,33 +407,26 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
       case InviteStatus.unknown:
         return const [];
       case InviteStatus.pending:
-        final dark = Theme.of(context).brightness == Brightness.dark;
         return [
-          pmPart(context, dark: 16),
+          pmPart(),
           Container(
             key: const ValueKey('pm-invite-pending'),
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
             // Een gele sticker (huisstijlgeel, inkrand).
             decoration: BoxDecoration(
-              color: dark
-                  ? AssistjeDesign.sun.withValues(alpha: 0.18)
-                  : AssistjeDesign.sun,
-              borderRadius: BorderRadius.circular(
-                AssistjeDesign.of(context).fieldCorner,
+              color: AssistjeDesign.sun,
+              borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
               ),
-              border: dark
-                  ? null
-                  : Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    ),
             ),
             child: Row(
               children: [
-                PhosphorIcon(
+                const PhosphorIcon(
                   PhosphorIconsDuotone.envelopeSimple,
                   size: 20,
-                  color: dark ? t.ink : AssistjeDesign.ink,
+                  color: AssistjeDesign.ink,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -483,10 +435,10 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                     children: [
                       Text(
                         l10n.pmInvitePendingTitle,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: dark ? t.ink : AssistjeDesign.ink,
+                          color: AssistjeDesign.ink,
                         ),
                       ),
                       if ((player.email ?? '').isNotEmpty)
@@ -494,9 +446,7 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                           l10n.pmInvitePendingTo(player.email!),
                           style: TextStyle(
                             fontSize: 12,
-                            color: !dark
-                                ? AssistjeDesign.ink.withValues(alpha: 0.7)
-                                : t.muted,
+                            color: AssistjeDesign.ink.withValues(alpha: 0.7),
                           ),
                         ),
                     ],
@@ -518,25 +468,20 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
           ),
         ];
       case InviteStatus.none:
-        final dark = AssistjeDesign.of(context).dark;
         return [
-          pmPart(context, dark: 16),
-          // Licht: een crème vlak met inkrand zonder schaduw (er staat een
-          // veld in); de knop erin is de sticker.
+          pmPart(),
+          // Een crème vlak met inkrand zonder schaduw (er staat een veld in);
+          // de knop erin is de sticker.
           Container(
             key: const ValueKey('pm-invite-form'),
-            padding: EdgeInsets.all(dark ? 12 : 14),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: t.raised,
-              borderRadius: BorderRadius.circular(
-                dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
               ),
-              border: dark
-                  ? null
-                  : Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -544,8 +489,8 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                 Text(
                   l10n.pmInviteTitle,
                   style: TextStyle(
-                    fontSize: dark ? 14 : 15,
-                    fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                     color: t.ink,
                   ),
                 ),
@@ -553,12 +498,12 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                 Text(
                   l10n.pmInviteHint(player.name),
                   style: TextStyle(
-                    fontSize: dark ? 12 : 13,
-                    height: dark ? null : 1.35,
+                    fontSize: 13,
+                    height: 1.35,
                     color: t.inkSoft,
                   ),
                 ),
-                SizedBox(height: dark ? 8 : 10),
+                const SizedBox(height: 10),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

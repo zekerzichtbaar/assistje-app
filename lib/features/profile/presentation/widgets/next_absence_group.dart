@@ -76,7 +76,7 @@ class NextAbsenceGroup extends StatelessWidget {
   }
 }
 
-/// Geblesseerd: zolang je zo staat roze (licht) of rood (donker).
+/// Geblesseerd: zolang je zo staat roze.
 class NextInjuryRow extends StatelessWidget {
   const NextInjuryRow({
     super.key,
@@ -90,10 +90,10 @@ class NextInjuryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return SettingsRow(
       key: const ValueKey('profile-injury'),
-      leading: dark ? null : const Glyph(GlyphName.injury, size: 26),
+      leading: const Glyph(GlyphName.injury, size: 26),
       tone: injured ? SettingsRowTone.alert : SettingsRowTone.normal,
       title: injured ? l10n.profileInjuryActive : l10n.profileInjuryLabel,
       detail: l10n.profileNextInjuryBody,
@@ -142,15 +142,6 @@ class NextVacationRow extends StatelessWidget {
     void open() {
       unawaited(Haptics.light());
       unawaited(showNextVacationSheet(context, teamId: teamId));
-    }
-
-    if (AssistjeDesign.of(context).dark) {
-      return SettingsRow(
-        key: const ValueKey('profile-vacations'),
-        title: l10n.profileNextVacationTitle,
-        detail: summary,
-        onTap: open,
-      );
     }
 
     // Licht (bord): de eerste periode als ijs-pil naast de titel; meer
@@ -390,20 +381,16 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
     final vacations =
         ref.watch(absencesControllerProvider(widget.teamId)).value?.vacations ??
         const <ProfileVacation>[];
-    final dark = AssistjeDesign.of(context).dark;
-    // Licht: zoals het invoerveld van het thema (crème, inkrand, 14).
-    final fieldRadius = BorderRadius.circular(
-      dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
-    );
+
+    // Zoals het invoerveld van het thema (crème, inkrand, 14).
+    final fieldRadius = BorderRadius.circular(AssistjeDesign.buttonRadius);
     final inputDecoration = BoxDecoration(
-      color: dark ? t.surface : t.raised,
+      color: t.raised,
       borderRadius: fieldRadius,
-      border: dark
-          ? Border.all(color: t.line)
-          : Border.all(
-              color: AssistjeDesign.ink,
-              width: AssistjeDesign.stickerBorder,
-            ),
+      border: Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      ),
     );
 
     Widget dateField({
@@ -415,11 +402,8 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
     }) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (dark)
-          Text(label, style: TextStyle(fontSize: 12, color: t.muted))
-        else
-          Text(label.toUpperCase(), style: SettingsFieldRow.boardLabelStyle(t)),
-        SizedBox(height: dark ? 4 : 6),
+        Text(label.toUpperCase(), style: SettingsFieldRow.boardLabelStyle(t)),
+        const SizedBox(height: 6),
         Material(
           color: Colors.transparent,
           child: InkWell(
@@ -437,9 +421,7 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
                     : formatProfileDate(value),
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: value == null || dark
-                      ? FontWeight.w400
-                      : FontWeight.w600,
+                  fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
                   color: value == null ? t.muted : t.ink,
                 ),
               ),
@@ -449,12 +431,7 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
         if (error != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              error,
-              style: dark
-                  ? const TextStyle(fontSize: 13, color: StatusColors.red600)
-                  : SettingsHint.boardErrorStyle,
-            ),
+            child: Text(error, style: SettingsHint.boardErrorStyle(context)),
           ),
       ],
     );
@@ -469,24 +446,18 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
         ),
         const SizedBox(height: 20),
         if (vacations.isNotEmpty) ...[
-          // Licht: een witte kaart met inkrand zonder schaduw (hij toont
-          // alleen; de prullenbakjes zijn de knoppen).
+          // Een witte kaart met inkrand zonder schaduw (hij toont alleen; de
+          // prullenbakjes zijn de knoppen).
           Container(
             key: const ValueKey('profile-vacation-list'),
-            foregroundDecoration: dark
-                ? null
-                : BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      AssistjeDesign.cardRadius,
-                    ),
-                    border: AppCard.border(context),
-                  ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
+              border: AppCard.border(context),
+            ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                dark ? AssistjeTokens.radius2xl : AssistjeDesign.cardRadius,
-              ),
+              borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
               child: ColoredBox(
-                color: dark ? t.raised : t.surface,
+                color: t.surface,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -532,7 +503,7 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
         const SizedBox(height: 12),
         Text(
           l10n.profileNextVacationNote,
-          style: TextStyle(fontSize: dark ? 12 : 13, color: t.muted),
+          style: TextStyle(fontSize: 13, color: t.muted),
         ),
         const SizedBox(height: 4),
         TextField(
@@ -551,9 +522,7 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
             child: Text(
               _formError ?? absencesErrorText(l10n, _error),
               key: const ValueKey('profile-vacation-error'),
-              style: dark
-                  ? const TextStyle(fontSize: 13, color: StatusColors.red600)
-                  : SettingsHint.boardErrorStyle,
+              style: SettingsHint.boardErrorStyle(context),
             ),
           ),
         const SizedBox(height: 12),
@@ -586,7 +555,7 @@ class _VacationLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final note = vacation.note?.trim();
-    final dark = AssistjeDesign.of(context).dark;
+
     return Padding(
       key: ValueKey('profile-vacation-${vacation.id}'),
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
@@ -605,18 +574,12 @@ class _VacationLine extends StatelessWidget {
                     ),
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: dark ? null : FontWeight.w700,
+                      fontWeight: FontWeight.w700,
                       color: t.ink,
                     ),
                   ),
                   if (note != null && note.isNotEmpty)
-                    Text(
-                      note,
-                      style: TextStyle(
-                        fontSize: dark ? 12 : 13,
-                        color: t.muted,
-                      ),
-                    ),
+                    Text(note, style: TextStyle(fontSize: 13, color: t.muted)),
                 ],
               ),
             ),
@@ -705,8 +668,8 @@ class _StandingRowState extends ConsumerState<_StandingRow> {
   bool _isOn(int weekday) =>
       _optimistic[weekday] ?? widget.standing.isAbsentOn(weekday);
 
-  /// Licht: een stickerpil van 40 met inkrand; aan = roze (afwezig) met
-  /// schaduw 2, uit = wit zonder. Tikvlak 44.
+  /// Een stickerpil van 40 met inkrand; aan = roze (afwezig) met schaduw 2, uit
+  /// = wit zonder. Tikvlak 44.
   Widget _boardDay(int weekday, {required bool on}) => Semantics(
     button: true,
     toggled: on,
@@ -724,7 +687,9 @@ class _StandingRowState extends ConsumerState<_StandingRow> {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: on ? AssistjeDesign.chosenAbsent : Colors.white,
+              color: on
+                  ? AssistjeDesign.chosenAbsent
+                  : AssistjeTokens.of(context).surface,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: AssistjeDesign.ink,
@@ -740,10 +705,12 @@ class _StandingRowState extends ConsumerState<_StandingRow> {
               heightFactor: 1,
               child: Text(
                 _name(weekday),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AssistjeDesign.ink,
+                  color: on
+                      ? AssistjeDesign.ink
+                      : AssistjeTokens.of(context).ink,
                 ),
               ),
             ),
@@ -753,70 +720,26 @@ class _StandingRowState extends ConsumerState<_StandingRow> {
     ),
   );
 
-  Widget _darkDay(int weekday, {required bool on}) {
-    final t = AssistjeTokens.of(context);
-    return Semantics(
-      button: true,
-      toggled: on,
-      child: Opacity(
-        opacity: _busy != null ? 0.6 : 1,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: ValueKey('profile-standing-$weekday'),
-            customBorder: const StadiumBorder(),
-            onTap: _busy != null ? null : () => _toggle(weekday),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Ink(
-                decoration: ShapeDecoration(
-                  color: on ? t.primary : t.raised,
-                  shape: const StadiumBorder(),
-                ),
-                child: Container(
-                  height: 40,
-                  constraints: const BoxConstraints(minWidth: 48),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    _name(weekday),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: on ? t.primaryContrast : t.inkSoft,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return SettingsRow(
       key: const ValueKey('profile-standing'),
-      leading: dark ? null : const Glyph(GlyphName.agenda, size: 26),
+      leading: const Glyph(GlyphName.agenda, size: 26),
       title: l10n.profileStandingTitle,
       detail: l10n.profileNextStandingBody,
       // Een pil is 40 pt hoog; het tikvlak 44 pt (2 pt erboven en eronder,
-      // die van de tussenruimte afgaan, zodat alles blijft staan). In licht
-      // onder de titel, naast de tekening.
+      // die van de tussenruimte afgaan, zodat alles blijft staan). Onder
+      // de titel, naast de tekening.
       child: Padding(
-        padding: EdgeInsets.only(top: 10, left: dark ? 0 : 26 + 12),
+        padding: const EdgeInsets.only(top: 10, left: 26 + 12),
         child: Wrap(
           spacing: 8,
           runSpacing: 4,
           children: [
             for (final weekday in widget.standing.choices)
-              dark
-                  ? _darkDay(weekday, on: _isOn(weekday))
-                  : _boardDay(weekday, on: _isOn(weekday)),
+              _boardDay(weekday, on: _isOn(weekday)),
           ],
         ),
       ),

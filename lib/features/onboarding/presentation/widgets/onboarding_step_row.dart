@@ -12,10 +12,10 @@ import 'onboarding_ui.dart';
 /// met een vinkje en aantikbaar, nu = open met de ene knop, straks = titel en
 /// een regel tekst, gedimd.
 ///
-/// Licht: de rij van het bord Profiel (12/14, titel 700 16, tekst 13/14),
-/// de tekening in een crème vak met inkrand, gedaan als veldgroen
-/// stickertje met een inkt-vinkje (alleen informatie: geen schaduw), een
-/// inkt-pijltje en een stippellijn tussen de rijen. Donker: zoals altijd.
+/// De rij van het bord Profiel (12/14, titel 700 16, tekst 13/14), de tekening
+/// in een crème vak met inkrand, gedaan als veldgroen stickertje met een
+/// inkt-vinkje (alleen informatie: geen schaduw), een inkt-pijltje en een
+/// stippellijn tussen de rijen.
 class OnboardingStepRow extends StatelessWidget {
   const OnboardingStepRow({
     super.key,
@@ -38,13 +38,6 @@ class OnboardingStepRow extends StatelessWidget {
   final bool waiting;
 
   final VoidCallback onOpen;
-
-  /// Het lijnicoon per stap (donker).
-  static IconData _icon(String key) => switch (key) {
-    'team' => PhosphorIconsDuotone.usersThree,
-    'attendance' => PhosphorIconsDuotone.flagCheckered,
-    _ => PhosphorIconsDuotone.calendarPlus,
-  };
 
   /// De titel zonder punt aan het eind.
   String get _title => step.title.endsWith('.')
@@ -131,11 +124,7 @@ class OnboardingStepRow extends StatelessWidget {
                 const SizedBox(width: 10),
                 _DoneSticker(key: ValueKey('onboarding-step-${step.key}-done')),
                 const SizedBox(width: 10),
-                const Icon(
-                  PhosphorIconsBold.caretRight,
-                  size: 14,
-                  color: AssistjeDesign.ink,
-                ),
+                Icon(PhosphorIconsBold.caretRight, size: 14, color: t.ink),
               ],
             ),
           ),
@@ -206,163 +195,15 @@ class OnboardingStepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(context, t);
-    final l10n = AppLocalizations.of(context);
-    final pending = _pending;
-    final title = _title;
-    final subtitle = _subtitle(l10n);
-
-    final tile = Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        color: state == OnboardingStepState.upcoming
-            ? t.raised
-            : t.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        _icon(step.key),
-        size: 20,
-        color: state == OnboardingStepState.upcoming ? t.muted : t.primary,
-      ),
-    );
-
-    final Widget content;
-    if (state == OnboardingStepState.done) {
-      content = InkWell(
-        key: ValueKey('onboarding-step-${step.key}-open'),
-        onTap: onOpen,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                tile,
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 17, color: t.ink),
-                      ),
-                      if (pending)
-                        Text(
-                          subtitle,
-                          style: TextStyle(fontSize: 13, color: t.muted),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  PhosphorIconsFill.checkCircle,
-                  key: ValueKey('onboarding-step-${step.key}-done'),
-                  size: 22,
-                  color: t.primary,
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  PhosphorIconsBold.caretRight,
-                  size: 14,
-                  color: t.muted.withValues(alpha: 0.6),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    } else {
-      final current = state == OnboardingStepState.current;
-      content = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                tile,
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        height: 30,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: current
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              color: current ? t.ink : t.muted,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        subtitle,
-                        maxLines: current ? null : 1,
-                        overflow: current ? null : TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.35,
-                          color: current ? t.inkSoft : t.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (current && !waiting) ...[
-              const SizedBox(height: 14),
-              PrimaryButton(
-                key: ValueKey('onboarding-step-${step.key}-cta'),
-                label: step.cta,
-                expand: true,
-                onPressed: onOpen,
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-
-    return Semantics(
-      container: true,
-      child: Stack(
-        key: ValueKey('onboarding-step-${step.key}'),
-        children: [
-          content,
-          if (!first)
-            Positioned(
-              top: 0,
-              left: 60,
-              right: 0,
-              child: Container(height: 1, color: t.lineSoft),
-            ),
-        ],
-      ),
-    );
+    return _board(context, t);
   }
 }
 
 /// De noordster: de eerste wedstrijd met hoeveel er al gereageerd hebben
 /// (`MatchRow` in de PWA).
 ///
-/// Licht: een tikbare sticker (ronding 18, schaduw 4) met de titel 700 16
-/// en een inkt-pijltje. Donker: de kaart van altijd.
+/// Een tikbare sticker (ronding 18, schaduw 4) met de titel 700 16 en een
+/// inkt-pijltje.
 class OnboardingMatchRow extends StatelessWidget {
   const OnboardingMatchRow({
     super.key,
@@ -379,13 +220,11 @@ class OnboardingMatchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return AppCard(
       key: const ValueKey('onboarding-next-match'),
-      radius: dark ? AssistjeTokens.radiusXl : AssistjeDesign.cardRadius,
-      padding: dark
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
-          : const EdgeInsets.all(14),
+      radius: AssistjeDesign.cardRadius,
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
       child: Row(
         children: [
@@ -398,18 +237,15 @@ class OnboardingMatchRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: dark ? 17 : 16,
-                    height: dark ? null : 1.25,
-                    fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
+                    fontSize: 16,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
                     color: t.ink,
                   ),
                 ),
                 if (moment.isNotEmpty)
-                  Text(
-                    moment,
-                    style: TextStyle(fontSize: dark ? 15 : 13, color: t.muted),
-                  ),
-                SizedBox(height: dark ? 8 : 10),
+                  Text(moment, style: TextStyle(fontSize: 13, color: t.muted)),
+                const SizedBox(height: 10),
                 StickerProgressBar(
                   key: const ValueKey('onboarding-next-match-progress'),
                   value: match.progress,
@@ -420,7 +256,7 @@ class OnboardingMatchRow extends StatelessWidget {
                   key: const ValueKey('onboarding-next-match-responded'),
                   style: TextStyle(
                     fontSize: 13,
-                    color: dark ? t.muted : t.inkSoft,
+                    color: t.inkSoft,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -428,27 +264,15 @@ class OnboardingMatchRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          if (dark)
-            Icon(
-              PhosphorIconsBold.caretRight,
-              size: 14,
-              color: t.muted.withValues(alpha: 0.6),
-            )
-          else
-            const Icon(
-              PhosphorIconsBold.caretRight,
-              size: 14,
-              color: AssistjeDesign.ink,
-            ),
+          Icon(PhosphorIconsBold.caretRight, size: 14, color: t.ink),
         ],
       ),
     );
   }
 }
 
-/// Gedaan (licht): een veldgroen stickertje van 26 met inkrand en een
-/// inkt-vinkje, zoals het vinkje bij Aanmelden. Het informeert alleen, dus
-/// zonder schaduw.
+/// Gedaan: een veldgroen stickertje van 26 met inkrand en een inkt-vinkje,
+/// zoals het vinkje bij Aanmelden. Het informeert alleen, dus zonder schaduw.
 class _DoneSticker extends StatelessWidget {
   const _DoneSticker({super.key});
 

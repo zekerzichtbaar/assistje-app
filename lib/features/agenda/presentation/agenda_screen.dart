@@ -10,7 +10,6 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -222,7 +221,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     }
 
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final async = ref.watch(agendaControllerProvider(teamId));
     final state = async.value;
     _syncLiveTimer(teamId, state?.data.upcoming.any((e) => e.isLive) ?? false);
@@ -264,17 +263,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         },
         child: AppRefresh(
           onRefresh: () => _refresh(teamId),
-          // Licht: 18 aan de zijkant, zoals het bord Agenda.
+          // 18 aan de zijkant, zoals het bord Agenda.
           padding: EdgeInsets.fromLTRB(
-            dark ? 12 : 18,
+            18,
             ShellInsets.top(context),
-            dark ? 12 : 18,
+            18,
             ShellInsets.bottom(context),
           ),
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(dark ? 4 : 0, 0, dark ? 4 : 0, 12),
+                padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
                 child: ScreenHeader(
                   title: l10n.navAgenda,
                   titleKey: const ValueKey('agenda-title'),
@@ -382,14 +381,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   List<Widget> _content(TeamMembership membership, AgendaState state) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final teamId = membership.team.id;
     final data = state.data;
     final meInjured =
         membership.hasFeature('injuries') && (data.me?.isInjured ?? false);
-
-    Widget spaced(Widget child) =>
-        Padding(padding: const EdgeInsets.only(bottom: 6), child: child);
 
     Widget quiet(String text, Key key) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
@@ -422,9 +418,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                   ? null
                   : () => context.push(AppRoutes.event(eventId)),
             );
-            if (dark) return spaced(card);
-            // Licht: de datum in een dagkop, net als in Aankomend (de
-            // perzik sticker toont hem niet).
+
+            // De datum in een dagkop, net als in Aankomend (de perzik sticker
+            // toont hem niet).
             final day = parseDay(duty.dayKey);
             final newDay =
                 index == 0 || parseDay(data.myTasks[index - 1].dayKey) != day;
@@ -551,16 +547,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             day: day,
             first: index == 0,
           );
-          if (!dark) {
-            return _lightItem(newDay: newDay, header: header, child: body);
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [if (newDay) header, body],
-            ),
-          );
+          return _lightItem(newDay: newDay, header: header, child: body);
         },
       ),
     );
@@ -568,8 +555,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     if (remaining > 0) {
       slivers.add(
         SliverPadding(
-          // Licht: de rijen houden zelf geen ruimte onder zich.
-          padding: EdgeInsets.only(top: dark ? 0 : 12),
+          // De rijen houden zelf geen ruimte onder zich.
+          padding: const EdgeInsets.only(top: 12),
           sliver: SliverToBoxAdapter(
             child: state.loadingMore
                 ? AgendaSkeleton(withRsvp: _tab == AgendaTab.upcoming)
@@ -607,7 +594,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     return slivers;
   }
 
-  /// Eén item in een lijst (licht, bord Agenda): de dagkop erboven als er een
+  /// Eén item in een lijst (bord Agenda): de dagkop erboven als er een
   /// nieuwe dag begint (`.day`: 18 erboven), anders 12 tot het item ervoor
   /// (`margin-top: 12px`).
   Widget _lightItem({

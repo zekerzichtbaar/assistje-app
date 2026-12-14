@@ -55,8 +55,8 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
     if (error != null && mounted) showTrainingTeamsError(context, error);
   }
 
-  /// Licht, in de taal van de sheets: labels cond 12 in inkt, het aantal en
-  /// de basis gescheiden door een stippellijn, en Indelen van 52.
+  /// In de taal van de sheets: labels cond 12 in inkt, het aantal en de basis
+  /// gescheiden door een stippellijn, en Indelen van 52.
   Widget _boardSetup(
     BuildContext context,
     TrainingTeams data,
@@ -122,8 +122,6 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final data = ref
         .watch(trainingTeamsControllerProvider(widget.eventKey))
         .value;
@@ -135,79 +133,12 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
       for (final b in TrainingBasis.values)
         if (b != TrainingBasis.points || data.teams.tracksPoints) b,
     ];
-    final perMin = present ~/ _count;
-    final perMax = (present / _count).ceil();
-    if (!AssistjeDesign.of(context).dark) {
-      return _boardSetup(context, data, present, maxTeams, bases);
-    }
 
-    return Column(
-      key: const ValueKey('training-setup-sheet'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.trainingTeamsTeamCount,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: t.inkSoft,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            for (var n = 2; n <= maxTeams; n++) ...[
-              if (n > 2) const SizedBox(width: 8),
-              Expanded(
-                child: _CountButton(
-                  key: ValueKey('training-setup-count-$n'),
-                  label: '$n',
-                  selected: _count == n,
-                  onTap: n > present ? null : () => setState(() => _count = n),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          l10n.trainingTeamsPerTeam(present, perMin, perMax),
-          key: const ValueKey('training-setup-per-team'),
-          style: TextStyle(fontSize: 12, color: t.muted),
-        ),
-        if (bases.length > 1) ...[
-          const SizedBox(height: 20),
-          Text(
-            l10n.trainingTeamsBasis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: t.inkSoft,
-            ),
-          ),
-          const SizedBox(height: 4),
-          for (final basis in bases)
-            _BasisTile(
-              key: ValueKey('training-basis-${basis.name}'),
-              basis: basis,
-              selected: data.teams.basis == basis,
-              onTap: () => _setBasis(basis),
-            ),
-        ],
-        const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('training-setup-draw'),
-          label: l10n.trainingTeamsDoDraw,
-          expand: true,
-          onPressed: () => Navigator.of(context).pop(_count),
-        ),
-        const SizedBox(height: 12),
-      ],
-    );
+    return _boardSetup(context, data, present, maxTeams, bases);
   }
 }
 
-/// Een vinkje als sticker (licht): een veldgroen rondje met inkrand.
+/// Een vinkje als sticker: een veldgroen rondje met inkrand.
 class _GrassCheck extends StatelessWidget {
   const _GrassCheck({super.key});
 
@@ -247,55 +178,26 @@ class _CountButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een tikbare sticker met het cijfer in Archivo Black; het
-      // gekozen aantal zon-geel (alleen de kleur verschilt).
-      return Semantics(
-        selected: selected,
-        button: true,
-        enabled: onTap != null,
-        child: Opacity(
-          opacity: onTap == null ? 0.3 : 1,
-          child: EventChoiceSticker(
-            onTap: onTap,
-            fill: selected ? AssistjeDesign.sun : Colors.white,
-            radius: 12,
-            lift: StickerLift.dot,
-            alignment: Alignment.center,
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Text(
-              label,
-              style: DesignType.wide(fontSize: 16, color: AssistjeDesign.ink),
-            ),
-          ),
-        ),
-      );
-    }
-    // Uitgeschakeld (te weinig spelers) meldt VoiceOver als "gedimd".
+    // Een tikbare sticker met het cijfer in Archivo Black; het gekozen aantal
+    // zon-geel (alleen de kleur verschilt).
     return Semantics(
       selected: selected,
       button: true,
       enabled: onTap != null,
       child: Opacity(
         opacity: onTap == null ? 0.3 : 1,
-        child: Material(
-          color: selected ? t.primary : t.sunken,
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              height: 44,
-              child: Center(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? t.primaryContrast : t.inkSoft,
-                  ),
-                ),
-              ),
+        child: EventChoiceSticker(
+          onTap: onTap,
+          fill: selected ? AssistjeDesign.sun : null,
+          radius: 12,
+          lift: StickerLift.dot,
+          alignment: Alignment.center,
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Text(
+            label,
+            style: DesignType.wide(
+              fontSize: 16,
+              color: selected ? AssistjeDesign.ink : t.ink,
             ),
           ),
         ),
@@ -321,97 +223,35 @@ class _BasisTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final (label, hint) = basisCopy(l10n, basis);
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een tikbare witte sticker; de gekozen basis krijgt het
-      // veldgroene vinkje.
-      return Semantics(
-        selected: selected,
-        button: true,
-        child: EventChoiceSticker(
-          onTap: onTap,
-          lift: StickerLift.dot,
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
-                        color: AssistjeDesign.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      hint,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: t.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (selected) ...[
-                const SizedBox(width: 10),
-                const _GrassCheck(key: ValueKey('training-basis-check')),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Semantics(
-        selected: selected,
-        button: true,
-        child: Material(
-          color: selected ? t.sunken : Colors.transparent,
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    // Een tikbare witte sticker; de gekozen basis krijgt het veldgroene vinkje.
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: EventChoiceSticker(
+        onTap: onTap,
+        lift: StickerLift.dot,
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: t.ink,
-                          ),
-                        ),
-                      ),
-                      if (selected) ...[
-                        const SizedBox(width: 8),
-                        const PhosphorIcon(
-                          PhosphorIconsBold.check,
-                          key: ValueKey('training-basis-check'),
-                          size: 15,
-                          color: StatusColors.emerald600,
-                        ),
-                      ],
-                    ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     hint,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       height: 1.35,
                       color: t.muted,
                     ),
@@ -419,7 +259,11 @@ class _BasisTile extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+            if (selected) ...[
+              const SizedBox(width: 10),
+              const _GrassCheck(key: ValueKey('training-basis-check')),
+            ],
+          ],
         ),
       ),
     );
@@ -455,7 +299,7 @@ class _StrengthSheet extends ConsumerWidget {
     final data = ref.watch(trainingTeamsControllerProvider(eventKey)).value;
     if (data == null) return const SizedBox.shrink();
     final tracksPoints = data.teams.tracksPoints;
-    final dark = AssistjeDesign.of(context).dark;
+
     final players = data.teams.players;
 
     Future<void> set(TrainingTeamPlayer p, int n) async {
@@ -472,7 +316,7 @@ class _StrengthSheet extends ConsumerWidget {
       key: const ValueKey('training-strength-sheet'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Licht: Daan legt het uit (stickervel, regel 6).
+        // Daan legt het uit (stickervel, regel 6).
         TrainingSheetHint(
           tracksPoints
               ? l10n.trainingTeamsStrengthsHintPoints
@@ -480,8 +324,8 @@ class _StrengthSheet extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         for (var i = 0; i < players.length; i++) ...[
-          if (i > 0 && !dark) const StickerDivider(),
-          _strengthRow(context, l10n, t, players[i], tracksPoints, dark, set),
+          if (i > 0) const StickerDivider(),
+          _strengthRow(context, l10n, t, players[i], tracksPoints, set),
         ],
         const SizedBox(height: 12),
       ],
@@ -494,11 +338,10 @@ class _StrengthSheet extends ConsumerWidget {
     AssistjeTokens t,
     TrainingTeamPlayer p,
     bool tracksPoints,
-    bool dark,
     Future<void> Function(TrainingTeamPlayer p, int n) set,
   ) => Padding(
     key: ValueKey('training-strength-${p.id}'),
-    padding: EdgeInsets.symmetric(vertical: dark ? 6 : 10),
+    padding: const EdgeInsets.symmetric(vertical: 10),
     child: Row(
       children: [
         Expanded(
@@ -510,8 +353,8 @@ class _StrengthSheet extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: dark ? 14 : 15,
-                  fontWeight: dark ? FontWeight.w500 : FontWeight.w700,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                   color: t.ink,
                 ),
               ),
@@ -578,30 +421,8 @@ class _StrengthButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een wit knopje van 44 met inkrand en schaduw; het gekozen
-      // cijfer zon-geel.
-      return Semantics(
-        container: true,
-        button: true,
-        selected: selected,
-        label: semanticLabel,
-        onTap: onTap,
-        excludeSemantics: true,
-        child: EventChoiceSticker(
-          onTap: onTap,
-          fill: selected ? AssistjeDesign.sun : Colors.white,
-          radius: 12,
-          lift: StickerLift.dot,
-          alignment: Alignment.center,
-          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-          child: Text(
-            '$value',
-            style: DesignType.wide(fontSize: 15, color: AssistjeDesign.ink),
-          ),
-        ),
-      );
-    }
+    // Een wit knopje van 44 met inkrand en schaduw; het gekozen cijfer
+    // zon-geel.
     return Semantics(
       container: true,
       button: true,
@@ -609,26 +430,18 @@ class _StrengthButton extends StatelessWidget {
       label: semanticLabel,
       onTap: onTap,
       excludeSemantics: true,
-      child: Material(
-        color: selected ? t.primary : t.sunken,
-        borderRadius: BorderRadius.circular(8),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          // Tikvlak 44×44 pt (iOS-minimum).
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: Text(
-                '$value',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? t.primaryContrast : t.muted,
-                ),
-              ),
-            ),
+      child: EventChoiceSticker(
+        onTap: onTap,
+        fill: selected ? AssistjeDesign.sun : null,
+        radius: 12,
+        lift: StickerLift.dot,
+        alignment: Alignment.center,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        child: Text(
+          '$value',
+          style: DesignType.wide(
+            fontSize: 15,
+            color: selected ? AssistjeDesign.ink : t.ink,
           ),
         ),
       ),

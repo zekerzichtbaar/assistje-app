@@ -1,5 +1,4 @@
 import 'package:assistje/core/theme/app_theme.dart';
-import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/event/data/models/event_detail_models.dart';
 import 'package:assistje/features/event/presentation/widgets/event_players_section.dart';
@@ -76,44 +75,6 @@ void main() {
       expect(parts.map((p) => p.$1), [16, 11, 2]);
     });
 
-    testWidgets('te smal voor één regel: licht zakken de chipjes onder het '
-        'label, donker blijft een rij', (tester) async {
-      Widget card(BuildContext _) => const SizedBox(
-        width: 260,
-        child: EventResponsesCard(
-          counts: AttendanceCounts(present: 13),
-          guestsPresent: 1,
-          staffPresent: 2,
-        ),
-      );
-      final legend = _key('event-count-present');
-      final chip = _key('event-count-guests-chip');
-      await _pump(tester, card);
-      expect(tester.takeException(), isNull);
-      final label = find.descendant(of: legend, matching: find.byType(Text));
-      expect(
-        tester.getTopLeft(chip).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(label.first).dy),
-      );
-      expect(
-        find.descendant(of: legend, matching: find.byType(Wrap)),
-        findsOneWidget,
-      );
-
-      await _pump(
-        tester,
-        (_) => const EventResponsesCard(
-          counts: AttendanceCounts(present: 13),
-          guestsPresent: 1,
-        ),
-        dark: true,
-      );
-      expect(
-        find.descendant(of: legend, matching: find.byType(Wrap)),
-        findsNothing,
-      );
-    });
-
     testWidgets('staf en gasten tellen op in Aanwezig, met chipjes', (
       tester,
     ) async {
@@ -172,30 +133,6 @@ void main() {
       expect(_legendCount(tester, AttendanceStatus.present), '2');
       expect(_key('event-count-staff-chip'), findsNothing);
       expect(find.text('2 GASTEN'), findsOneWidget);
-    });
-
-    testWidgets('chipjes: leesbaar in donker (lichte letters)', (tester) async {
-      await _pump(
-        tester,
-        (_) => const EventResponsesCard(
-          counts: AttendanceCounts(present: 3),
-          guestsPresent: 1,
-          staffPresent: 1,
-        ),
-        dark: true,
-      );
-      for (final chip in [
-        'event-count-staff-chip',
-        'event-count-guests-chip',
-      ]) {
-        final text = tester.widget<Text>(
-          find.descendant(of: _key(chip), matching: find.byType(Text)),
-        );
-        // In het donker niet de zwarte inkt van licht, maar de lichte inkt
-        // van het thema.
-        expect(text.style!.color, isNot(AssistjeDesign.ink));
-        expect(text.style!.color!.computeLuminance(), greaterThan(0.5));
-      }
     });
   });
 
@@ -276,5 +213,28 @@ void main() {
       expect(find.text('Gast Aan'), findsOneWidget);
       expect(find.text('Gast Uit'), findsNothing);
     });
+  });
+
+  testWidgets('te smal voor één regel: de chipjes zakken onder het label', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      (_) => const SizedBox(
+        width: 260,
+        child: EventResponsesCard(
+          counts: AttendanceCounts(present: 13),
+          guestsPresent: 1,
+          staffPresent: 2,
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final legend = _key('event-count-present');
+    final label = find.descendant(of: legend, matching: find.byType(Text));
+    expect(
+      tester.getTopLeft(_key('event-count-guests-chip')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(label.first).dy),
+    );
   });
 }

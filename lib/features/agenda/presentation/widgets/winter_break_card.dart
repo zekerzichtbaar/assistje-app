@@ -84,11 +84,9 @@ class _SnowField extends StatelessWidget {
       height: 120,
       decoration: BoxDecoration(
         color: design.iceField,
-        border: design.dark
-            ? null
-            : const Border(
-                bottom: BorderSide(color: AssistjeDesign.ink, width: 2),
-              ),
+        border: const Border(
+          bottom: BorderSide(color: AssistjeDesign.ink, width: 2),
+        ),
       ),
       child: Stack(
         children: [

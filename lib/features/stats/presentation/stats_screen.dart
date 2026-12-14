@@ -8,7 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
+import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/sport_stats_profile.dart';
@@ -24,9 +24,9 @@ import 'widgets/stats_ui.dart';
 /// gemarkeerd; tikken opent de speler. "Exporteer" downloadt dezelfde CSV als
 /// de PWA (`/stats/export`, voor elk teamlid) en geeft hem aan het deelmenu.
 ///
-/// In licht volgens het bord Stats: de titel via [ScreenHeader] met de
-/// export als icoonknop, de kiezers als een rij witte filterknoppen en de
-/// spelers als stickers, 18 van de kant en 14 ertussen.
+/// Volgens het bord Stats: de titel via [ScreenHeader] met de export als
+/// icoonknop, de kiezers als een rij witte filterknoppen en de spelers als
+/// stickers, 18 van de kant en 14 ertussen.
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
 
@@ -119,8 +119,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final membership = ref.watch(currentMembershipProvider);
     final teamId = membership?.team.id;
 
@@ -144,40 +145,27 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ),
           ),
         ];
-        exportButton = dark
-            ? Padding(
-                key: const ValueKey('stats-export'),
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SecondaryButton(
-                  key: _exportKey,
-                  label: l10n.statsExport,
-                  loading: _exporting,
-                  icon: const Icon(PhosphorIconsBold.downloadSimple, size: 16),
-                  onPressed: _exporting ? null : () => _export(teamId, state),
-                ),
-              )
-            // Licht: de `.ib`-knop van het bord (de topbar zelf blijft).
-            : KeyedSubtree(
-                key: _exportKey,
-                child: StickerIconButton(
-                  tapKey: const ValueKey('stats-export'),
-                  label: l10n.statsExport,
-                  icon: _exporting
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: AssistjeDesign.ink,
-                          ),
-                        )
-                      : const Icon(
-                          PhosphorIconsBold.downloadSimple,
-                          size: 20,
-                          color: AssistjeDesign.ink,
-                        ),
-                  onTap: _exporting ? null : () => _export(teamId, state),
-                ),
-              );
+        exportButton = KeyedSubtree(
+          key: _exportKey,
+          child: StickerIconButton(
+            tapKey: const ValueKey('stats-export'),
+            label: l10n.statsExport,
+            icon: _exporting
+                ? SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: t.ink,
+                    ),
+                  )
+                : Icon(
+                    PhosphorIconsBold.downloadSimple,
+                    size: 20,
+                    color: t.ink,
+                  ),
+            onTap: _exporting ? null : () => _export(teamId, state),
+          ),
+        );
       } else if (async.hasError) {
         content = [
           SliverToBoxAdapter(
@@ -203,32 +191,23 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       key: const ValueKey('stats-screen'),
       body: AppRefresh(
         onRefresh: teamId == null ? () async {} : () => _refresh(teamId),
-        // Licht: 18 aan de zijkant, zoals het bord Stats.
+        // 18 aan de zijkant, zoals het bord Stats.
         padding: EdgeInsets.fromLTRB(
-          dark ? 12 : 18,
+          18,
           ShellInsets.top(context),
-          dark ? 12 : 18,
+          18,
           ShellInsets.bottom(context),
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: dark
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: StatsScreenTitle(l10n.navStats)),
-                      ?exportButton,
-                    ],
-                  )
-                // 12 + de 2 tikruimte boven de filterknoppen = 14.
-                : Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ScreenHeader(
-                      title: l10n.navStats,
-                      titleKey: const Key('placeholder-title'),
-                      actions: [?exportButton],
-                    ),
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ScreenHeader(
+                title: l10n.navStats,
+                titleKey: const Key('placeholder-title'),
+                actions: [?exportButton],
+              ),
+            ),
           ),
           ...content,
         ],
@@ -243,7 +222,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     List<StatsSort> sorts,
   ) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final stats = state.stats;
     final sort = sorts.contains(_sort) ? _sort : StatsSort.overview;
     final rows = sortStatsRows(stats.rows, sort);
@@ -322,41 +301,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
 
     return [
-      if (dark) ...[
-        if (seasonPicker != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: seasonPicker,
-            ),
-          ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: scopePicker,
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Wrap(
+            key: const ValueKey('stats-filters'),
+            spacing: 8,
+            runSpacing: 4,
+            children: [?seasonPicker, scopePicker, sortPicker],
           ),
         ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: sortPicker,
-          ),
-        ),
-      ] else
-        // Licht: de filterknoppen van het bord naast elkaar, 8 ertussen. Hun
-        // tikvlak is 44, het vlak 40: 2 ervan valt in de ruimte erboven en
-        // eronder.
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Wrap(
-              key: const ValueKey('stats-filters'),
-              spacing: 8,
-              runSpacing: 4,
-              children: [?seasonPicker, scopePicker, sortPicker],
-            ),
-          ),
-        ),
+      ),
       if (state.switching)
         const SliverToBoxAdapter(
           child: Padding(
@@ -382,7 +337,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           itemBuilder: (context, index) {
             final row = rows[index];
             return Padding(
-              padding: EdgeInsets.only(bottom: dark ? 8 : 14),
+              padding: const EdgeInsets.only(bottom: 14),
               child: StatsPlayerCard(
                 row: row,
                 profile: profile,

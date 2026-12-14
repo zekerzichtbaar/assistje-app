@@ -25,10 +25,10 @@ import 'widgets/teamlink_qr_sheet.dart';
 /// het team zichzelf aanmeldt. Kopiëren, delen, QR voor de kleedkamer, een
 /// verse link maken of intrekken, en wie er via de link binnenkwam.
 ///
-/// Licht: Daan legt bovenaan uit hoe het werkt (of wat er met de link is),
-/// de link ligt als platte kaart met de knoppen als stickers, en "Via de
-/// link binnengekomen" is een sectiekop met een platte kaart. 18 van de
-/// kant, 14 tussen de blokken.
+/// Daan legt bovenaan uit hoe het werkt (of wat er met de link is), de link
+/// ligt als platte kaart met de knoppen als stickers, en "Via de link
+/// binnengekomen" is een sectiekop met een platte kaart. 18 van de kant, 14
+/// tussen de blokken.
 class TeamlinkScreen extends ConsumerStatefulWidget {
   const TeamlinkScreen({super.key});
 
@@ -145,17 +145,15 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
     } else if (async.hasError) {
       children = [_errorState(teamId, async.error)];
     } else {
-      // Licht: de ronding van een kaart (18).
-      final radius = AssistjeDesign.of(context).dark
-          ? AssistjeTokens.radius2xl
-          : AssistjeDesign.cardRadius;
+      // De ronding van een kaart (18).
+      const radius = AssistjeDesign.cardRadius;
       children = [
-        Skeleton(
-          key: const ValueKey('tl-loading'),
+        const Skeleton(
+          key: ValueKey('tl-loading'),
           height: 220,
           radius: radius,
         ),
-        Skeleton(height: 120, radius: radius),
+        const Skeleton(height: 120, radius: radius),
       ];
     }
 
@@ -168,7 +166,7 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
         key: const ValueKey('teamlink-screen'),
         body: AppRefresh(
           onRefresh: () => _refresh(teamId),
-          // Licht 18 van de kant, zoals de borden; donker 12.
+          // 18 van de kant, zoals de borden.
           padding: EdgeInsets.fromLTRB(
             pmSide(context),
             ShellInsets.top(context),
@@ -221,226 +219,7 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
     TeamLinkOverview overview, {
     required bool readOnly,
   }) {
-    if (!AssistjeDesign.of(context).dark) {
-      return _board(teamId, teamName, overview, readOnly: readOnly);
-    }
-    final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
-    final link = overview.link;
-    final dayMonth = DateFormat('d MMMM', 'nl');
-
-    final Widget linkCard;
-    if (link == null) {
-      final revoked = overview.linkState == TeamLinkState.revoked;
-      linkCard = AppCard(
-        key: ValueKey('tl-${revoked ? 'revoked' : 'expired'}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PhosphorIcon(
-                  revoked
-                      ? PhosphorIconsDuotone.prohibit
-                      : PhosphorIconsDuotone.clock,
-                  size: 20,
-                  color: t.muted,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        revoked ? l10n.pmTlRevokedTitle : l10n.pmTlExpiredTitle,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: t.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        revoked
-                            ? l10n.pmTlRevokedBody
-                            : l10n.pmTlExpiredBody('${overview.expiresDays}'),
-                        style: TextStyle(fontSize: 14, color: t.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (!readOnly) ...[
-              const SizedBox(height: 14),
-              // De hoofdactie van een verlopen link is `btn('primary', 'md')`.
-              PrimaryButton(
-                key: const ValueKey('tl-create'),
-                label: l10n.pmTlCreate,
-                expand: true,
-                loading: _busy,
-                icon: const PhosphorIcon(
-                  PhosphorIconsBold.linkSimple,
-                  size: 18,
-                ),
-                onPressed: _busy ? null : () => _create(teamId),
-              ),
-            ],
-          ],
-        ),
-      );
-    } else {
-      final message = l10n.pmTlInviteMessage(teamName, link.url);
-      linkCard = AppCard(
-        key: const ValueKey('tl-active'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.pmTlIntro,
-              style: TextStyle(fontSize: 14, color: t.muted),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: t.raised,
-                borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-              ),
-              child: SelectableText(
-                link.url,
-                key: const ValueKey('tl-url'),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontFamily: 'monospace',
-                  color: t.ink,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    key: const ValueKey('tl-copy'),
-                    label: l10n.pmTlCopy,
-                    expand: true,
-                    icon: const PhosphorIcon(PhosphorIconsBold.copy, size: 18),
-                    onPressed: () => _copy(message),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: PrimaryButton(
-                    key: const ValueKey('tl-share'),
-                    label: l10n.pmTlShare,
-                    expand: true,
-                    icon: const PhosphorIcon(
-                      PhosphorIconsBold.shareNetwork,
-                      size: 18,
-                    ),
-                    onPressed: () => _share(message, teamName),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SecondaryButton(
-              key: const ValueKey('tl-show-qr'),
-              label: l10n.pmTlShowQr,
-              expand: true,
-              icon: const PhosphorIcon(PhosphorIconsBold.qrCode, size: 18),
-              onPressed: () => showTeamLinkQrSheet(
-                context,
-                url: link.url,
-                teamName: teamName,
-              ),
-            ),
-            if (link.expiresAt != null) ...[
-              const SizedBox(height: 14),
-              Text(
-                l10n.pmTlExpires(
-                  dayMonth.format(link.expiresAt!.toLocal()),
-                  '${overview.expiresDays}',
-                ),
-                key: const ValueKey('tl-expires'),
-                style: TextStyle(fontSize: 12, color: t.muted),
-              ),
-            ],
-            if (!readOnly) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton.icon(
-                    key: const ValueKey('tl-rotate'),
-                    onPressed: _busy ? null : () => _rotate(teamId),
-                    icon: const PhosphorIcon(
-                      PhosphorIconsBold.arrowsClockwise,
-                      size: 16,
-                    ),
-                    label: Text(l10n.pmTlRotate),
-                  ),
-                  TextButton.icon(
-                    key: const ValueKey('tl-revoke'),
-                    onPressed: _busy ? null : () => _revoke(teamId),
-                    icon: const PhosphorIcon(
-                      PhosphorIconsBold.prohibit,
-                      size: 16,
-                    ),
-                    label: Text(l10n.pmTlRevoke),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-
-    return [
-      if (readOnly)
-        PmNotice(
-          key: const ValueKey('tl-read-only'),
-          icon: PhosphorIconsDuotone.eye,
-          text: l10n.pmReadOnlyDemo,
-        ),
-      linkCard,
-      AppCard(
-        key: const ValueKey('tl-joined'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.pmTlJoinedTitle,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: t.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (overview.joined.isEmpty)
-              Text(
-                l10n.pmTlJoinedEmpty,
-                style: TextStyle(fontSize: 14, color: t.muted),
-              )
-            else
-              for (var i = 0; i < overview.joined.length; i++) ...[
-                if (i > 0) const StickerDivider(),
-                _JoinedRow(person: overview.joined[i], format: dayMonth),
-              ],
-          ],
-        ),
-      ),
-      if (overview.joined.isEmpty)
-        Text(
-          l10n.pmTlJoinedHint,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: t.muted),
-        ),
-    ];
+    return _board(teamId, teamName, overview, readOnly: readOnly);
   }
 
   /// Twee knoppen naast elkaar; bij grote tekst onder elkaar (anders
@@ -461,9 +240,9 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
     );
   }
 
-  /// Licht (stickervel): Daan legt uit, de link is een platte kaart met de
-  /// knoppen als stickers (delen in de clubkleur, 52 hoog), en wie er
-  /// binnenkwam staat onder een sectiekop in een platte kaart.
+  /// Stickervel: Daan legt uit, de link is een platte kaart met de knoppen als
+  /// stickers (delen in de clubkleur, 52 hoog), en wie er binnenkwam staat
+  /// onder een sectiekop in een platte kaart.
   List<Widget> _board(
     int teamId,
     String teamName,
@@ -573,12 +352,12 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
               child: SelectableText(
                 link.url,
                 key: const ValueKey('tl-url'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.35,
                   fontFamily: 'monospace',
                   fontWeight: FontWeight.w600,
-                  color: AssistjeDesign.ink,
+                  color: t.ink,
                 ),
               ),
             ),
@@ -617,7 +396,7 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
                 ),
               ),
             ),
-            if (link.expiresAt != null || !readOnly) pmPart(context, dark: 14),
+            if (link.expiresAt != null || !readOnly) pmPart(),
             if (link.expiresAt != null)
               Text(
                 l10n.pmTlExpires(
@@ -712,59 +491,34 @@ class _JoinedRow extends StatelessWidget {
     final when = person.joinedAt == null
         ? ''
         : ' · ${format.format(person.joinedAt!.toLocal())}';
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een rij zoals op de borden (12/14), naam 700 15, rol en
-      // datum 13 eronder (naast elkaar past niet op een smal scherm).
-      return Padding(
-        key: ValueKey('tl-joined-${person.id}'),
-        padding: SettingsRow.boardPadding,
-        child: Row(
-          children: [
-            AppAvatar(name: person.name, imageUrl: person.avatarUrl, size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    person.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.3,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                  ),
-                  Text('$role$when', style: SettingsRow.boardDetailStyle(t)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    // Een rij zoals op de borden (12/14), naam 700 15, rol en datum 13 eronder
+    // (naast elkaar past niet op een smal scherm).
     return Padding(
       key: ValueKey('tl-joined-${person.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: SettingsRow.boardPadding,
       child: Row(
         children: [
           AppAvatar(name: person.name, imageUrl: person.avatarUrl, size: 32),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              person.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: t.ink,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  person.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                  ),
+                ),
+                Text('$role$when', style: SettingsRow.boardDetailStyle(t)),
+              ],
             ),
           ),
-          Text('$role$when', style: TextStyle(fontSize: 12, color: t.muted)),
         ],
       ),
     );

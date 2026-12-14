@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/poule_models.dart';
@@ -34,7 +35,7 @@ String pouleUpdatedLabel(DateTime fetchedAt) =>
 /// de rand van het plaatje. Daarom staan ze heel (`contain`) op een witte
 /// cirkel, met wat lucht eromheen, in plaats van bijgesneden (`cover`).
 ///
-/// In licht (bord Poule) is het altijd een rondje met inkrand; de initialen
+/// Op het bord Poule is het altijd een rondje met inkrand; de initialen
 /// staan in Archivo Black, bij onze ploeg ([own]) wit op de clubkleur.
 class PouleLogo extends StatelessWidget {
   const PouleLogo({
@@ -49,44 +50,12 @@ class PouleLogo extends StatelessWidget {
   final String? url;
   final double size;
 
-  /// Onze eigen ploeg: zonder logo de clubkleur (licht).
+  /// Onze eigen ploeg: zonder logo de clubkleur.
   final bool own;
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _sticker(context);
-    final src = url;
-    if (src == null || src.isEmpty) {
-      return ExcludeSemantics(
-        child: AppAvatar(name: team, size: size),
-      );
-    }
-    final fallback = AppAvatar(name: team, size: size);
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * 0.16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          // De inklijn van de stickers.
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: 1.5,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
-        ),
-        child: NetworkLogo(
-          src,
-          fallback: OverflowBox(
-            maxWidth: size,
-            maxHeight: size,
-            child: fallback,
-          ),
-        ),
-      ),
-    );
+    return _sticker(context);
   }
 
   /// `width: 30; border: 2px solid; border-radius: 50%` van het bord, met de
@@ -149,9 +118,8 @@ class PouleLogo extends StatelessWidget {
   }
 }
 
-/// De stand als tabel: positie, logo + ploeg, gespeeld, doelsaldo, punten.
-/// Onze ploeg licht op: in licht als zon-gele sticker (bord Poule), in donker
-/// in het veldgroen.
+/// De stand als tabel: positie, logo + ploeg, gespeeld, doelsaldo, punten. Onze
+/// ploeg licht op: als zon-gele sticker (bord Poule).
 class PouleStandingTable extends StatelessWidget {
   const PouleStandingTable({super.key, required this.standing});
 
@@ -161,42 +129,7 @@ class PouleStandingTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _sticker(l10n, t);
-    final headStyle = DesignType.cond(
-      fontSize: 12,
-      color: t.muted,
-      letterSpacing: 0.8,
-    );
-
-    return AppCard(
-      key: const ValueKey('poule-standing'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExcludeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: Row(
-                children: [
-                  SizedBox(width: 28, child: Text('#', style: headStyle)),
-                  Expanded(
-                    child: Text(
-                      l10n.pouleColTeam.toUpperCase(),
-                      style: headStyle,
-                    ),
-                  ),
-                  _Num(l10n.pouleColPlayed, style: headStyle),
-                  _Num(l10n.pouleColGoalDiff, style: headStyle, width: 40),
-                  _Num(l10n.pouleColPoints, style: headStyle),
-                ],
-              ),
-            ),
-          ),
-          for (final row in standing) _StandingRow(row: row),
-        ],
-      ),
-    );
+    return _sticker(l10n, t);
   }
 
   /// `.stk` met `padding: 4px 0 6px`: een kopregel van 34 in smalle
@@ -245,9 +178,9 @@ class PouleStandingTable extends StatelessWidget {
   }
 }
 
-/// De kolommen van de stand (licht): `grid-template-columns: 26px 1fr 26px
-/// 38px 34px; gap: 6px`. Bij grotere tekst groeien de cijferkolommen een
-/// beetje mee; wat dan nog niet past krimpt, zodat een cijfer nooit breekt.
+/// De kolommen van de stand: `grid-template-columns: 26px 1fr 26px 38px 34px;
+/// gap: 6px`. Bij grotere tekst groeien de cijferkolommen een beetje mee; wat
+/// dan nog niet past krimpt, zodat een cijfer nooit breekt.
 class _StandingColumns extends StatelessWidget {
   const _StandingColumns({
     required this.position,
@@ -345,85 +278,18 @@ class _StandingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final own = row.isOwn;
-    final dark = AssistjeDesign.of(context).dark;
-    if (!dark) return _sticker(context, l10n);
-    // Onze ploeg als groene sticker in de tabel, met inkt erop; de rest
-    // rustig in inkt.
-    final style = TextStyle(
-      fontSize: 14,
-      fontWeight: own ? FontWeight.w700 : FontWeight.w400,
-      color: own ? AssistjeDesign.ink : t.ink,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    final soft = own ? style : style.copyWith(color: t.inkSoft);
-    final diff = row.goalDiff > 0 ? '+${row.goalDiff}' : '${row.goalDiff}';
-    final position = DesignType.cond(
-      fontSize: 15,
-      color: own ? AssistjeDesign.ink : t.muted,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final points = DesignType.cond(
-      fontSize: 17,
-      fontWeight: FontWeight.w800,
-      color: own ? AssistjeDesign.ink : t.ink,
-    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-    return Semantics(
-      label: l10n.pouleStandingRow(
-        row.position,
-        row.team,
-        row.points,
-        row.played,
-      ),
-      excludeSemantics: true,
-      child: Container(
-        key: ValueKey('poule-standing-${row.position}'),
-        margin: own
-            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-            : null,
-        decoration: own
-            ? BoxDecoration(
-                color: dark
-                    ? AssistjeDesign.of(context).field
-                    : AssistjeDesign.grass,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AssistjeDesign.ink, width: 2),
-                boxShadow: AssistjeDesign.of(
-                  context,
-                ).shadow(StickerLift.dot, darkColor: AssistjeDesign.ink),
-              )
-            : null,
-        padding: EdgeInsets.symmetric(horizontal: own ? 6 : 12, vertical: 8),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 28,
-              child: Text('${row.position}', style: position),
-            ),
-            PouleLogo(team: row.team, url: row.logo),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                row.team,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-              ),
-            ),
-            _Num('${row.played}', style: soft),
-            _Num(diff, style: soft, width: 40),
-            _Num('${row.points}', style: points),
-          ],
-        ),
-      ),
-    );
+    return _sticker(context, l10n);
   }
 
   /// Een rij van het bord Poule: 48 hoog, alles in inkt. Onze rij is een
   /// zon-gele sticker van 50 (ronding 12, schaduw 2, naam 800), met
   /// "Koploper" erop als wij bovenaan staan.
   Widget _sticker(BuildContext context, AppLocalizations l10n) {
+    final t = AssistjeTokens.onFill(
+      context,
+      row.isOwn ? AssistjeDesign.sun : null,
+    );
     const ink = AssistjeDesign.ink;
     const tabular = [FontFeature.tabularFigures()];
     final own = row.isOwn;
@@ -435,7 +301,7 @@ class _StandingRow extends StatelessWidget {
         '${row.position}',
         style: DesignType.cond(
           fontSize: 17,
-          color: ink,
+          color: t.ink,
           height: 1.2,
           letterSpacing: 17 * 0.06,
         ).copyWith(fontFeatures: tabular),
@@ -452,7 +318,7 @@ class _StandingRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: own ? FontWeight.w800 : FontWeight.w600,
-                color: ink,
+                color: t.ink,
               ),
             ),
           ),
@@ -460,19 +326,19 @@ class _StandingRow extends StatelessWidget {
       ),
       played: Text(
         '${row.played}',
-        style: const TextStyle(fontSize: 15, color: ink, fontFeatures: tabular),
+        style: TextStyle(fontSize: 15, color: t.ink, fontFeatures: tabular),
       ),
       goalDiff: Text(
         diff,
         style: DesignType.cond(
           fontSize: 15,
-          color: ink,
+          color: t.ink,
           letterSpacing: 0,
         ).copyWith(fontFeatures: tabular),
       ),
       points: Text(
         '${row.points}',
-        style: DesignType.wide(fontSize: 17, color: ink),
+        style: DesignType.wide(fontSize: 17, color: t.ink),
       ),
     );
 
@@ -515,7 +381,7 @@ class _StandingRow extends StatelessWidget {
               border: Border.all(color: ink, width: border),
               boxShadow: AssistjeDesign.of(context).shadow(StickerLift.dot),
             ),
-            child: cells,
+            child: Daylight(child: cells),
           ),
           // `right: -6px; top: -12px` vanaf de rand van de rij.
           if (leader)
@@ -539,24 +405,10 @@ class _StandingRow extends StatelessWidget {
   }
 }
 
-class _Num extends StatelessWidget {
-  const _Num(this.text, {required this.style, this.width = 32});
-
-  final String text;
-  final TextStyle style;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: Text(text, textAlign: TextAlign.end, style: style),
-  );
-}
-
 /// Eén speeldag: kop met de datum en een kaart met de wedstrijden.
 ///
-/// In licht (geen bord; de regels van het bord Poule) is de kop de dagkop
-/// van de agenda en ligt onze wedstrijd als zon-gele rij in de kaart.
+/// Geen bord, wel de regels van het bord Poule: de kop is de dagkop
+/// van de agenda en onze wedstrijd ligt als zon-gele rij in de kaart.
 class PouleMatchDayCard extends StatelessWidget {
   const PouleMatchDayCard({
     super.key,
@@ -569,7 +421,7 @@ class PouleMatchDayCard extends StatelessWidget {
 
   final PouleMatchDay day;
 
-  /// De eerste speeldag van de lijst: minder ruimte boven de kop (licht).
+  /// De eerste speeldag van de lijst: minder ruimte boven de kop.
   final bool first;
 
   /// Uitslagen (score of status) of programma (aanvangstijd).
@@ -583,34 +435,7 @@ class PouleMatchDayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!AssistjeDesign.of(context).dark) return _sticker(l10n);
-    return Column(
-      key: ValueKey(keyPrefix),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Dezelfde smalle sectiekop als elders.
-        Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: SectionLabel(pouleDayLabel(l10n, day.date)),
-        ),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (final (index, match) in day.matches.indexed) ...[
-                if (index > 0) const StickerDivider(),
-                _MatchRow(
-                  key: ValueKey('$keyPrefix-$index'),
-                  match: match,
-                  result: result,
-                  onOpenEvent: onOpenEvent,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
+    return _sticker(l10n);
   }
 
   /// De dagkop met het zwarte nummerblokje, dan de wedstrijden als
@@ -681,7 +506,10 @@ class _MatchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
+    final t = AssistjeTokens.onFill(
+      context,
+      _isOurs(match) ? AssistjeDesign.sun : null,
+    );
     // Onze ploeg vet in inkt; de kleur zit al in het bordje.
     TextStyle side({required bool own}) => TextStyle(
       fontSize: 14,
@@ -701,10 +529,10 @@ class _MatchRow extends StatelessWidget {
               '–';
     final note = !played && !result && match.time != null ? match.status : null;
     final eventId = match.eventId;
-    // Licht: onze wedstrijd als zon-gele sticker in de kaart (zoals onze rij
-    // in de stand); de inhoud staat even ver van de kaartrand als bij de
-    // andere wedstrijden.
-    final ours = !AssistjeDesign.of(context).dark && _isOurs(match);
+    // Onze wedstrijd als zon-gele sticker in de kaart (zoals onze rij in de
+    // stand); de inhoud staat even ver van de kaartrand als bij de andere
+    // wedstrijden.
+    final ours = _isOurs(match);
     const border = AssistjeDesign.stickerBorder;
     final inset = ours ? 12 - _StandingColumns.rowMargin - border : 12.0;
 
@@ -789,8 +617,11 @@ class _MatchRow extends StatelessWidget {
               side: BorderSide(color: AssistjeDesign.ink, width: border),
             ),
             child: eventId == null
-                ? row
-                : InkWell(onTap: () => onOpenEvent(eventId), child: row),
+                ? Daylight(child: row)
+                : InkWell(
+                    onTap: () => onOpenEvent(eventId),
+                    child: Daylight(child: row),
+                  ),
           ),
         ),
       );
@@ -805,10 +636,10 @@ class _MatchRow extends StatelessWidget {
   }
 }
 
-/// Het scorebordje van het wedstrijdveld in het klein. Een
-/// uitslag als twee witte tegels; bij onze eigen wedstrijd kleuren ze naar de
-/// afloop (gewonnen groen, verloren roze; in donker rood). Geen uitslag: één
-/// tegel met de aanvangstijd of de status.
+/// Het scorebordje van het wedstrijdveld in het klein. Een uitslag als twee
+/// witte tegels; bij onze eigen wedstrijd kleuren ze naar de afloop (gewonnen
+/// groen, verloren roze). Geen uitslag: één tegel met de aanvangstijd of de
+/// status.
 class _Scoreboard extends StatelessWidget {
   const _Scoreboard({
     required this.match,
@@ -836,9 +667,7 @@ class _Scoreboard extends StatelessWidget {
         ? Colors.white
         : ours > 0
         ? AssistjeDesign.grass
-        // Stickervel regel 3: roze, nooit rood (licht).
-        : AssistjeDesign.of(context).dark
-        ? StatusColors.red200
+        // Stickervel regel 3: roze, nooit rood.
         : AssistjeDesign.chosenAbsent;
     return Semantics(
       label: text,
@@ -874,9 +703,7 @@ class _Tile extends StatelessWidget {
       color: fill,
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AssistjeDesign.ink, width: 1.5),
-      boxShadow: AssistjeDesign.of(
-        context,
-      ).shadow(StickerLift.dot, darkColor: AssistjeDesign.ink),
+      boxShadow: AssistjeDesign.of(context).shadow(StickerLift.dot),
     ),
     child: Text(
       text,

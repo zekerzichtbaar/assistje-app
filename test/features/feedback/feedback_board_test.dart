@@ -302,7 +302,9 @@ void main() {
       expect(error, findsOneWidget);
       expect(
         tester.widget<Text>(inside(error, find.byType(Text))).style,
-        SettingsHint.boardErrorStyle,
+        SettingsHint.boardErrorStyle(
+          tester.element(find.byType(Scaffold).first),
+        ),
       );
       expect(_daans(_screen), 1);
       expectNoForbiddenColors(tester, _screen);
@@ -505,41 +507,5 @@ void main() {
         );
       });
     }
-  });
-
-  group('donker = de oude vorm', () {
-    testWidgets('SectionCard, StickerTag, PrimaryButton, geen Daan', (
-      tester,
-    ) async {
-      await _open(tester, dark: true);
-      expect(
-        find.ancestor(
-          of: byKey('feedback-tile-88'),
-          matching: find.byType(SectionCard),
-        ),
-        findsOneWidget,
-      );
-      expect(byKey('feedback-list-card'), findsNothing);
-      expect(tester.widget(byKey('feedback-create')), isA<PrimaryButton>());
-      expect(
-        tester.widget(byKey('feedback-status-88')),
-        isNot(isA<SettingsTag>()),
-      );
-      expect(find.byType(SettingsTag), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(byKey('feedback-item-87-done'), findsNothing);
-
-      await _openSheet(tester);
-      expect(
-        tester.widget(byKey('feedback-compose-send')),
-        isA<PrimaryButton>(),
-      );
-      expect(
-        tester.widget(byKey('feedback-add-image')),
-        isNot(isA<SecondaryButton>()),
-      );
-      expect(inside(_sheet, find.byType(StickerDivider)), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-    });
   });
 }

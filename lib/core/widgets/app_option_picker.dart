@@ -34,9 +34,9 @@ class AppPickerOption<T> {
 /// alle keuzes (vinkje bij de huidige). Vervangt een horizontaal scrollende
 /// rij pills: alles in één oogopslag, groot tikvlak, niets verstopt.
 ///
-/// Met [chipLabel] is hij in licht een filterknop van het bord Stats: een
-/// witte sticker van 40 hoog met alleen de keuze en een pijltje, zo breed als
-/// zijn tekst (bedoeld voor een [Wrap]). Het tikvlak is 44 hoog.
+/// Met [chipLabel] is hij een filterknop van het bord Stats: een witte sticker
+/// van 40 hoog met alleen de keuze en een pijltje, zo breed als zijn tekst
+/// (bedoeld voor een [Wrap]). Het tikvlak is 44 hoog.
 class AppOptionPicker<T> extends StatelessWidget {
   const AppOptionPicker({
     super.key,
@@ -55,7 +55,7 @@ class AppOptionPicker<T> extends StatelessWidget {
   /// Wat de knop toont, en wat VoiceOver voorleest (ook als filterknop).
   final String buttonLabel;
 
-  /// De keuze alleen ("Heel seizoen"): maakt er in licht een filterknop van.
+  /// De keuze alleen ("Heel seizoen"): maakt er een filterknop van.
   final String? chipLabel;
   final String sheetTitle;
   final List<AppPickerOption<T>> options;
@@ -124,7 +124,7 @@ class AppOptionPicker<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final chip = chipLabel;
-    if (chip != null && !AssistjeDesign.of(context).dark) {
+    if (chip != null) {
       return _FilterButton(
         label: chip,
         semanticsLabel: buttonLabel,
@@ -191,6 +191,7 @@ class _FilterButtonState extends State<_FilterButton> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final enabled = widget.onTap != null;
     final pressed = _pressed && enabled;
@@ -232,7 +233,7 @@ class _FilterButtonState extends State<_FilterButton> {
                     ? Matrix4.translationValues(offset.dx, offset.dy, 0)
                     : Matrix4.identity(),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: design.chip,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: AssistjeDesign.ink,
@@ -250,20 +251,16 @@ class _FilterButtonState extends State<_FilterButton> {
                         widget.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AssistjeDesign.ink,
+                          color: t.ink,
                           height: 1.2,
                         ),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Icon(
-                      PhosphorIconsBold.caretDown,
-                      size: 12,
-                      color: AssistjeDesign.ink,
-                    ),
+                    Icon(PhosphorIconsBold.caretDown, size: 12, color: t.ink),
                   ],
                 ),
               ),

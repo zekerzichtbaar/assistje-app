@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -189,8 +187,7 @@ class _PeriodFormState extends State<_PeriodForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final nameError = _nameError ?? seasonsFieldError(_error, ['name']);
     final fromError = seasonsFieldError(_error, ['starts_on']);
     final toError = seasonsFieldError(_error, ['ends_on']);
@@ -200,17 +197,11 @@ class _PeriodFormState extends State<_PeriodForm> {
         ? seasonsErrorText(l10n, _error)
         : null;
     final datesError = _datesError;
-    final labelStyle = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-      color: t.inkSoft,
-    );
-    // Licht: label in cond 12 (6 tot het veld); donker de oude regel.
-    List<Widget> label(String text) => dark
-        ? [Text(text, style: labelStyle), const SizedBox(height: 6)]
-        : [SettingsFieldLabel(text)];
-    final errorStyle = dark ? null : SettingsHint.boardErrorStyle;
-    // Licht: naam | datums | aantal, gescheiden door een stippellijn.
+
+    // Label in cond 12 (6 tot het veld).
+    List<Widget> label(String text) => [SettingsFieldLabel(text)];
+    final errorStyle = SettingsHint.boardErrorStyle(context);
+    // Naam | datums | aantal, gescheiden door een stippellijn.
     final gap = seasonsSheetGap(context);
 
     return Padding(
@@ -264,22 +255,11 @@ class _PeriodFormState extends State<_PeriodForm> {
                 : null,
           ),
           if (datesError != null)
-            if (dark) ...[
-              const SizedBox(height: 6),
-              Text(
-                datesError,
-                key: const ValueKey('period-dates-error'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: StatusColors.red600,
-                ),
-              ),
-            ] else
-              SettingsHint(
-                datesError,
-                key: const ValueKey('period-dates-error'),
-                error: true,
-              ),
+            SettingsHint(
+              datesError,
+              key: const ValueKey('period-dates-error'),
+              error: true,
+            ),
           if (_showTarget) ...[
             gap,
             ...label(l10n.seasonsPeriodTargetLabel),
@@ -299,22 +279,13 @@ class _PeriodFormState extends State<_PeriodForm> {
               ),
             ),
           ],
-          SizedBox(height: dark ? 16 : 20),
-          if (dark)
-            PrimaryButton(
-              key: const ValueKey('period-save'),
-              label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
-              expand: true,
-              loading: _busy,
-              onPressed: _busy ? null : _submit,
-            )
-          else
-            SettingsSaveButton(
-              key: const ValueKey('period-save'),
-              label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
-              loading: _busy,
-              onPressed: _busy ? null : _submit,
-            ),
+          const SizedBox(height: 20),
+          SettingsSaveButton(
+            key: const ValueKey('period-save'),
+            label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
           SeasonsCancelButton(
             key: const ValueKey('period-cancel'),
             onPressed: _busy ? null : () => Navigator.of(context).pop(false),

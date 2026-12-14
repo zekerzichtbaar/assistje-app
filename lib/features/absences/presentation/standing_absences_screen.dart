@@ -154,16 +154,14 @@ class _StandingAbsencesScreenState
         ),
       ];
     }
-    // Licht: een platte kaart (een kaart met schakelaars heeft geen
-    // schaduw; de schakelaars zijn de knoppen).
-    final dark = AssistjeDesign.of(context).dark;
+    // Een platte kaart (een kaart met schakelaars heeft geen schaduw; de
+    // schakelaars zijn de knoppen).
+
     return [
       SliverToBoxAdapter(
         child: AppCard(
           key: const ValueKey('standing-card'),
-          padding: dark
-              ? const EdgeInsets.symmetric(vertical: 4)
-              : EdgeInsets.zero,
+          padding: EdgeInsets.zero,
           lifted: false,
           child: Column(
             children: [
@@ -186,9 +184,8 @@ class _StandingAbsencesScreenState
 
 /// Eén trainingsdag met een schakelaar.
 ///
-/// Licht: zoals de rijen van het bord Profiel (titel 700 16, regel 13) met
-/// de [StickerSwitch]; staat de dag aan, dan is de rij roze (afwezig, nooit
-/// rood). Donker: de rij van altijd.
+/// Zoals de rijen van het bord Profiel (titel 700 16, regel 13) met de
+/// [StickerSwitch]; staat de dag aan, dan is de rij roze (afwezig, nooit rood).
 class _DayRow extends StatelessWidget {
   const _DayRow({
     required this.weekday,
@@ -205,58 +202,25 @@ class _DayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+    final t = AssistjeTokens.onFill(
+      context,
+      on ? AssistjeDesign.chosenAbsent : null,
+    );
     final name = weekdayName(weekday);
     final title = '${name[0].toUpperCase()}${name.substring(1)}';
     final status = on ? l10n.absencesStandingOn : l10n.absencesStandingOff;
-    if (!dark) {
-      return MergeSemantics(
-        child: ListTile(
-          key: ValueKey('standing-day-$weekday'),
-          onTap: busy ? null : onToggle,
-          tileColor: on ? AssistjeDesign.chosenAbsent : null,
-          contentPadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-              color: t.ink,
-            ),
-          ),
-          subtitle: Text(
-            status,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.35,
-              fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-              color: on ? t.inkSoft : t.muted,
-            ),
-          ),
-          trailing: busy
-              ? const SizedBox(
-                  width: 54,
-                  child: Center(child: AppSpinner(size: 24)),
-                )
-              : StickerSwitch(
-                  key: ValueKey('standing-switch-$weekday'),
-                  value: on,
-                  onChanged: (_) => onToggle(),
-                ),
-        ),
-      );
-    }
     return MergeSemantics(
       child: ListTile(
         key: ValueKey('standing-day-$weekday'),
         onTap: busy ? null : onToggle,
+        tileColor: on ? AssistjeDesign.chosenAbsent : null,
+        contentPadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
         title: Text(
           title,
           style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontSize: 16,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
             color: t.ink,
           ),
         ),
@@ -264,16 +228,19 @@ class _DayRow extends StatelessWidget {
           status,
           style: TextStyle(
             fontSize: 13,
-            color: on ? StatusColors.red600 : t.muted,
+            height: 1.35,
+            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+            color: on ? t.inkSoft : t.muted,
           ),
         ),
         trailing: busy
-            ? const AppSpinner(size: 24)
-            : appSwitch(
-                context,
+            ? const SizedBox(
+                width: 54,
+                child: Center(child: AppSpinner(size: 24)),
+              )
+            : StickerSwitch(
                 key: ValueKey('standing-switch-$weekday'),
                 value: on,
-                activeTrackColor: StatusColors.red500,
                 onChanged: (_) => onToggle(),
               ),
       ),

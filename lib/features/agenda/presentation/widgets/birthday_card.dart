@@ -36,20 +36,16 @@ class _BirthdayCardState extends State<BirthdayCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+
     final b = widget.birthday;
     const amber100 = StatusColors.amber100;
-    const amber300 = StatusColors.amber300;
-    const amber400 = StatusColors.amber400;
-    const amber500 = StatusColors.amber500;
+
     const amber700 = StatusColors.amber700;
     const amber800 = StatusColors.amber800;
 
-    final badgeBg = b.isToday
-        ? (dark ? amber500.withValues(alpha: 0.2) : amber100)
-        : t.sunken;
-    final badgeFg = b.isToday ? (dark ? amber300 : amber800) : t.inkSoft;
-    final todayFg = dark ? amber400 : amber700;
+    final badgeBg = b.isToday ? amber100 : t.sunken;
+    final badgeFg = b.isToday ? amber800 : t.inkSoft;
+    const todayFg = amber700;
 
     final turning = b.turning;
     final String? subtitle = turning != null

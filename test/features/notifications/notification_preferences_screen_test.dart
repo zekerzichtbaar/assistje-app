@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/notifications/application/notification_preferences_controller.dart';
 import 'package:assistje/features/notifications/data/models/notification_models.dart';
@@ -129,29 +128,6 @@ void main() {
       expect(card.radius, isNull);
       expect(card.lifted, isFalse);
       expect(tester.getRect(skeleton).left, 18);
-    });
-
-    testWidgets('donker: de oude vorm', (tester) async {
-      final container = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      final list = _key('notification-preferences-list');
-      expect(tester.getRect(list).left, 12);
-      expect(_key('notification-preferences-daan'), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(
-        find.descendant(of: list, matching: find.byType(SettingsFooter)),
-        findsOneWidget,
-      );
-      expect(find.text(_footer), findsOneWidget);
-      final title = tester.widget<Text>(
-        find.descendant(of: list, matching: find.text('Diensten')),
-      );
-      expect(title.style!.fontSize, 15);
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 }

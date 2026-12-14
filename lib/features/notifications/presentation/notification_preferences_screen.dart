@@ -9,7 +9,6 @@ import '../../../core/push/push_messaging.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../profile/presentation/widgets/next_settings_groups.dart';
@@ -20,9 +19,8 @@ import '../application/notification_preferences_controller.dart';
 /// API-catalogus (`types`), in die volgorde, elk met een schakelaar.
 /// Poule-categorieën alleen als het actieve team een poule heeft.
 ///
-/// Licht: 18 van de kant (zoals Profiel), de voetnoot uit Daans mond onder
-/// de lijst (stickervel, regel 6) en een fout via [EmptyState] (ook Daan).
-/// Donker: 12 van de kant en de voetnoot klein onder de kaart.
+/// 18 van de kant (zoals Profiel), de voetnoot uit Daans mond onder de lijst
+/// (stickervel, regel 6) en een fout via [EmptyState] (ook Daan).
 class NotificationPreferencesScreen extends ConsumerWidget {
   const NotificationPreferencesScreen({super.key});
 
@@ -74,8 +72,8 @@ class NotificationPreferencesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final side = dark ? 12.0 : 18.0;
+
+    const side = 18.0;
     final async = ref.watch(notificationPreferencesControllerProvider);
     final prefs = async.value;
     // Zonder team (of `/me`) alles tonen.
@@ -89,7 +87,6 @@ class NotificationPreferencesScreen extends ConsumerWidget {
         SliverToBoxAdapter(
           child: SettingsGroup(
             key: const ValueKey('notification-preferences-list'),
-            footer: dark ? l10n.profileNextNotificationsFooter : null,
             children: [
               if (ref.watch(pushMessagingProvider) != null) const NextPushRow(),
               for (final type in prefs.types)
@@ -111,17 +108,16 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             ],
           ),
         ),
-        // Licht: Daan sluit de lijst af met de voetnoot.
-        if (!dark)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: DaanBubble(
-                key: const ValueKey('notification-preferences-daan'),
-                title: l10n.profileNextNotificationsFooter,
-              ),
+        // Daan sluit de lijst af met de voetnoot.
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: DaanBubble(
+              key: const ValueKey('notification-preferences-daan'),
+              title: l10n.profileNextNotificationsFooter,
             ),
           ),
+        ),
       ];
     } else if (async.hasError) {
       content = [
@@ -140,8 +136,7 @@ class NotificationPreferencesScreen extends ConsumerWidget {
         ),
       ];
     } else {
-      // Laden informeert alleen: in licht een kaart (ronding 18) zonder
-      // schaduw.
+      // Laden informeert alleen: een kaart (ronding 18) zonder schaduw.
       content = const [
         SliverToBoxAdapter(
           child: AppCard(

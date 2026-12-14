@@ -693,49 +693,11 @@ void main() {
       // Het rugnummer is een gewoon veld: zelfde letter, uit het veld.
       final shirt = tester.widget<TextField>(_key('profile-player-shirt'));
       expect(shirt.decoration!.errorText, isNotNull);
-      expect(shirt.decoration!.errorStyle, SettingsHint.boardErrorStyle);
-    });
-
-    testWidgets('donker: veldfouten zoals ze waren', (tester) async {
-      for (final style in await errorStyles(tester, dark: true)) {
-        expect(style.fontSize, 13);
-        expect(style.fontWeight, isNull);
-        expect(style.color, StatusColors.red600);
-      }
-      final shirt = tester.widget<TextField>(_key('profile-player-shirt'));
-      expect(shirt.decoration!.errorStyle, isNull);
-    });
-
-    testWidgets('donker: de oude vorm', (tester) async {
-      final (container, _) = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(tester.getRect(_key('profile-account')).left, 12);
-      expect(_key('profile-avatar-sticker-tilt'), findsNothing);
-      expect(_key('profile-avatar-circle'), findsNothing);
-      expect(_key('profile-avatar-sticker'), findsOneWidget);
-      expect(_key('profile-vacation-pill'), findsNothing);
-      expect(_key('settings-ink-line'), findsNothing);
       expect(
-        find.descendant(
-          of: _key('profile-vacations'),
-          matching: find.text('20 dec – 3 jan'),
+        shirt.decoration!.errorStyle,
+        SettingsHint.boardErrorStyle(
+          tester.element(find.byType(Scaffold).first),
         ),
-        findsOneWidget,
-      );
-      expect(tester.widget<Text>(find.text('AFWEZIG')).style!.fontSize, 13);
-      expect(tester.widget<Text>(find.text('NAAM')).style!.fontSize, 11);
-      final title = tester.widget<Text>(find.text('Geblesseerd'));
-      expect(title.style!.fontSize, 15);
-      expect(title.style!.fontWeight, FontWeight.w500);
-      expect(tester.getSize(_key('profile-save')).height, 44);
-      expect(
-        find.descendant(
-          of: _key('profile-group-absent'),
-          matching: find.byType(Glyph),
-        ),
-        findsNothing,
       );
     });
   });

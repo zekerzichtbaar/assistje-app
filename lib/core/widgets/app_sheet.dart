@@ -5,10 +5,8 @@ import '../theme/assistje_tokens.dart';
 import 'presenter.dart';
 
 /// Opent een bottom sheet: greep, optionele titel/acties en inhoud, max. 88%
-/// schermhoogte. In licht een sticker (bord Afmelden): wit met een inkrand
-/// rondom behalve onderaan, ronding 28 en een zwarte greep. In donker de
-/// vorm van `BottomSheet.tsx` in de PWA (ronding 24, haarlijn, zachte
-/// schaduw).
+/// schermhoogte. Een sticker (bord Afmelden): wit met een inkrand rondom
+/// behalve onderaan, ronding 28 en een zwarte greep.
 ///
 /// - Omlaag slepen of op de backdrop tikken sluit de sheet (tenzij
 ///   [isDismissible]/[enableDrag] uit staan).
@@ -16,8 +14,8 @@ import 'presenter.dart';
 ///   toetsenbord duwt de inhoud omhoog.
 /// - [scrollable]: de inhoud scrolt binnen de sheet; titel en greep blijven staan.
 /// - [above]: iets dat bóven de sheet staat en half over de bovenrand valt,
-///   zoals Daan met zijn ballon. Alleen in licht, en niet zolang het
-///   toetsenbord open is (dan is de ruimte voor het invoerveld).
+///   zoals Daan met zijn ballon. Niet zolang het toetsenbord open is (dan is de
+///   ruimte voor het invoerveld).
 ///
 /// Geeft de waarde terug waarmee de sheet via `Navigator.pop` sloot.
 Future<T?> showAppSheet<T>({
@@ -73,7 +71,7 @@ class AppSheet extends StatelessWidget {
   final String? title;
   final List<Widget>? actions;
 
-  /// Staat boven de sheet en valt er [aboveOverlap] over (licht).
+  /// Staat boven de sheet en valt er [aboveOverlap] over.
   final Widget? above;
   final bool scrollable;
   final EdgeInsets padding;
@@ -85,33 +83,32 @@ class AppSheet extends StatelessWidget {
   /// Hoe ver [above] over de bovenrand valt (bord: `margin-bottom: -14px`).
   static const double aboveOverlap = 14;
 
-  /// De ronding bovenaan in licht (bord Afmelden).
+  /// De ronding bovenaan (bord Afmelden).
   static const double stickerRadius = 28;
 
-  /// De titel in licht: Archivo Black, kleiner dan de 26 van het bord
-  /// Afmelden zodat lange titels en acties ernaast ook passen.
+  /// De titel: Archivo Black, kleiner dan de 26 van het bord Afmelden zodat
+  /// lange titels en acties ernaast ook passen.
   static const double stickerTitleSize = 20;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final mq = MediaQuery.of(context);
     final bottomSafe = mq.viewPadding.bottom > 20
         ? mq.viewPadding.bottom
         : 20.0;
 
     final header = <Widget>[
-      // Greep: in licht een zwart staafje van 46×6, in donker h-1.5 w-10
-      // bg-line.
+      // Greep: een zwart staafje van 46×6.
       Center(
         child: Container(
           key: const ValueKey('app-sheet-grabber'),
-          width: dark ? 40 : 46,
+          width: 46,
           height: 6,
-          margin: EdgeInsets.only(bottom: dark ? 12 : 16),
+          margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: dark ? t.line : AssistjeDesign.ink,
+            color: t.ink,
             borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
           ),
         ),
@@ -126,17 +123,11 @@ class AppSheet extends StatelessWidget {
                     ? const SizedBox.shrink()
                     : Text(
                         title!,
-                        style: dark
-                            ? TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: t.ink,
-                              )
-                            : DesignType.wide(
-                                fontSize: stickerTitleSize,
-                                height: 1.1,
-                                color: t.ink,
-                              ),
+                        style: DesignType.wide(
+                          fontSize: stickerTitleSize,
+                          height: 1.1,
+                          color: t.ink,
+                        ),
                       ),
               ),
               ...?actions,
@@ -145,11 +136,11 @@ class AppSheet extends StatelessWidget {
         ),
     ];
 
-    // Licht: het scrollvlak loopt door tot de rand van de sheet en neemt de
-    // zijmarge zelf mee. Zo knipt het de harde schaduw van een sticker over
-    // de volle breedte niet af, terwijl de inhoud op zijn plek blijft.
+    // Het scrollvlak loopt door tot de rand van de sheet en neemt de zijmarge
+    // zelf mee. Zo knipt het de harde schaduw van een sticker over de volle
+    // breedte niet af, terwijl de inhoud op zijn plek blijft.
     final side = EdgeInsets.only(left: padding.left, right: padding.right);
-    final wideScroll = scrollable && !dark;
+    final wideScroll = scrollable;
 
     final body = scrollable
         ? Flexible(
@@ -173,34 +164,17 @@ class AppSheet extends StatelessWidget {
     );
     final sheet = DecoratedBox(
       key: const ValueKey('app-sheet-surface'),
-      decoration: dark
-          ? BoxDecoration(
-              color: t.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AssistjeTokens.radius3xl),
-              ),
-              border: Border(top: BorderSide(color: t.surfaceHairline)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1A000000),
-                  offset: Offset(0, -8),
-                  blurRadius: 28,
-                ),
-              ],
-            )
-          // Licht: een sticker die van onderen het scherm in schuift. Geen
-          // schaduw: de sheet ligt al boven alles.
-          : const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(stickerRadius),
-              ),
-              border: Border(
-                top: stickerSide,
-                left: stickerSide,
-                right: stickerSide,
-              ),
-            ),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(stickerRadius),
+        ),
+        border: const Border(
+          top: stickerSide,
+          left: stickerSide,
+          right: stickerSide,
+        ),
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: Padding(
@@ -222,7 +196,7 @@ class AppSheet extends StatelessWidget {
       ),
     );
 
-    final above = dark || mq.viewInsets.bottom > 0 ? null : this.above;
+    final above = mq.viewInsets.bottom > 0 ? null : this.above;
     return Padding(
       // Toetsenbord duwt de sheet omhoog.
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),

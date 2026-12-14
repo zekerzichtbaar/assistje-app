@@ -11,7 +11,7 @@ import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/training_teams_models.dart';
 
 /// Kleuren van één ploeg (`SIDES` in `lib/trainingTeams.ts`): een stip, tekst
-/// en een zachte achtergrond (donker), of één stickerkleur (licht).
+/// en een zachte achtergrond, of één stickerkleur.
 class SideStyle {
   const SideStyle(this.dot, this.text, this.soft, this.darkText, this.sticker);
 
@@ -20,13 +20,12 @@ class SideStyle {
   final Color soft;
   final Color darkText;
 
-  /// Licht: de kleur van de ploeg uit het stickervel (ijs, perzik, veld,
-  /// lila, roze, zon), in dezelfde volgorde als de tinten van het web
-  /// (blauw, oranje, groen, paars, roze, amber). Inkt erop haalt AA.
+  /// De kleur van de ploeg uit het stickervel (ijs, perzik, veld, lila, roze,
+  /// zon), in dezelfde volgorde als de tinten van het web (blauw, oranje,
+  /// groen, paars, roze, amber). Inkt erop haalt AA.
   final Color sticker;
 
-  /// Zes kanten met een eigen kleur (donker: Tailwind blue/orange/emerald/
-  /// violet/rose/amber), op volgorde van `sides`.
+  /// Zes kanten met een eigen kleur, op volgorde van `sides`.
   static const List<SideStyle> palette = [
     SideStyle(
       Color(0xFF3B82F6),
@@ -77,20 +76,14 @@ class SideStyle {
   static SideStyle of(int number) =>
       palette[(number - 1).clamp(0, palette.length - 1)];
 
-  static bool _dark(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark;
+  /// De stickerkleur.
+  Color dotOn(BuildContext context) => sticker;
 
-  /// De stip (donker) of de stickerkleur (licht).
-  Color dotOn(BuildContext context) => _dark(context) ? dot : sticker;
+  /// Tekst op [softOn]: inkt.
+  Color textOn(BuildContext context) => AssistjeDesign.ink;
 
-  /// Tekst op [softOn]: inkt in licht.
-  Color textOn(BuildContext context) =>
-      _dark(context) ? darkText : AssistjeDesign.ink;
-
-  /// Het vlak van een knop of kaart van deze ploeg: in licht de
-  /// stickerkleur zelf.
-  Color softOn(BuildContext context) =>
-      _dark(context) ? dot.withValues(alpha: 0.15) : sticker;
+  /// Het vlak van een knop of kaart van deze ploeg: de stickerkleur zelf.
+  Color softOn(BuildContext context) => sticker;
 }
 
 /// "Team n" voor ploeg [side].
@@ -168,14 +161,11 @@ Future<bool> confirmTrainingTeams(
   );
 }
 
-/// De ruimte opzij van het scherm: 18 in licht (zoals de borden), 12 in
-/// donker.
-double trainingSide(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? 12 : 18;
+/// De ruimte opzij van het scherm: 18 (zoals de borden).
+double trainingSide(BuildContext context) => 18;
 
-/// De ruimte tussen twee blokken: 14 in licht, 12 in donker.
-double trainingGap(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? 12 : 14;
+/// De ruimte tussen twee blokken: 14.
+double trainingGap(BuildContext context) => 14;
 
 /// Kleine kop in een kaart (licht en donker): de smalle zwarte letter van
 /// de agenda-sectiekoppen.
@@ -186,15 +176,15 @@ TextStyle trainingSmallHeading(BuildContext context) => DesignType.cond(
   letterSpacing: 12 * 0.08,
 );
 
-/// Een keuze als sticker (licht): [EventChoiceSticker] met inkletter, een
-/// tikvlak van minstens 44 en Semantics als knop. Tikbaar = schaduw; zonder
-/// [onTap] ligt hij plat (alleen informatie, of uitgeschakeld).
+/// Een keuze als sticker: [EventChoiceSticker] met inkletter, een tikvlak van
+/// minstens 44 en Semantics als knop. Tikbaar = schaduw; zonder [onTap] ligt
+/// hij plat (alleen informatie, of uitgeschakeld).
 class TrainingSticker extends StatelessWidget {
   const TrainingSticker({
     super.key,
     required this.child,
     required this.onTap,
-    this.fill = Colors.white,
+    this.fill,
     this.radius = 12,
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     this.minHeight = 44,
@@ -204,7 +194,7 @@ class TrainingSticker extends StatelessWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final Color fill;
+  final Color? fill;
   final double radius;
   final EdgeInsetsGeometry padding;
   final double minHeight;
@@ -234,8 +224,7 @@ class TrainingSticker extends StatelessWidget {
   );
 }
 
-/// Daan met uitleg bovenin een sheet (licht); donker de gedempte regel van
-/// altijd.
+/// Daan met uitleg bovenin een sheet.
 class TrainingSheetHint extends StatelessWidget {
   const TrainingSheetHint(this.text, {super.key});
 
@@ -243,21 +232,15 @@ class TrainingSheetHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      return SettingsDaan(text: text, inSheet: true);
-    }
-    return Text(
-      text,
-      style: TextStyle(fontSize: 14, color: AssistjeTokens.of(context).muted),
-    );
+    return SettingsDaan(text: text, inSheet: true);
   }
 }
 
 /// Een kaart met een kopregel en een icoon (`CardTitle` in de PWA).
 ///
-/// Licht: een witte kaart met inkrand zónder schaduw (hij informeert; alleen
-/// wat erin staat is tikbaar) en de kop in cond 14 hoofdletters in inkt,
-/// zoals de sectiekoppen van het bord Profiel.
+/// Een witte kaart met inkrand zónder schaduw (hij informeert; alleen wat erin
+/// staat is tikbaar) en de kop in cond 14 hoofdletters in inkt, zoals de
+/// sectiekoppen van het bord Profiel.
 class TrainingCard extends StatelessWidget {
   const TrainingCard({
     super.key,
@@ -278,11 +261,9 @@ class TrainingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
     return AppCard(
       padding: EdgeInsets.zero,
-      lifted: dark,
+      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -296,14 +277,8 @@ class TrainingCard extends StatelessWidget {
                   child: Semantics(
                     header: true,
                     child: Text(
-                      dark ? title : title.toUpperCase(),
-                      style: dark
-                          ? TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: t.ink,
-                            )
-                          : SettingsSection.boardTitleStyle(),
+                      title.toUpperCase(),
+                      style: SettingsSection.boardTitleStyle(context),
                     ),
                   ),
                 ),
@@ -361,7 +336,7 @@ class SoftButton extends StatelessWidget {
       return AppButtonBase(
         label: label,
         onPressed: onPressed,
-        background: primary ? t.primary : t.surface,
+        background: primary ? t.primary : AssistjeDesign.of(context).chip,
         foreground: fg,
         size: AppButtonSize.sm,
         icon: glyph != null
@@ -371,74 +346,35 @@ class SoftButton extends StatelessWidget {
             : PhosphorIcon(icon!, size: 15, color: fg),
       );
     }
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een tikbare sticker in [background] (wit, of de kleur van de
-      // ploeg) met inkletter; de schaduw zegt "tik hier".
-      return Opacity(
-        opacity: onPressed == null ? 0.5 : 1,
-        child: TrainingSticker(
-          onTap: onPressed,
-          fill: background ?? Colors.white,
-          radius: AssistjeDesign.buttonRadius,
-          lift: StickerLift.button,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                PhosphorIcon(icon!, size: 15, color: AssistjeDesign.ink),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AssistjeDesign.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    final fg = foreground ?? t.inkSoft;
+    final fg = AssistjeTokens.onFill(context, background).ink;
+    // Een tikbare sticker in [background] (wit, of de kleur van de
+    // ploeg) met inkletter; de schaduw zegt "tik hier".
     return Opacity(
       opacity: onPressed == null ? 0.5 : 1,
-      child: Material(
-        color: background ?? t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: ConstrainedBox(
-            // Tikvlak minstens 44 pt hoog.
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    PhosphorIcon(icon!, size: 15, color: fg),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                ],
+      child: TrainingSticker(
+        onTap: onPressed,
+        fill: background,
+        radius: AssistjeDesign.buttonRadius,
+        lift: StickerLift.button,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              PhosphorIcon(icon!, size: 15, color: fg),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -461,29 +397,8 @@ class StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een wit knopje van 44 met inkrand en de schaduw van een
-      // rondje; uitgeschakeld plat en vaag.
-      return Semantics(
-        container: true,
-        button: true,
-        enabled: onPressed != null,
-        label: semanticLabel,
-        onTap: onPressed,
-        excludeSemantics: true,
-        child: Opacity(
-          opacity: onPressed == null ? 0.3 : 1,
-          child: EventChoiceSticker(
-            onTap: onPressed,
-            radius: 12,
-            lift: StickerLift.dot,
-            alignment: Alignment.center,
-            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-            child: PhosphorIcon(icon, size: 14, color: AssistjeDesign.ink),
-          ),
-        ),
-      );
-    }
+    // Een wit knopje van 44 met inkrand en de schaduw van een rondje;
+    // uitgeschakeld plat en vaag.
     return Semantics(
       container: true,
       button: true,
@@ -493,21 +408,13 @@ class StepButton extends StatelessWidget {
       excludeSemantics: true,
       child: Opacity(
         opacity: onPressed == null ? 0.3 : 1,
-        child: Material(
-          color: t.raised,
-          borderRadius: BorderRadius.circular(8),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            // Tikvlak 44×44 pt (iOS-minimum).
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: PhosphorIcon(icon, size: 14, color: t.inkSoft),
-              ),
-            ),
-          ),
+        child: EventChoiceSticker(
+          onTap: onPressed,
+          radius: 12,
+          lift: StickerLift.dot,
+          alignment: Alignment.center,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          child: PhosphorIcon(icon, size: 14, color: t.ink),
         ),
       ),
     );

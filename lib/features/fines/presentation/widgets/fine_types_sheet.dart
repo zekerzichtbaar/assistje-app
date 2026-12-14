@@ -200,7 +200,6 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
     final generalError =
         types.any((type) => _serverAmountError(type.id) != null) ? null : error;
 
-    final dark = AssistjeDesign.of(context).dark;
     // Wie deze boetes (niet) krijgt: geblesseerden nooit, gasten en staf
     // volgens de instellingen.
     final noteRest = [
@@ -214,41 +213,26 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
         l10n.finesTypesNoteStaffOff,
     ].join(' ');
 
-    // Licht: cond 14 in inkt (de sectiekop van het bord Boetepot), 4 van
-    // de kant; donker het grijze kopje van altijd.
-    Widget groupTitle(String text, {bool first = false}) => dark
-        ? Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Text(
-              text.toUpperCase(),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: t.muted,
-              ),
-            ),
-          )
-        : Padding(
-            padding: EdgeInsets.fromLTRB(4, first ? 2 : 18, 0, 8),
-            child: Semantics(
-              header: true,
-              child: Text(
-                text.toUpperCase(),
-                style: DesignType.cond(
-                  fontSize: 14,
-                  color: AssistjeDesign.ink,
-                  height: 1.2,
-                  letterSpacing: 14 * 0.06,
-                ),
-              ),
-            ),
-          );
+    // Cond 14 in inkt (de sectiekop van het bord Boetepot), 4 van de kant.
+    Widget groupTitle(String text, {bool first = false}) => Padding(
+      padding: EdgeInsets.fromLTRB(4, first ? 2 : 18, 0, 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text.toUpperCase(),
+          style: DesignType.cond(
+            fontSize: 14,
+            color: t.ink,
+            height: 1.2,
+            letterSpacing: 14 * 0.06,
+          ),
+        ),
+      ),
+    );
 
-    // Licht: de soorten als stickerlijst (witte kaart met inkrand, zonder
-    // schaduw: de schakelaars en knoppen erin zijn het tikbare deel).
-    List<Widget> list(List<Widget> rows) =>
-        dark ? rows : [FinesInfoCard(children: rows)];
+    // De soorten als stickerlijst (witte kaart met inkrand, zonder schaduw: de
+    // schakelaars en knoppen erin zijn het tikbare deel).
+    List<Widget> list(List<Widget> rows) => [FinesInfoCard(children: rows)];
 
     final automaticRows = [
       for (final type in automatic)
@@ -280,12 +264,7 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
     );
     final manualRows = [
       if (manual.isEmpty)
-        Padding(
-          padding: dark
-              ? const EdgeInsets.symmetric(vertical: 6)
-              : _TypeRow.boardPadding,
-          child: manualEmpty,
-        ),
+        Padding(padding: _TypeRow.boardPadding, child: manualEmpty),
       for (final type in manual)
         _TypeRow(
           key: ValueKey('fine-type-${type.id}'),
@@ -302,8 +281,8 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
                 tooltip: l10n.finesTypeEditLabel(type.label),
                 icon: Icon(
                   PhosphorIconsRegular.pencilSimple,
-                  size: dark ? 18 : 20,
-                  color: dark ? t.inkSoft : AssistjeDesign.ink,
+                  size: 20,
+                  color: t.ink,
                 ),
                 onPressed: _pending.contains(type.id) || _saving
                     ? null
@@ -314,8 +293,8 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
                 tooltip: l10n.finesTypeDeleteLabel(type.label),
                 icon: Icon(
                   PhosphorIconsRegular.trash,
-                  size: dark ? 18 : 20,
-                  color: dark ? StatusColors.red600 : finesOwedInk,
+                  size: 20,
+                  color: AssistjeDesign.of(context).owed,
                 ),
                 onPressed: _pending.contains(type.id) || _saving
                     ? null
@@ -343,14 +322,8 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
           ),
         if (automatic.isNotEmpty) ...[
           groupTitle(l10n.finesTypesAutomatic, first: true),
-          // Licht: Daan legt uit wie deze boetes (niet) krijgt.
-          if (dark) ...[
-            Text(
-              '${l10n.finesTypesNoteInjured} $noteRest',
-              style: TextStyle(fontSize: 12, height: 1.35, color: t.muted),
-            ),
-            const SizedBox(height: 4),
-          ] else ...[
+          // Daan legt uit wie deze boetes (niet) krijgt.
+          ...[
             FinesDaan(
               noteRest,
               title: l10n.finesTypesNoteInjured,
@@ -362,25 +335,17 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
         ],
         groupTitle(l10n.finesTypesManual, first: automatic.isEmpty),
         ...list(manualRows),
-        SizedBox(height: dark ? 4 : 14),
+        const SizedBox(height: 14),
         Align(
           alignment: Alignment.centerLeft,
-          child: dark
-              ? TextButton.icon(
-                  key: const ValueKey('fine-types-add'),
-                  onPressed: _saving ? null : _add,
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                  label: Text(l10n.finesTypesAdd),
-                )
-              // Licht: een witte stickerknop (tikbaar = schaduw).
-              : SecondaryButton(
-                  key: const ValueKey('fine-types-add'),
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                  label: l10n.finesTypesAdd,
-                  onPressed: _saving ? null : _add,
-                ),
+          child: SecondaryButton(
+            key: const ValueKey('fine-types-add'),
+            icon: const Icon(PhosphorIconsBold.plus, size: 16),
+            label: l10n.finesTypesAdd,
+            onPressed: _saving ? null : _add,
+          ),
         ),
-        SizedBox(height: dark ? 8 : 20),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: const ValueKey('fine-types-save'),
           label: l10n.finesSave,
@@ -415,7 +380,7 @@ class _TypeRow extends StatelessWidget {
   final String? trailingLabel;
   final String? serverError;
 
-  /// Licht: de binnenruimte van een rij in de stickerlijst.
+  /// De binnenruimte van een rij in de stickerlijst.
   static const EdgeInsets boardPadding = EdgeInsets.symmetric(
     horizontal: 12,
     vertical: 10,
@@ -424,13 +389,13 @@ class _TypeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final invalid = tried && parseFineTypeCents(amount.text) == null;
     final hasError = invalid || serverError != null;
     final triggerLabel = type.triggerLabel;
 
     return Padding(
-      padding: dark ? const EdgeInsets.symmetric(vertical: 4) : boardPadding,
+      padding: boardPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -446,7 +411,7 @@ class _TypeRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
+                        fontWeight: FontWeight.w700,
                         color: type.archived ? t.muted : t.ink,
                       ),
                     ),
@@ -454,7 +419,7 @@ class _TypeRow extends StatelessWidget {
                       Text(
                         triggerLabel,
                         style: TextStyle(
-                          fontSize: dark ? 12 : 13,
+                          fontSize: 13,
                           height: 1.3,
                           color: t.muted,
                         ),
@@ -465,13 +430,11 @@ class _TypeRow extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '€',
-                style: dark
-                    ? TextStyle(fontSize: 14, color: t.muted)
-                    : TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: t.ink,
-                      ),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
+                ),
               ),
               const SizedBox(width: 4),
               SizedBox(

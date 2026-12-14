@@ -32,10 +32,9 @@ const _csvExample =
 /// versturen, importeren; daarna de samenvatting (aangemaakt, overgeslagen,
 /// per rij de fout).
 ///
-/// Licht: kiezen als witte stickerknop, vinkjes als stickervakjes, de
-/// uitleg en de overgeslagen rijen als crème paneel met inkrand, een fout
-/// uit Daans ballon bovenin, Importeren 52 en Annuleren als witte
-/// stickerknop.
+/// Kiezen als witte stickerknop, vinkjes als stickervakjes, de uitleg en de
+/// overgeslagen rijen als crème paneel met inkrand, een fout uit Daans ballon
+/// bovenin, Importeren 52 en Annuleren als witte stickerknop.
 class CsvImportForm extends StatefulWidget {
   const CsvImportForm({
     super.key,
@@ -111,13 +110,10 @@ class _CsvImportFormState extends State<CsvImportForm> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    final dark = AssistjeDesign.of(context).dark;
-    if (!dark) {
-      return result == null
-          ? _boardForm(context)
-          : _boardSummary(context, result);
-    }
-    return result == null ? _form(context) : _summary(context, result);
+
+    return result == null
+        ? _boardForm(context)
+        : _boardSummary(context, result);
   }
 
   Widget _boardForm(BuildContext context) {
@@ -125,11 +121,11 @@ class _CsvImportFormState extends State<CsvImportForm> {
     final t = AssistjeTokens.of(context);
     final file = _file;
     final error = _error;
-    const label = TextStyle(
+    final label = TextStyle(
       fontSize: 15,
       height: 1.35,
       fontWeight: FontWeight.w600,
-      color: AssistjeDesign.ink,
+      color: t.ink,
     );
     return Column(
       key: const ValueKey('pm-csv-form'),
@@ -150,7 +146,7 @@ class _CsvImportFormState extends State<CsvImportForm> {
           icon: const PhosphorIcon(PhosphorIconsBold.uploadSimple, size: 18),
           onPressed: _busy ? null : _pick,
         ),
-        pmPart(context, dark: 8),
+        pmPart(),
         StickerCheckTile(
           key: const ValueKey('pm-csv-invites'),
           value: _sendInvites,
@@ -206,11 +202,11 @@ class _CsvImportFormState extends State<CsvImportForm> {
   Widget _boardSummary(BuildContext context, PlayerImportResult result) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    const line = TextStyle(
+    final line = TextStyle(
       fontSize: 15,
       height: 1.35,
       fontWeight: FontWeight.w600,
-      color: AssistjeDesign.ink,
+      color: t.ink,
     );
     return Column(
       key: const ValueKey('pm-csv-result'),
@@ -219,11 +215,7 @@ class _CsvImportFormState extends State<CsvImportForm> {
       children: [
         Text(
           l10n.pmCsvResultTitle,
-          style: DesignType.wide(
-            fontSize: 22,
-            color: AssistjeDesign.ink,
-            height: 1.15,
-          ),
+          style: DesignType.wide(fontSize: 22, color: t.ink, height: 1.15),
         ),
         const SizedBox(height: 10),
         Text(
@@ -256,10 +248,10 @@ class _CsvImportFormState extends State<CsvImportForm> {
               children: [
                 Text(
                   l10n.pmCsvResultErrorsTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AssistjeDesign.ink,
+                    color: t.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -299,225 +291,6 @@ class _CsvImportFormState extends State<CsvImportForm> {
       ],
     );
   }
-
-  Widget _form(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final file = _file;
-    return Column(
-      key: const ValueKey('pm-csv-form'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.pmCsvIntro, style: TextStyle(fontSize: 14, color: t.muted)),
-        const SizedBox(height: 16),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              _error!,
-              key: const ValueKey('pm-csv-error'),
-              style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-            ),
-          ),
-        _PickButton(
-          label: file?.name ?? l10n.pmCsvPick,
-          onTap: _busy ? null : _pick,
-        ),
-        const SizedBox(height: 8),
-        CheckboxListTile.adaptive(
-          key: const ValueKey('pm-csv-invites'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _sendInvites,
-          onChanged: _busy
-              ? null
-              : (v) => setState(() => _sendInvites = v ?? false),
-          title: Text(
-            l10n.pmCsvSendInvites,
-            style: TextStyle(fontSize: 14, color: t.inkSoft),
-          ),
-        ),
-        CheckboxListTile.adaptive(
-          key: const ValueKey('pm-csv-consent'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _consent,
-          onChanged: _busy
-              ? null
-              : (v) => setState(() => _consent = v ?? false),
-          title: Text(
-            l10n.pmConsentImport,
-            style: TextStyle(fontSize: 14, color: t.inkSoft),
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const ValueKey('pm-csv-help-toggle'),
-            onPressed: () => setState(() => _helpOpen = !_helpOpen),
-            icon: PhosphorIcon(
-              _helpOpen
-                  ? PhosphorIconsRegular.caretUp
-                  : PhosphorIconsRegular.caretDown,
-              size: 14,
-              color: t.inkSoft,
-            ),
-            label: Text(
-              l10n.pmCsvHelpToggle,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            ),
-          ),
-        ),
-        if (_helpOpen) _Help(positions: widget.positions),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('pm-csv-submit'),
-          label: l10n.pmCsvSubmit,
-          expand: true,
-          loading: _busy,
-          onPressed: file == null || _busy || !_consent ? null : _submit,
-        ),
-        const SizedBox(height: 4),
-        TextButton(
-          key: const ValueKey('pm-csv-cancel'),
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.pmCancel, style: TextStyle(color: t.muted)),
-        ),
-      ],
-    );
-  }
-
-  Widget _summary(BuildContext context, PlayerImportResult result) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return Column(
-      key: const ValueKey('pm-csv-result'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.pmCsvResultTitle,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: t.ink,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.pmCsvResultCreated(result.created),
-          key: const ValueKey('pm-csv-created'),
-          style: TextStyle(fontSize: 14, color: t.inkSoft),
-        ),
-        if (result.skipped > 0)
-          Text(
-            l10n.pmCsvResultSkipped(result.skipped),
-            key: const ValueKey('pm-csv-skipped'),
-            style: TextStyle(fontSize: 14, color: t.inkSoft),
-          ),
-        if (result.errors.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: t.raised,
-              borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.pmCsvResultErrorsTitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                for (final (i, error) in result.errors.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      error,
-                      key: ValueKey('pm-csv-row-error-$i'),
-                      style: TextStyle(fontSize: 12, color: t.inkSoft),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('pm-csv-done'),
-          label: l10n.pmCsvDone,
-          expand: true,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        const SizedBox(height: 4),
-        TextButton(
-          key: const ValueKey('pm-csv-again'),
-          onPressed: () => setState(() {
-            _result = null;
-            _error = null;
-          }),
-          child: Text(l10n.pmCsvAnother, style: TextStyle(color: t.muted)),
-        ),
-      ],
-    );
-  }
-}
-
-class _PickButton extends StatelessWidget {
-  const _PickButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final radius = BorderRadius.circular(AssistjeTokens.radiusXl);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const ValueKey('pm-csv-pick'),
-        onTap: onTap,
-        borderRadius: radius,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(color: t.line, width: 2),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              PhosphorIcon(
-                PhosphorIconsRegular.uploadSimple,
-                size: 20,
-                color: t.inkSoft,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, color: t.inkSoft),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// "Hoe maak ik een geldige CSV?" (uitklapbaar, PWA-tekst).
@@ -530,15 +303,10 @@ class _Help extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    // Licht: een crème paneel met inkrand zonder schaduw (het informeert
-    // alleen), koppen 700 13 in inkt, tekst 13; het voorbeeld wit met
-    // inkrand. Donker: grijs zoals altijd.
-    final dark = AssistjeDesign.of(context).dark;
-    final body = TextStyle(
-      fontSize: dark ? 12 : 13,
-      height: dark ? null : 1.35,
-      color: t.inkSoft,
-    );
+    // Een crème paneel met inkrand zonder schaduw (het informeert alleen),
+    // koppen 700 13 in inkt, tekst 13; het voorbeeld wit met inkrand.
+
+    final body = TextStyle(fontSize: 13, height: 1.35, color: t.inkSoft);
     final mono = body.copyWith(fontFamily: 'monospace', height: 1.4);
 
     Widget block(String title, Widget child) => Padding(
@@ -549,8 +317,8 @@ class _Help extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontSize: dark ? 12 : 13,
-              fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
               color: t.ink,
             ),
           ),
@@ -562,20 +330,14 @@ class _Help extends StatelessWidget {
 
     return Container(
       key: const ValueKey('pm-csv-help'),
-      padding: dark
-          ? const EdgeInsets.fromLTRB(12, 12, 12, 0)
-          : const EdgeInsets.fromLTRB(14, 12, 14, 0),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
       decoration: BoxDecoration(
         color: t.raised,
-        borderRadius: BorderRadius.circular(
-          dark ? AssistjeTokens.radiusXl : AssistjeDesign.buttonRadius,
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
         ),
-        border: dark
-            ? null
-            : Border.all(
-                color: AssistjeDesign.ink,
-                width: AssistjeDesign.stickerBorder,
-              ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -600,14 +362,12 @@ class _Help extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: dark ? t.surface : Colors.white,
-                borderRadius: BorderRadius.circular(dark ? 6 : 10),
-                border: dark
-                    ? null
-                    : Border.all(
-                        color: AssistjeDesign.ink,
-                        width: AssistjeDesign.stickerBorder,
-                      ),
+                color: t.surface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AssistjeDesign.ink,
+                  width: AssistjeDesign.stickerBorder,
+                ),
               ),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -619,7 +379,7 @@ class _Help extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               l10n.pmCsvHelpTip,
-              style: TextStyle(fontSize: dark ? 12 : 13, color: t.muted),
+              style: TextStyle(fontSize: 13, color: t.muted),
             ),
           ),
         ],

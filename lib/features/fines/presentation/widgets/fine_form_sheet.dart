@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/money.dart';
@@ -31,7 +29,7 @@ const int maxFineCents = 100000;
 /// omschrijving. [onSubmit] doet het verzoek en geeft de fout terug (of
 /// `null`); bij succes sluit de sheet met `true`.
 ///
-/// In licht staat Daan boven de sheet met de uitleg dat nieuwe boetes in de
+/// Daan staat boven de sheet met de uitleg dat nieuwe boetes in de
 /// lopende periode komen; de secties zijn gescheiden door stippellijnen.
 Future<bool?> showFineFormSheet(
   BuildContext context, {
@@ -45,8 +43,7 @@ Future<bool?> showFineFormSheet(
     context: context,
     title: l10n.finesFormTitle,
     scrollable: true,
-    // Alleen licht (de sheet laat hem in donker weg); zonder soorten zegt
-    // Daan in de sheet zelf wat er moet gebeuren.
+    // Zonder soorten zegt Daan in de sheet zelf wat er moet gebeuren.
     above: types.isEmpty
         ? null
         : Padding(
@@ -172,8 +169,7 @@ class _FineFormState extends State<FineForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final error = _error;
     final amountError =
         finesFieldError(error, 'amount_cents') ??
@@ -182,21 +178,15 @@ class _FineFormState extends State<FineForm> {
     if (widget.types.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: dark
-            ? Text(
-                l10n.finesNoTypes,
-                key: const ValueKey('fine-form-no-types'),
-                style: TextStyle(fontSize: 14, color: t.muted),
-              )
-            : FinesDaan(
-                l10n.finesNoTypes,
-                key: const ValueKey('fine-form-no-types'),
-              ),
+        child: FinesDaan(
+          l10n.finesNoTypes,
+          key: const ValueKey('fine-form-no-types'),
+        ),
       );
     }
 
-    // Licht: 6 tussen label en keuzes (de pillen hebben zelf 4 tikruimte).
-    final choiceGap = dark ? 8.0 : 6.0;
+    // 6 tussen label en keuzes (de pillen hebben zelf 4 tikruimte).
+    const choiceGap = 6.0;
     final fieldGap = FinesFieldLabel.gapOf(context);
 
     return Column(
@@ -208,16 +198,10 @@ class _FineFormState extends State<FineForm> {
             finesErrorText(l10n, error),
             key: const ValueKey('fine-form-error'),
           ),
+
         // Licht zegt Daan dit boven de sheet.
-        if (dark) ...[
-          Text(
-            l10n.finesFormCurrentPeriodNote,
-            style: TextStyle(fontSize: 13, color: t.muted),
-          ),
-          const SizedBox(height: 12),
-        ],
         FinesFieldLabel(l10n.finesFormWho),
-        SizedBox(height: choiceGap),
+        const SizedBox(height: choiceGap),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -250,7 +234,7 @@ class _FineFormState extends State<FineForm> {
           ),
         const FinesSheetDivider(),
         FinesFieldLabel(l10n.finesFormType),
-        SizedBox(height: choiceGap),
+        const SizedBox(height: choiceGap),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -282,7 +266,7 @@ class _FineFormState extends State<FineForm> {
             errorText: amountError,
           ),
         ),
-        SizedBox(height: dark ? 12 : 14),
+        const SizedBox(height: 14),
         FinesFieldLabel(l10n.finesFormDescription),
         SizedBox(height: fieldGap),
         TextField(
@@ -294,7 +278,7 @@ class _FineFormState extends State<FineForm> {
             errorText: finesFieldError(error, 'description'),
           ),
         ),
-        SizedBox(height: dark ? 16 : 20),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: const ValueKey('fine-form-submit'),
           label: l10n.finesFormSubmit,

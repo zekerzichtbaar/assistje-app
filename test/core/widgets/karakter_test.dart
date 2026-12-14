@@ -51,17 +51,6 @@ void main() {
       expect(text.style!.fontSize, 15);
     });
 
-    testWidgets('donker: zachte lijn, geen schaduw', (tester) async {
-      await pumpThemed(
-        tester,
-        const Center(child: DaanBubble(title: 'Dat was alles.')),
-        dark: true,
-      );
-      final deco = decoOf(tester, find.byKey(const ValueKey('daan-bubble')));
-      expect(deco.boxShadow, isEmpty);
-      expect(deco.border!.top.color, isNot(AssistjeDesign.ink));
-    });
-
     testWidgets('het pushvraag-kaartje verdwijnt als er een sheet opent', (
       tester,
     ) async {
@@ -275,11 +264,6 @@ void main() {
       );
       expect(find.byKey(const ValueKey('podium-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('podium-2')), findsNothing);
-    });
-
-    testWidgets('donker: geen schaduw', (tester) async {
-      await pumpThemed(tester, podium, dark: true);
-      expect(block(tester, '14').boxShadow, isEmpty);
     });
   });
 }

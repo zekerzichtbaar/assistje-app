@@ -150,7 +150,7 @@ class SeasonPickerButton extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final bool enabled;
 
-  /// In licht een filterknop met alleen het seizoen (bord Stats); anders de
+  /// Een filterknop met alleen het seizoen (bord Stats); anders de
   /// brede kaartknop.
   final bool compact;
 
@@ -198,9 +198,9 @@ String? podiumMedal(int rank) => switch (rank) {
   _ => null,
 };
 
-/// De vulling van een opkomstbalk in licht (bord Stats): de soortkleur van
-/// het stickervel. Training lila; een wedstrijd veldgroen, onder de 60% (de
-/// grens van [attendanceStickerColor]) perzik.
+/// De vulling van een opkomstbalk (bord Stats): de soortkleur van het
+/// stickervel. Training lila; een wedstrijd veldgroen, onder de 60% (de grens
+/// van [attendanceStickerColor]) perzik.
 Color attendanceKindColor(num pct, {required bool training}) {
   if (training) return AssistjeDesign.lilac;
   return pct < 60 ? AssistjeDesign.peach : AssistjeDesign.grass;

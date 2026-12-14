@@ -17,10 +17,10 @@ import 'pm_ui.dart';
 /// sterkte, geboortedatum, gast en e-mail. 422-fouten komen onder het veld.
 /// Geeft `true` terug als er is opgeslagen.
 ///
-/// Licht: labels in de smalle letter, delen gescheiden door een
-/// stippellijn, sterkte als zon-gele sterren met inkrand, de geboortedatum
-/// als crème veld met inkrand, gast als stickervakje, een formulierfout uit
-/// Daans ballon bovenin en Opslaan 52 hoog.
+/// Labels in de smalle letter, delen gescheiden door een stippellijn, sterkte
+/// als zon-gele sterren met inkrand, de geboortedatum als crème veld met
+/// inkrand, gast als stickervakje, een formulierfout uit Daans ballon bovenin
+/// en Opslaan 52 hoog.
 Future<bool?> showPlayerEditSheet(
   BuildContext context, {
   required ManagedPlayer player,
@@ -149,186 +149,11 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(l10n, t);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              _error!,
-              key: const ValueKey('pm-edit-error'),
-              style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-            ),
-          ),
-        PmFieldLabel(l10n.pmFieldName),
-        TextField(
-          key: const ValueKey('pm-edit-name'),
-          controller: _name,
-          enabled: !_busy,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.words,
-          autocorrect: false,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: _fieldErrors['name'],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PmFieldLabel(l10n.pmFieldShirt),
-                  TextField(
-                    key: const ValueKey('pm-edit-shirt'),
-                    controller: _shirt,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: InputDecoration(
-                      hintText: l10n.pmOptional,
-                      errorText: _fieldErrors['shirt_number'],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (widget.positions.isNotEmpty || _position != null) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PmFieldLabel(l10n.pmFieldPosition),
-                    PositionDropdown(
-                      key: const ValueKey('pm-edit-position'),
-                      positions: widget.positions,
-                      value: _position,
-                      errorText: _fieldErrors['position'],
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() => _position = value),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 12),
-        PmFieldLabel(l10n.pmFieldStrength),
-        Row(
-          key: const ValueKey('pm-edit-strength'),
-          children: [
-            for (var level = 1; level <= 5; level++)
-              IconButton(
-                key: ValueKey('pm-edit-strength-$level'),
-                tooltip: '$level',
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _strength = level),
-                icon: Icon(
-                  (_strength ?? 0) >= level
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
-                  color: (_strength ?? 0) >= level
-                      ? StatusColors.amber500
-                      : t.muted,
-                ),
-              ),
-          ],
-        ),
-        if (_fieldErrors['strength'] != null)
-          Text(
-            _fieldErrors['strength']!,
-            style: const TextStyle(fontSize: 12, color: StatusColors.red600),
-          ),
-        const SizedBox(height: 8),
-        PmFieldLabel(l10n.pmFieldBirthdate),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                key: const ValueKey('pm-edit-birthdate'),
-                onPressed: _busy ? null : _pickBirthdate,
-                style: OutlinedButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: Text(
-                  _birthdate == null
-                      ? l10n.pmBirthdatePick
-                      : DateFormat('d MMMM y', 'nl').format(_birthdate!),
-                  style: TextStyle(color: _birthdate == null ? t.muted : t.ink),
-                ),
-              ),
-            ),
-            if (_birthdate != null)
-              TextButton(
-                key: const ValueKey('pm-edit-birthdate-clear'),
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _birthdate = null),
-                child: Text(l10n.pmClear),
-              ),
-          ],
-        ),
-        if (_fieldErrors['birthdate'] != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              _fieldErrors['birthdate']!,
-              style: const TextStyle(fontSize: 12, color: StatusColors.red600),
-            ),
-          ),
-        const SizedBox(height: 4),
-        CheckboxListTile.adaptive(
-          key: const ValueKey('pm-edit-guest'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _isGuest,
-          onChanged: _busy
-              ? null
-              : (v) => setState(() => _isGuest = v ?? false),
-          title: Text(l10n.pmFieldGuest, style: const TextStyle(fontSize: 14)),
-        ),
-        PmFieldLabel(l10n.pmFieldEmail),
-        TextField(
-          key: const ValueKey('pm-edit-email'),
-          controller: _email,
-          enabled: !_busy,
-          maxLength: 255,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.pmOptional,
-            errorText: _fieldErrors['email'],
-          ),
-        ),
-        const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('pm-edit-save'),
-          label: l10n.pmSave,
-          expand: true,
-          loading: _busy,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
-    );
+    return _board(l10n, t);
   }
 
-  /// Licht: naam, rugnummer en positie | sterkte en geboortedatum | gast
-  /// en e-mail, met stippellijnen ertussen.
+  /// Naam, rugnummer en positie | sterkte en geboortedatum | gast en e-mail,
+  /// met stippellijnen ertussen.
   Widget _board(AppLocalizations l10n, AssistjeTokens t) {
     final error = _error;
     final errorStyle = pmErrorStyle(context);
@@ -406,7 +231,7 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
             ],
           ],
         ),
-        pmPart(context, dark: 12),
+        pmPart(),
         PmFieldLabel(l10n.pmFieldStrength),
         Row(
           key: const ValueKey('pm-edit-strength'),
@@ -434,7 +259,7 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
           onClear: _busy ? null : () => setState(() => _birthdate = null),
         ),
         if (birthdateError != null) pmFieldHint(context, birthdateError),
-        pmPart(context, dark: 4),
+        pmPart(),
         StickerCheckTile(
           key: const ValueKey('pm-edit-guest'),
           value: _isGuest,
@@ -442,11 +267,11 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
           onChanged: _busy ? null : (v) => setState(() => _isGuest = v),
           title: Text(
             l10n.pmFieldGuest,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.35,
               fontWeight: FontWeight.w600,
-              color: AssistjeDesign.ink,
+              color: t.ink,
             ),
           ),
         ),
@@ -478,8 +303,8 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
   }
 }
 
-/// Een ster van de sterkte (licht): gevuld zon-geel met een inkrand, leeg
-/// alleen de inkrand op de helft.
+/// Een ster van de sterkte: gevuld zon-geel met een inkrand, leeg alleen de
+/// inkrand op de helft.
 class _BoardStar extends StatelessWidget {
   const _BoardStar({required this.filled});
 
@@ -487,27 +312,28 @@ class _BoardStar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     const size = 28.0;
     if (!filled) {
       return Icon(
         Icons.star_outline_rounded,
         size: size,
-        color: AssistjeDesign.ink.withValues(alpha: 0.45),
+        color: t.ink.withValues(alpha: 0.45),
       );
     }
-    return const Stack(
+    return Stack(
       alignment: Alignment.center,
       children: [
-        Icon(Icons.star_rounded, size: size, color: AssistjeDesign.sun),
-        Icon(Icons.star_outline_rounded, size: size, color: AssistjeDesign.ink),
+        const Icon(Icons.star_rounded, size: size, color: AssistjeDesign.sun),
+        Icon(Icons.star_outline_rounded, size: size, color: t.ink),
       ],
     );
   }
 }
 
-/// De geboortedatum als veld (licht): crème met inkrand en ronding 14,
-/// zoals de datumvelden van een seizoen; geen schaduw (het is een veld).
-/// Met een datum staat er een kruisje in om hem te wissen.
+/// De geboortedatum als veld: crème met inkrand en ronding 14, zoals de
+/// datumvelden van een seizoen; geen schaduw (het is een veld). Met een datum
+/// staat er een kruisje in om hem te wissen.
 class _BirthdateField extends StatelessWidget {
   const _BirthdateField({
     required this.value,
@@ -579,11 +405,7 @@ class _BirthdateField extends StatelessWidget {
                       key: const ValueKey('pm-edit-birthdate-clear'),
                       tooltip: clearLabel,
                       onPressed: onClear,
-                      icon: const Icon(
-                        PhosphorIconsBold.x,
-                        size: 16,
-                        color: AssistjeDesign.ink,
-                      ),
+                      icon: Icon(PhosphorIconsBold.x, size: 16, color: t.ink),
                     ),
                 ],
               ),

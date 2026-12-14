@@ -273,17 +273,16 @@ class _FeedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final t = AssistjeTokens.onFill(
+      context,
+      checked ? AssistjeDesign.chosenPresent : null,
+    );
+
     // Aangevinkt is een sticker in de "aanwezig"-tint met inkrand en een
     // vinkje zoals het gekozen RSVP-rondje in de agenda.
-    final background = checked
-        ? !dark
-              ? AssistjeDesign.chosenPresent
-              : StatusColors.emerald500.withValues(alpha: 0.15)
-        : t.raised;
+    final background = checked ? AssistjeDesign.chosenPresent : t.raised;
     const checkFill = AssistjeDesign.grass;
-    final checkEdge = !dark ? AssistjeDesign.ink : StatusColors.emerald600;
+    const checkEdge = AssistjeDesign.ink;
     const checkColor = AssistjeDesign.ink;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -294,7 +293,7 @@ class _FeedRow extends StatelessWidget {
           color: background,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: checked && !dark
+            side: checked
                 ? const BorderSide(
                     color: AssistjeDesign.ink,
                     width: AssistjeDesign.stickerBorder,

@@ -23,10 +23,10 @@ import 'widgets/intro_sheet.dart';
 /// één kaart per categorie. De trainer (`can_manage`) voegt toe, wijzigt
 /// (tik op een afspraak) en bewerkt de intro; anderen lezen alleen.
 ///
-/// Licht (geen eigen bord, wel de regels van het stickervel): 18 van de
-/// kant, 14 tussen de blokken; de intro is een platte kaart (hij informeert)
-/// met een stickerknop om te wijzigen; een categorie ligt alleen op de grond
-/// met schaduw als de trainer de rijen kan aantikken. Donker: zoals het was.
+/// Opzet (geen eigen bord, wel de regels van het stickervel): 18 van de kant,
+/// 14 tussen de blokken; de intro is een platte kaart (hij informeert) met een
+/// stickerknop om te wijzigen; een categorie ligt alleen op de grond met
+/// schaduw als de trainer de rijen kan aantikken.
 class AgreementsScreen extends ConsumerStatefulWidget {
   const AgreementsScreen({super.key});
 
@@ -107,7 +107,6 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
     final async = ref.watch(agreementsControllerProvider(teamId));
     final overview = async.value;
 
-    final dark = AssistjeDesign.of(context).dark;
     final side = settingsSide(context);
 
     final List<Widget> content;
@@ -135,18 +134,13 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
       ];
     } else {
       content = [
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: Column(
-            key: const ValueKey('agreements-loading'),
+            key: ValueKey('agreements-loading'),
             children: [
-              Skeleton(
-                height: 72,
-                radius: dark
-                    ? AssistjeTokens.radius2xl
-                    : AssistjeDesign.cardRadius,
-              ),
-              const SizedBox(height: 12),
-              const SkeletonList(count: 4),
+              Skeleton(height: 72, radius: AssistjeDesign.cardRadius),
+              SizedBox(height: 12),
+              SkeletonList(count: 4),
             ],
           ),
         ),
@@ -188,8 +182,7 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
 
   List<Widget> _content(int teamId, AgreementsOverview overview) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final canManage = overview.canManage;
     final intro = overview.introText;
 
@@ -198,9 +191,7 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: dark
-                ? _darkIntro(teamId, overview, intro)
-                : _boardIntro(teamId, overview, intro),
+            child: _boardIntro(teamId, overview, intro),
           ),
         ),
       if (overview.isEmpty)
@@ -240,65 +231,19 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
         ),
       if (canManage && intro == null && !overview.isEmpty)
         SliverToBoxAdapter(
-          child: !dark
-              // Licht: een witte stickerknop (tikbaar = schaduw).
-              ? SecondaryButton(
-                  key: const ValueKey('agreements-intro-add'),
-                  label: l10n.agreementsIntroAdd,
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                  expand: true,
-                  onPressed: () => _editIntro(teamId, overview),
-                )
-              : OutlinedButton(
-                  key: const ValueKey('agreements-intro-add'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: t.muted,
-                    side: BorderSide(color: t.line),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        AssistjeTokens.radius2xl,
-                      ),
-                    ),
-                  ),
-                  onPressed: () => _editIntro(teamId, overview),
-                  child: Text(l10n.agreementsIntroAdd),
-                ),
+          child: SecondaryButton(
+            key: const ValueKey('agreements-intro-add'),
+            label: l10n.agreementsIntroAdd,
+            icon: const Icon(PhosphorIconsBold.plus, size: 16),
+            expand: true,
+            onPressed: () => _editIntro(teamId, overview),
+          ),
         ),
     ];
   }
 
-  /// De intro zoals hij was (donker).
-  Widget _darkIntro(int teamId, AgreementsOverview overview, String intro) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return AppCard(
-      key: const ValueKey('agreements-intro'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              intro,
-              style: TextStyle(fontSize: 14, height: 1.5, color: t.inkSoft),
-            ),
-          ),
-          if (overview.canManage)
-            IconButton(
-              key: const ValueKey('agreements-intro-edit'),
-              tooltip: l10n.agreementsIntroEdit,
-              color: t.muted,
-              icon: const Icon(PhosphorIconsBold.pencilSimple, size: 16),
-              onPressed: () => _editIntro(teamId, overview),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// De intro in licht: de tekst van de trainer in een platte kaart (hij
-  /// informeert), wijzigen via een stickerknop van 44.
+  /// De intro: de tekst van de trainer in een platte kaart (hij informeert),
+  /// wijzigen via een stickerknop van 44.
   Widget _boardIntro(int teamId, AgreementsOverview overview, String intro) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -320,10 +265,10 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
             StickerIconButton(
               tapKey: const ValueKey('agreements-intro-edit'),
               label: l10n.agreementsIntroEdit,
-              icon: const Icon(
+              icon: Icon(
                 PhosphorIconsBold.pencilSimple,
                 size: 18,
-                color: AssistjeDesign.ink,
+                color: t.ink,
               ),
               onTap: () => _editIntro(teamId, overview),
             ),
@@ -344,31 +289,12 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onEdit = this.onEdit;
-    if (!AssistjeDesign.of(context).dark) return _board(context, onEdit);
-    final items = [
-      for (final (index, item) in group.items.indexed) ...[
-        if (index > 0) const StickerDivider(indent: 16, endIndent: 16),
-        _row(context, item, onEdit),
-      ],
-    ];
-    // Het label met tekening boven de kaart (SectionCard).
-    return SectionCard(
-      key: ValueKey('agreements-group-${group.key}'),
-      title: group.label,
-      glyph: agreementCategoryGlyph(group.key),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: items,
-        ),
-      ),
-    );
+    return _board(context, onEdit);
   }
 
-  /// Licht: het label met tekening boven een kaart die alleen schaduw heeft
-  /// als de rijen tikbaar zijn (de trainer); stippellijnen ertussen, rijen
-  /// zoals op Profiel (12/14, titel 700 16, toelichting 13 `muted`).
+  /// Het label met tekening boven een kaart die alleen schaduw heeft als de
+  /// rijen tikbaar zijn (de trainer); stippellijnen ertussen, rijen zoals op
+  /// Profiel (12/14, titel 700 16, toelichting 13 `muted`).
   Widget _board(
     BuildContext context,
     void Function(Agreement agreement)? onEdit,
@@ -418,12 +344,12 @@ class _GroupCard extends StatelessWidget {
                         ),
                         if (onEdit != null) ...[
                           const SizedBox(width: 12),
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
                             child: Icon(
                               PhosphorIconsBold.pencilSimple,
                               size: 16,
-                              color: AssistjeDesign.ink,
+                              color: t.ink,
                             ),
                           ),
                         ],
@@ -436,64 +362,6 @@ class _GroupCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _row(
-    BuildContext context,
-    Agreement item,
-    void Function(Agreement agreement)? onEdit,
-  ) {
-    final t = AssistjeTokens.of(context);
-    return InkWell(
-      key: ValueKey('agreement-${item.id}'),
-      onTap: onEdit == null ? null : () => onEdit(item),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: t.ink,
-                    ),
-                  ),
-                  if (item.body case final body? when body.trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        body,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                          color: t.muted,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (onEdit != null) ...[
-              const SizedBox(width: 12),
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  PhosphorIconsBold.pencilSimple,
-                  size: 16,
-                  color: t.muted,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

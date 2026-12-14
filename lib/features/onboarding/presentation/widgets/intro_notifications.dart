@@ -69,17 +69,16 @@ class IntroNotificationsStep extends StatelessWidget {
 /// pas daarna de systeemvraag. Doet niets als dat niet hoeft
 /// ([PushPrompt.claimOffer]).
 ///
-/// In licht een sticker-sheet met Daan erboven (in donker laat de sheet hem
-/// weg en blijft de oude vorm).
+/// Een sticker-sheet met Daan erboven.
 Future<void> offerPushAfterRsvp(BuildContext context, WidgetRef ref) async {
   final prompt = ref.read(pushPromptProvider);
   if (!await prompt.claimOffer() || !context.mounted) return;
   final l10n = AppLocalizations.of(context);
-  final dark = AssistjeDesign.of(context).dark;
+
   final enable = await showAppSheet<bool>(
     context: context,
-    // Licht: bij grote tekst scrolt de sheet; donker ongewijzigd.
-    scrollable: !dark,
+    // Bij grote tekst scrolt de sheet.
+    scrollable: true,
     above: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22),
       child: DaanBubble(
@@ -100,7 +99,7 @@ class _PushPromptSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final enable = PrimaryButton(
       key: const ValueKey('push-prompt-enable'),
       label: l10n.pushPromptEnable,
@@ -115,28 +114,8 @@ class _PushPromptSheet extends StatelessWidget {
       onPressed: () => Navigator.of(context).pop(false),
     );
 
-    if (dark) {
-      return Column(
-        key: const ValueKey('push-prompt-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const IntroBadge(
-            icon: PhosphorIconsDuotone.bellRinging,
-            glyph: GlyphName.bell,
-          ),
-          const SizedBox(height: 16),
-          IntroHeading(title: l10n.pushPromptTitle, body: l10n.pushPromptBody),
-          const SizedBox(height: 24),
-          enable,
-          const SizedBox(height: 8),
-          later,
-        ],
-      );
-    }
-
-    // Licht: Daan staat boven de sheet (zie offerPushAfterRsvp); in de sheet
-    // de grote titel met de uitleg eronder en twee stickerknoppen van 52.
+    // Daan staat boven de sheet (zie offerPushAfterRsvp); in de sheet de grote
+    // titel met de uitleg eronder en twee stickerknoppen van 52.
     return Column(
       key: const ValueKey('push-prompt-sheet'),
       mainAxisSize: MainAxisSize.min,

@@ -209,8 +209,6 @@ class _CarpoolFormState extends State<_CarpoolForm> {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
 
-    final dark = AssistjeDesign.of(context).dark;
-
     Widget option({
       required CarpoolMode value,
       required String title,
@@ -222,119 +220,73 @@ class _CarpoolFormState extends State<_CarpoolForm> {
         setState(() => _mode = value);
       }
 
-      if (!dark) {
-        // Licht: een witte sticker met inkrand en schaduw 3 (tikbaar),
-        // de gekozen zon-geel en plat, met het rondje van de instellingen.
-        const ink = AssistjeDesign.ink;
-        return Semantics(
-          button: true,
-          selected: selected,
-          child: KeyedSubtree(
-            key: ValueKey('carpool-mode-${value.name}'),
-            child: EventChoiceSticker(
-              onTap: pick,
-              chosen: selected,
-              fill: selected ? AssistjeDesign.sun : Colors.white,
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(
-                        color: ink,
-                        width: AssistjeDesign.stickerBorder,
-                      ),
+      // Een witte sticker met inkrand en schaduw 3 (tikbaar), de gekozen
+      // zon-geel en plat, met het rondje van de instellingen.
+      const ink = AssistjeDesign.ink;
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: KeyedSubtree(
+          key: ValueKey('carpool-mode-${value.name}'),
+          child: EventChoiceSticker(
+            onTap: pick,
+            chosen: selected,
+            fill: selected ? AssistjeDesign.sun : null,
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                      color: ink,
+                      width: AssistjeDesign.stickerBorder,
                     ),
-                    alignment: Alignment.center,
-                    child: selected
-                        ? Container(
-                            key: const ValueKey('carpool-mode-dot'),
-                            width: 10,
-                            height: 10,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: ink,
-                            ),
-                          )
-                        : null,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.3,
-                            fontWeight: FontWeight.w700,
+                  alignment: Alignment.center,
+                  child: selected
+                      ? Container(
+                          key: const ValueKey('carpool-mode-dot'),
+                          width: 10,
+                          height: 10,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
                             color: ink,
                           ),
-                        ),
-                        ?extra,
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      }
-      return GestureDetector(
-        key: ValueKey('carpool-mode-${value.name}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: pick,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          // Gekozen = sticker met inkrand en harde schaduw.
-          decoration: BoxDecoration(
-            color: t.surface,
-            border: Border.all(
-              color: selected ? eventStickerInk(context) : t.line,
-              width: selected ? 2 : 1,
-            ),
-            borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-            boxShadow: selected
-                ? AssistjeDesign.of(context).shadow(StickerLift.button)
-                : const [],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 20,
-                color: selected ? t.ink : t.muted,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: t.ink,
-                      ),
-                    ),
-                    ?extra,
-                  ],
+                        )
+                      : null,
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? AssistjeDesign.ink : t.ink,
+                        ),
+                      ),
+                      ?extra,
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
+
+    // De letters op de gekozen, zon-gele sticker.
+    final chosen = AssistjeTokens.onFill(context, AssistjeDesign.sun);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -351,14 +303,14 @@ class _CarpoolFormState extends State<_CarpoolForm> {
                       Expanded(
                         child: Text(
                           l10n.eventDetailCarpoolSeatsLabel,
-                          style: TextStyle(fontSize: 12, color: t.inkSoft),
+                          style: TextStyle(fontSize: 12, color: chosen.inkSoft),
                         ),
                       ),
                       IconButton(
                         key: const ValueKey('carpool-seats-less'),
                         tooltip: l10n.eventDetailCarpoolSeatsLess,
-                        // Licht: inkt op de zon-gele sticker.
-                        color: dark ? null : AssistjeDesign.ink,
+                        color: chosen.ink,
+                        disabledColor: chosen.ink.withValues(alpha: 0.38),
                         onPressed: _seats > minSeats
                             ? () => _setSeats(_seats - 1)
                             : null,
@@ -370,15 +322,15 @@ class _CarpoolFormState extends State<_CarpoolForm> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: t.ink,
+                          color: chosen.ink,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       IconButton(
                         key: const ValueKey('carpool-seats-more'),
                         tooltip: l10n.eventDetailCarpoolSeatsMore,
-                        // Licht: inkt op de zon-gele sticker.
-                        color: dark ? null : AssistjeDesign.ink,
+                        color: chosen.ink,
+                        disabledColor: chosen.ink.withValues(alpha: 0.38),
                         onPressed: _seats < maxSeats
                             ? () => _setSeats(_seats + 1)
                             : null,
@@ -395,7 +347,10 @@ class _CarpoolFormState extends State<_CarpoolForm> {
           title: l10n.eventDetailCarpoolModeDirect,
           extra: Text(
             l10n.eventDetailCarpoolModeDirectHint,
-            style: TextStyle(fontSize: 12, color: t.muted),
+            style: TextStyle(
+              fontSize: 12,
+              color: (_mode == CarpoolMode.direct ? chosen : t).muted,
+            ),
           ),
         ),
         const SizedBox(height: 16),

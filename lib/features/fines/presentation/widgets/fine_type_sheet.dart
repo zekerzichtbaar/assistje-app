@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/money.dart';
@@ -94,7 +93,7 @@ class _FineTypeFormState extends State<FineTypeForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
     final labelError = finesFieldError(error, 'label');
@@ -127,7 +126,7 @@ class _FineTypeFormState extends State<FineTypeForm> {
                     : null),
           ),
         ),
-        SizedBox(height: dark ? 12 : 14),
+        const SizedBox(height: 14),
         FinesFieldLabel(l10n.finesFormAmount),
         SizedBox(height: fieldGap),
         TextField(
@@ -144,7 +143,7 @@ class _FineTypeFormState extends State<FineTypeForm> {
                     : null),
           ),
         ),
-        SizedBox(height: dark ? 16 : 20),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: const ValueKey('fine-type-form-submit'),
           label: widget.type == null ? l10n.finesTypeAddSubmit : l10n.finesSave,

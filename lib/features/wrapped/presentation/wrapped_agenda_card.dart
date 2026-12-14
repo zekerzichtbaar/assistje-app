@@ -38,9 +38,9 @@ class WrappedAgendaCard extends ConsumerWidget {
   final AgendaWrapped card;
   final VoidCallback onOpen;
 
-  /// Licht: een tikbare sticker (rand 1,5, schaduw 4) in de kleur van de
-  /// soort: ijs voor de winterstop (kijken), zon voor "jouw seizoen" (jij).
-  /// Tekst in inkt; de knop is een witte stickerknop.
+  /// Een tikbare sticker (rand 1,5, schaduw 4) in de kleur van de soort: ijs
+  /// voor de winterstop (kijken), zon voor "jouw seizoen" (jij). Tekst in inkt;
+  /// de knop is een witte stickerknop.
   Widget _board(
     BuildContext context,
     AppLocalizations l10n,
@@ -122,94 +122,13 @@ class WrappedAgendaCard extends ConsumerWidget {
     if (card.opened || ref.watch(wrappedCardTappedProvider)) {
       return _OpenedRow(card: card, onOpen: open);
     }
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
-    if (!design.dark) return _board(context, l10n, open);
-    final fg = t.primaryContrast;
-    final border = design.dark ? Colors.black : AssistjeDesign.ink;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Semantics(
-        button: true,
-        child: GestureDetector(
-          key: const ValueKey('agenda-wrapped-card'),
-          behavior: HitTestBehavior.opaque,
-          onTap: open,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: t.primary,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border, width: 2),
-              boxShadow: AssistjeDesign.of(
-                context,
-              ).shadow(StickerLift.card, darkColor: border),
-            ),
-            child: Row(
-              children: [
-                Transform.rotate(
-                  angle: -0.1,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: border, width: 2),
-                    ),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        card.isWinter ? '❄️' : '🏁',
-                        style: const TextStyle(fontSize: 22),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.wrappedCardTitle(card.title),
-                        style: DesignType.wide(
-                          fontSize: 15,
-                          color: fg,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        card.isWinter
-                            ? l10n.wrappedCardWinter
-                            : l10n.wrappedCardSeason,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: fg.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SecondaryButton(
-                  label: l10n.wrappedCardOpen,
-                  size: AppButtonSize.sm,
-                  onPressed: open,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return _board(context, l10n, open);
   }
 }
 
-/// Het emoji-vlakje van de kaart (licht): wit met inkrand, recht (de agenda
-/// heeft zijn eigen scheve aftraptegels).
+/// Het emoji-vlakje van de kaart: wit met inkrand, recht (de agenda heeft zijn
+/// eigen scheve aftraptegels).
 class _BoardEmoji extends StatelessWidget {
   const _BoardEmoji({required this.card, this.size = 44});
 
@@ -249,92 +168,40 @@ class _OpenedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een witte, tikbare stickerkaart (rand 1,5, schaduw 4).
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: AppCard(
-          key: const ValueKey('agenda-wrapped-card'),
-          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-          onTap: onOpen,
-          child: Row(
-            children: [
-              _BoardEmoji(card: card, size: 36),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      card.title,
-                      style: DesignType.wide(
-                        fontSize: 14,
-                        color: AssistjeDesign.ink,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.wrappedCardAgain,
-                      style: TextStyle(fontSize: 13, color: t.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                PhosphorIconsBold.caretRight,
-                size: 16,
-                color: AssistjeDesign.ink,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    // Een witte, tikbare stickerkaart (rand 1,5, schaduw 4).
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: AppCard(
         key: const ValueKey('agenda-wrapped-card'),
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onOpen,
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: ExcludeSemantics(
-                    child: Text(
-                      card.isWinter ? '❄️' : '🏁',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 20),
+        padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+        onTap: onOpen,
+        child: Row(
+          children: [
+            _BoardEmoji(card: card, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    card.title,
+                    style: DesignType.wide(
+                      fontSize: 14,
+                      color: t.ink,
+                      height: 1.2,
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        card.title,
-                        style: DesignType.wide(fontSize: 14, color: t.ink),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.wrappedCardAgain,
-                        style: TextStyle(fontSize: 13, color: t.muted),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.wrappedCardAgain,
+                    style: TextStyle(fontSize: 13, color: t.muted),
                   ),
-                ),
-                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
-              ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Icon(PhosphorIconsBold.caretRight, size: 16, color: t.ink),
+          ],
         ),
       ),
     );

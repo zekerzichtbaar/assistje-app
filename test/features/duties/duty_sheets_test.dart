@@ -51,12 +51,6 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   return (container, backend.http);
 }
 
-/// Terug naar licht, voor de volgende test.
-Future<void> _light(WidgetTester tester, ProviderContainer container) async {
-  await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-  await tester.pumpAndSettle();
-}
-
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -344,38 +338,6 @@ void main() {
         findsOneWidget,
       );
       expect(_key('duties-check-list'), findsNothing);
-    });
-
-    testWidgets('donker houdt de oude vorm', (tester) async {
-      final (container, _) = await _open(tester, dark: true);
-      await _tap(tester, _key('duties-plan'));
-
-      // Geen Daan boven de sheet, de grijze uitleg onder het veld.
-      expect(_key('duty-sheet-daan'), findsNothing);
-      expect(
-        find.text('Gesorteerd op aantal beurten (minste eerst).'),
-        findsOneWidget,
-      );
-      final who = tester.widget<Text>(_inForm<DutyPlanForm>(find.text('WIE')));
-      expect(who.style?.fontFamily, isNot(DesignType.cond().fontFamily));
-      expect(who.style?.fontWeight, FontWeight.w600);
-      expect(_inForm<DutyPlanForm>(find.byType(StickerDivider)), findsNothing);
-      expect(tester.getSize(_key('duty-plan-form-save')).height, lessThan(52));
-      await _tap(tester, _key('duty-plan-form-cancel'));
-
-      // Groepen: het oude kader en de tekstknoppen.
-      await _toGroups(tester);
-      await _tap(tester, _key('duties-plan'));
-      expect(tester.widget(_key('duty-plan-form-add-row')), isA<TextButton>());
-      await _tap(tester, _key('duty-plan-form-cancel'));
-      await _tap(tester, _key('duties-group-add'));
-      expect(_key('duties-check-list'), findsNothing);
-      expect(
-        _inForm<DutyGroupForm>(find.byType(StickerCheckTile)),
-        findsNWidgets(2),
-      );
-
-      await _light(tester, container);
     });
   });
 }

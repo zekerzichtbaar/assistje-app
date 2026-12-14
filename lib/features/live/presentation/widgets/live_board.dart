@@ -7,9 +7,8 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../event/presentation/widgets/event_sticker.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
 
-// De lichte bouwstenen van het penaltybord, de klokbediening en de
-// live-sheets (stickervel, `ontwerp/Main.dc.html`). Alleen licht: in het
-// donker tekenen die hun oude vorm zelf.
+// De bouwstenen van het penaltybord, de klokbediening en de
+// live-sheets (stickervel, `ontwerp/Main.dc.html`).
 
 /// Groter dan dit (tekstschaal) zetten rijen hun delen onder elkaar.
 bool liveStacked(BuildContext context) =>
@@ -66,7 +65,8 @@ class LiveQuietSticker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AssistjeDesign.dangerText : AssistjeDesign.ink;
+    final t = AssistjeTokens.of(context);
+    final color = danger ? AssistjeDesign.of(context).danger : t.ink;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -124,7 +124,7 @@ class LiveChoiceChip extends StatelessWidget {
     inMutuallyExclusiveGroup: true,
     child: EventChoiceSticker(
       onTap: selected ? null : onTap,
-      fill: selected ? AssistjeDesign.sun : Colors.white,
+      fill: selected ? AssistjeDesign.sun : null,
       radius: 22,
       lift: StickerLift.dot,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -136,11 +136,13 @@ class LiveChoiceChip extends StatelessWidget {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             height: 1.25,
             fontWeight: FontWeight.w700,
-            color: AssistjeDesign.ink,
+            color: selected
+                ? AssistjeDesign.ink
+                : AssistjeTokens.of(context).ink,
           ),
         ),
       ),
@@ -183,15 +185,15 @@ class LivePickerSticker extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: empty
                       ? AssistjeTokens.of(context).muted
-                      : AssistjeDesign.ink,
+                      : AssistjeTokens.of(context).ink,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               PhosphorIconsBold.caretDown,
               size: 14,
-              color: AssistjeDesign.ink,
+              color: AssistjeTokens.of(context).ink,
             ),
           ],
         ),
@@ -266,20 +268,24 @@ class _OptionRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     option.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.25,
                       fontWeight: FontWeight.w600,
-                      color: AssistjeDesign.ink,
+                      color: option.selected
+                          ? AssistjeDesign.ink
+                          : AssistjeTokens.of(context).ink,
                     ),
                   ),
                 ),
                 if (option.selected) ...[
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     PhosphorIconsBold.check,
                     size: 16,
-                    color: AssistjeDesign.ink,
+                    color: option.selected
+                        ? AssistjeDesign.ink
+                        : AssistjeTokens.of(context).ink,
                   ),
                 ],
               ],

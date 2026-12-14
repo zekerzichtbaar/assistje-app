@@ -131,7 +131,7 @@ class _FineEditFormState extends State<FineEditForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
 
@@ -148,17 +148,17 @@ class _FineEditFormState extends State<FineEditForm> {
           widget.fine.typeLabel,
           key: const ValueKey('fine-edit-type'),
           style: TextStyle(
-            fontSize: dark ? 16 : 17,
-            fontWeight: dark ? FontWeight.w700 : FontWeight.w800,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
             color: t.ink,
           ),
         ),
         const FinesSheetDivider(lightGap: 14),
         FinesFieldLabel(l10n.finesEditStatus),
-        SizedBox(height: dark ? 8 : 6),
-        // Pills die meeschalen (lange labels, grote tekst) in plaats van
-        // een vaste segmentbaan. Licht: gekozen in de tint van de status
-        // (open roze, betaald groen, kwijtgescholden wit), nooit vol rood.
+        const SizedBox(height: 6),
+        // Pills die meeschalen (lange labels, grote tekst) in plaats van een
+        // vaste segmentbaan. Gekozen in de tint van de status (open roze,
+        // betaald groen, kwijtgescholden wit), nooit vol rood.
         Wrap(
           key: const ValueKey('fine-edit-status'),
           spacing: 8,
@@ -173,8 +173,8 @@ class _FineEditFormState extends State<FineEditForm> {
                 key: ValueKey('fine-status-${status.name}'),
                 label: fineStatusLabel(l10n, status),
                 selected: _status == status,
-                selectedColor: dark ? null : fineStatusColors(status).$1,
-                selectedForeground: dark ? null : fineStatusColors(status).$2,
+                selectedColor: fineStatusColors(status).$1,
+                selectedForeground: fineStatusColors(status).$2,
                 onTap: () {
                   Haptics.selection();
                   setState(() => _status = status);
@@ -197,7 +197,7 @@ class _FineEditFormState extends State<FineEditForm> {
                 (_tried && _cents == null ? l10n.finesFormAmountInvalid : null),
           ),
         ),
-        SizedBox(height: dark ? 12 : 14),
+        const SizedBox(height: 14),
         FinesFieldLabel(l10n.finesFormDescription),
         SizedBox(height: fieldGap),
         TextField(
@@ -209,7 +209,7 @@ class _FineEditFormState extends State<FineEditForm> {
             errorText: finesFieldError(error, 'description'),
           ),
         ),
-        SizedBox(height: dark ? 16 : 20),
+        const SizedBox(height: 20),
         PrimaryButton(
           key: const ValueKey('fine-edit-save'),
           label: l10n.finesSave,
@@ -223,10 +223,8 @@ class _FineEditFormState extends State<FineEditForm> {
           key: const ValueKey('fine-edit-delete'),
           label: l10n.finesDelete,
           expand: true,
-          background: t.surface,
-          foreground: dark
-              ? AssistjeDesign.dangerTextDark
-              : AssistjeDesign.dangerText,
+          background: AssistjeDesign.of(context).chip,
+          foreground: AssistjeDesign.of(context).danger,
           onPressed: _busy ? null : _delete,
         ),
         const SizedBox(height: 8),

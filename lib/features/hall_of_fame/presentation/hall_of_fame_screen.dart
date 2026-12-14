@@ -8,7 +8,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../profile/application/profile_controller.dart';
@@ -68,7 +67,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final membership = ref.watch(currentMembershipProvider);
     final teamId = membership?.team.id;
     // Jouw speler (uit je profiel), voor "Jij" op de ranglijsten. Zonder
@@ -114,24 +113,22 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
       key: const ValueKey('hof-screen'),
       body: AppRefresh(
         onRefresh: teamId == null ? () async {} : () => _refresh(teamId),
-        // Licht: 18 aan de zijkant, zoals het bord Ranglijst.
+        // 18 aan de zijkant, zoals het bord Ranglijst.
         padding: EdgeInsets.fromLTRB(
-          dark ? 12 : 18,
+          18,
           ShellInsets.top(context),
-          dark ? 12 : 18,
+          18,
           ShellInsets.bottom(context),
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: dark
-                ? StatsScreenTitle(l10n.navHallOfFame, glyph: GlyphName.ranking)
-                : Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: ScreenHeader(
-                      title: l10n.navHallOfFame,
-                      titleKey: const Key('placeholder-title'),
-                    ),
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ScreenHeader(
+                title: l10n.navHallOfFame,
+                titleKey: const Key('placeholder-title'),
+              ),
+            ),
           ),
           ...content,
         ],
@@ -153,7 +150,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
     int? meId,
   ) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final hof = state.hallOfFame;
     final tabs = [
       HofTab.ranking,
@@ -197,7 +194,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         ),
       SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.only(bottom: dark ? 12 : 20),
+          padding: const EdgeInsets.only(bottom: 20),
           child: AppTabPills<HofTab>(
             key: const ValueKey('hof-tabs'),
             fullWidth: true,
@@ -236,7 +233,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         itemBuilder: (context, index) => body[index],
         // Licht liggen de ranglijsten los op de grond: meer lucht ertussen.
         separatorBuilder: (context, index) =>
-            dark || tab != HofTab.ranking ? hofGap : const SizedBox(height: 28),
+            tab != HofTab.ranking ? hofGap : const SizedBox(height: 28),
       ),
     ];
   }

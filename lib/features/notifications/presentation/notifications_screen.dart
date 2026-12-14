@@ -172,7 +172,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(notificationsControllerProvider(teamId));
     final state = async.value;
-    final dark = AssistjeDesign.of(context).dark;
 
     final List<Widget> content;
     if (state != null) {
@@ -235,9 +234,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: AppRefresh(
             onRefresh: () => _refresh(teamId),
             padding: EdgeInsets.fromLTRB(
-              dark ? 12 : 18,
+              18,
               ShellInsets.top(context),
-              dark ? 12 : 18,
+              18,
               ShellInsets.bottom(context),
             ),
             slivers: [..._unreadLine(state), ...content],
@@ -247,59 +246,40 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     );
   }
 
-  /// Onder de topbar: hoeveel er nog ongelezen zijn (alleen als dat er
-  /// zijn). Licht: een geel labeltje (bord Meldingen).
+  /// Onder de topbar: hoeveel er nog ongelezen zijn (alleen als dat er zijn).
+  /// Een geel labeltje (bord Meldingen).
   List<Widget> _unreadLine(NotificationsState? state) {
     final unread = state?.unreadCount ?? 0;
     if (unread == 0) return const [];
-    final t = AssistjeTokens.of(context);
+
     final text = AppLocalizations.of(context).notificationsUnreadCount(unread);
-    if (!AssistjeDesign.of(context).dark) {
-      return [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Container(
-                key: const ValueKey('notifications-unread-tag'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: AssistjeDesign.sun,
-                  borderRadius: BorderRadius.circular(
-                    AssistjeTokens.radiusFull,
-                  ),
-                  border: Border.all(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  ),
-                ),
-                child: Text(
-                  text.toUpperCase(),
-                  key: const ValueKey('notifications-unread-count'),
-                  style: DesignType.cond(
-                    fontSize: 12,
-                    color: AssistjeDesign.ink,
-                    letterSpacing: 12 * 0.06,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ];
-    }
     return [
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-          child: Text(
-            text,
-            key: const ValueKey('notifications-unread-count'),
-            style: TextStyle(fontSize: 14, color: t.muted),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Container(
+              key: const ValueKey('notifications-unread-tag'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(
+                color: AssistjeDesign.sun,
+                borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+                border: Border.all(
+                  color: AssistjeDesign.ink,
+                  width: AssistjeDesign.stickerBorder,
+                ),
+              ),
+              child: Text(
+                text.toUpperCase(),
+                key: const ValueKey('notifications-unread-count'),
+                style: DesignType.cond(
+                  fontSize: 12,
+                  color: AssistjeDesign.ink,
+                  letterSpacing: 12 * 0.06,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -342,7 +322,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
 
     final now = DateTime.now();
-    final dark = AssistjeDesign.of(context).dark;
+
     final slivers = <Widget>[
       SliverList.builder(
         itemCount: state.items.length,
@@ -350,7 +330,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final notification = state.items[index];
           return Padding(
             key: ValueKey('notification-${notification.id}'),
-            padding: EdgeInsets.only(bottom: dark ? 6 : 12),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Dismissible(
               key: ValueKey('dismiss-${notification.id}'),
               direction: DismissDirection.endToStart,
@@ -374,20 +354,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         const SliverToBoxAdapter(child: NotificationsSkeleton(count: 2)),
       );
     } else if (!state.hasMore) {
-      // Alles gezien: Daan sluit de lijst af (licht).
-      if (!dark) {
-        slivers.add(
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: DaanBubble(
-                key: const ValueKey('notifications-daan'),
-                title: l10n.notificationsAllCaughtUp,
-              ),
+      // Alles gezien: Daan sluit de lijst af.
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: DaanBubble(
+              key: const ValueKey('notifications-daan'),
+              title: l10n.notificationsAllCaughtUp,
             ),
           ),
-        );
-      }
+        ),
+      );
     } else {
       final error = _loadMoreError;
       slivers.add(
@@ -441,11 +419,7 @@ class _DeleteBackground extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: StatusColors.red500,
-        borderRadius: BorderRadius.circular(
-          AssistjeDesign.of(context).dark
-              ? AssistjeTokens.radius2xl
-              : AssistjeDesign.cardRadius,
-        ),
+        borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

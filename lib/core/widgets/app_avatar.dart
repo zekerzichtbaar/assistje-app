@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Ronde avatar (`Avatar.tsx`): initialen op `raised`, met de foto eroverheen
@@ -30,8 +29,8 @@ class AppAvatar extends StatelessWidget {
   final double ringWidth;
   final Color? statusColor;
 
-  /// Het vlak achter de initialen; standaard `raised` (licht: een
-  /// soortkleur, zoals de lila en ijsblauwe rondjes op het bord Stats).
+  /// Het vlak achter de initialen; standaard `raised` (een soortkleur, zoals de
+  /// lila en ijsblauwe rondjes op het bord Stats).
   final Color? background;
 
   /// De letter van de initialen; standaard Figtree 500 in `inkSoft`.
@@ -56,7 +55,7 @@ class AppAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final url = imageUrl;
     final initials = Text(
       initialsOf(name),
@@ -88,14 +87,12 @@ class AppAvatar extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Center(
-            // Licht: bij grote tekst krimpen de initialen tot ze in het
-            // rondje passen; de marge houdt ze uit de ronding.
-            child: dark
-                ? initials
-                : Padding(
-                    padding: EdgeInsets.symmetric(horizontal: size * 0.1),
-                    child: FittedBox(fit: BoxFit.scaleDown, child: initials),
-                  ),
+            // Bij grote tekst krimpen de initialen tot ze in het rondje passen;
+            // de marge houdt ze uit de ronding.
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: size * 0.1),
+              child: FittedBox(fit: BoxFit.scaleDown, child: initials),
+            ),
           ),
           if (url != null && url.isNotEmpty)
             Image.network(

@@ -19,10 +19,10 @@ const _fields = ['title_template', 'body_template'];
 /// standaardtekst. [onSave] doet het verzoek en geeft de fout terug; bij
 /// succes sluit de sheet met `true`.
 ///
-/// Licht: een formulierfout zegt Daan bovenin, labels in de smalle
-/// hoofdletter, veldfouten in `dangerText` 600, een stippellijn boven de
-/// placeholders (witte stickers met schaduw 2), Bewaren 52 hoog en
-/// terugdraaien als witte stickerknop. Donker: zoals het was.
+/// Een formulierfout zegt Daan bovenin, labels in de smalle hoofdletter,
+/// veldfouten in `dangerText` 600, een stippellijn boven de placeholders (witte
+/// stickers met schaduw 2), Bewaren 52 hoog en terugdraaien als witte
+/// stickerknop.
 Future<bool?> showTemplateSheet(
   BuildContext context, {
   required AutoMessageSetting setting,
@@ -189,7 +189,7 @@ class _TemplateFormState extends State<TemplateForm> {
             counterText: '',
             hintText: _titleHint,
             errorText: messagesFieldError(error, 'title_template'),
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -208,7 +208,7 @@ class _TemplateFormState extends State<TemplateForm> {
             counterText: '',
             hintText: _bodyHint,
             errorText: messagesFieldError(error, 'body_template'),
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -271,108 +271,7 @@ class _TemplateFormState extends State<TemplateForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final error = _error;
-    final tokens = widget.setting.placeholderTokens;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && !isMessagesFieldError(error, _fields))
-          MessagesFormError(
-            messagesErrorText(l10n, error),
-            key: const ValueKey('messages-template-error'),
-          ),
-        if (_hasDefault && _isDefault)
-          Padding(
-            key: const ValueKey('messages-template-is-default'),
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              l10n.messagesTemplateIsDefault,
-              style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
-            ),
-          ),
-        MessagesFieldLabel(l10n.messagesTemplateTitle),
-        TextField(
-          key: const ValueKey('messages-template-title'),
-          controller: _title,
-          focusNode: _titleFocus,
-          enabled: !_busy,
-          maxLength: 200,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: _titleHint,
-            errorText: messagesFieldError(error, 'title_template'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        MessagesFieldLabel(l10n.messagesTemplateBody),
-        TextField(
-          key: const ValueKey('messages-template-body'),
-          controller: _body,
-          focusNode: _bodyFocus,
-          enabled: !_busy,
-          maxLength: 1000,
-          minLines: 2,
-          maxLines: 6,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: _bodyHint,
-            errorText: messagesFieldError(error, 'body_template'),
-          ),
-        ),
-        if (tokens.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(
-            l10n.messagesTemplatePlaceholders,
-            style: TextStyle(fontSize: 12, color: t.muted),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final token in tokens)
-                AppPill(
-                  key: ValueKey('messages-template-token-$token'),
-                  label: token,
-                  onTap: _busy ? null : () => _insert(token),
-                ),
-            ],
-          ),
-        ],
-        if (_hasDefault) ...[const SizedBox(height: 16), _preview()],
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('messages-template-save'),
-          label: l10n.messagesTemplateSave,
-          expand: true,
-          loading: _busy,
-          onPressed: _busy || !_dirty ? null : _save,
-        ),
-        const SizedBox(height: 8),
-        if (_dirty)
-          TextButton(
-            key: const ValueKey('messages-template-reset'),
-            onPressed: _busy ? null : _reset,
-            style: TextButton.styleFrom(foregroundColor: t.muted),
-            child: Text(l10n.messagesTemplateReset),
-          ),
-        if (_hasDefault && !_isDefault)
-          TextButton(
-            key: const ValueKey('messages-template-to-default'),
-            onPressed: _busy ? null : _toDefault,
-            style: TextButton.styleFrom(foregroundColor: t.muted),
-            child: Text(l10n.messagesTemplateToDefault),
-          ),
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 }
 
@@ -387,7 +286,7 @@ class _TemplatePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     return Column(
       key: const ValueKey('messages-template-preview'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -397,10 +296,7 @@ class _TemplatePreview extends StatelessWidget {
           decoration: BoxDecoration(
             color: t.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: dark ? t.line : AssistjeDesign.ink,
-              width: dark ? 1 : 2,
-            ),
+            border: Border.all(color: AssistjeDesign.ink, width: 2),
           ),
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -439,8 +335,8 @@ class _TemplatePreview extends StatelessWidget {
   }
 }
 
-/// Eén placeholder om in te voegen (licht): een witte sticker met schaduw 2,
-/// minstens 44 hoog (het tikvlak).
+/// Eén placeholder om in te voegen: een witte sticker met schaduw 2, minstens
+/// 44 hoog (het tikvlak).
 class _TokenChip extends StatelessWidget {
   const _TokenChip({super.key, required this.token, required this.onTap});
 
@@ -463,11 +359,11 @@ class _TokenChip extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           token,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             height: 1.25,
             fontWeight: FontWeight.w700,
-            color: AssistjeDesign.ink,
+            color: AssistjeTokens.of(context).ink,
           ),
         ),
       ),

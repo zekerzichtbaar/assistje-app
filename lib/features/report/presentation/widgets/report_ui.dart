@@ -150,8 +150,7 @@ class ReportLabel extends StatelessWidget {
   );
 }
 
-/// Een fout bovenin een sheet. Licht: Daan zegt het (stickervel, regel 6);
-/// donker: een rode regel zoals altijd.
+/// Een fout bovenin een sheet. Daan zegt het (stickervel, regel 6).
 class ReportFormError extends StatelessWidget {
   const ReportFormError(this.message, {super.key});
 
@@ -159,39 +158,27 @@ class ReportFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: SettingsDaan(text: message, inSheet: true),
-      );
-    }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        message,
-        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-      ),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SettingsDaan(text: message, inSheet: true),
     );
   }
 }
 
-/// De ruimte opzij van het verslag: 18 in licht (zoals de borden), 16 in
-/// donker.
-double reportSide(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? 16 : 18;
+/// De ruimte opzij van het verslag: 18 (zoals de borden).
+double reportSide(BuildContext context) => 18;
 
-/// De ruimte tussen twee blokken: 14 in licht, 12 in donker.
-double reportGap(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? 12 : 14;
+/// De ruimte tussen twee blokken: 14.
+double reportGap(BuildContext context) => 14;
 
-/// De letter van een veldfout: licht klein in `dangerText` 600 (nooit het
-/// rood van het thema); donker die van het thema.
+/// De letter van een veldfout: klein in `dangerText` 600 (nooit het rood van
+/// het thema).
 TextStyle? reportFieldErrorStyle(BuildContext context) =>
-    AssistjeDesign.of(context).dark ? null : SettingsHint.boardErrorStyle;
+    SettingsHint.boardErrorStyle(context);
 
-/// Een paneel in een sheet of kaart (licht): crème of [fill] met een
-/// inkrand, ronding 14, zonder schaduw. Er staan velden of uitleg in; alleen
-/// wat erin staat is tikbaar (stickervel, regel 2).
+/// Een paneel in een sheet of kaart: crème of [fill] met een inkrand, ronding
+/// 14, zonder schaduw. Er staan velden of uitleg in; alleen wat erin staat is
+/// tikbaar (stickervel, regel 2).
 BoxDecoration reportPanel(BuildContext context, {Color? fill}) => BoxDecoration(
   color: fill ?? AssistjeTokens.of(context).raised,
   borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
@@ -205,8 +192,8 @@ BoxDecoration reportPanel(BuildContext context, {Color? fill}) => BoxDecoration(
 bool reportStacked(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
-/// Een keuze als sticker (licht): wit, of zon-geel als hij gekozen is.
-/// Minstens 44 hoog, zo smal als zijn tekst.
+/// Een keuze als sticker: wit, of zon-geel als hij gekozen is. Minstens 44
+/// hoog, zo smal als zijn tekst.
 class ReportChoiceSticker extends StatelessWidget {
   const ReportChoiceSticker({
     super.key,
@@ -227,15 +214,15 @@ class ReportChoiceSticker extends StatelessWidget {
     child: EventChoiceSticker(
       onTap: onTap,
       chosen: selected,
-      fill: selected ? AssistjeDesign.sun : Colors.white,
+      fill: selected ? AssistjeDesign.sun : null,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
           height: 1.2,
           fontWeight: FontWeight.w700,
-          color: AssistjeDesign.ink,
+          color: selected ? AssistjeDesign.ink : AssistjeTokens.of(context).ink,
         ),
       ),
     ),
@@ -265,7 +252,7 @@ class ReportNumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = AssistjeDesign.of(context).dark;
+    final t = AssistjeTokens.of(context);
     return SizedBox(
       width: width,
       child: Semantics(
@@ -280,17 +267,11 @@ class ReportNumberField extends StatelessWidget {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(digits),
           ],
-          // Licht: cijfers in Archivo Black (stickervel, regel 4).
-          style: dark
-              ? TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                )
-              : DesignType.wide(
-                  fontSize: fontSize,
-                  color: AssistjeDesign.ink,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          // Cijfers in Archivo Black (stickervel, regel 4).
+          style: DesignType.wide(
+            fontSize: fontSize,
+            color: t.ink,
+          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(

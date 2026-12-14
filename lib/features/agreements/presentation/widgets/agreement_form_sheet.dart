@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -17,11 +15,11 @@ const _fields = ['category', 'title', 'body'];
 /// `AgreementSheet.tsx`. [onSave]/[onDelete] doen het verzoek en geven de
 /// fout terug; bij succes sluit de sheet met `true`.
 ///
-/// Licht (zoals de dienst- en boetesheets): een formulierfout zegt Daan
+/// Opzet (zoals de dienst- en boetesheets): een formulierfout zegt Daan
 /// bovenin, labels in de smalle hoofdletter, de categorieën als stickers
 /// (gekozen zon-geel), een stippellijn tussen categorie en tekst, veldfouten
-/// klein onder het veld, Opslaan 52 hoog en daaronder Verwijderen (danger)
-/// of Annuleren als witte stickerknop. Donker: zoals het was.
+/// klein onder het veld, Opslaan 52 hoog en daaronder Verwijderen (danger) of
+/// Annuleren als witte stickerknop.
 Future<bool?> showAgreementFormSheet(
   BuildContext context, {
   Agreement? agreement,
@@ -185,7 +183,7 @@ class _AgreementFormState extends State<AgreementForm> {
             counterText: '',
             hintText: l10n.agreementsFormTitleHint,
             errorText: titleError,
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -202,7 +200,7 @@ class _AgreementFormState extends State<AgreementForm> {
             counterText: '',
             hintText: l10n.agreementsFormBodyHint,
             errorText: agreementsFieldError(error, 'body'),
-            errorStyle: SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
             errorMaxLines: 3,
           ),
         ),
@@ -235,115 +233,6 @@ class _AgreementFormState extends State<AgreementForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final label = TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.5,
-      color: t.muted,
-    );
-    final error = _error;
-    final isEdit = widget.agreement != null;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null && !isAgreementsFieldError(error, _fields))
-          AgreementsFormError(
-            agreementsErrorText(l10n, error),
-            key: const ValueKey('agreement-form-error'),
-          ),
-        Text(l10n.agreementsFormCategory.toUpperCase(), style: label),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final category in widget.categories)
-              AppPill(
-                key: ValueKey('agreement-form-category-${category.key}'),
-                label: category.label,
-                selected: category.key == _category,
-                onTap: _busy
-                    ? null
-                    : () {
-                        Haptics.selection();
-                        setState(() => _category = category.key);
-                      },
-              ),
-          ],
-        ),
-        if (agreementsFieldError(error, 'category') case final message?)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: 13, color: StatusColors.red600),
-            ),
-          ),
-        const SizedBox(height: 16),
-        Text(l10n.agreementsFormTitle.toUpperCase(), style: label),
-        const SizedBox(height: 4),
-        TextField(
-          key: const ValueKey('agreement-form-title'),
-          controller: _title,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.agreementsFormTitleHint,
-            errorText:
-                agreementsFieldError(error, 'title') ??
-                (_tried && _title.text.trim().isEmpty
-                    ? l10n.agreementsFormTitleRequired
-                    : null),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(l10n.agreementsFormBody.toUpperCase(), style: label),
-        const SizedBox(height: 4),
-        TextField(
-          key: const ValueKey('agreement-form-body'),
-          controller: _body,
-          maxLength: 2000,
-          minLines: 3,
-          maxLines: 6,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.agreementsFormBodyHint,
-            errorText: agreementsFieldError(error, 'body'),
-          ),
-        ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const ValueKey('agreement-form-save'),
-          label: isEdit ? l10n.agreementsSave : l10n.agreementsCreate,
-          expand: true,
-          loading: _busy,
-          onPressed: _busy ? null : _save,
-        ),
-        const SizedBox(height: 8),
-        if (widget.onDelete != null)
-          TextButton(
-            key: const ValueKey('agreement-form-delete'),
-            onPressed: _busy ? null : _delete,
-            style: TextButton.styleFrom(foregroundColor: StatusColors.red600),
-            child: Text(l10n.agreementsDelete),
-          )
-        else
-          TextButton(
-            key: const ValueKey('agreement-form-cancel'),
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(foregroundColor: t.muted),
-            child: Text(l10n.agreementsCancel),
-          ),
-        const SizedBox(height: 8),
-      ],
-    );
+    return _board(context);
   }
 }

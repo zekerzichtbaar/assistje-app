@@ -206,22 +206,19 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final readOnly = widget.readOnly;
     final previewHex = _hex.hasMatch(_colorValue)
         ? _colorValue
         : _team.primaryColor;
     final formations = widget.settings.formations;
-    // Tussen de delen van het formulier: licht een stippellijn (zoals in
-    // de sheets), donker 20 lucht.
-    final part = dark
-        ? const SizedBox(height: 20)
-        : const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: StickerDivider(),
-          );
-    // Licht: een veldfout klein onder het veld in `dangerText` 600.
-    final errorStyle = dark ? null : SettingsHint.boardErrorStyle;
+    // Tussen de delen van het formulier: een stippellijn (zoals in de sheets).
+    const part = Padding(
+      padding: EdgeInsets.symmetric(vertical: 14),
+      child: StickerDivider(),
+    );
+    // Een veldfout klein onder het veld in `dangerText` 600.
+    final errorStyle = SettingsHint.boardErrorStyle(context);
     final form = SettingsSection(
       key: const ValueKey('settings-team-card'),
       title: l10n.settingsTabTeam,
@@ -239,7 +236,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ),
             SettingsHint(l10n.settingsLogoHint),
             if (_team.logoUrl != null) ...[
-              SizedBox(height: dark ? 8 : 10),
+              const SizedBox(height: 10),
               SettingsToggleRow(
                 switchKey: const ValueKey('settings-logo-fills'),
                 inset: true,
@@ -372,12 +369,11 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
               SettingsHint(l10n.settingsIcalNone)
             else
               for (final link in links) ...[
-                // Licht: een stippellijn boven elke link.
-                if (!dark)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 12),
-                    child: StickerDivider(),
-                  ),
+                // Een stippellijn boven elke link.
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: StickerDivider(),
+                ),
                 _IcalRow(
                   key: ValueKey('settings-ical-${link.key}'),
                   keyName: link.key,
@@ -422,9 +418,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             key: const ValueKey('settings-web-card'),
             title: l10n.settingsWebTitle,
             child: Padding(
-              padding: dark
-                  ? const EdgeInsets.fromLTRB(16, 4, 16, 16)
-                  : const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: _IcalRow(
                 key: const ValueKey('settings-web'),
                 keyName: 'web',
@@ -479,8 +473,7 @@ class _LogoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final url = logoUrl;
     return Row(
       children: [
@@ -490,44 +483,33 @@ class _LogoRow extends StatelessWidget {
           height: 64,
           alignment: Alignment.center,
           clipBehavior: Clip.antiAlias,
-          // Licht: een wit vak met inkrand (alleen kijken, dus geen
-          // schaduw); donker het grijze vak van altijd.
-          decoration: dark
-              ? BoxDecoration(
-                  color: t.raised,
-                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-                  border: Border.all(color: t.line),
-                )
-              : BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(
-                    AssistjeDesign.buttonRadius,
-                  ),
-                  border: Border.all(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  ),
-                ),
+          // Een wit vak met inkrand (alleen kijken, dus geen schaduw).
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
+          ),
           child: busy
               ? const AppSpinner()
               : url == null
               ? Text(
                   l10n.settingsLogoNone,
                   textAlign: TextAlign.center,
-                  style: dark
-                      ? TextStyle(fontSize: 11, color: t.muted)
-                      : TextStyle(
-                          fontSize: 12,
-                          height: 1.2,
-                          fontWeight: FontWeight.w600,
-                          color: t.muted,
-                        ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: AssistjeTokens.onFill(context, Colors.white).muted,
+                  ),
                 )
               : NetworkLogo(
                   url,
                   fallback: PhosphorIcon(
                     PhosphorIconsDuotone.imageBroken,
-                    color: t.muted,
+                    color: AssistjeTokens.onFill(context, Colors.white).muted,
                   ),
                 ),
         ),
@@ -564,9 +546,9 @@ class _LogoRow extends StatelessWidget {
   }
 }
 
-/// Het voorbeeld als stickerknop in de gekozen kleur (inkrand,
-/// contrastletter), zoals een primaire knop er straks uitziet. Je kunt er
-/// niet op tikken, dus in licht zonder schaduw (stickervel, regel 2).
+/// Het voorbeeld als stickerknop in de gekozen kleur (inkrand, contrastletter),
+/// zoals een primaire knop er straks uitziet. Je kunt er niet op tikken, dus
+/// zonder schaduw (stickervel, regel 2).
 class _StickerPreview extends StatelessWidget {
   const _StickerPreview({required this.hex, required this.label});
 
@@ -575,20 +557,17 @@ class _StickerPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
-    final t = AssistjeTokens.of(context);
     return Container(
       key: const ValueKey('settings-color-preview'),
       height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: TeamColor.toColor(hex),
-        borderRadius: BorderRadius.circular(design.buttonCorner),
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
         border: Border.all(
-          color: design.stickerBorderColor(t.line),
+          color: AssistjeDesign.ink,
           width: AssistjeDesign.stickerBorder,
         ),
-        boxShadow: design.dark ? design.shadow(StickerLift.button) : null,
       ),
       child: Text(
         label,
@@ -620,15 +599,14 @@ class _IcalRow extends StatelessWidget {
   final VoidCallback onCopy;
   final void Function(Rect? origin) onShare;
 
-  /// Licht: icoon in inkt, label 700 15, adres 13 `muted`, en kopiëren en
-  /// delen als witte stickerknoppen van 44 met schaduw.
+  /// Icoon in inkt, label 700 15, adres 13 `muted`, en kopiëren en delen als
+  /// witte stickerknoppen van 44 met schaduw.
   Widget _board(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
-    const ink = AssistjeDesign.ink;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
         children: [
-          AppIcon(icon, size: 22, color: ink),
+          AppIcon(icon, size: 22, color: t.ink),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -636,11 +614,11 @@ class _IcalRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
-                    color: ink,
+                    color: t.ink,
                   ),
                 ),
                 Text(
@@ -656,11 +634,7 @@ class _IcalRow extends StatelessWidget {
           StickerIconButton(
             tapKey: ValueKey('settings-ical-copy-$keyName'),
             label: l10n.settingsIcalCopy,
-            icon: const PhosphorIcon(
-              PhosphorIconsBold.copy,
-              size: 18,
-              color: ink,
-            ),
+            icon: PhosphorIcon(PhosphorIconsBold.copy, size: 18, color: t.ink),
             onTap: onCopy,
           ),
           const SizedBox(width: 8),
@@ -668,10 +642,10 @@ class _IcalRow extends StatelessWidget {
             builder: (buttonContext) => StickerIconButton(
               tapKey: ValueKey('settings-ical-share-$keyName'),
               label: l10n.settingsIcalShare,
-              icon: const PhosphorIcon(
+              icon: PhosphorIcon(
                 PhosphorIconsBold.shareNetwork,
                 size: 18,
-                color: ink,
+                color: t.ink,
               ),
               onTap: () {
                 final box = buttonContext.findRenderObject() as RenderBox?;
@@ -692,65 +666,6 @@ class _IcalRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(context, l10n, t);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        children: [
-          AppIcon(icon, size: 22, color: t.inkSoft),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
-                ),
-                Text(
-                  url,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: t.muted),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            key: ValueKey('settings-ical-copy-$keyName'),
-            tooltip: l10n.settingsIcalCopy,
-            onPressed: onCopy,
-            icon: PhosphorIcon(
-              PhosphorIconsBold.copy,
-              size: 18,
-              color: t.inkSoft,
-            ),
-          ),
-          Builder(
-            builder: (buttonContext) => IconButton(
-              key: ValueKey('settings-ical-share-$keyName'),
-              tooltip: l10n.settingsIcalShare,
-              onPressed: () {
-                final box = buttonContext.findRenderObject() as RenderBox?;
-                final origin = box == null
-                    ? null
-                    : box.localToGlobal(Offset.zero) & box.size;
-                unawaited(Haptics.light());
-                onShare(origin);
-              },
-              icon: PhosphorIcon(
-                PhosphorIconsBold.shareNetwork,
-                size: 18,
-                color: t.inkSoft,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _board(context, l10n, t);
   }
 }

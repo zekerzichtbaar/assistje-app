@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/duties/presentation/widgets/duties_ui.dart';
 import 'package:flutter/material.dart';
@@ -227,33 +226,6 @@ void main() {
     });
   });
 
-  testWidgets('donker: leeg toont de getekende vlag en één regel', (
-    tester,
-  ) async {
-    final (container, _) = await _open(
-      tester,
-      setup: (http) => http.on(
-        _overview,
-        200,
-        DutiesFixtures.overview(mine: const [], duties: const []),
-      ),
-    );
-    await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('duty-overview-empty')), findsOneWidget);
-    expect(find.byType(EmptyState), findsNothing);
-    final flag = tester.widget<Glyph>(
-      find.byKey(const ValueKey('duty-overview-empty-glyph')),
-    );
-    expect(flag.name, GlyphName.flag);
-    expect(flag.size, 48);
-    expect(find.text('Er staan nog geen diensten gepland.'), findsOneWidget);
-    expect(find.text('Nog geen diensten'), findsNothing);
-    await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-    await tester.pumpAndSettle();
-  });
-
   group('diensten-overzicht (licht)', () {
     Finder key(String key) => find.byKey(ValueKey(key));
     Finder inside(String parent, Finder finder) =>
@@ -463,30 +435,6 @@ void main() {
       expect(empty.lifted, isFalse);
       expect(find.text('Nog niets gepland.'), findsOneWidget);
       expect(key('duty-overview-type-9-more'), findsNothing);
-    });
-
-    testWidgets('donker houdt de oude vorm', (tester) async {
-      final (container, _) = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(tester.getRect(key('duty-overview-mine')).left, 12);
-      expect(find.byType(DutiesCard), findsWidgets);
-      expect(find.byType(DutiesSectionTitle), findsNothing);
-      expect(find.byType(YouTag), findsNothing);
-      expect(find.byType(DutiesDateBlock), findsNothing);
-      expect(find.text('JOUW BEURTEN'), findsOneWidget);
-      expect(find.text('zo 8 nov · Kraaien 1 – Vogels 3'), findsWidgets);
-      expect(inside('duty-overview-type-3', find.text('Jij')), findsOneWidget);
-      await tester.ensureVisible(key('duty-overview-type-4'));
-      expect(find.text('zo 8 nov · Sleutel ophalen'), findsOneWidget);
-      expect(
-        inside('duty-overview-type-4', find.text('gedaan')),
-        findsOneWidget,
-      );
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 }

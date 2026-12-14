@@ -122,15 +122,14 @@ Future<bool> confirmSavings(
   );
 }
 
-/// De ruimte opzij van de spaarpotschermen: 18 in licht (zoals de borden),
-/// 12 in donker.
+/// De ruimte opzij van de spaarpotschermen: 18 (zoals de borden).
 double savingsSide(BuildContext context) => settingsSide(context);
 
-/// De ruimte tussen twee blokken: 14 in licht, 12 in donker.
+/// De ruimte tussen twee blokken: 14.
 double savingsGap(BuildContext context) => settingsGap(context);
 
-/// Een foutmelding bovenin een formulier. In licht zegt Daan het (stickervel,
-/// regel 6), in een sheet klein en links ([inSheet]); in donker rode tekst.
+/// Een foutmelding bovenin een formulier. Daan zegt het (stickervel, regel 6),
+/// in een sheet klein en links ([inSheet]).
 class SavingsFormError extends StatelessWidget {
   const SavingsFormError(this.message, {super.key, this.inSheet = false});
 
@@ -139,24 +138,15 @@ class SavingsFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: SettingsDaan(text: message, inSheet: inSheet),
-      );
-    }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        message,
-        style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-      ),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SettingsDaan(text: message, inSheet: inSheet),
     );
   }
 }
 
-/// Klein label ("staf", "toeschouwer") achter een naam; niets bij een speler. Licht: het labeltje van de borden
-/// (cond 11 in hoofdletters, inkrand, geen schaduw).
+/// Klein label ("staf", "toeschouwer") achter een naam; niets bij een speler.
+/// Het labeltje van de borden (cond 11 in hoofdletters, inkrand, geen schaduw).
 class SavingsKindBadge extends StatelessWidget {
   const SavingsKindBadge({
     super.key,
@@ -178,35 +168,16 @@ class SavingsKindBadge extends StatelessWidget {
       _ => null,
     };
     if (label == null) return const SizedBox.shrink();
-    if (!AssistjeDesign.of(context).dark) {
-      return Padding(
-        padding: const EdgeInsets.only(left: 6),
-        child: SettingsTag(label),
-      );
-    }
-    return Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: raised,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: SettingsTag(label),
     );
   }
 }
 
-/// De kop van een gepusht spaarpotscherm in licht, zoals op het bord
-/// Boetepot: links de terugknop als sticker (44), de titel in Archivo Black
-/// en rechts de acties als stickerknoppen. Doorzichtig, zodat de maaibanen
-/// eronder doorlopen. In donker blijft het de [AppBar] van altijd.
+/// De kop van een gepusht spaarpotscherm, zoals op het bord Boetepot: links de
+/// terugknop als sticker (44), de titel in Archivo Black en rechts de acties
+/// als stickerknoppen. Doorzichtig, zodat de maaibanen eronder doorlopen.
 class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
   const SavingsBoardBar({
     super.key,
@@ -229,6 +200,7 @@ class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     return SafeArea(
@@ -245,10 +217,10 @@ class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
                   label: l10n.shellBack,
                   haptic: false,
                   onTap: navigator.maybePop,
-                  icon: const PhosphorIcon(
+                  icon: PhosphorIcon(
                     PhosphorIconsBold.caretLeft,
                     size: 20,
-                    color: AssistjeDesign.ink,
+                    color: t.ink,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -267,7 +239,7 @@ class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
                       overflow: TextOverflow.ellipsis,
                       style: DesignType.wide(
                         fontSize: 22,
-                        color: AssistjeDesign.ink,
+                        color: t.ink,
                         height: 1.15,
                       ),
                     ),
@@ -286,9 +258,9 @@ class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Een pilletje (licht) met inkrand en een tekst in smalle hoofdletters,
-/// zoals "€ 2,50 OPEN" op het bord Boetepot. Alleen informatie, dus geen
-/// schaduw. De [textKey] zit op de [Text], zodat tests de tekst lezen.
+/// Een pilletje met inkrand en een tekst in smalle hoofdletters, zoals "€ 2,50
+/// OPEN" op het bord Boetepot. Alleen informatie, dus geen schaduw. De
+/// [textKey] zit op de [Text], zodat tests de tekst lezen.
 class SavingsPill extends StatelessWidget {
   const SavingsPill({
     super.key,
@@ -327,8 +299,8 @@ class SavingsPill extends StatelessWidget {
   );
 }
 
-/// Een bijschrift in licht: cond 12 in hoofdletters ([color] standaard
-/// `muted`), zoals "DEZE PERIODE" op het bord Boetepot.
+/// Een bijschrift: cond 12 in hoofdletters ([color] standaard `muted`), zoals
+/// "DEZE PERIODE" op het bord Boetepot.
 TextStyle savingsCaptionStyle(BuildContext context, {Color? color}) =>
     DesignType.cond(
       fontSize: 12,
@@ -347,19 +319,15 @@ class SavingsProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final v = value.clamp(0.0, 1.0);
     return Container(
       height: 12,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: design.dark ? t.raised : Colors.white,
+        color: AssistjeDesign.of(context).barTrack,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: design.dark ? t.lineSoft : AssistjeDesign.ink,
-          width: 1.5,
-        ),
+        border: Border.all(color: AssistjeDesign.ink, width: 1.5),
       ),
       child: Align(
         alignment: Alignment.centerLeft,

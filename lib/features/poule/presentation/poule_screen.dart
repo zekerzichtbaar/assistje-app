@@ -62,7 +62,6 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
 
     Poule? poule;
     final List<Widget> content;
@@ -114,17 +113,14 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
       body: AppRefresh(
         onRefresh: () =>
             membership.hasPoule ? _refresh(teamId) : Future.value(),
-        // Licht: 18 aan de zijkant, zoals het bord Poule.
+        // 18 aan de zijkant, zoals het bord Poule.
         padding: EdgeInsets.fromLTRB(
-          dark ? 12 : 18,
+          18,
           ShellInsets.top(context),
-          dark ? 12 : 18,
+          18,
           ShellInsets.bottom(context),
         ),
-        slivers: [
-          if (dark) _header(l10n, t, poule) else _lightHeader(l10n, t, poule),
-          ...content,
-        ],
+        slivers: [_lightHeader(l10n, t, poule), ...content],
       ),
     );
   }
@@ -182,47 +178,6 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
     );
   }
 
-  Widget _header(AppLocalizations l10n, AssistjeTokens t, Poule? poule) {
-    final subtitle = _subtitle(poule);
-    final fetchedAt = poule?.fetchedAt;
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.navPoule,
-                // Zelfde key als de placeholder: de shell-tests lezen de
-                // schermtitel via `placeholder-title`.
-                key: const Key('placeholder-title'),
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: t.ink,
-                ),
-              ),
-            ),
-            if (subtitle.isNotEmpty)
-              Text(
-                subtitle,
-                key: const ValueKey('poule-subtitle'),
-                style: TextStyle(fontSize: 14, color: t.inkSoft),
-              ),
-            if (fetchedAt != null)
-              Text(
-                l10n.pouleUpdatedAt(pouleUpdatedLabel(fetchedAt)),
-                key: const ValueKey('poule-updated'),
-                style: TextStyle(fontSize: 12, color: t.muted),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _noPoule(AppLocalizations l10n) => SliverToBoxAdapter(
     child: EmptyState(
       key: const ValueKey('poule-none'),
@@ -234,7 +189,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
 
   List<Widget> _content(Poule poule) {
     final l10n = AppLocalizations.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     if (poule.neverSynced) {
       return [
         SliverToBoxAdapter(
@@ -279,7 +234,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
     return [
       SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.only(bottom: dark ? 12 : 14),
+          padding: const EdgeInsets.only(bottom: 14),
           child: AppTabPills<PouleTab>(
             key: const ValueKey('poule-tabs'),
             fullWidth: true,

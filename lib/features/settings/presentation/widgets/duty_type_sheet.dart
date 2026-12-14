@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/presentation/widgets/duty_icons.dart';
@@ -187,7 +186,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+
     final choice = DutyPoolChoice.of(_pool);
     final choices = _mode == DutyMode.group
         ? DutyPoolChoice.values.where((c) => c != DutyPoolChoice.custom)
@@ -214,15 +213,12 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
       _ => null,
     };
 
-    // Tussen de delen: licht een stippellijn (zoals de boete- en
-    // dienstsheets), donker 16 lucht.
-    final dark = AssistjeDesign.of(context).dark;
-    final gap = dark
-        ? const SizedBox(height: 16)
-        : const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: StickerDivider(),
-          );
+    // Tussen de delen: een stippellijn (zoals de boete- en dienstsheets).
+
+    const gap = Padding(
+      padding: EdgeInsets.symmetric(vertical: 14),
+      child: StickerDivider(),
+    );
     final formError = _error != null && _nameError == null
         ? settingsErrorText(l10n, _error)
         : null;
@@ -231,8 +227,8 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
       key: const ValueKey('settings-duty-form'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Licht: een fout die niet bij een veld hoort zegt Daan bovenin.
-        if (!dark && formError != null)
+        // Een fout die niet bij een veld hoort zegt Daan bovenin.
+        if (formError != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: SettingsDaan(
@@ -254,15 +250,15 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
             counterText: '',
             hintText: l10n.settingsDutyNameHint,
             errorText: _nameError,
-            errorStyle: dark ? null : SettingsHint.boardErrorStyle,
+            errorStyle: SettingsHint.boardErrorStyle(context),
           ),
         ),
         gap,
         SettingsFieldLabel(l10n.settingsDutyIcon),
         Wrap(
-          // Licht: ruimte voor de schaduw van 2.
-          spacing: dark ? 6 : 8,
-          runSpacing: dark ? 6 : 8,
+          // Ruimte voor de schaduw van 2.
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final key in dutyIconKeys)
               _IconChoice(
@@ -341,18 +337,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
             onChanged: (v) => setState(() => _autoRotate = v),
           ),
           const SizedBox(height: 12),
-          if (dark) ...[
-            Text(
-              l10n.settingsDutyOnUnavailable,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: t.inkSoft,
-              ),
-            ),
-            const SizedBox(height: 6),
-          ] else
-            SettingsFieldLabel(l10n.settingsDutyOnUnavailable),
+          SettingsFieldLabel(l10n.settingsDutyOnUnavailable),
           SettingsOptionTile(
             key: const ValueKey('settings-duty-unavailable-reassign'),
             title: l10n.settingsDutyReassign,
@@ -421,7 +406,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
           value: _pool.contains(DutyPool.guests),
           onChanged: _toggleGuests,
         ),
-        if (dark && formError != null) SettingsHint(formError, error: true),
+
         const SizedBox(height: 20),
         SettingsSaveButton(
           key: const ValueKey('settings-duty-submit'),
@@ -435,9 +420,9 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
   }
 }
 
-/// Eén icoon om te kiezen. Licht: een witte sticker van 44 (ronding 12,
-/// inkrand) met schaduw 2 die bij indrukken in zijn schaduw schuift; het
-/// gekozen icoon is zon-geel zonder schaduw. Donker: het vlak van altijd.
+/// Eén icoon om te kiezen. Een witte sticker van 44 (ronding 12, inkrand) met
+/// schaduw 2 die bij indrukken in zijn schaduw schuift; het gekozen icoon is
+/// zon-geel zonder schaduw.
 class _IconChoice extends StatefulWidget {
   const _IconChoice({
     super.key,
@@ -488,7 +473,9 @@ class _IconChoiceState extends State<_IconChoice> {
               ? Matrix4.translationValues(offset.dx, offset.dy, 0)
               : Matrix4.identity(),
           decoration: BoxDecoration(
-            color: selected ? AssistjeDesign.sun : Colors.white,
+            color: selected
+                ? AssistjeDesign.sun
+                : AssistjeDesign.of(context).chip,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: AssistjeDesign.ink,
@@ -506,33 +493,7 @@ class _IconChoiceState extends State<_IconChoice> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    if (!design.dark) return _board(design);
-    final selected = widget.selected;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: widget.label,
-      child: Material(
-        color: selected ? t.primary.withValues(alpha: 0.12) : t.raised,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-          side: BorderSide(
-            color: selected ? t.primary : const Color(0x00000000),
-            width: 2,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(child: Glyph(widget.glyph, size: 22)),
-          ),
-        ),
-      ),
-    );
+    return _board(design);
   }
 }

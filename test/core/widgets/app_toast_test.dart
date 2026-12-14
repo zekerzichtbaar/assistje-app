@@ -30,15 +30,10 @@ void main() {
 
     expect(find.text('Opgeslagen'), findsOneWidget);
     expect(find.text('Je afmelding is verwerkt.'), findsOneWidget);
-    if (dark) {
-      // Donker: getekend het vinkje.
-      expect(tester.widget<Glyph>(find.byType(Glyph)).name, GlyphName.done);
-    } else {
-      // Licht: Daan meldt het, zwart vlak met groene schaduw.
-      final toast = tester.widget<DaanToast>(find.byType(DaanToast));
-      expect(toast.accent, AssistjeDesign.grass);
-      expect(find.byType(Glyph), findsNothing);
-    }
+    // Daan meldt het, zwart vlak met groene schaduw.
+    final toast = tester.widget<DaanToast>(find.byType(DaanToast));
+    expect(toast.accent, AssistjeDesign.grass);
+    expect(find.byType(Glyph), findsNothing);
     expect(isAppToastVisible, isTrue);
 
     await tester.pump(const Duration(seconds: 3));
@@ -58,16 +53,11 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.tap(find.text('toast'));
     await tester.pumpAndSettle();
-    if (dark) {
-      // Donker: getekend het geschrokken gezichtje.
-      expect(tester.widget<Glyph>(find.byType(Glyph)).name, GlyphName.oops);
-    } else {
-      // Licht: perzik, nooit rood.
-      expect(
-        tester.widget<DaanToast>(find.byType(DaanToast)).accent,
-        AssistjeDesign.peach,
-      );
-    }
+    // perzik, nooit rood.
+    expect(
+      tester.widget<DaanToast>(find.byType(DaanToast)).accent,
+      AssistjeDesign.peach,
+    );
     // Tikvlak sluitknop 44×44.
     expect(
       tester.getSize(find.byKey(const ValueKey('app-toast-close'))),

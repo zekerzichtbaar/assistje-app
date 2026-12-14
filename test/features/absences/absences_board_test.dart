@@ -319,7 +319,12 @@ void main() {
       final error = tester.widget<Text>(
         inside(byKey('vacation-dates-error'), find.byType(Text)),
       );
-      expect(error.style, SettingsHint.boardErrorStyle);
+      expect(
+        error.style,
+        SettingsHint.boardErrorStyle(
+          tester.element(find.byType(Scaffold).first),
+        ),
+      );
       final face = tester.widget<Material>(
         inside(byKey('vacation-form'), byKey('vacation-date-face')).first,
       );
@@ -480,38 +485,5 @@ void main() {
         );
       });
     }
-  });
-
-  group('donker', () {
-    testWidgets('vakanties: de oude vorm', (tester) async {
-      await _vacations(tester, dark: true);
-      expect(tester.getRect(byKey('vacation-5')).left, 12);
-      expect(byKey('vacations-list'), findsNothing);
-      expect(byKey('absences-intro'), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-      expect(
-        find.textContaining('Toekomstige wedstrijden en trainingen'),
-        findsOneWidget,
-      );
-      final remove = tester.widget<IconButton>(byKey('vacation-remove-5'));
-      expect((remove.icon as Icon).color, StatusColors.red600);
-
-      await _tap(tester, byKey('vacations-add'));
-      expect(find.text('Van'), findsOneWidget);
-      expect(find.text('VAN'), findsNothing);
-      expect(byKey('vacation-date-face'), findsNothing);
-      expect(byKey('vacation-form'), findsNothing);
-      expect(find.widgetWithText(TextButton, 'Annuleren'), findsOneWidget);
-      expect(tester.getSize(byKey('vacation-save')).height, 44);
-    });
-
-    testWidgets('vaste afwezigheid: de oude vorm', (tester) async {
-      await _standing(tester, dark: true);
-      expect(tester.getRect(byKey('standing-card')).left, 12);
-      expect(byKey('absences-intro'), findsNothing);
-      final on = tester.widget<ListTile>(byKey('standing-day-2'));
-      expect(on.tileColor, isNull);
-      expect((on.subtitle! as Text).style!.color, StatusColors.red600);
-    });
   });
 }

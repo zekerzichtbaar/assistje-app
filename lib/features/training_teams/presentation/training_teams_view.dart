@@ -209,7 +209,7 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
       ];
     }
 
-    // Licht 18 van de kant, zoals de borden; donker 12.
+    // 18 van de kant, zoals de borden.
     final side = trainingSide(context);
     // Titel in de topbar; het event blijft als ondertitel boven de inhoud.
     return ShellBar(

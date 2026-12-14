@@ -4,10 +4,9 @@ import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Een keuzepil (één uit een rij, of aan/uit): gekozen in de clubkleur met
-/// contrastletter en plat, anders wit met een inkrand en een harde schaduw
-/// van 2, zoals elke keuze in de app ("wat je nog kunt kiezen ligt op de
-/// grond"). Donker: ongekozen een haarlijn, geen schaduw. Label in de smalle
-/// Archivo.
+/// contrastletter en plat, anders wit met een inkrand en een harde schaduw van
+/// 2, zoals elke keuze in de app ("wat je nog kunt kiezen ligt op de grond").
+/// Label in de smalle Archivo.
 class StickerChoicePill extends StatelessWidget {
   const StickerChoicePill({
     super.key,
@@ -49,14 +48,12 @@ class StickerChoicePill extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? fill : t.surface,
               borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-              // Licht: gekozen of niet, dezelfde rand, dus de pil verspringt
-              // niet bij het kiezen.
-              border: !design.dark
-                  ? Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    )
-                  : (selected ? null : Border.all(color: t.line)),
+              // Gekozen of niet, dezelfde rand, dus de pil verspringt niet bij
+              // het kiezen.
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
               boxShadow: selected || onTap == null
                   ? const []
                   : design.shadow(StickerLift.dot),

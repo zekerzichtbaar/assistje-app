@@ -22,10 +22,9 @@ Widget appSwitch(
   padding: padding,
 );
 
-/// De schakelaar (`.sw`/`.kn` op het bord Profiel): een baan van 54×32 met
-/// een inkrand van 1,5 (het bord zegt 2,5) en een wit bolletje van 23 met
-/// dezelfde rand; aan = clubkleur, uit = crème (`#e9e4d2`). In het donker de baan van 48×28 die
-/// hij was, zonder inkrand.
+/// De schakelaar (`.sw`/`.kn` op het bord Profiel): een baan van 54×32 met een
+/// inkrand van 1,5 (het bord zegt 2,5) en een wit bolletje van 23 met dezelfde
+/// rand; aan = clubkleur, uit = crème (`#e9e4d2`).
 class StickerSwitch extends StatelessWidget {
   const StickerSwitch({
     super.key,
@@ -43,25 +42,22 @@ class StickerSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = design.dark;
+
     final enabled = onChanged != null;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 200);
 
-    // Licht: 54×32, rand 1,5, bolletje 23. Donker: 48×28, rand 2
-    // (onzichtbaar), bolletje 20. `inset` is de ruimte naast het bolletje;
-    // boven en onder staat het in het midden.
-    final width = dark ? 48.0 : 54.0;
-    final height = dark ? 28.0 : 32.0;
-    final edgeWidth = dark ? 2.0 : AssistjeDesign.stickerBorder;
-    final knob = dark ? 20.0 : 23.0;
-    final inset = dark ? 1.0 : 2.0;
-    final edge = dark ? Colors.transparent : AssistjeDesign.ink;
-    final off = dark ? t.line : offTrack;
+    // 54×32, rand 1,5, bolletje 23.
+    const width = 54.0;
+    const height = 32.0;
+    const edgeWidth = AssistjeDesign.stickerBorder;
+    const knob = 23.0;
+    const inset = 2.0;
+    const edge = AssistjeDesign.ink;
+    final off = AssistjeDesign.of(context).dark ? t.sunken : offTrack;
 
     return Semantics(
       toggled: value,
@@ -71,7 +67,9 @@ class StickerSwitch extends StatelessWidget {
         onTap: enabled ? () => onChanged!(!value) : null,
         child: Padding(
           // 44 pt tikvlak rond de baan.
-          padding: padding ?? EdgeInsets.symmetric(vertical: (44 - height) / 2),
+          padding:
+              padding ??
+              const EdgeInsets.symmetric(vertical: (44 - height) / 2),
           child: Opacity(
             opacity: enabled ? 1 : 0.5,
             child: AnimatedContainer(
@@ -89,7 +87,7 @@ class StickerSwitch extends StatelessWidget {
                 curve: Curves.easeOut,
                 alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 child: Padding(
-                  padding: EdgeInsets.all(inset),
+                  padding: const EdgeInsets.all(inset),
                   child: Container(
                     key: const ValueKey('sticker-switch-knob'),
                     width: knob,

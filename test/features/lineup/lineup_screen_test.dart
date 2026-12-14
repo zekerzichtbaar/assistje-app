@@ -4,7 +4,6 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/shell/floating_pills.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/lineup/data/models/lineup_models.dart';
 import 'package:assistje/features/lineup/presentation/lineup_view.dart';
@@ -644,40 +643,6 @@ void main() {
               as BoxDecoration;
       expect(box.boxShadow, isEmpty);
       expect(tester.widget<AppCard>(_key('lineup-bench-card')).lifted, isFalse);
-    });
-
-    testWidgets('donker houdt de oude vorm', (tester) async {
-      final (container, _) = await _open(tester);
-      await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
-      await tester.pumpAndSettle();
-
-      expect(_key('lineup-field-sticker'), findsNothing);
-      expect(find.byType(PlayerDot), findsNothing);
-      expect(find.byType(AppTabPills<String>), findsNothing);
-      expect(_key('lineup-formation-4-4-2'), findsOneWidget);
-      expect(_key('lineup-bench-card'), findsNothing);
-      expect(
-        find.descendant(
-          of: _key('lineup-bench'),
-          matching: find.byType(PresenterFace),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('opgeslagen'), findsOneWidget);
-      expect(_key('lineup-empty-slot-ring'), findsNothing);
-      final painter =
-          tester
-                  .widget<CustomPaint>(_key('lineup-field-football-pitch'))
-                  .painter!
-              as FootballFieldPainter;
-      expect(painter.sticker, isFalse);
-      expect(
-        tester.widget<Scaffold>(_key('lineup-screen')).backgroundColor,
-        isNotNull,
-      );
-
-      await container.read(themeModeProvider.notifier).set(ThemeMode.light);
-      await tester.pumpAndSettle();
     });
   });
 

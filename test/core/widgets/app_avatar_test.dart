@@ -104,9 +104,9 @@ void main() {
         of: find.byType(AppAvatar),
         matching: find.byType(FittedBox),
       ),
-      dark ? findsNothing : findsOneWidget,
+      findsOneWidget,
     );
-    if (dark) return;
+
     final circle = tester.getRect(find.byType(AppAvatar));
     final text = tester.getRect(find.text('WM'));
     expect(text.width, lessThan(circle.width));

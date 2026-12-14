@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/session/session_providers.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -125,15 +124,14 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       ];
     }
 
-    // Licht: Daan legt het alleen uit boven een lijst; bij laden en fouten
-    // niet, en een lege lijst zegt hij zelf (hooguit één Daan per scherm).
-    final dark = AssistjeDesign.of(context).dark;
-    final showIntro = dark
-        ? featureOn && (state?.canUseVacations ?? true)
-        : featureOn &&
-              state != null &&
-              state.canUseVacations &&
-              state.vacations.isNotEmpty;
+    // Daan legt het alleen uit boven een lijst; bij laden en fouten niet, en
+    // een lege lijst zegt hij zelf (hooguit één Daan per scherm).
+
+    final showIntro =
+        featureOn &&
+        state != null &&
+        state.canUseVacations &&
+        state.vacations.isNotEmpty;
     return AbsencesScaffold(
       key: const ValueKey('vacations-screen'),
       title: l10n.screenVacations,
@@ -176,62 +174,10 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
     }
 
     final canAdd = featureOn && state.canUseVacations;
-    if (AssistjeDesign.of(context).dark) {
-      return [
-        if (!featureOn)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: AppCard(
-                key: const ValueKey('vacations-feature-off-notice'),
-                child: Text(
-                  '${l10n.absencesVacationsFeatureOff} '
-                  '${l10n.absencesVacationsFeatureOffBody}',
-                ),
-              ),
-            ),
-          ),
-        if (vacations.isEmpty)
-          SliverToBoxAdapter(
-            child: EmptyState(
-              key: const ValueKey('vacations-empty'),
-              icon: PhosphorIconsDuotone.island,
-              title: l10n.absencesVacationsEmpty,
-            ),
-          )
-        else
-          SliverList.separated(
-            itemCount: vacations.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final vacation = vacations[index];
-              return _VacationTile(
-                vacation: vacation,
-                removing: _removing.contains(vacation.id),
-                onRemove: () => _remove(teamId, vacation),
-              );
-            },
-          ),
-        if (canAdd)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: PrimaryButton(
-                key: const ValueKey('vacations-add'),
-                label: l10n.absencesVacationAdd,
-                icon: const Icon(PhosphorIconsBold.plus, size: 18),
-                expand: true,
-                onPressed: () => _add(teamId),
-              ),
-            ),
-          ),
-      ];
-    }
 
-    // Licht, in de stijl van de groep "Afwezig" op Profiel: de periodes in
-    // één platte kaart met stippellijnen (hij toont; de prullenbakjes zijn
-    // de knoppen), een lege lijst uit Daans ballon, toevoegen als de
-    // hoofdknop van 52.
+    // In de stijl van de groep "Afwezig" op Profiel: de periodes in één platte
+    // kaart met stippellijnen (hij toont; de prullenbakjes zijn de knoppen),
+    // een lege lijst uit Daans ballon, toevoegen als de hoofdknop van 52.
     final gap = absencesGap(context);
     return [
       if (!featureOn)
@@ -295,70 +241,9 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
   }
 }
 
-class _VacationTile extends StatelessWidget {
-  const _VacationTile({
-    required this.vacation,
-    required this.removing,
-    required this.onRemove,
-  });
-
-  final ProfileVacation vacation;
-  final bool removing;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final note = vacation.note?.trim();
-    return AppCard(
-      key: ValueKey('vacation-${vacation.id}'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      child: Row(
-        children: [
-          AppIcon(PhosphorIconsDuotone.island, color: t.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.absencesVacationRange(
-                    formatAbsenceDate(vacation.startsOn),
-                    formatAbsenceDate(vacation.endsOn),
-                  ),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
-                ),
-                if (note != null && note.isNotEmpty)
-                  Text(note, style: TextStyle(fontSize: 13, color: t.muted)),
-              ],
-            ),
-          ),
-          if (removing)
-            const Padding(padding: EdgeInsets.all(12), child: AppSpinner())
-          else
-            IconButton(
-              key: ValueKey('vacation-remove-${vacation.id}'),
-              tooltip: l10n.absencesVacationRemoveLabel,
-              onPressed: onRemove,
-              icon: const Icon(
-                PhosphorIconsRegular.trash,
-                color: StatusColors.red600,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Eén vakantie in de lijst (licht): de tekening van 26, de periode in 700
-/// 15 met de notitie eronder (13 `muted`) en weghalen als icoonknop van 44
-/// met schaduw. 12/14, zoals de rijen op Profiel.
+/// Eén vakantie in de lijst: de tekening van 26, de periode in 700 15 met de
+/// notitie eronder (13 `muted`) en weghalen als icoonknop van 44 met schaduw.
+/// 12/14, zoals de rijen op Profiel.
 class _VacationLine extends StatelessWidget {
   const _VacationLine({
     required this.vacation,
@@ -423,11 +308,7 @@ class _VacationLine extends StatelessWidget {
               label: l10n.absencesVacationRemoveLabel,
               // `_remove` trilt zelf al.
               haptic: false,
-              icon: const Icon(
-                PhosphorIconsBold.trash,
-                size: 20,
-                color: AssistjeDesign.ink,
-              ),
+              icon: Icon(PhosphorIconsBold.trash, size: 20, color: t.ink),
               onTap: onRemove,
             ),
         ],

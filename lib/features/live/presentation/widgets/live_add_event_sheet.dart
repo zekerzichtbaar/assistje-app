@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -48,9 +47,9 @@ Future<LiveAdded?> showLiveAddEventSheet(
 /// momenten), minuut, en de spelerskeuze uit `pickers` (veld en bank apart
 /// zodra er een opstelling is).
 ///
-/// Licht: Daan legt onder de tabbladen uit wat een tegengoal of moment doet,
-/// of zegt wat er mis is (hooguit één ballon); labels in smalle hoofdletters,
-/// keuzes als stickers en de hoofdactie 52 hoog.
+/// Daan legt onder de tabbladen uit wat een tegengoal of moment doet, of zegt
+/// wat er mis is (hooguit één ballon); labels in smalle hoofdletters, keuzes
+/// als stickers en de hoofdactie 52 hoog.
 class LiveAddEventForm extends StatefulWidget {
   const LiveAddEventForm({
     super.key,
@@ -101,7 +100,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
   bool _theirs = false;
   bool _busy = false;
 
-  /// De 422-melding (licht: Daan zegt hem; donker: een toast).
+  /// De 422-melding (Daan zegt hem).
   String? _error;
   final _daanKey = GlobalKey();
 
@@ -194,7 +193,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    if (error is ValidationException && !AssistjeDesign.of(context).dark) {
+    if (error is ValidationException) {
       unawaited(Haptics.error());
       setState(() => _error = liveErrorText(l10n, error));
       // De knop staat onderaan, Daan bovenin: breng hem in beeld.
@@ -244,7 +243,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     return '';
   }
 
-  /// Wat Daan zegt (licht): de fout, of wat deze gebeurtenis doet.
+  /// Wat Daan zegt: de fout, of wat deze gebeurtenis doet.
   String? _daanText(AppLocalizations l10n) =>
       _error ??
       switch (_type) {
@@ -259,27 +258,18 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final muted = TextStyle(fontSize: 14, color: t.muted);
 
     Widget choice({
       required Key key,
       required String label,
       required bool selected,
       required VoidCallback onTap,
-    }) => dark
-        ? StickerChoicePill(
-            key: key,
-            label: label,
-            selected: selected,
-            onTap: onTap,
-          )
-        : LiveChoiceChip(
-            key: key,
-            label: label,
-            selected: selected,
-            onTap: onTap,
-          );
+    }) => LiveChoiceChip(
+      key: key,
+      label: label,
+      selected: selected,
+      onTap: onTap,
+    );
 
     Widget field(
       String label,
@@ -348,22 +338,15 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                 ),
               ),
             ),
-          if (dark)
-            GestureDetector(
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LiveQuietSticker(
               key: const ValueKey('live-own-goal-hint'),
+              label: l10n.liveOwnGoalHint,
+              icon: PhosphorIconsBold.caretRight,
               onTap: () => _choose(LiveAddType.opponent),
-              child: Text(l10n.liveOwnGoalHint, style: muted),
-            )
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: LiveQuietSticker(
-                key: const ValueKey('live-own-goal-hint'),
-                label: l10n.liveOwnGoalHint,
-                icon: PhosphorIconsBold.caretRight,
-                onTap: () => _choose(LiveAddType.opponent),
-              ),
             ),
+          ),
         ]);
       case LiveAddType.opponent:
         body.addAll([
@@ -375,11 +358,6 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             noneLabel: l10n.liveOwnGoalNone,
             onPicked: (id) => _player = id,
           ),
-          if (dark)
-            Text(
-              _ownGoal ? l10n.liveOwnGoalExplain : l10n.liveOpponentExplain,
-              style: muted,
-            ),
         ]);
       case LiveAddType.sub:
         body.addAll([
@@ -470,12 +448,10 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
               placeholder: _otherKind == _cardKind ? null : l10n.liveNoName,
               onPicked: (id) => _player = id,
             ),
-          if (dark && _otherKind != _cardKind)
-            Text(l10n.liveMomentExplain, style: muted),
         ]);
     }
 
-    final daan = dark ? null : _daanText(l10n);
+    final daan = _daanText(l10n);
 
     return Column(
       key: const ValueKey('live-add-sheet'),
@@ -521,29 +497,18 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             ),
           ),
         ),
-        if (!dark)
-          const Padding(
-            padding: EdgeInsets.only(top: 14, bottom: 2),
-            child: StickerDivider(),
-          ),
+        const Padding(
+          padding: EdgeInsets.only(top: 14, bottom: 2),
+          child: StickerDivider(),
+        ),
         for (final w in body) ...[const SizedBox(height: 12), w],
         const SizedBox(height: 20),
-        // Donker: de kale hoofdknop; licht 52 hoog.
-        if (dark)
-          PrimaryButton(
-            key: const ValueKey('live-add-submit'),
-            label: l10n.liveAddSubmit,
-            expand: true,
-            loading: _busy,
-            onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
-          )
-        else
-          SettingsSaveButton(
-            key: const ValueKey('live-add-submit'),
-            label: l10n.liveAddSubmit,
-            loading: _busy,
-            onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
-          ),
+        SettingsSaveButton(
+          key: const ValueKey('live-add-submit'),
+          label: l10n.liveAddSubmit,
+          loading: _busy,
+          onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
+        ),
         const SizedBox(height: 8),
       ],
     );
@@ -561,27 +526,9 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [SettingsFieldLabel(label), child],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: t.inkSoft,
-          ),
-        ),
-        const SizedBox(height: 6),
-        child,
-      ],
+      children: [SettingsFieldLabel(label), child],
     );
   }
 }
@@ -600,40 +547,7 @@ class _PickerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) {
-      return LivePickerSticker(text: text, empty: empty, onTap: onTap);
-    }
-    final t = AssistjeTokens.of(context);
-    return Material(
-      color: t.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: t.line),
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: empty ? t.muted : t.ink,
-                  ),
-                ),
-              ),
-              Icon(PhosphorIconsBold.caretDown, size: 14, color: t.muted),
-            ],
-          ),
-        ),
-      ),
-    );
+    return LivePickerSticker(text: text, empty: empty, onTap: onTap);
   }
 }
 
@@ -665,7 +579,6 @@ class _PlayerList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     List<LivePickerPlayer> without(List<LivePickerPlayer> list) => [
       for (final p in list)
         if (p.id != exclude) p,
@@ -679,77 +592,36 @@ class _PlayerList extends StatelessWidget {
         (l10n.livePlayers, without(pickers.players)),
     ];
 
-    if (!AssistjeDesign.of(context).dark) {
-      LiveOption option(String label, int? id, Key key) => (
-        key: key,
-        label: label,
-        selected: id == current,
-        onTap: () => Navigator.of(context).pop(_Picked(id)),
-      );
-      final boards = [
-        if (noneLabel case final none?)
-          LiveOptionGroup(
-            options: [option(none, null, const ValueKey('live-player-none'))],
-          ),
-        for (final (label, players) in groups)
-          if (players.isNotEmpty)
-            LiveOptionGroup(
-              title: label,
-              options: [
-                for (final p in players)
-                  option(_label(p), p.id, ValueKey('live-player-${p.id}')),
-              ],
-            ),
-      ];
-      return Column(
-        key: const ValueKey('live-player-list'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, board) in boards.indexed) ...[
-            if (i > 0) const SizedBox(height: 18),
-            board,
-          ],
-          const SizedBox(height: 8),
-        ],
-      );
-    }
-
-    Widget tile(String text, int? id, {Key? key}) => ListTile(
+    LiveOption option(String label, int? id, Key key) => (
       key: key,
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      title: Text(text, style: TextStyle(fontSize: 15, color: t.ink)),
-      trailing: id == current
-          ? Icon(PhosphorIconsBold.check, size: 16, color: t.primary)
-          : null,
+      label: label,
+      selected: id == current,
       onTap: () => Navigator.of(context).pop(_Picked(id)),
     );
-
+    final boards = [
+      if (noneLabel case final none?)
+        LiveOptionGroup(
+          options: [option(none, null, const ValueKey('live-player-none'))],
+        ),
+      for (final (label, players) in groups)
+        if (players.isNotEmpty)
+          LiveOptionGroup(
+            title: label,
+            options: [
+              for (final p in players)
+                option(_label(p), p.id, ValueKey('live-player-${p.id}')),
+            ],
+          ),
+    ];
     return Column(
       key: const ValueKey('live-player-list'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (noneLabel != null)
-          tile(noneLabel!, null, key: const ValueKey('live-player-none')),
-        for (final (label, players) in groups)
-          if (players.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-              child: Text(
-                label.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                  color: t.muted,
-                ),
-              ),
-            ),
-            for (final p in players)
-              tile(_label(p), p.id, key: ValueKey('live-player-${p.id}')),
-          ],
+        for (final (i, board) in boards.indexed) ...[
+          if (i > 0) const SizedBox(height: 18),
+          board,
+        ],
         const SizedBox(height: 8),
       ],
     );

@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
-/// Een klein label (naast een naam: gast, geblesseerd,
-/// aanvoerder, …): een pilletje in een huisstijltint met inkrand en de
-/// smalle hoofdletter, zoals het "Winterstop"-pilletje in de agenda. In het
-/// donker zonder inkrand en met een gedempte tint.
+/// Een klein label (naast een naam: gast, geblesseerd, aanvoerder, …): een
+/// pilletje in een huisstijltint met inkrand en de smalle hoofdletter, zoals
+/// het "Winterstop"-pilletje in de agenda.
 ///
 /// Hoort eigenlijk in `lib/core/widgets`; staat hier zolang de teamselectie
 /// en het spelersbeheer de enige gebruikers zijn.
@@ -23,7 +22,7 @@ class StickerTag extends StatelessWidget {
 
   final String label;
 
-  /// De tint (licht): `AssistjeDesign.sun`, `chosenAbsent`, de clubkleur, …
+  /// De tint: `AssistjeDesign.sun`, `chosenAbsent`, de clubkleur, …
   final Color fill;
 
   /// Tekstkleur; standaard inkt (op een lichte tint) of wit (op een donkere).
@@ -32,16 +31,10 @@ class StickerTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final background = dark ? fill.withValues(alpha: 0.22) : fill;
+    final background = fill;
     final text =
         foreground ??
-        (dark
-            ? t.ink
-            : fill.computeLuminance() > 0.35
-            ? AssistjeDesign.ink
-            : Colors.white);
+        (fill.computeLuminance() > 0.35 ? AssistjeDesign.ink : Colors.white);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: large ? 8 : 6,
@@ -50,13 +43,11 @@ class StickerTag extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-        border: dark
-            ? null
-            : Border.all(
-                color: AssistjeDesign.ink,
-                width: 1.5,
-                strokeAlign: BorderSide.strokeAlignOutside,
-              ),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: 1.5,
+          strokeAlign: BorderSide.strokeAlignOutside,
+        ),
       ),
       child: Text(
         label.toUpperCase(),
@@ -72,12 +63,10 @@ class StickerTag extends StatelessWidget {
   }
 }
 
-/// Het "Jij"-label (borden Agenda, Diensten, Stats): een zon-geel pilletje
-/// met inkrand 2 en de smalle hoofdletter van 11, 3 graden scheef (op een
-/// gele kaart, bord Stats: wit via [fill]). Het is het
-/// ene scheve ding van het scherm (stickervel, regel 5), dus hooguit één per
-/// scherm. In het donker blijft het wat het was: een recht pilletje in de
-/// clubkleur.
+/// Het "Jij"-label (borden Agenda, Diensten, Stats): een zon-geel pilletje met
+/// inkrand 2 en de smalle hoofdletter van 11, 3 graden scheef (op een gele
+/// kaart, bord Stats: wit via [fill]). Het is het ene scheve ding van het
+/// scherm (stickervel, regel 5), dus hooguit één per scherm.
 class YouTag extends StatelessWidget {
   const YouTag({
     super.key,
@@ -88,7 +77,7 @@ class YouTag extends StatelessWidget {
 
   final String label;
 
-  /// Het vlak (licht); wit op een kaart die zelf al geel is.
+  /// Het vlak; wit op een kaart die zelf al geel is.
   final Color fill;
 
   /// Hoe scheef, in graden (2 à 3; negatief = linksom).
@@ -96,24 +85,6 @@ class YouTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AssistjeDesign.of(context).dark) {
-      final t = AssistjeTokens.of(context);
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: t.primary,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: t.primaryContrast,
-          ),
-        ),
-      );
-    }
     return Transform.rotate(
       angle: tilt * math.pi / 180,
       child: Container(

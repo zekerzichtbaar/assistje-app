@@ -76,7 +76,7 @@ class SecondaryButton extends StatelessWidget {
       icon: icon,
       loading: loading,
       expand: expand,
-      background: t.surface,
+      background: AssistjeDesign.of(context).chip,
       foreground: t.ink,
       border: t.line,
       fontWeight: FontWeight.w500,
@@ -90,8 +90,7 @@ class SecondaryButton extends StatelessWidget {
 /// Weggooien, verlaten, verwijderen (`Button.tsx` variant danger).
 ///
 /// Een witte stickerknop met rode letters, nooit vol rood (dat botst met rode
-/// clubs); in het donker het oppervlak met een dunne lichte rand en zachtrode
-/// letters.
+/// clubs).
 class DangerButton extends StatelessWidget {
   const DangerButton({
     super.key,
@@ -112,18 +111,14 @@ class DangerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return AppButtonBase(
       label: label,
       onPressed: onPressed,
       icon: icon,
       loading: loading,
       expand: expand,
-      background: t.surface,
-      foreground: dark
-          ? AssistjeDesign.dangerTextDark
-          : AssistjeDesign.dangerText,
+      background: AssistjeDesign.of(context).chip,
+      foreground: AssistjeDesign.of(context).danger,
       fontWeight: FontWeight.w500,
       horizontalPadding: 16,
       variant: AppButtonVariant.danger,
@@ -256,11 +251,8 @@ class _AppButtonBaseState extends State<AppButtonBase> {
     final small = widget.size == AppButtonSize.sm;
     final variant = _variant(t);
     final fg = switch (variant) {
-      AppButtonVariant.danger =>
-        design.dark ? AssistjeDesign.dangerTextDark : AssistjeDesign.dangerText,
-      // Lichte secundaire knoppen: inkt op wit (`text-[#0c120d]`).
-      AppButtonVariant.secondary when !design.dark && widget.variant != null =>
-        AssistjeDesign.ink,
+      AppButtonVariant.danger => design.danger,
+      AppButtonVariant.secondary when widget.variant != null => t.ink,
       _ => widget.foreground,
     };
     final content = Row(
@@ -303,8 +295,7 @@ class _AppButtonBaseState extends State<AppButtonBase> {
 
   /// De stickerknop (stickervel): ronding 14, inkrand 2,5 en een harde
   /// schaduw van 3 naar rechtsonder; ingedrukt schuift de knop erin.
-  /// In het donker: ronding 12, primary alleen de clubkleur, de rest een dunne
-  /// lichte rand, en geen schaduw of zakken. Ghost is geen sticker: kaal, krimpt
+  /// Ghost is geen sticker: kaal, krimpt
   /// bij indrukken (`active:scale-95`).
   Widget _sticker(
     BuildContext context,
@@ -312,30 +303,14 @@ class _AppButtonBaseState extends State<AppButtonBase> {
     AppButtonVariant variant,
     Widget content,
   ) {
-    final t = AssistjeTokens.of(context);
     final ghost = variant == AppButtonVariant.ghost;
-    final pressed = _pressed && !design.dark && !ghost;
-    final Border? border;
-    if (ghost) {
-      border = null;
-    } else if (!design.dark) {
-      border = Border.all(
-        color: AssistjeDesign.ink,
-        width: AssistjeDesign.stickerBorder,
-      );
-    } else if (variant == AppButtonVariant.primary) {
-      border = Border.all(color: Colors.transparent);
-    } else {
-      border = Border.all(color: t.line);
-    }
-    // Secondary en danger zijn wit in licht (`bg-white`), het oppervlak in
-    // donker (`dark:bg-surface`).
-    final Color background = switch (variant) {
-      AppButtonVariant.secondary || AppButtonVariant.danger
-          when widget.background == t.surface =>
-        design.dark ? t.surface : Colors.white,
-      _ => widget.background,
-    };
+    final pressed = _pressed && !ghost;
+    final border = ghost
+        ? null
+        : Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          );
     // `BTN_SIZE`: sm = h-9 px-3.5, md = h-11 px-5. Zonder maat (losse
     // aanroepen van AppButtonBase) de eigen maten van de aanroeper.
     final size = widget.size;
@@ -365,8 +340,8 @@ class _AppButtonBaseState extends State<AppButtonBase> {
       // Verticaal 5: met de rand van 2,5 blijft sm precies h-9.
       padding: EdgeInsets.symmetric(horizontal: padding, vertical: 5),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(design.buttonCorner),
+        color: widget.background,
+        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
         border: border,
         boxShadow: pressed || ghost
             ? const []

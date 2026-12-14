@@ -228,13 +228,11 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
     final account = widget.account;
     final pending = account.pendingEmail;
     final birthdate = _birthdate;
-    final dark = AssistjeDesign.of(context).dark;
-    // Licht: `.fld input` (Figtree 600 17); donker de oude 500 16.
-    final fieldStyle = dark
-        ? TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: t.ink)
-        : SettingsFieldRow.boardValueStyle(t);
+
+    // `.fld input` (Figtree 600 17).
+    final fieldStyle = SettingsFieldRow.boardValueStyle(t);
     final placeholderStyle = TextStyle(
-      fontSize: dark ? 16 : 17,
+      fontSize: 17,
       fontWeight: FontWeight.w400,
       color: t.muted,
     );
@@ -281,70 +279,13 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
         SettingsGroup(
           footer: footer,
           children: [
-            if (!dark)
-              _BoardAccountTop(
-                name: account.name,
-                url: account.avatarUrl,
-                busy: _avatarBusy,
-                onPick: _newAvatar,
-                onRemove: _removeAvatar,
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    _AvatarSticker(
-                      name: account.name,
-                      url: account.avatarUrl,
-                      busy: _avatarBusy,
-                      onPick: _newAvatar,
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            account.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DesignType.wide(
-                              fontSize: 18,
-                              color: t.ink,
-                              height: 1.25,
-                            ),
-                          ),
-                          if (account.avatarUrl != null)
-                            GestureDetector(
-                              key: const ValueKey('profile-avatar-remove'),
-                              behavior: HitTestBehavior.opaque,
-                              onTap: _avatarBusy ? null : _removeAvatar,
-                              // Tikvlak van 44 pt: de ruimte onder de regel
-                              // hoort erbij (de tekst staat waar hij stond).
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minHeight: 44,
-                                ),
-                                alignment: AlignmentDirectional.topStart,
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  l10n.profileNextAvatarRemove,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: t.muted,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: t.muted,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _BoardAccountTop(
+              name: account.name,
+              url: account.avatarUrl,
+              busy: _avatarBusy,
+              onPick: _newAvatar,
+              onRemove: _removeAvatar,
+            ),
             SettingsFieldRow(
               label: l10n.profileFieldName,
               textField: true,
@@ -391,12 +332,12 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
             ),
           ],
         ),
-        // Bord: 14 tussen de groep en de knop (donker 12).
-        SizedBox(height: dark ? 12 : 14),
+        // Bord: 14 tussen de groep en de knop.
+        const SizedBox(height: 14),
         // Bord: 52 hoog. De knop zelf is `md` (44) en groeit hier mee; de
         // letter (15/700) blijft die van [PrimaryButton].
         ConstrainedBox(
-          constraints: BoxConstraints(minHeight: dark ? 0 : 52),
+          constraints: const BoxConstraints(minHeight: 52),
           child: PrimaryButton(
             key: const ValueKey('profile-save'),
             label: l10n.profileSave,
@@ -425,7 +366,7 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
   );
 }
 
-/// De bovenrij van het bord Profiel (licht, `.grp` eerste rij): 14/16, de
+/// De bovenrij van het bord Profiel (`.grp` eerste rij): 14/16, de
 /// avatar van 68 met inkrand (initialen Archivo Black 22 op lila, of de
 /// foto), het camerastickertje rechtsonder over de rand, en daarnaast je naam
 /// in Archivo Black 22 met "Foto verwijderen" eronder.
@@ -607,9 +548,8 @@ const String _boardCameraSvg =
     'stroke-width="1.5"/><circle cx="12" cy="13" r="1.3" fill="#0c120d"/>'
     '</svg>';
 
-/// Het camerastickertje (licht): 34, ijs, ronding 11, inkrand, schaduw 2,
-/// 8 graden scheef, in een tikvlak van 44. Ingedrukt schuift het in zijn
-/// schaduw.
+/// Het camerastickertje: 34, ijs, ronding 11, inkrand, schaduw 2, 8 graden
+/// scheef, in een tikvlak van 44. Ingedrukt schuift het in zijn schaduw.
 class _BoardCameraSticker extends StatefulWidget {
   const _BoardCameraSticker({required this.onTap});
 
@@ -681,104 +621,6 @@ class _BoardCameraStickerState extends State<_BoardCameraSticker> {
   }
 }
 
-/// De foto (72 pt, rond) met rechtsonder het camera-stickerknopje: dezelfde
-/// inkrand en harde schaduw als de plusknop. In het donker een dunne lichte
-/// rand zonder schaduw.
-class _AvatarSticker extends StatelessWidget {
-  const _AvatarSticker({
-    required this.name,
-    required this.url,
-    required this.busy,
-    required this.onPick,
-  });
-
-  final String name;
-  final String? url;
-  final bool busy;
-  final VoidCallback onPick;
-
-  static const double _size = 72;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
-    final url = this.url;
-    final initials = Center(
-      child: Text(
-        AppAvatar.initialsOf(name),
-        style: DesignType.cond(fontSize: 20, color: t.muted),
-      ),
-    );
-
-    return SizedBox(
-      width: _size,
-      height: _size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Semantics(
-            button: true,
-            label: l10n.profileNextAvatarPick,
-            child: GestureDetector(
-              key: const ValueKey('profile-avatar'),
-              onTap: busy ? null : onPick,
-              child: Container(
-                width: _size,
-                height: _size,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: t.raised,
-                  shape: BoxShape.circle,
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    initials,
-                    if (url != null && url.isNotEmpty)
-                      Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    if (busy)
-                      const ColoredBox(
-                        color: Color(0x4D000000),
-                        child: Center(
-                          child: AppSpinner(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: -2,
-            bottom: -2,
-            child: Semantics(
-              button: true,
-              label: l10n.profileNextAvatarOther,
-              container: true,
-              onTap: busy ? null : onPick,
-              excludeSemantics: true,
-              child: _StickerCameraButton(
-                onTap: busy ? null : onPick,
-                design: design,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _StickerCameraButton extends StatefulWidget {
   const _StickerCameraButton({required this.onTap, required this.design});
 
@@ -795,9 +637,8 @@ class _StickerCameraButtonState extends State<_StickerCameraButton> {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = widget.design.dark;
     final enabled = widget.onTap != null;
-    final pressed = _pressed && !dark;
+    final pressed = _pressed;
     return GestureDetector(
       key: const ValueKey('profile-avatar-sticker'),
       behavior: HitTestBehavior.opaque,
@@ -814,23 +655,17 @@ class _StickerCameraButtonState extends State<_StickerCameraButton> {
           height: 32,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: dark ? t.surface : Colors.white,
+            color: t.surface,
             shape: BoxShape.circle,
-            border: dark
-                ? Border.all(color: t.line)
-                : Border.all(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  ),
+            border: Border.all(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
             boxShadow: pressed
                 ? const []
                 : widget.design.shadow(StickerLift.dot),
           ),
-          child: Icon(
-            PhosphorIconsBold.camera,
-            size: 16,
-            color: dark ? t.ink : AssistjeDesign.ink,
-          ),
+          child: Icon(PhosphorIconsBold.camera, size: 16, color: t.ink),
         ),
       ),
     );

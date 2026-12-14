@@ -445,43 +445,4 @@ void main() {
       });
     }
   });
-
-  group('donker = de oude vorm', () {
-    testWidgets('SectionCard, oude schakelaar en knoppen, geen Daan', (
-      tester,
-    ) async {
-      await _open(tester, overview: _overview(spectators: 4), dark: true);
-      expect(
-        find.ancestor(
-          of: byKey('messages-setting-birthday'),
-          matching: find.byType(SectionCard),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.widget(byKey('messages-compose')), isA<PrimaryButton>());
-      expect(find.byType(SettingsTag), findsNothing);
-      expect(inside(_screen, find.byType(StickerDivider)), findsNothing);
-      expect(find.byType(DaanBubble), findsNothing);
-
-      await _openCompose(tester);
-      expect(
-        tester.widget(byKey('messages-compose-send')),
-        isA<PrimaryButton>(),
-      );
-      expect(find.byType(SettingsToggleRow), findsNothing);
-      expect(find.byType(SettingsFieldLabel), findsNothing);
-      await _closeSheet(tester);
-
-      await _openTemplate(tester);
-      expect(
-        tester.widget(byKey('messages-template-token-{name}')),
-        isA<AppPill>(),
-      );
-      expect(
-        tester.widget(byKey('messages-template-save')),
-        isA<PrimaryButton>(),
-      );
-      expect(find.byType(DaanBubble), findsNothing);
-    });
-  });
 }

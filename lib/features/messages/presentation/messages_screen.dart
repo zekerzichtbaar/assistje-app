@@ -26,12 +26,12 @@ import 'widgets/template_sheet.dart';
 /// trainer: een push-bericht aan het team sturen, de automatische meldingen
 /// aan/uit zetten (en hun tekst aanpassen) en terugkijken wat er verstuurd is.
 ///
-/// Licht (geen eigen bord, wel de regels van het stickervel): 18 van de
-/// kant en 14 tussen de blokken; Daan legt bovenaan uit wat een bericht
-/// doet, daaronder de hoofdknop van 52; de automatische berichten zijn
-/// rijen zoals op Profiel met een [StickerSwitch] in een platte kaart (er
-/// staan schakelaars in); de geschiedenis heeft alleen schaduw als er een
-/// bericht met een link in staat (tikbaar). Donker: zoals het was.
+/// Opzet (geen eigen bord, wel de regels van het stickervel): 18 van de kant en
+/// 14 tussen de blokken; Daan legt bovenaan uit wat een bericht doet, daaronder
+/// de hoofdknop van 52; de automatische berichten zijn rijen zoals op Profiel
+/// met een [StickerSwitch] in een platte kaart (er staan schakelaars in); de
+/// geschiedenis heeft alleen schaduw als er een bericht met een link in staat
+/// (tikbaar).
 class MessagesScreen extends ConsumerStatefulWidget {
   const MessagesScreen({super.key});
 
@@ -129,36 +129,27 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(messagesControllerProvider(teamId));
     final overview = async.value;
-    final dark = AssistjeDesign.of(context).dark;
+
     final side = settingsSide(context);
 
     final List<Widget> content;
     if (overview != null) {
       content = [
         SliverReveal(
-          sliver: SliverMainAxisGroup(
-            slivers: dark
-                ? _content(teamId, overview)
-                : _boardContent(teamId, overview),
-          ),
+          sliver: SliverMainAxisGroup(slivers: _boardContent(teamId, overview)),
         ),
       ];
     } else if (async.hasError) {
       content = [SliverToBoxAdapter(child: _errorState(teamId, async.error))];
     } else {
       content = [
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: Column(
-            key: const ValueKey('messages-loading'),
+            key: ValueKey('messages-loading'),
             children: [
-              Skeleton(
-                height: 120,
-                radius: dark
-                    ? AssistjeTokens.radius2xl
-                    : AssistjeDesign.cardRadius,
-              ),
-              const SizedBox(height: 12),
-              const SkeletonList(count: 4),
+              Skeleton(height: 120, radius: AssistjeDesign.cardRadius),
+              SizedBox(height: 12),
+              SkeletonList(count: 4),
             ],
           ),
         ),
@@ -220,8 +211,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
     };
   }
 
-  /// Licht: Daan en de hoofdknop, dan drie kaarten met stippellijnen
-  /// tussen de rijen.
+  /// Daan en de hoofdknop, dan drie kaarten met stippellijnen tussen de rijen.
   List<Widget> _boardContent(int teamId, MessagesOverview overview) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -347,120 +337,6 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
       ),
     ];
   }
-
-  List<Widget> _content(int teamId, MessagesOverview overview) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    const gap = SliverToBoxAdapter(child: SizedBox(height: 12));
-    final note = TextStyle(fontSize: 13, height: 1.4, color: t.muted);
-
-    return [
-      SliverToBoxAdapter(
-        child: MessagesSection(
-          key: const ValueKey('messages-compose-card'),
-          title: l10n.messagesComposeCardTitle,
-          icon: PhosphorIconsDuotone.megaphone,
-          glyph: GlyphName.megaphone,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.messagesComposeIntro, style: note),
-              const SizedBox(height: 14),
-              PrimaryButton(
-                key: const ValueKey('messages-compose'),
-                label: l10n.messagesComposeOpen,
-                icon: const Icon(PhosphorIconsDuotone.paperPlaneTilt, size: 16),
-                expand: true,
-                onPressed: () => _compose(teamId, overview),
-              ),
-            ],
-          ),
-        ),
-      ),
-      gap,
-      SliverToBoxAdapter(
-        child: MessagesSection(
-          key: const ValueKey('messages-auto-card'),
-          title: l10n.messagesAutoTitle,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.messagesAutoIntro, style: note),
-              const SizedBox(height: 12),
-              if (overview.autoSettings.isEmpty)
-                Text(l10n.messagesAutoEmpty, style: note)
-              else
-                for (final setting in overview.autoSettings)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _AutoSettingRow(
-                      setting: setting,
-                      pending: _pending.contains(setting.key),
-                      onToggle: () => _toggle(teamId, setting),
-                      onEdit: setting.templated
-                          ? () => _editTemplate(teamId, setting)
-                          : null,
-                    ),
-                  ),
-            ],
-          ),
-        ),
-      ),
-      gap,
-      SliverToBoxAdapter(
-        child: MessagesSection(
-          key: const ValueKey('messages-history-card'),
-          title: l10n.messagesHistoryTitle,
-          child: overview.messages.isEmpty
-              ? _EmptyLine(
-                  l10n.messagesHistoryEmpty,
-                  key: const ValueKey('messages-history-empty'),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final message in overview.messages)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _MessageRow(
-                          message: message,
-                          linkLabel: overview.linkLabel(message.link),
-                          onOpen: message.link == null
-                              ? null
-                              : () => _openLink(message.link!),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      ),
-      gap,
-      SliverToBoxAdapter(
-        child: MessagesSection(
-          key: const ValueKey('messages-auto-history-card'),
-          title: l10n.messagesAutoHistoryTitle,
-          child: overview.autoHistory.isEmpty
-              ? _EmptyLine(
-                  l10n.messagesAutoHistoryEmpty,
-                  key: const ValueKey('messages-auto-history-empty'),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (index, entry) in overview.autoHistory.indexed)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _AutoHistoryRow(
-                          key: ValueKey('messages-auto-history-$index'),
-                          entry: entry,
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      ),
-    ];
-  }
 }
 
 class _EmptyLine extends StatelessWidget {
@@ -470,10 +346,8 @@ class _EmptyLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    // Licht: in een kaart zonder binnenruimte, dus ook opzij.
-    padding: AssistjeDesign.of(context).dark
-        ? const EdgeInsets.symmetric(vertical: 16)
-        : const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+    // In een kaart zonder binnenruimte, dus ook opzij.
+    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
     child: Text(
       text,
       textAlign: TextAlign.center,
@@ -496,9 +370,9 @@ class _AutoSettingRow extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback? onEdit;
 
-  /// Licht: de rij van Profiel (12/14, titel 700 16, uitleg 13 `muted`, 12
-  /// tot de [StickerSwitch]); tik = tekst aanpassen. Eigen tekst is een
-  /// zon-geel labeltje (stickervel regel 3: van jou).
+  /// De rij van Profiel (12/14, titel 700 16, uitleg 13 `muted`, 12 tot de
+  /// [StickerSwitch]); tik = tekst aanpassen. Eigen tekst is een zon-geel
+  /// labeltje (stickervel regel 3: van jou).
   Widget _board(BuildContext context, VoidCallback? onEdit) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -526,10 +400,10 @@ class _AutoSettingRow extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 PhosphorIconsBold.pencilSimple,
                                 size: 12,
-                                color: AssistjeDesign.ink,
+                                color: t.ink,
                               ),
                               const SizedBox(width: 4),
                               Flexible(
@@ -572,69 +446,7 @@ class _AutoSettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onEdit = this.onEdit;
-    if (!AssistjeDesign.of(context).dark) return _board(context, onEdit);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return Material(
-      color: t.raised,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('messages-setting-${setting.key}'),
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      setting.label,
-                      style: TextStyle(fontSize: 14, color: t.ink),
-                    ),
-                    if (onEdit != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Row(
-                          children: [
-                            Icon(
-                              PhosphorIconsBold.pencilSimple,
-                              size: 11,
-                              color: t.muted,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                setting.isCustomized
-                                    ? l10n.messagesAutoCustom
-                                    : l10n.messagesAutoEdit,
-                                style: TextStyle(fontSize: 12, color: t.muted),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
-                label: setting.label,
-                child: appSwitch(
-                  context,
-                  key: ValueKey('messages-toggle-${setting.key}'),
-                  value: setting.enabled,
-                  activeTrackColor: StatusColors.emerald500,
-                  onChanged: pending ? null : (_) => onToggle(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _board(context, onEdit);
   }
 }
 
@@ -699,20 +511,16 @@ class _MessageRow extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   children: [
-                    const Icon(
-                      PhosphorIconsBold.arrowRight,
-                      size: 12,
-                      color: AssistjeDesign.ink,
-                    ),
+                    Icon(PhosphorIconsBold.arrowRight, size: 12, color: t.ink),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
                         linkLabel ?? link,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AssistjeDesign.ink,
+                          color: t.ink,
                         ),
                       ),
                     ),
@@ -728,7 +536,7 @@ class _MessageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
+
     final sentAt = message.sentAtTime;
     final link = message.link;
     final meta = [
@@ -737,80 +545,7 @@ class _MessageRow extends StatelessWidget {
       l10n.messagesRecipients(message.recipientsCount),
     ].join(' · ');
 
-    if (!AssistjeDesign.of(context).dark) {
-      return _board(context, sentAt, link, meta);
-    }
-    return Material(
-      color: t.raised,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('messages-message-${message.id}'),
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      message.title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: t.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    sentAt == null
-                        ? l10n.messagesSending
-                        : formatMessageTime(sentAt),
-                    style: TextStyle(fontSize: 12, color: t.muted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                message.body,
-                style: TextStyle(fontSize: 14, height: 1.4, color: t.inkSoft),
-              ),
-              const SizedBox(height: 4),
-              Text(meta, style: TextStyle(fontSize: 12, color: t.muted)),
-              if (link != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(
-                    children: [
-                      Icon(
-                        PhosphorIconsBold.arrowRight,
-                        size: 11,
-                        color: onOpen == null ? t.muted : t.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          linkLabel ?? link,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: onOpen == null ? t.muted : t.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _board(context, sentAt, link, meta);
   }
 }
 
@@ -830,72 +565,34 @@ class _AutoHistoryRow extends StatelessWidget {
       if (sentAt != null) formatMessageTime(sentAt),
       l10n.messagesAutoHistoryCount(entry.recipientsCount),
     ].join(' · ');
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een rij (12/14) zonder eigen vlak; het soort als labeltje
-      // (informeert, geen schaduw).
-      return Padding(
-        padding: SettingsRow.boardPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SettingsTag(entry.label),
-                Text(when, style: SettingsRow.boardDetailStyle(t)),
-              ],
-            ),
-            if (title != null && title.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.35,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-      ),
+    // Een rij (12/14) zonder eigen vlak; het soort als labeltje (informeert,
+    // geen schaduw).
+    return Padding(
+      padding: SettingsRow.boardPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  // Het witte stickerlabel met inkrand.
-                  child: StickerTag(label: entry.label, fill: Colors.white),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                [
-                  if (sentAt != null) formatMessageTime(sentAt),
-                  l10n.messagesAutoHistoryCount(entry.recipientsCount),
-                ].join(' · '),
-                style: TextStyle(fontSize: 12, color: t.muted),
-              ),
+              SettingsTag(entry.label),
+              Text(when, style: SettingsRow.boardDetailStyle(t)),
             ],
           ),
           if (title != null && title.trim().isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(title, style: TextStyle(fontSize: 14, color: t.ink)),
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink,
+                ),
+              ),
             ),
         ],
       ),

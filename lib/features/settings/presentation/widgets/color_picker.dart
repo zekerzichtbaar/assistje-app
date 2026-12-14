@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
 /// Een compacte kleurkiezer in de stickertaal: een vlak voor verzadiging en
@@ -121,8 +120,6 @@ class _ShadePlane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
-    final t = AssistjeTokens.of(context);
     final hue = HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor();
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -144,7 +141,7 @@ class _ShadePlane extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: design.dark ? t.line : AssistjeDesign.ink,
+                        color: AssistjeDesign.ink,
                         width: AssistjeDesign.stickerBorder,
                       ),
                     ),
@@ -206,8 +203,6 @@ class _HueBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
-    final t = AssistjeTokens.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -228,7 +223,7 @@ class _HueBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                     gradient: const LinearGradient(colors: _rainbow),
                     border: Border.all(
-                      color: design.dark ? t.line : AssistjeDesign.ink,
+                      color: AssistjeDesign.ink,
                       width: AssistjeDesign.stickerBorder,
                     ),
                   ),

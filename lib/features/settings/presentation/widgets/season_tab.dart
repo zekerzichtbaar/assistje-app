@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -34,7 +33,7 @@ class SettingsSeasonTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final p = period;
     final label = p.seasonLabel;
 
@@ -57,13 +56,7 @@ class SettingsSeasonTab extends StatelessWidget {
               Text(
                 label ?? l10n.settingsSeasonNone,
                 key: const ValueKey('settings-season-label'),
-                style: dark
-                    ? TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
-                      )
-                    : SettingsRow.boardTitleStyle(t),
+                style: SettingsRow.boardTitleStyle(t),
               ),
               if (label != null)
                 Padding(
@@ -74,9 +67,7 @@ class SettingsSeasonTab extends StatelessWidget {
                       formatSettingsDate(p.seasonEndsOn),
                       p.seasonMatchCount,
                     ),
-                    style: dark
-                        ? TextStyle(fontSize: 13, color: t.muted)
-                        : SettingsRow.boardDetailStyle(t),
+                    style: SettingsRow.boardDetailStyle(t),
                   ),
                 ),
               if (p.seasonExpired) ...[
@@ -104,9 +95,7 @@ class SettingsSeasonTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: dark
-                  ? const EdgeInsets.fromLTRB(16, 12, 16, 12)
-                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Text(
                 modeText,
                 style: TextStyle(fontSize: 14, color: t.inkSoft),
@@ -119,57 +108,7 @@ class SettingsSeasonTab extends StatelessWidget {
           ],
         ),
       ),
-      if (!dark)
-        _BoardSeasonsLink(onTap: onOpenSeasons)
-      else
-        AppCard(
-          key: const ValueKey('settings-open-seasons'),
-          onTap: onOpenSeasons,
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: t.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: AppIcon(
-                  PhosphorIconsDuotone.calendarDots,
-                  size: 22,
-                  color: t.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.settingsSeasonsManage,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
-                      ),
-                    ),
-                    Text(
-                      l10n.settingsSeasonsManageHint,
-                      style: TextStyle(fontSize: 13, color: t.muted),
-                    ),
-                  ],
-                ),
-              ),
-              PhosphorIcon(
-                PhosphorIconsBold.caretRight,
-                size: 16,
-                color: t.muted,
-              ),
-            ],
-          ),
-        ),
+      _BoardSeasonsLink(onTap: onOpenSeasons),
     ];
 
     final gap = settingsGap(context);
@@ -185,9 +124,9 @@ class SettingsSeasonTab extends StatelessWidget {
   }
 }
 
-/// Licht: "Seizoenen en periodes" als tikbare sticker (schaduw 4) met de
-/// rij van het bord Profiel: tekening van 26, titel 700 16, uitleg 13 en
-/// een inktpijltje, minstens 54 hoog.
+/// "Seizoenen en periodes" als tikbare sticker (schaduw 4) met de rij van het
+/// bord Profiel: tekening van 26, titel 700 16, uitleg 13 en een inktpijltje,
+/// minstens 54 hoog.
 class _BoardSeasonsLink extends StatelessWidget {
   const _BoardSeasonsLink({required this.onTap});
 
@@ -247,45 +186,11 @@ class _PeriodTile extends StatelessWidget {
     final played = row.targetMatches == null
         ? l10n.settingsPeriodPlayed(row.playedMatches)
         : l10n.settingsPeriodPlayedOf(row.playedMatches, row.targetMatches!);
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: de rij van het bord Profiel (12/14), naam 700 15, regel 13,
-      // afgesloten als labeltje met inkrand.
-      return Padding(
-        key: ValueKey('settings-period-${row.id}'),
-        padding: SettingsRow.boardPadding,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.name,
-                    style: SettingsRow.boardTitleStyle(
-                      t,
-                    ).copyWith(fontSize: 15),
-                  ),
-                  Text(
-                    '$range · $played',
-                    style: SettingsRow.boardDetailStyle(t),
-                  ),
-                ],
-              ),
-            ),
-            if (row.isClosed) ...[
-              const SizedBox(width: 12),
-              SettingsTag(
-                l10n.settingsPeriodClosed,
-                key: ValueKey('settings-period-closed-${row.id}'),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
+    // De rij van het bord Profiel (12/14), naam 700 15, regel 13, afgesloten
+    // als labeltje met inkrand.
     return Padding(
       key: ValueKey('settings-period-${row.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: SettingsRow.boardPadding,
       child: Row(
         children: [
           Expanded(
@@ -294,23 +199,22 @@ class _PeriodTile extends StatelessWidget {
               children: [
                 Text(
                   row.name,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
+                  style: SettingsRow.boardTitleStyle(t).copyWith(fontSize: 15),
                 ),
                 Text(
                   '$range · $played',
-                  style: TextStyle(fontSize: 12, color: t.muted),
+                  style: SettingsRow.boardDetailStyle(t),
                 ),
               ],
             ),
           ),
-          if (row.isClosed)
-            AppPill(label: l10n.settingsPeriodClosed)
-          else
-            const SizedBox.shrink(),
+          if (row.isClosed) ...[
+            const SizedBox(width: 12),
+            SettingsTag(
+              l10n.settingsPeriodClosed,
+              key: ValueKey('settings-period-closed-${row.id}'),
+            ),
+          ],
         ],
       ),
     );

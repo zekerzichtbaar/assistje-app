@@ -77,8 +77,8 @@ class IntroBadge extends StatelessWidget {
   }
 }
 
-/// Kop en uitleg (de sheet na een aan- of afmelding, in het donker). De
-/// intro zelf gebruikt de kop van de deur ([DoorBoardHeading]) in zijn kaart.
+/// Kop en uitleg (de sheet na een aan- of afmelding). De intro zelf gebruikt de
+/// kop van de deur ([DoorBoardHeading]) in zijn kaart.
 class IntroHeading extends StatelessWidget {
   const IntroHeading({
     super.key,

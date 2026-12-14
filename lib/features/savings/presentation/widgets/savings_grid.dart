@@ -8,7 +8,6 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../fines/application/money.dart';
-import '../../../fines/presentation/widgets/fines_ui.dart';
 import '../../data/models/savings_models.dart';
 import 'savings_ui.dart';
 
@@ -21,10 +20,10 @@ const double _headerHeight = 36;
 /// Eén vakje: groen met vinkje als betaald, anders leeg. Alleen tikbaar
 /// voor de penningmeester; tijdens een verzoek een spinnertje.
 ///
-/// Licht: een stickertje met inkrand: betaald gras met een inkt-vinkje, open
-/// wit, of roze als het al betaald had moeten zijn ([owed]; nooit rood).
-/// Tikbaar ligt het op de grond (schaduw 2) en schuift het ingedrukt in zijn
-/// schaduw; alleen-lezen is het plat. Het tikvlak is minstens 44.
+/// Een stickertje met inkrand: betaald gras met een inkt-vinkje, open wit, of
+/// roze als het al betaald had moeten zijn ([owed]; nooit rood). Tikbaar ligt
+/// het op de grond (schaduw 2) en schuift het ingedrukt in zijn schaduw;
+/// alleen-lezen is het plat. Het tikvlak is minstens 44.
 class SavingsCell extends StatelessWidget {
   const SavingsCell({
     super.key,
@@ -42,37 +41,12 @@ class SavingsCell extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
 
-  /// Open en al verschuldigd (licht: roze in plaats van wit).
+  /// Open en al verschuldigd (roze in plaats van wit).
   final bool owed;
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
-    if (!design.dark) {
-      final hit = math.max(44.0, size + 12);
-      return Semantics(
-        container: true,
-        button: onTap != null,
-        checked: paid,
-        label: semanticLabel,
-        onTap: pending ? null : onTap,
-        excludeSemantics: true,
-        child: SizedBox(
-          width: hit,
-          height: hit,
-          child: _StickerCell(
-            paid: paid,
-            pending: pending,
-            owed: owed,
-            size: size,
-            onTap: pending ? null : onTap,
-          ),
-        ),
-      );
-    }
-    final fill = paid ? StatusColors.emerald500 : t.sunken;
-    const mark = Colors.white;
+    final hit = math.max(44.0, size + 12);
     return Semantics(
       container: true,
       button: onTap != null,
@@ -80,45 +54,22 @@ class SavingsCell extends StatelessWidget {
       label: semanticLabel,
       onTap: pending ? null : onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: pending ? null : onTap,
-        child: SizedBox(
-          width: size + 12,
-          height: size + 12,
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: BorderRadius.circular(size * 0.3),
-              ),
-              child: pending
-                  ? Padding(
-                      padding: EdgeInsets.all(size * 0.25),
-                      child: AppSpinner(
-                        size: size * 0.5,
-                        color: paid ? mark : t.muted,
-                      ),
-                    )
-                  : paid
-                  ? Icon(
-                      PhosphorIconsBold.check,
-                      size: size * 0.55,
-                      color: mark,
-                    )
-                  : null,
-            ),
-          ),
+      child: SizedBox(
+        width: hit,
+        height: hit,
+        child: _StickerCell(
+          paid: paid,
+          pending: pending,
+          owed: owed,
+          size: size,
+          onTap: pending ? null : onTap,
         ),
       ),
     );
   }
 }
 
-/// Het vakje als sticker (licht), met het indrukken.
+/// Het vakje als sticker, met het indrukken.
 class _StickerCell extends StatefulWidget {
   const _StickerCell({
     required this.paid,
@@ -161,7 +112,9 @@ class _StickerCellState extends State<_StickerCell> {
     const ink = AssistjeDesign.ink;
     final fill = widget.paid
         ? AssistjeDesign.grass
-        : (widget.owed ? AssistjeDesign.chosenAbsent : Colors.white);
+        : (widget.owed
+              ? AssistjeDesign.chosenAbsent
+              : AssistjeDesign.of(context).chip);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
@@ -189,10 +142,17 @@ class _StickerCellState extends State<_StickerCell> {
           child: widget.pending
               ? Padding(
                   padding: EdgeInsets.all(size * 0.25),
-                  child: AppSpinner(size: size * 0.5, color: ink),
+                  child: AppSpinner(
+                    size: size * 0.5,
+                    color: AssistjeDesign.inkOn(fill),
+                  ),
                 )
               : widget.paid
-              ? Icon(PhosphorIconsBold.check, size: size * 0.55, color: ink)
+              ? Icon(
+                  PhosphorIconsBold.check,
+                  size: size * 0.55,
+                  color: AssistjeDesign.inkOn(fill),
+                )
               : null,
         ),
       ),
@@ -231,8 +191,8 @@ class _ParticipantName extends StatelessWidget {
   bool get _showsKind =>
       !narrow || participant.kind != SavingsParticipantKind.spectator;
 
-  /// Licht: het rugnummer smal in `muted`, de naam 700 15 in inkt en "staf"
-  /// als labeltje.
+  /// Het rugnummer smal in `muted`, de naam 700 15 in inkt en "staf" als
+  /// labeltje.
   Widget _board(AssistjeTokens t) {
     final p = participant;
     return Row(
@@ -253,11 +213,11 @@ class _ParticipantName extends StatelessWidget {
             p.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.25,
               fontWeight: FontWeight.w700,
-              color: AssistjeDesign.ink,
+              color: t.ink,
             ),
           ),
         ),
@@ -270,36 +230,7 @@ class _ParticipantName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(t);
-    final p = participant;
-    return Row(
-      children: [
-        if (p.shirtNumber != null)
-          SizedBox(
-            width: 20,
-            child: Text(
-              '${p.shirtNumber}',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 12, color: t.muted),
-            ),
-          ),
-        if (p.shirtNumber != null) const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            p.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: t.ink,
-            ),
-          ),
-        ),
-        if (_showsKind)
-          SavingsKindBadge(kind: p.kind, raised: t.raised, color: t.muted),
-      ],
-    );
+    return _board(t);
   }
 }
 
@@ -345,12 +276,12 @@ class _SavingsGridState extends State<SavingsGrid> {
     super.dispose();
   }
 
-  /// Licht: een kaart die informeert (inkrand, geen schaduw); de vakjes zelf
-  /// zijn de stickers. Koppen en totalen in smalle hoofdletters op crème,
-  /// rijen gescheiden door stippellijnen, de namen apart door een inklijn.
-  /// Een vakje van een voorbije maand dat nog open staat is roze (nooit
-  /// rood); de huidige maand staat in een zon-pilletje. Rijen en koppen
-  /// groeien mee met grote tekst, zodat niets overloopt.
+  /// Een kaart die informeert (inkrand, geen schaduw); de vakjes zelf zijn de
+  /// stickers. Koppen en totalen in smalle hoofdletters op crème, rijen
+  /// gescheiden door stippellijnen, de namen apart door een inklijn. Een vakje
+  /// van een voorbije maand dat nog open staat is roze (nooit rood); de huidige
+  /// maand staat in een zon-pilletje. Rijen en koppen groeien mee met grote
+  /// tekst, zodat niets overloopt.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -365,10 +296,10 @@ class _SavingsGridState extends State<SavingsGrid> {
     final rowHeight = math.max(_rowHeight, scaler.scale(15) * 1.25 + 12);
     final headHeight = math.max(_headerHeight, scaler.scale(12) * 1.2 + 16);
     final cellsWidth = periods.length * _cellWidth + _totalWidth;
-    final head = savingsCaptionStyle(context, color: ink);
+    final head = savingsCaptionStyle(context, color: t.ink);
     final total = DesignType.wide(
       fontSize: 13,
-      color: ink,
+      color: t.ink,
       height: 1.1,
     ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
@@ -455,7 +386,10 @@ class _SavingsGridState extends State<SavingsGrid> {
                         child: Text(
                           savingsMonthLabel(ym),
                           key: ValueKey('savings-month-$ym'),
-                          style: head.copyWith(fontSize: 11),
+                          style: head.copyWith(
+                            fontSize: 11,
+                            color: ym == widget.currentYm ? ink : null,
+                          ),
                         ),
                       ),
                     ),
@@ -543,7 +477,10 @@ class _SavingsGridState extends State<SavingsGrid> {
                             ? '${detail.columnChecks(ym)}'
                             : formatCents(detail.columnCents(ym)),
                         key: ValueKey('savings-col-total-$ym'),
-                        style: head.copyWith(fontSize: 11),
+                        style: head.copyWith(
+                          fontSize: 11,
+                          color: ym == widget.currentYm ? ink : null,
+                        ),
                       ),
                     ),
                   ),
@@ -598,215 +535,7 @@ class _SavingsGridState extends State<SavingsGrid> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final detail = widget.detail;
-    final periods = detail.periods;
-    final paid = detail.paid;
-    final canManage = detail.canManage;
-    // Een afvinklijst telt vinkjes in plaats van euro's.
-    final noMoney = detail.pot.withoutAmount;
-
-    final headStyle = TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w600,
-      color: t.muted,
-    );
-    final footStyle = TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: t.inkSoft,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    Widget divider() => Container(height: 1, color: t.lineSoft);
-
-    final names = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          height: _headerHeight,
-          color: t.raised,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.centerLeft,
-          child: Text(
-            l10n.savingsGridParticipant.toUpperCase(),
-            style: headStyle.copyWith(letterSpacing: 0.6),
-          ),
-        ),
-        for (final p in detail.participants) ...[
-          Container(
-            height: _rowHeight,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.centerLeft,
-            child: _ParticipantName(participant: p, narrow: true),
-          ),
-          divider(),
-        ],
-        Container(
-          height: _headerHeight,
-          color: t.raised,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.centerLeft,
-          child: Text(
-            l10n.savingsGridPerMonth.toUpperCase(),
-            style: headStyle.copyWith(letterSpacing: 0.6),
-          ),
-        ),
-      ],
-    );
-
-    final cells = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          height: _headerHeight,
-          color: t.raised,
-          child: Row(
-            children: [
-              for (final ym in periods)
-                SizedBox(
-                  width: _cellWidth,
-                  child: Text(
-                    savingsMonthLabel(ym),
-                    key: ValueKey('savings-month-$ym'),
-                    textAlign: TextAlign.center,
-                    style: headStyle.copyWith(
-                      color: ym == widget.currentYm ? t.primary : t.muted,
-                    ),
-                  ),
-                ),
-              SizedBox(
-                width: _totalWidth,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Text(
-                    l10n.savingsGridTotal.toUpperCase(),
-                    textAlign: TextAlign.right,
-                    style: headStyle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        for (final p in detail.participants) ...[
-          SizedBox(
-            height: _rowHeight,
-            child: Row(
-              children: [
-                for (final ym in periods)
-                  SizedBox(
-                    width: _cellWidth,
-                    child: SavingsCell(
-                      key: ValueKey('savings-cell-${p.key}-$ym'),
-                      paid: paid.containsKey(cellKey(p.key, ym)),
-                      pending: widget.pending.contains(cellKey(p.key, ym)),
-                      size: 28,
-                      semanticLabel: savingsCellLabel(
-                        l10n,
-                        name: p.name,
-                        month: savingsMonthLabel(ym),
-                        paid: paid.containsKey(cellKey(p.key, ym)),
-                        withoutAmount: noMoney,
-                      ),
-                      onTap: canManage
-                          ? () => widget.onToggle(p.key, ym)
-                          : null,
-                    ),
-                  ),
-                SizedBox(
-                  width: _totalWidth,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Text(
-                      noMoney
-                          ? '${detail.rowChecks(p.key)}'
-                          : formatCents(detail.rowCents(p.key)),
-                      key: ValueKey('savings-row-total-${p.key}'),
-                      textAlign: TextAlign.right,
-                      style: footStyle,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: periods.length * _cellWidth + _totalWidth,
-            child: divider(),
-          ),
-        ],
-        Container(
-          height: _headerHeight,
-          color: t.raised,
-          child: Row(
-            children: [
-              for (final ym in periods)
-                SizedBox(
-                  width: _cellWidth,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Text(
-                        noMoney
-                            ? '${detail.columnChecks(ym)}'
-                            : formatCents(detail.columnCents(ym)),
-                        key: ValueKey('savings-col-total-$ym'),
-                        style: footStyle.copyWith(fontSize: 11),
-                      ),
-                    ),
-                  ),
-                ),
-              SizedBox(
-                width: _totalWidth,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Text(
-                    noMoney
-                        ? '${detail.payments.length}'
-                        : formatCents(detail.savedCents),
-                    key: const ValueKey('savings-grid-total'),
-                    textAlign: TextAlign.right,
-                    style: footStyle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-
-    return AppCard(
-      key: const ValueKey('savings-grid'),
-      padding: EdgeInsets.zero,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(width: _nameWidth, child: names),
-            Container(
-              width: 1,
-              height:
-                  _headerHeight * 2 +
-                  detail.participants.length * (_rowHeight + 1),
-              color: t.lineSoft,
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                key: const ValueKey('savings-grid-scroll'),
-                controller: _scroll,
-                scrollDirection: Axis.horizontal,
-                child: cells,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _board(context);
   }
 }
 
@@ -830,7 +559,7 @@ class SavingsOneOffList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final ym = detail.oneOffYm;
     final canManage = detail.canManage;
     final cancelled = detail.pot.isCancelled;
@@ -845,11 +574,11 @@ class SavingsOneOffList extends StatelessWidget {
       };
     }
 
-    // Licht: een kaart die informeert (inkrand, geen schaduw); de vakjes en
-    // knoppen erin zijn de stickers.
+    // Een kaart die informeert (inkrand, geen schaduw); de vakjes en knoppen
+    // erin zijn de stickers.
     return AppCard(
       key: const ValueKey('savings-oneoff'),
-      lifted: dark,
+      lifted: false,
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -876,16 +605,12 @@ class SavingsOneOffList extends StatelessWidget {
                               refundLabel(p),
                               key: ValueKey('savings-refund-label-${p.key}'),
                               style: TextStyle(
-                                fontSize: dark ? 12 : 13,
-                                fontWeight: dark
-                                    ? FontWeight.w500
-                                    : FontWeight.w700,
-                                // Licht: nog terug te betalen = schuldinkt.
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                // Nog terug te betalen = schuldinkt.
                                 color: p.refunded
                                     ? t.muted
-                                    : (dark
-                                          ? StatusColors.amber700
-                                          : finesOwedInk),
+                                    : AssistjeDesign.of(context).owed,
                               ),
                             ),
                           ),
@@ -938,7 +663,7 @@ class SavingsOneOffList extends StatelessWidget {
               ),
             ),
           ],
-          if (!cancelled && !dark) const StickerDivider(),
+          if (!cancelled) const StickerDivider(),
           if (!cancelled)
             Container(
               color: t.raised,
@@ -957,9 +682,9 @@ class SavingsOneOffList extends StatelessWidget {
                 key: const ValueKey('savings-oneoff-footer'),
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: dark ? FontWeight.w600 : FontWeight.w700,
-                  color: dark ? t.inkSoft : AssistjeDesign.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
+                  fontFeatures: [const FontFeature.tabularFigures()],
                 ),
               ),
             ),

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -19,10 +18,10 @@ import 'attendance_ui.dart';
 /// of maak een nieuwe aan (naam, rugnummer, positie uit het sportprofiel).
 /// Geeft `true` terug als er een gast is toegevoegd.
 ///
-/// Licht, in de taal van de sheets: een formulierfout zegt Daan bovenin,
-/// veldfouten staan klein onder het veld; koppen en labels in cond, de twee
-/// delen gescheiden door een stippellijn, bestaande gasten als tikbare
-/// stickers en Toevoegen van 52.
+/// In de taal van de sheets: een formulierfout zegt Daan bovenin, veldfouten
+/// staan klein onder het veld; koppen en labels in cond, de twee delen
+/// gescheiden door een stippellijn, bestaande gasten als tikbare stickers en
+/// Toevoegen van 52.
 Future<bool?> showGuestSheet(
   BuildContext context, {
   required EventKey eventKey,
@@ -126,11 +125,11 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
     );
   }
 
-  /// Licht: zie [showGuestSheet].
+  /// Zie [showGuestSheet].
   Widget _board(BuildContext context, AsyncValue<List<GuestOption>> options) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    const errorStyle = SettingsHint.boardErrorStyle;
+    final errorStyle = SettingsHint.boardErrorStyle(context);
     final error = _error;
     final positionError = _fieldErrors['position'];
 
@@ -140,7 +139,7 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
         header: true,
         child: Text(
           text.toUpperCase(),
-          style: SettingsSection.boardTitleStyle(),
+          style: SettingsSection.boardTitleStyle(context),
         ),
       ),
     );
@@ -292,163 +291,9 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final options = ref.watch(guestOptionsProvider(widget.eventKey));
-    final dark = AssistjeDesign.of(context).dark;
-    if (!dark) return _board(context, options);
 
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: t.inkSoft,
-        ),
-      ),
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              _error!,
-              key: const ValueKey('guest-error'),
-              style: const TextStyle(fontSize: 14, color: StatusColors.red600),
-            ),
-          ),
-        label(l10n.attendanceExistingGuests),
-        options.when(
-          data: (list) => list.isEmpty
-              ? Text(
-                  l10n.attendanceExistingGuestsEmpty,
-                  key: const ValueKey('guest-options-empty'),
-                  style: TextStyle(fontSize: 13, color: t.muted),
-                )
-              : Reveal(
-                  child: Column(
-                    key: const ValueKey('guest-options'),
-                    children: [
-                      for (final option in list)
-                        _OptionTile(
-                          option: option,
-                          enabled: !_busy,
-                          onTap: () =>
-                              _run(() => widget.onAddExisting(option.id)),
-                        ),
-                    ],
-                  ),
-                ),
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4),
-            child: SkeletonList(count: 2),
-          ),
-          error: (error, _) => Text(
-            l10n.attendanceOptionsError,
-            key: const ValueKey('guest-options-error'),
-            style: TextStyle(fontSize: 13, color: t.muted),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.attendanceNewGuest.toUpperCase(),
-          // De smalle sectiekop van de agenda.
-          style: DesignType.cond(
-            fontSize: 13,
-            color: t.ink,
-            height: 1.2,
-            letterSpacing: 13 * 0.1,
-          ),
-        ),
-        const SizedBox(height: 8),
-        label(l10n.attendanceGuestName),
-        TextField(
-          key: const ValueKey('guest-name'),
-          controller: _name,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.words,
-          autocorrect: false,
-          enabled: !_busy,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: _fieldErrors['name'],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  label(l10n.attendanceGuestShirt),
-                  TextField(
-                    key: const ValueKey('guest-shirt'),
-                    controller: _shirt,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: InputDecoration(
-                      hintText: l10n.attendanceOptional,
-                      errorText: _fieldErrors['shirt_number'],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (widget.positions.isNotEmpty) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    label(l10n.attendanceGuestPosition),
-                    AppSelectField<String?>(
-                      key: const ValueKey('guest-position'),
-                      value: _position,
-                      sheetTitle: l10n.attendanceGuestPosition,
-                      errorText: _fieldErrors['position'],
-                      options: [
-                        AppSelectOption(
-                          value: null,
-                          label: l10n.attendanceGuestPositionNone,
-                        ),
-                        for (final entry in widget.positions.entries)
-                          AppSelectOption(
-                            value: entry.key,
-                            label: '${entry.key} · ${entry.value}',
-                          ),
-                      ],
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() => _position = value),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('guest-submit'),
-          label: l10n.attendanceAdd,
-          expand: true,
-          loading: _busy,
-          onPressed: _name.text.trim().isEmpty || _busy ? null : _create,
-        ),
-      ],
-    );
+    return _board(context, options);
   }
 }
 
@@ -471,57 +316,13 @@ class _OptionTile extends StatelessWidget {
       if (option.shirtNumber != null) '#${option.shirtNumber}',
       if (position.isNotEmpty) position,
     ].join(' · ');
-    if (!AssistjeDesign.of(context).dark) {
-      // Licht: een bestaande gast kies je met één tik, dus een sticker.
-      return Semantics(
-        button: true,
-        child: EventChoiceSticker(
-          key: ValueKey('guest-option-${option.id}'),
-          onTap: enabled ? onTap : null,
-          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-          child: Row(
-            children: [
-              AppAvatar(name: option.name, size: 32),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      option.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AssistjeDesign.ink,
-                      ),
-                    ),
-                    if (details.isNotEmpty)
-                      Text(
-                        details,
-                        style: TextStyle(fontSize: 12, color: t.muted),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const PhosphorIcon(
-                PhosphorIconsBold.plusCircle,
-                size: 22,
-                color: AssistjeDesign.ink,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return InkWell(
-      key: ValueKey('guest-option-${option.id}'),
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+    // Een bestaande gast kies je met één tik, dus een sticker.
+    return Semantics(
+      button: true,
+      child: EventChoiceSticker(
+        key: ValueKey('guest-option-${option.id}'),
+        onTap: enabled ? onTap : null,
+        padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
         child: Row(
           children: [
             AppAvatar(name: option.name, size: 32),
@@ -536,7 +337,7 @@ class _OptionTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: t.ink,
                     ),
                   ),
@@ -548,11 +349,8 @@ class _OptionTile extends StatelessWidget {
                 ],
               ),
             ),
-            PhosphorIcon(
-              PhosphorIconsDuotone.plusCircle,
-              size: 22,
-              color: t.primary,
-            ),
+            const SizedBox(width: 8),
+            PhosphorIcon(PhosphorIconsBold.plusCircle, size: 22, color: t.ink),
           ],
         ),
       ),

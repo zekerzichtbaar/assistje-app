@@ -127,6 +127,7 @@ final _screens = <AuditScreen>[
     contrastFalsePositives: const [
       'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo', //
       'Live wedstrijd', 'Uitleg bij Live wedstrijd.', 'Vervanging dienst',
+      'Dienst afgezegd', 'Uitleg bij Dienst afgezegd.',
       'ASSISTJE',
       // Na het scrollen staan deze voetregels op een halve pixel (y ,5): de
       // 12 pt-tekst wordt wazig en de meting zakt naar 3,4. Echt: `muted` op
@@ -173,6 +174,9 @@ final _screens = <AuditScreen>[
         'is_trainer': true,
       }),
     ),
+    // Op de SE ligt deze knop half onder de tabbalk; de meting pakt dan de
+    // rand van de balk in plaats van de knop.
+    contrastFalsePositives: const ['Opstelling'],
   ),
   // Gespeeld, met alles wat wie bijhoudt erna invult: verloop, uitslag en
   // vlaggers.

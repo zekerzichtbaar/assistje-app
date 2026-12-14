@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_chevron.dart';
 import '../../../../core/widgets/widgets.dart';
 
 /// Een groep instellingen zoals in de iOS-instellingen (`SettingsGroup.tsx`):
@@ -22,8 +22,8 @@ class SettingsGroup extends StatelessWidget {
     this.inkDividers = false,
   });
 
-  /// Smal, vet, zwart, in hoofdletters (`h2.cond` op het bord Profiel): in
-  /// licht 14 met 7 tot de kaart en 4 extra erboven, in donker 13 met 8.
+  /// Smal, vet, zwart, in hoofdletters (`h2.cond` op het bord Profiel): 14 met
+  /// 7 tot de kaart en 4 extra erboven.
   final String? label;
 
   /// Onder de kaart, klein en gedempt. Een [String] wordt [SettingsFooter].
@@ -31,16 +31,15 @@ class SettingsGroup extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// Licht: een dichte inklijn tussen de rijen in plaats van de stippellijn
-  /// (bord Profiel, groep "Afwezig"). Donker: gewoon de haarlijn.
+  /// Een dichte inklijn tussen de rijen in plaats van de stippellijn (bord
+  /// Profiel, groep "Afwezig").
   final bool inkDividers;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
-    final dark = design.dark;
-    final radius = BorderRadius.circular(design.cardCorner);
+
+    final radius = BorderRadius.circular(AssistjeDesign.cardRadius);
     final label = this.label;
     final footer = switch (this.footer) {
       final String text => SettingsFooter(text),
@@ -53,30 +52,21 @@ class SettingsGroup extends StatelessWidget {
       children: [
         if (label != null)
           Padding(
-            padding: dark
-                ? const EdgeInsets.fromLTRB(4, 0, 4, 8)
-                : const EdgeInsets.fromLTRB(4, 4, 4, 7),
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 7),
             child: Semantics(
               header: true,
               child: Text(
                 label.toUpperCase(),
-                style: dark
-                    ? DesignType.cond(
-                        fontSize: 13,
-                        color: t.ink,
-                        height: 1,
-                        letterSpacing: 13 * 0.1,
-                      )
-                    : DesignType.cond(
-                        fontSize: 14,
-                        color: t.ink,
-                        height: 1,
-                        letterSpacing: 14 * 0.06,
-                      ),
+                style: DesignType.cond(
+                  fontSize: 14,
+                  color: t.ink,
+                  height: 1,
+                  letterSpacing: 14 * 0.06,
+                ),
               ),
             ),
           ),
-        // Een sticker zoals een witte [AppCard]: inkrand en schaduw (licht).
+        // Een sticker zoals een witte [AppCard]: inkrand en schaduw.
         DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
@@ -85,7 +75,7 @@ class SettingsGroup extends StatelessWidget {
           child: Container(
             foregroundDecoration: BoxDecoration(
               borderRadius: radius,
-              border: dark ? null : AppCard.border(context),
+              border: AppCard.border(context),
             ),
             child: ClipRRect(
               borderRadius: radius,
@@ -95,12 +85,9 @@ class SettingsGroup extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final (index, row) in children.indexed) ...[
-                      // Licht: gestippeld (`.fld`) of een dichte inklijn,
-                      // donker de haarlijn.
+                      // Gestippeld (`.fld`) of een dichte inklijn.
                       if (index > 0)
-                        inkDividers && !dark
-                            ? const _InkLine()
-                            : const StickerDivider(),
+                        inkDividers ? const _InkLine() : const StickerDivider(),
                       row,
                     ],
                   ],
@@ -151,8 +138,7 @@ class SettingsFooter extends StatelessWidget {
 }
 
 /// Hoe een [SettingsRow] kleurt: gewoon, of als iets je aandacht vraagt (je
-/// staat als geblesseerd): in licht een roze rij (afwezig, nooit rood), in
-/// donker rode letters.
+/// staat als geblesseerd): een roze rij (afwezig, nooit rood).
 enum SettingsRowTone { normal, alert }
 
 /// Eén rij (`SettingsRow`): titel met optioneel een regel eronder, rechts een
@@ -182,10 +168,10 @@ class SettingsRow extends StatelessWidget {
   final Widget? child;
   final SettingsRowTone tone;
 
-  /// Links van de titel, alleen in licht (een [Glyph] van 26).
+  /// Links van de titel (een [Glyph] van 26).
   final Widget? leading;
 
-  /// De titel van een rij in licht: Figtree 700 16.
+  /// De titel van een rij: Figtree 700 16.
   static TextStyle boardTitleStyle(AssistjeTokens t) => TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w700,
@@ -193,22 +179,18 @@ class SettingsRow extends StatelessWidget {
     color: t.ink,
   );
 
-  /// De uitleg onder de titel in licht: 13 `muted`.
+  /// De uitleg onder de titel: 13 `muted`.
   static TextStyle boardDetailStyle(AssistjeTokens t) =>
       TextStyle(fontSize: 13, height: 1.35, color: t.muted);
 
-  /// De padding van een rij in licht (`padding: 12px 14px`).
+  /// De padding van een rij (`padding: 12px 14px`).
   static const EdgeInsets boardPadding = EdgeInsets.symmetric(
     horizontal: 14,
     vertical: 12,
   );
 
-  /// Het pijltje van een rij die iets opent (licht): inkt, 14.
-  static const Widget boardChevron = Icon(
-    PhosphorIconsBold.caretRight,
-    size: 14,
-    color: AssistjeDesign.ink,
-  );
+  /// Het pijltje van een rij die iets opent: inkt, 14.
+  static const Widget boardChevron = StickerChevron();
 
   Widget _board(AssistjeTokens t) {
     final alert = tone == SettingsRowTone.alert;
@@ -255,64 +237,8 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    if (!dark) return _board(t);
-    final alert = tone == SettingsRowTone.alert;
-    // red-700 / red-300, de regel eronder op 80 %.
-    final alertColor = dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
-    final detail = this.detail;
-    final trailing = this.trailing;
 
-    final body = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: alert ? alertColor : t.ink,
-                      ),
-                    ),
-                    if (detail != null && detail.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          detail,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.35,
-                            color: alert
-                                ? alertColor.withValues(alpha: 0.8)
-                                : t.muted,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (trailing != null) ...[const SizedBox(width: 16), trailing],
-              if (onTap != null) ...[
-                const SizedBox(width: 16),
-                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
-              ],
-            ],
-          ),
-          ?child,
-        ],
-      ),
-    );
-
-    if (onTap == null) return body;
-    return InkWell(onTap: onTap, child: body);
+    return _board(t);
   }
 }
 
@@ -337,11 +263,11 @@ class SettingsFieldRow extends StatelessWidget {
 
   /// [child] is een tekstveld dat de ruimte onder het label en onderaan de
   /// rij zelf meeneemt (zie [settingsFieldPaddingOf]), zodat zijn tikvlak
-  /// minstens 44 pt hoog is. In licht is het veld de hele rij en ligt het
+  /// minstens 44 pt hoog is. Het veld is de hele rij en ligt het
   /// label erbovenop (`<label class="fld">` op het bord).
   final bool textField;
 
-  /// Het label in licht (`.fld span.cond`): cond 12, inkt.
+  /// Het label (`.fld span.cond`): cond 12, inkt.
   static TextStyle boardLabelStyle(AssistjeTokens t) => DesignType.cond(
     fontSize: _boardLabelSize,
     color: t.ink,
@@ -349,13 +275,13 @@ class SettingsFieldRow extends StatelessWidget {
     letterSpacing: _boardLabelSize * 0.06,
   );
 
-  /// De invoer in licht (`.fld input`): Figtree 600 17.
+  /// De invoer (`.fld input`): Figtree 600 17.
   static TextStyle boardValueStyle(AssistjeTokens t) =>
       TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: t.ink);
 
   /// Licht (bord Profiel, `.fld`): padding 10/16, label cond 12, 3 ertussen,
   /// de invoer Figtree 600 17.
-  Widget _board(AssistjeTokens t) {
+  Widget _board(BuildContext context, AssistjeTokens t) {
     final error = this.error;
     final labelText = Text(
       label.toUpperCase(),
@@ -367,12 +293,12 @@ class SettingsFieldRow extends StatelessWidget {
         ? null
         : Text(
             error,
-            // Zoals `SettingsHint.boardErrorStyle`; `settings_ui.dart`
+            // Zoals `SettingsHint.boardErrorStyle(context)`; `settings_ui.dart`
             // importeert dit bestand, dus niet andersom.
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AssistjeDesign.dangerText,
+              color: AssistjeDesign.of(context).danger,
             ),
           );
 
@@ -427,49 +353,13 @@ class SettingsFieldRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    if (!AssistjeDesign.of(context).dark) return _board(t);
-    final error = this.error;
-    final body = Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, textField ? 0 : 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            label.toUpperCase(),
-            style: DesignType.cond(
-              fontSize: 11,
-              color: t.muted,
-              height: 1,
-              letterSpacing: 11 * 0.1,
-            ),
-          ),
-          if (!textField) const SizedBox(height: 6),
-          child,
-          if (error != null)
-            Padding(
-              padding: textField
-                  ? const EdgeInsets.only(bottom: 12)
-                  : const EdgeInsets.only(top: 4),
-              child: Text(
-                error,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: StatusColors.red600,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (onTap == null) return body;
-    return InkWell(onTap: onTap, child: body);
+    return _board(context, t);
   }
 }
 
-/// De binnenruimte van een tekstveld in een [SettingsFieldRow] met
-/// `textField: true` (donker): de 6 pt onder het label en (bijna) de 12 pt
-/// onderaan de rij horen bij het veld, zodat het tikvlak minstens 44 pt hoog
-/// is.
+/// De binnenruimte van een tekstveld in een [SettingsFieldRow] met `textField:
+/// true`: de 6 pt onder het label en (bijna) de 12 pt onderaan de rij horen bij
+/// het veld, zodat het tikvlak minstens 44 pt hoog is.
 const EdgeInsets settingsFieldPadding = EdgeInsets.only(top: 6, bottom: 14);
 
 /// `.fld` op het bord Profiel: 10 boven en onder, 16 opzij, 3 onder het
@@ -481,13 +371,11 @@ const EdgeInsets _boardInset = EdgeInsets.symmetric(
 const double _boardGap = 3;
 const double _boardLabelSize = 12;
 
-/// De binnenruimte van het tekstveld in een [SettingsFieldRow] met
-/// `textField: true`. Licht: het veld is de hele rij (10 boven, het label,
-/// 3, de invoer, 10 onder), zodat tikken op het label de cursor in het veld
-/// zet en het tikvlak ruim 44 pt is; het label groeit mee met grote tekst.
-/// Donker: [settingsFieldPadding].
+/// De binnenruimte van het tekstveld in een [SettingsFieldRow] met `textField:
+/// true`. Het veld is de hele rij (10 boven, het label, 3, de invoer, 10
+/// onder), zodat tikken op het label de cursor in het veld zet en het tikvlak
+/// ruim 44 pt is; het label groeit mee met grote tekst.
 EdgeInsets settingsFieldPaddingOf(BuildContext context) {
-  if (AssistjeDesign.of(context).dark) return settingsFieldPadding;
   final label = MediaQuery.textScalerOf(context).scale(_boardLabelSize);
   return EdgeInsets.fromLTRB(
     _boardInset.left,
@@ -523,13 +411,16 @@ class SettingsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
+
     final (background, foreground) = switch (variant) {
       SettingsButtonVariant.primary => (t.primary, t.primaryContrast),
-      SettingsButtonVariant.secondary => (t.surface, t.ink),
+      SettingsButtonVariant.secondary => (
+        AssistjeDesign.of(context).chip,
+        t.ink,
+      ),
       SettingsButtonVariant.danger => (
-        t.surface,
-        dark ? AssistjeDesign.dangerTextDark : AssistjeDesign.dangerText,
+        AssistjeDesign.of(context).chip,
+        AssistjeDesign.of(context).danger,
       ),
     };
     return AppButtonBase(

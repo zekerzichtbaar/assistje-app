@@ -76,7 +76,6 @@ class EventSavingsSection extends StatelessWidget {
       );
     }
 
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final String? mine;
     if (pot.iRefunded) {
       mine = l10n.eventSavingsRefunded;
@@ -128,30 +127,24 @@ class EventSavingsSection extends StatelessWidget {
                 height: 40,
                 alignment: Alignment.center,
                 // Spaarpot: de tekening zelf, zonder groen rondje (zoals de
-                // diensten en de agenda). Afvinklijst: in licht een
-                // veldgroen rondje met inkrand (aanwezig, regel 3).
+                // diensten en de agenda). Afvinklijst: een veldgroen rondje met
+                // inkrand (aanwezig, regel 3).
                 decoration: !noMoney
                     ? null
                     : BoxDecoration(
                         shape: BoxShape.circle,
-                        color: dark
-                            ? StatusColors.emerald500.withValues(alpha: 0.1)
-                            : AssistjeDesign.grass,
-                        border: dark
-                            ? null
-                            : Border.all(
-                                color: AssistjeDesign.ink,
-                                width: AssistjeDesign.stickerBorder,
-                              ),
+                        color: AssistjeDesign.grass,
+                        border: Border.all(
+                          color: AssistjeDesign.ink,
+                          width: AssistjeDesign.stickerBorder,
+                        ),
                       ),
                 child: !noMoney
                     ? const Glyph(GlyphName.piggy, size: 32)
-                    : Icon(
+                    : const Icon(
                         PhosphorIconsDuotone.checkSquare,
                         size: 22,
-                        color: dark
-                            ? StatusColors.emerald400
-                            : AssistjeDesign.ink,
+                        color: AssistjeDesign.ink,
                       ),
               ),
               const SizedBox(width: 12),
@@ -169,7 +162,7 @@ class EventSavingsSection extends StatelessWidget {
                         color: t.ink,
                       ),
                     ),
-                    // Afgelast: in licht inkt en vet, nooit rood.
+                    // Afgelast: inkt en vet, nooit rood.
                     if (cancelled)
                       Text(
                         noMoney
@@ -177,8 +170,8 @@ class EventSavingsSection extends StatelessWidget {
                             : l10n.eventSavingsCancelled,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: dark ? FontWeight.w500 : FontWeight.w700,
-                          color: dark ? const Color(0xFFFCA5A5) : t.ink,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink,
                         ),
                       )
                     else if (!ownOnly)
@@ -189,16 +182,11 @@ class EventSavingsSection extends StatelessWidget {
                     if (mine != null)
                       Text(
                         mine,
-                        // Terugbetalen: in licht inkt en vet in plaats van
-                        // amber.
+                        // Terugbetalen: inkt en vet in plaats van amber.
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: pot.iRefund && !dark
-                              ? FontWeight.w700
-                              : null,
-                          color: pot.iRefund
-                              ? (dark ? StatusColors.amber300 : t.ink)
-                              : t.inkSoft,
+                          fontWeight: pot.iRefund ? FontWeight.w700 : null,
+                          color: pot.iRefund ? t.ink : t.inkSoft,
                         ),
                       ),
                   ],

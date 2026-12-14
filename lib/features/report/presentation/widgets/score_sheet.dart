@@ -81,9 +81,10 @@ class _ScoreFormState extends State<ScoreForm> {
     reportSheetFailure(context, error);
   }
 
-  /// Licht: een eventuele formulierfout zegt Daan bovenin; de ploegen als
-  /// labels boven twee grote cijfervakken; Opslaan 52 hoog.
+  /// Een eventuele formulierfout zegt Daan bovenin; de ploegen als labels boven
+  /// twee grote cijfervakken; Opslaan 52 hoog.
   Widget _board(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final event = widget.report.event;
     final error = _error;
@@ -130,10 +131,7 @@ class _ScoreFormState extends State<ScoreForm> {
                   child: Text(
                     '–',
                     textAlign: TextAlign.center,
-                    style: DesignType.wide(
-                      fontSize: 22,
-                      color: AssistjeDesign.ink,
-                    ),
+                    style: DesignType.wide(fontSize: 22, color: t.ink),
                   ),
                 ),
               ),
@@ -164,93 +162,7 @@ class _ScoreFormState extends State<ScoreForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final event = widget.report.event;
-    final error = _error;
-    final team = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: t.ink,
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null &&
-            reportFieldError(error, 'home_score') == null &&
-            reportFieldError(error, 'away_score') == null)
-          ReportFormError(
-            reportErrorText(l10n, error),
-            key: const ValueKey('report-score-error'),
-          ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  event.homeTeam ?? l10n.reportHome,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: team,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            ReportNumberField(
-              key: const ValueKey('report-score-home'),
-              controller: _home,
-              fontSize: 22,
-              semanticLabel: event.homeTeam ?? l10n.reportHome,
-              errorText: reportFieldError(error, 'home_score'),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-              child: Text(
-                '-',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: t.muted,
-                ),
-              ),
-            ),
-            ReportNumberField(
-              key: const ValueKey('report-score-away'),
-              controller: _away,
-              fontSize: 22,
-              textInputAction: TextInputAction.done,
-              semanticLabel: event.awayTeam ?? l10n.reportAway,
-              errorText: reportFieldError(error, 'away_score'),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  event.awayTeam ?? l10n.reportAway,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: team,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('report-score-save'),
-          label: l10n.reportSave,
-          loading: _busy,
-          expand: true,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
-    );
+    return _board(context);
   }
 }
 
@@ -340,9 +252,8 @@ class _SetsFormState extends State<SetsForm> {
     reportSheetFailure(context, error);
   }
 
-  /// Licht: een eventuele formulierfout zegt Daan bovenin; de ploegen als
-  /// labels boven de kolommen, per set een smal label en twee cijfervakken;
-  /// Opslaan 52 hoog.
+  /// Een eventuele formulierfout zegt Daan bovenin; de ploegen als labels boven
+  /// de kolommen, per set een smal label en twee cijfervakken; Opslaan 52 hoog.
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -380,7 +291,7 @@ class _SetsFormState extends State<SetsForm> {
                   child: ExcludeSemantics(
                     child: Text(
                       l10n.reportSetLabel(i + 1).toUpperCase(),
-                      style: SettingsFieldLabel.boardStyle(),
+                      style: SettingsFieldLabel.boardStyle(context),
                     ),
                   ),
                 ),
@@ -398,10 +309,7 @@ class _SetsFormState extends State<SetsForm> {
                     child: Text(
                       '–',
                       textAlign: TextAlign.center,
-                      style: DesignType.wide(
-                        fontSize: 16,
-                        color: AssistjeDesign.ink,
-                      ),
+                      style: DesignType.wide(fontSize: 16, color: t.ink),
                     ),
                   ),
                 ),
@@ -435,104 +343,6 @@ class _SetsFormState extends State<SetsForm> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AssistjeDesign.of(context).dark) return _board(context);
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final event = widget.report.event;
-    final error = _error;
-    final muted = TextStyle(fontSize: 12, color: t.muted);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (error != null)
-          ReportFormError(
-            reportFieldError(error, 'sets') ?? reportErrorText(l10n, error),
-            key: const ValueKey('report-sets-error'),
-          ),
-        Row(
-          children: [
-            const SizedBox(width: 64),
-            SizedBox(
-              width: 64,
-              child: Text(
-                event.homeTeam ?? l10n.reportHome,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: muted,
-              ),
-            ),
-            const SizedBox(width: 24),
-            SizedBox(
-              width: 64,
-              child: Text(
-                event.awayTeam ?? l10n.reportAway,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: muted,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        for (final (i, (home, away)) in _rows.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 64,
-                  child: Text(
-                    l10n.reportSetLabel(i + 1),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: t.muted,
-                    ),
-                  ),
-                ),
-                ReportNumberField(
-                  key: ValueKey('report-set-${i + 1}-home'),
-                  controller: home,
-                  fontSize: 16,
-                  semanticLabel:
-                      '${l10n.reportSetLabel(i + 1)} ${event.homeTeam ?? l10n.reportHome}',
-                ),
-                SizedBox(
-                  width: 24,
-                  child: Text(
-                    '-',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: t.muted),
-                  ),
-                ),
-                ReportNumberField(
-                  key: ValueKey('report-set-${i + 1}-away'),
-                  controller: away,
-                  fontSize: 16,
-                  semanticLabel:
-                      '${l10n.reportSetLabel(i + 1)} ${event.awayTeam ?? l10n.reportAway}',
-                ),
-              ],
-            ),
-          ),
-        Text(
-          l10n.reportSetsFilled(_filled),
-          key: const ValueKey('report-sets-filled'),
-          style: muted,
-        ),
-        const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('report-sets-save'),
-          label: l10n.reportSave,
-          loading: _busy,
-          expand: true,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
-    );
+    return _board(context);
   }
 }

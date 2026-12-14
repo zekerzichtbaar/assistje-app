@@ -11,7 +11,6 @@ import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
-import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../player_management/application/share_service.dart';
@@ -118,9 +117,8 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     final state = async.value;
     final readOnly =
         membership.team.isDemo || (state?.writesForbidden ?? false);
-    // Licht: 18 van de kant en 14 tussen de blokken, zoals de borden.
-    // Donker: 12 en 12.
-    final dark = AssistjeDesign.of(context).dark;
+    // 18 van de kant en 14 tussen de blokken, zoals de borden.
+
     final side = settingsSide(context);
     final gap = settingsGap(context);
 
@@ -154,12 +152,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         Column(
           key: const ValueKey('settings-loading'),
           children: [
-            Skeleton(
-              height: 72,
-              radius: dark
-                  ? AssistjeTokens.radius2xl
-                  : AssistjeDesign.cardRadius,
-            ),
+            const Skeleton(height: 72, radius: AssistjeDesign.cardRadius),
             SizedBox(height: gap),
             const SkeletonList(count: 6),
           ],

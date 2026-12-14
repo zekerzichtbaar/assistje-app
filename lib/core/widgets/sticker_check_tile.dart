@@ -5,9 +5,8 @@ import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Een aanvinkregel met het vinkje van de agenda: lichtgroen met inkrand en
-/// donkergroene vink, leeg een wit vakje met
-/// inkrand (donker: haarlijn). Met [badge] een wit
-/// label met inkrand achter de titel.
+/// donkergroene vink, leeg een wit vakje met inkrand. Met [badge] een wit label
+/// met inkrand achter de titel.
 class StickerCheckTile extends StatelessWidget {
   const StickerCheckTile({
     super.key,
@@ -38,33 +37,27 @@ class StickerCheckTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
     final onChanged = this.onChanged;
     final t = AssistjeTokens.of(context);
-    final dark = design.dark;
     final enabled = onChanged != null;
     final box = AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       width: 26,
       height: 26,
       decoration: BoxDecoration(
-        color: value
-            ? (dark ? const Color(0xFF143D2A) : AssistjeDesign.chosenPresent)
-            : (dark ? Colors.transparent : t.surface),
+        color: value ? AssistjeDesign.chosenPresent : t.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: value
-              ? (dark ? const Color(0xFF7EE3A8) : AssistjeDesign.ink)
-              : design.stickerBorderColor(t.line),
+          color: AssistjeDesign.ink,
           width: value ? 2 : AssistjeDesign.stickerBorder,
         ),
       ),
       alignment: Alignment.center,
       child: value
-          ? Icon(
+          ? const Icon(
               PhosphorIconsBold.check,
               size: 15,
-              color: dark ? const Color(0xFF7EE3A8) : AssistjeDesign.gainInk,
+              color: AssistjeDesign.gainInk,
             )
           : null,
     );
@@ -77,10 +70,10 @@ class StickerCheckTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(
-              color: dark ? t.raised : Colors.white,
+              color: t.surface,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: dark ? t.lineSoft : AssistjeDesign.ink,
+                color: AssistjeDesign.ink,
                 width: 1.5,
                 strokeAlign: BorderSide.strokeAlignOutside,
               ),
