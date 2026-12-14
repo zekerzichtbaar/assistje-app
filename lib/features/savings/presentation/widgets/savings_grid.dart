@@ -219,11 +219,17 @@ String savingsCellLabel(
       : l10n.savingsCellUnpaid(name, month);
 }
 
-/// Naam met rugnummer en "staf"-label.
+/// Naam met rugnummer en label ("staf", "toeschouwer"). In de smalle
+/// naamkolom van de matrix ([narrow]) vervalt "toeschouwer": dat duwt anders de
+/// naam zelf weg.
 class _ParticipantName extends StatelessWidget {
-  const _ParticipantName({required this.participant});
+  const _ParticipantName({required this.participant, this.narrow = false});
 
   final SavingsParticipant participant;
+  final bool narrow;
+
+  bool get _showsKind =>
+      !narrow || participant.kind != SavingsParticipantKind.spectator;
 
   /// Licht: het rugnummer smal in `muted`, de naam 700 15 in inkt en "staf"
   /// als labeltje.
@@ -255,7 +261,8 @@ class _ParticipantName extends StatelessWidget {
             ),
           ),
         ),
-        if (p.isStaff) SavingsStaffBadge(raised: t.raised, color: t.muted),
+        if (_showsKind)
+          SavingsKindBadge(kind: p.kind, raised: t.raised, color: t.muted),
       ],
     );
   }
@@ -289,7 +296,8 @@ class _ParticipantName extends StatelessWidget {
             ),
           ),
         ),
-        if (p.isStaff) SavingsStaffBadge(raised: t.raised, color: t.muted),
+        if (_showsKind)
+          SavingsKindBadge(kind: p.kind, raised: t.raised, color: t.muted),
       ],
     );
   }
@@ -400,7 +408,7 @@ class _SavingsGridState extends State<SavingsGrid> {
               height: rowHeight,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.centerLeft,
-              child: _ParticipantName(participant: p),
+              child: _ParticipantName(participant: p, narrow: true),
             ),
           ],
           rule(),
@@ -631,7 +639,7 @@ class _SavingsGridState extends State<SavingsGrid> {
             height: _rowHeight,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.centerLeft,
-            child: _ParticipantName(participant: p),
+            child: _ParticipantName(participant: p, narrow: true),
           ),
           divider(),
         ],

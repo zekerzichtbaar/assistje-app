@@ -19,7 +19,8 @@ String eventEuros(int cents) {
 /// De inleg bij een activiteit (`SavingsSection` in de PWA): bedrag p.p.,
 /// wie er betaald heeft en de weg naar de pot. Zonder pot krijgt alleen de
 /// penningmeester ([canStart]) een ingang. Een pot zonder bedrag is een
-/// afvinklijst: geen geld, "afgevinkt" in plaats van "betaald".
+/// afvinklijst: geen geld, "afgevinkt" in plaats van "betaald". Een
+/// toeschouwer ([ownOnly]) ziet alleen het bedrag en zijn eigen status.
 class EventSavingsSection extends StatelessWidget {
   const EventSavingsSection({
     super.key,
@@ -28,6 +29,7 @@ class EventSavingsSection extends StatelessWidget {
     required this.cancelled,
     required this.onOpen,
     required this.onStart,
+    this.ownOnly = false,
   });
 
   final EventSavingsPot? pot;
@@ -35,6 +37,7 @@ class EventSavingsSection extends StatelessWidget {
   final bool cancelled;
   final ValueChanged<int> onOpen;
   final VoidCallback onStart;
+  final bool ownOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +93,7 @@ class EventSavingsSection extends StatelessWidget {
           ? l10n.eventSavingsNotChecked
           : l10n.eventSavingsNotPaid;
     } else {
-      mine = null;
+      mine = ownOnly ? l10n.eventSavingsIfYouJoin : null;
     }
 
     final noMoney = pot.withoutAmount;
@@ -115,7 +118,7 @@ class EventSavingsSection extends StatelessWidget {
       title: noMoney ? l10n.eventSavingsChecklistTitle : l10n.eventSavingsTitle,
       child: InkWell(
         key: const ValueKey('event-savings-pot'),
-        onTap: () => onOpen(pot.id),
+        onTap: ownOnly ? null : () => onOpen(pot.id),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -178,7 +181,7 @@ class EventSavingsSection extends StatelessWidget {
                           color: dark ? const Color(0xFFFCA5A5) : t.ink,
                         ),
                       )
-                    else
+                    else if (!ownOnly)
                       Text(
                         status,
                         style: TextStyle(fontSize: 14, color: t.muted),
@@ -201,8 +204,10 @@ class EventSavingsSection extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
+              if (!ownOnly) ...[
+                const SizedBox(width: 8),
+                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
+              ],
             ],
           ),
         ),

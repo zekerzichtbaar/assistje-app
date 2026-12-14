@@ -29,7 +29,7 @@ enum SavingsScope {
 }
 
 /// Soort deelnemer (`participants[].kind`).
-enum SavingsParticipantKind { player, staff, unknown }
+enum SavingsParticipantKind { player, staff, spectator, unknown }
 
 /// Waarom iemand zijn inleg terugkrijgt (`participants[].refund_reason`).
 enum SavingsRefundReason { absent, left, cancelled, unknown }
@@ -159,8 +159,6 @@ abstract class SavingsParticipant with _$SavingsParticipant {
 
   factory SavingsParticipant.fromJson(Map<String, dynamic> json) =>
       _$SavingsParticipantFromJson(json);
-
-  bool get isStaff => kind == SavingsParticipantKind.staff;
 }
 
 /// Een afgetikte cel (`payments[]`), met het bedrag van toen.

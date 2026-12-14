@@ -829,5 +829,64 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('toeschouwer: alleen bedrag en eigen stand, geen weg naar de '
+        'pot', (tester) async {
+      Map<String, dynamic> own(bool? paid) => {
+        'name': 'Bowlen',
+        'amount_cents': 1250,
+        'without_amount': false,
+        'one_off': true,
+        'i_paid': paid,
+        'i_refund': false,
+        'i_refunded': false,
+      };
+      await _open(
+        tester,
+        detail: EventFixtures.eventDetail({
+          'type': 'activity',
+          'starts_at': _future,
+          'savings_pot': null,
+          'can_start_savings': false,
+          'my_savings': own(false),
+        }),
+      );
+      final row = _inScreen(find.byKey(const ValueKey('event-savings-pot')));
+      await _scrollTo(tester, row);
+      expect(find.text('€ 12,50 p.p. · Bowlen'), findsOneWidget);
+      expect(find.text('Jij hebt nog niet betaald.'), findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.textContaining(' van ')),
+        findsNothing,
+      );
+      expect(tester.widget<InkWell>(row).onTap, isNull);
+    });
+
+    testWidgets('toeschouwer die nog niet is aangemeld ziet wat het kost', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        detail: EventFixtures.eventDetail({
+          'type': 'activity',
+          'starts_at': _future,
+          'savings_pot': null,
+          'my_savings': {
+            'name': 'Bowlen',
+            'amount_cents': 1250,
+            'without_amount': false,
+            'one_off': true,
+            'i_paid': null,
+            'i_refund': false,
+            'i_refunded': false,
+          },
+        }),
+      );
+      await _scrollTo(
+        tester,
+        _inScreen(find.byKey(const ValueKey('event-savings-pot'))),
+      );
+      expect(find.text('Geldt als je je aanmeldt.'), findsOneWidget);
+    });
   });
 }

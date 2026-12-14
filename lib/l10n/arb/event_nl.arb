@@ -228,6 +228,7 @@
   "eventSavingsRefund": "Je bent afgemeld — je krijgt je inleg terug.",
   "eventSavingsIPaid": "Jij hebt betaald.",
   "eventSavingsNotPaid": "Jij hebt nog niet betaald.",
+  "eventSavingsIfYouJoin": "Geldt als je je aanmeldt.",
   "eventSavingsChecklistTitle": "Afvinklijst",
   "eventSavingsChecked": "{checked} van {total} afgevinkt",
   "@eventSavingsChecked": {

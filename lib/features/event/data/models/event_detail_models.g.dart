@@ -101,7 +101,7 @@ Map<String, dynamic> _$EventChangedByToJson(_EventChangedBy instance) =>
 
 _EventSavingsPot _$EventSavingsPotFromJson(Map<String, dynamic> json) =>
     _EventSavingsPot(
-      id: (json['id'] as num).toInt(),
+      id: (json['id'] as num?)?.toInt() ?? 0,
       name: json['name'] as String? ?? '',
       amountCents: (json['amount_cents'] as num?)?.toInt() ?? 0,
       withoutAmount: json['without_amount'] as bool? ?? false,
@@ -460,6 +460,9 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
   savingsPot: json['savings_pot'] == null
       ? null
       : EventSavingsPot.fromJson(json['savings_pot'] as Map<String, dynamic>),
+  mySavings: json['my_savings'] == null
+      ? null
+      : EventSavingsPot.fromJson(json['my_savings'] as Map<String, dynamic>),
   canStartSavings: json['can_start_savings'] as bool? ?? false,
 );
 
@@ -504,6 +507,7 @@ Map<String, dynamic> _$EventDetailToJson(_EventDetail instance) =>
       'duties': instance.duties.map((e) => e.toJson()).toList(),
       'flag': instance.flag?.toJson(),
       'savings_pot': instance.savingsPot?.toJson(),
+      'my_savings': instance.mySavings?.toJson(),
       'can_start_savings': instance.canStartSavings,
     };
 

@@ -84,6 +84,53 @@ Map<String, dynamic> _overview7({bool canManage = true}) =>
     );
 
 void main() {
+  testWidgets('een toeschouwer krijgt een label, behalve in de smalle matrix', (
+    tester,
+  ) async {
+    const name = 'Anja van der Toeschouwersbank';
+    Map<String, dynamic> withSpectator(Map<String, dynamic> detail) {
+      final data = detail['data'] as Map<String, dynamic>;
+      data['participants'] = [
+        ...data['participants'] as List<Object?>,
+        {'key': 'u61', 'name': name, 'kind': 'spectator', 'shirt_number': null},
+      ];
+      return detail;
+    }
+
+    await _open(
+      tester,
+      membership: _player,
+      setup: (http) =>
+          http.on(_pot3, 200, withSpectator(SavingsFixtures.monthlyDetail())),
+    );
+    await _tap(tester, find.byKey(const ValueKey('savings-pot-3')));
+    expect(tester.getSize(find.text(name)).width, greaterThan(80));
+    expect(find.text('TOESCHOUWER'), findsNothing);
+  });
+
+  testWidgets('een toeschouwer is herkenbaar in de betaallijst', (
+    tester,
+  ) async {
+    final detail = SavingsFixtures.oneOffDetail();
+    final data = detail['data'] as Map<String, dynamic>;
+    data['participants'] = [
+      ...data['participants'] as List<Object?>,
+      {
+        'key': 'u61',
+        'name': 'Anja van der Toeschouwersbank',
+        'kind': 'spectator',
+        'shirt_number': null,
+      },
+    ];
+    await _open(
+      tester,
+      membership: _player,
+      setup: (http) => http.on(_pot3, 200, detail),
+    );
+    await _tap(tester, find.byKey(const ValueKey('savings-pot-3')));
+    expect(find.text('TOESCHOUWER'), findsOneWidget);
+  });
+
   testWidgets('speler: potten, matrix alleen-lezen, geen acties', (
     tester,
   ) async {

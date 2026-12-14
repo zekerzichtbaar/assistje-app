@@ -154,6 +154,7 @@ Map<String, dynamic> _$SavingsParticipantToJson(_SavingsParticipant instance) =>
 const _$SavingsParticipantKindEnumMap = {
   SavingsParticipantKind.player: 'player',
   SavingsParticipantKind.staff: 'staff',
+  SavingsParticipantKind.spectator: 'spectator',
   SavingsParticipantKind.unknown: 'unknown',
 };
 

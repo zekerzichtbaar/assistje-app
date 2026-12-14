@@ -495,7 +495,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       ),
       if (event.type == EventType.activity)
         EventSavingsSection(
-          pot: event.savingsPot,
+          pot: event.savingsPot ?? event.mySavings,
+          ownOnly: event.savingsPot == null && event.mySavings != null,
           canStart: event.canStartSavings,
           cancelled: event.isCancelled,
           onOpen: (potId) => _openPot(teamId, potId),

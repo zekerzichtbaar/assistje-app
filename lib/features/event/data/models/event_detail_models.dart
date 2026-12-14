@@ -93,7 +93,8 @@ abstract class EventChangedBy with _$EventChangedBy {
 @freezed
 abstract class EventSavingsPot with _$EventSavingsPot {
   const factory EventSavingsPot({
-    required int id,
+    /// `0` bij `my_savings`: een toeschouwer kan de pot niet openen.
+    @Default(0) int id,
     @Default('') String name,
     @Default(0) int amountCents,
 
@@ -372,6 +373,10 @@ abstract class EventDetail with _$EventDetail {
 
     /// Inleg bij een activiteit (niet voor toeschouwers), of `null`.
     EventSavingsPot? savingsPot,
+
+    /// Alleen voor een toeschouwer: het bedrag en zijn eigen status, zonder
+    /// teller en zonder weg naar de pot (`my_savings`).
+    EventSavingsPot? mySavings,
 
     /// Penningmeester, nog geen pot: de ingang "Inleg vragen".
     @Default(false) bool canStartSavings,

@@ -8,6 +8,7 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
+import '../../data/models/savings_models.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is
 /// (bv. "De activiteit is afgelast; …"), anders een algemene melding.
@@ -154,17 +155,29 @@ class SavingsFormError extends StatelessWidget {
   }
 }
 
-/// Klein "staf"-label achter een naam. Licht: het labeltje van de borden
+/// Klein label ("staf", "toeschouwer") achter een naam; niets bij een speler. Licht: het labeltje van de borden
 /// (cond 11 in hoofdletters, inkrand, geen schaduw).
-class SavingsStaffBadge extends StatelessWidget {
-  const SavingsStaffBadge({super.key, required this.raised, this.color});
+class SavingsKindBadge extends StatelessWidget {
+  const SavingsKindBadge({
+    super.key,
+    required this.kind,
+    required this.raised,
+    this.color,
+  });
 
+  final SavingsParticipantKind kind;
   final Color raised;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final label = AppLocalizations.of(context).savingsStaffBadge;
+    final l10n = AppLocalizations.of(context);
+    final label = switch (kind) {
+      SavingsParticipantKind.staff => l10n.savingsStaffBadge,
+      SavingsParticipantKind.spectator => l10n.savingsSpectatorBadge,
+      _ => null,
+    };
+    if (label == null) return const SizedBox.shrink();
     if (!AssistjeDesign.of(context).dark) {
       return Padding(
         padding: const EdgeInsets.only(left: 6),

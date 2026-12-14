@@ -121,7 +121,7 @@ void main() {
       final joris = detail.participants[1];
       expect(joris.refund, isTrue);
       expect(joris.refundReason, SavingsRefundReason.absent);
-      expect(detail.participants.last.isStaff, isTrue);
+      expect(detail.participants.last.kind, SavingsParticipantKind.staff);
       expect(detail.payments.first.cents, 2500);
       expect(detail.canManage, isTrue);
 
