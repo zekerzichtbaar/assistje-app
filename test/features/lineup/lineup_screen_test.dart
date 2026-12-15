@@ -518,8 +518,9 @@ void main() {
         find.descendant(of: player, matching: find.text('9')),
       );
       expect(number.style!.color, Colors.white);
+      // Alleen de voornaam op het naambordje.
       expect(
-        find.descendant(of: player, matching: find.text('SAM SPITS')),
+        find.descendant(of: player, matching: find.text('SAM')),
         findsOneWidget,
       );
       final captain =
@@ -587,8 +588,8 @@ void main() {
       expect(tester.getSize(tap).height, greaterThanOrEqualTo(44));
     });
 
-    testWidgets('bank: Daan als heel poppetje in de kop, stickergroep met '
-        'perzik plank en dezelfde rondjes', (tester) async {
+    testWidgets('bank: Daan als heel poppetje in de kop, stickergroep zonder '
+        'plank en dezelfde rondjes', (tester) async {
       await _open(tester);
       final bench = _key('lineup-bench');
       final daan = tester.widget<PresenterAvatar>(
@@ -601,9 +602,8 @@ void main() {
         findsNothing,
       );
       expect(find.text('BIJ DAAN OP DE BANK (2)'), findsOneWidget);
-      final hint = tester.widget<Text>(_key('lineup-hint'));
-      expect(hint.data, 'Tik of sleep om op te stellen');
-      expect(hint.style!.fontSize, 13);
+      // Zonder opgepakte speler geen uitleg in de kop.
+      expect(_key('lineup-hint'), findsNothing);
 
       // Witte sticker met schaduw (er valt iets aan te tikken).
       final card = tester.widget<AppCard>(_key('lineup-bench-card'));
@@ -618,7 +618,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      // De plank: perzik met inkrand, ronding 6.
+      // Geen plank meer achter de wissels.
       final plank = tester
           .widgetList<DecoratedBox>(
             find.descendant(of: bench, matching: find.byType(DecoratedBox)),
@@ -626,7 +626,7 @@ void main() {
           .map((b) => b.decoration)
           .whereType<BoxDecoration>()
           .where((d) => d.color == AssistjeDesign.peach);
-      expect(plank.single.borderRadius, BorderRadius.circular(6));
+      expect(plank, isEmpty);
     });
 
     testWidgets('kijkstand: veld en bank zonder schaduw', (tester) async {

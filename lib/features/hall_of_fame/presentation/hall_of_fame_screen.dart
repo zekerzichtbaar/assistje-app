@@ -231,9 +231,8 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
       SliverList.separated(
         itemCount: body.length,
         itemBuilder: (context, index) => body[index],
-        // Licht liggen de ranglijsten los op de grond: meer lucht ertussen.
-        separatorBuilder: (context, index) =>
-            tab != HofTab.ranking ? hofGap : const SizedBox(height: 28),
+        // Elke ranglijst is een eigen kaart, net als de mijlpalen.
+        separatorBuilder: (context, index) => hofGap,
       ),
     ];
   }

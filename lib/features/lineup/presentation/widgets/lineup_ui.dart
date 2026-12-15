@@ -290,3 +290,23 @@ class ShirtBadge extends StatelessWidget {
     );
   }
 }
+
+/// Korte namen voor op het veld en de bank: de voornaam, en bij twee
+/// dezelfde voornamen de voorletter van de achternaam erbij ("Tim v.").
+Map<int, String> lineupFirstNames(List<LineupPlayer> players) {
+  String first(String name) => name.trim().split(RegExp(r'\s+')).first;
+  final counts = <String, int>{};
+  for (final p in players) {
+    final f = first(p.name).toLowerCase();
+    counts[f] = (counts[f] ?? 0) + 1;
+  }
+  return {
+    for (final p in players)
+      p.id: () {
+        final parts = p.name.trim().split(RegExp(r'\s+'));
+        final f = parts.first;
+        if ((counts[f.toLowerCase()] ?? 0) < 2 || parts.length < 2) return f;
+        return '$f ${parts[1][0]}.';
+      }(),
+  };
+}

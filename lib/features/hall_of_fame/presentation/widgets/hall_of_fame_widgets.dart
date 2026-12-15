@@ -125,9 +125,10 @@ class _HofPodiumState extends State<HofPodium> {
     return _light(context);
   }
 
-  /// Volgens het bord Ranglijst: een kop in Archivo Black los op de grond, het
-  /// [Podium] voor de top 3 en plek 4+ als één stickergroep (achter de
-  /// uitklapknop, zodat de ranglijsten samen kort blijven).
+  /// Volgens het bord Ranglijst, elke ranglijst als eigen witte kaart: een
+  /// kop in Archivo Black, het [Podium] voor de top 3 en plek 4+ als rijen
+  /// onder een streep (achter de uitklapknop, zodat de ranglijsten samen kort
+  /// blijven).
   Widget _light(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
@@ -167,52 +168,60 @@ class _HofPodiumState extends State<HofPodium> {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Row(
-            children: [
-              if (widget.glyph case final glyph?)
-                Glyph(glyph, size: 26)
-              else
-                AppIcon(widget.icon, size: 22, color: t.ink),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.title,
-                  style: DesignType.wide(fontSize: 20, color: t.ink),
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Row(
+                    children: [
+                      if (widget.glyph case final glyph?)
+                        Glyph(glyph, size: 26)
+                      else
+                        AppIcon(widget.icon, size: 22, color: t.ink),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          style: DesignType.wide(fontSize: 20, color: t.ink),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                if (rows.isEmpty)
+                  EmptyState(
+                    icon: widget.icon,
+                    glyph: widget.glyph,
+                    title: l10n.hallOfFameLeaderboardEmpty,
+                  )
+                else ...[
+                  const SizedBox(height: 16),
+                  Podium(first: place(1)!, second: place(2), third: place(3)),
+                ],
+              ],
+            ),
           ),
-        ),
-        if (rows.isEmpty)
-          EmptyState(
-            icon: widget.icon,
-            glyph: widget.glyph,
-            title: l10n.hallOfFameLeaderboardEmpty,
-          )
-        else ...[
-          const SizedBox(height: 16),
-          Podium(first: place(1)!, second: place(2), third: place(3)),
-        ],
-        if (rest.isNotEmpty) ...[
-          AnimatedSize(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-            alignment: Alignment.topCenter,
-            child: _expanded
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: AppCard(
-                      padding: EdgeInsets.zero,
+          if (rest.isNotEmpty) ...[
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: _expanded
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final (i, row) in rest.indexed) ...[
-                            if (i > 0) const StickerDivider(),
+                            const StickerDivider(),
                             _RestRow(
                               key: ValueKey('hof-leader-${row.playerId}'),
                               rank: i + HofPodium.previewCount + 1,
@@ -223,25 +232,27 @@ class _HofPodiumState extends State<HofPodium> {
                               onTap: () => widget.onOpenPlayer(row.playerId),
                             ),
                           ],
+                          const StickerDivider(),
                         ],
                       ),
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-          _ExpandToggle(
-            key: ValueKey('$_keyBase-toggle'),
-            expanded: _expanded,
-            label: _expanded
-                ? l10n.hallOfFameHideRanking
-                : l10n.hallOfFameShowFullRanking(rest.length),
-            onTap: () {
-              unawaited(Haptics.selection());
-              setState(() => _expanded = !_expanded);
-            },
-          ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+            _ExpandToggle(
+              key: ValueKey('$_keyBase-toggle'),
+              expanded: _expanded,
+              label: _expanded
+                  ? l10n.hallOfFameHideRanking
+                  : l10n.hallOfFameShowFullRanking(rest.length),
+              onTap: () {
+                unawaited(Haptics.selection());
+                setState(() => _expanded = !_expanded);
+              },
+            ),
+          ] else
+            const SizedBox(height: 16),
         ],
-      ],
+      ),
     );
   }
 }
@@ -299,7 +310,7 @@ class _RestRow extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               child: Row(
                 children: [
                   SizedBox(

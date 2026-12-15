@@ -36,6 +36,7 @@ class LineupField extends StatelessWidget {
     required this.painter,
     required this.slots,
     required this.assignments,
+    required this.names,
     required this.captainId,
     required this.canEdit,
     required this.selectedSlot,
@@ -51,6 +52,10 @@ class LineupField extends StatelessWidget {
   final FieldPainter painter;
   final List<FormationSlot> slots;
   final Map<String, LineupPlayer?> assignments;
+
+  /// Voornamen per speler-id ([lineupFirstNames]); de volle naam gaat naar
+  /// de voorlezer.
+  final Map<int, String> names;
   final int? captainId;
   final bool canEdit;
 
@@ -107,6 +112,7 @@ class LineupField extends StatelessWidget {
                 child: _Slot(
                   slot: slot,
                   player: assignments[slot.code],
+                  names: names,
                   captain:
                       captainId != null &&
                       assignments[slot.code]?.id == captainId,
@@ -131,6 +137,7 @@ class _Slot extends StatelessWidget {
   const _Slot({
     required this.slot,
     required this.player,
+    required this.names,
     required this.captain,
     required this.canEdit,
     required this.selected,
@@ -144,6 +151,7 @@ class _Slot extends StatelessWidget {
 
   final FormationSlot slot;
   final LineupPlayer? player;
+  final Map<int, String> names;
   final bool captain;
   final bool canEdit;
   final bool selected;
@@ -164,7 +172,11 @@ class _Slot extends StatelessWidget {
         key: ValueKey('lineup-slot-${slot.code}'),
         child: current == null
             ? const SizedBox.shrink()
-            : _FieldToken(player: current, captain: captain),
+            : _FieldToken(
+                player: current,
+                name: names[current.id] ?? current.name,
+                captain: captain,
+              ),
       );
     }
     return DragTarget<LineupPlayer>(
@@ -179,6 +191,7 @@ class _Slot extends StatelessWidget {
         } else {
           final token = _FieldToken(
             player: current,
+            name: names[current.id] ?? current.name,
             captain: captain,
             selected: selected,
             over: over,
@@ -329,6 +342,7 @@ class DashedCirclePainter extends CustomPainter {
 class _FieldToken extends StatelessWidget {
   const _FieldToken({
     required this.player,
+    required this.name,
     required this.captain,
     this.selected = false,
     this.over = false,
@@ -338,6 +352,9 @@ class _FieldToken extends StatelessWidget {
   });
 
   final LineupPlayer player;
+
+  /// De voornaam op het naambordje.
+  final String name;
   final bool captain;
   final bool selected;
   final bool over;
@@ -417,7 +434,7 @@ class _FieldToken extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         // De naam zit al in het rondje (voorlezer).
-        ExcludeSemantics(child: NamePill(player.name)),
+        ExcludeSemantics(child: NamePill(name)),
       ],
     );
   }

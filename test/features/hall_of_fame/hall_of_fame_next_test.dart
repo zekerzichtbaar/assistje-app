@@ -197,13 +197,14 @@ void main() {
     );
     expect((tagBox.decoration! as BoxDecoration).color, AssistjeDesign.sun);
 
-    // Plek 4+ achter de knop, als één stickergroep met gestippelde lijnen.
+    // Elke ranglijst is één witte kaart; plek 4+ komt achter de knop in
+    // dezelfde kaart, met een gestippelde lijn boven, tussen en onder de rijen.
     await _tap(tester, _key('hof-top-scorers-toggle'));
     final group = inScorers(find.byType(AppCard));
     expect(group, findsOneWidget);
     expect(
       find.descendant(of: group, matching: _key('sticker-divider')),
-      findsNWidgets(2),
+      findsNWidgets(4), // drie rijen: boven, twee tussen, onder
     );
     // Jouw rij (plek 5) is zon-geel en heet "Jij".
     final me = inScorers(_key('hof-leader-34'));

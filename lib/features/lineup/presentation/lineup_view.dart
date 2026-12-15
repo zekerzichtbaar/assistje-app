@@ -319,14 +319,19 @@ class _LineupViewState extends ConsumerState<LineupView> {
         ? null
         : assignments[_selectedSlot];
 
+    // Alleen uitleg als je iets vasthebt; tikken en slepen wijst zich vanzelf.
     String? hint;
-    if (canEdit && (bench.isNotEmpty || selectedPlayer != null)) {
+    if (canEdit) {
       hint = _pickedId != null
           ? l10n.lineupHintPlace
           : selectedPlayer != null
           ? l10n.lineupHintCaptain
-          : l10n.lineupHintPick;
+          : null;
     }
+    final names = lineupFirstNames([
+      ...assignments.values.whereType<LineupPlayer>(),
+      ...bench,
+    ]);
 
     final status = canEdit
         ? (_saving > 0 ? l10n.lineupSaving : l10n.lineupSaved)
@@ -347,6 +352,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
       painter: painter,
       slots: lineup.formationSlots,
       assignments: assignments,
+      names: names,
       captainId: lineup.captainPlayerId,
       canEdit: canEdit,
       selectedSlot: _selectedSlot,
@@ -373,6 +379,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
       tip: canEdit ? lineup.benchTip() : null,
       onPick: _pick,
       onDropFromField: (player) => _removePlayer(teamId, lineup, player),
+      names: names,
     );
     final picker = canEdit && lineup.formations.isNotEmpty
         ? _FormationPicker(
