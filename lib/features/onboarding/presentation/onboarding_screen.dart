@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/attribution/install_referrer.dart';
 import '../../../core/deep_links/deep_link_mapper.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
@@ -16,22 +18,32 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/onboarding_controller.dart';
+import '../application/onboarding_landing.dart';
+import '../application/onboarding_source.dart';
+import '../application/screen_tips.dart';
 import '../data/models/onboarding_models.dart';
+import 'widgets/onboarding_invite.dart';
+import 'widgets/onboarding_schedule.dart';
+import 'widgets/onboarding_source.dart';
 import 'widgets/onboarding_step_row.dart';
 import 'widgets/onboarding_ui.dart';
 
 /// "Aan de slag" (`Pages/Onboarding/Index` in de PWA): de checklist van een
 /// nog niet ingericht team, voor de trainer. Drie stappen (alleen de eerste
 /// open stap heeft een knop), de eerste wedstrijd met hoeveel spelers al
-/// reageerden, en "Naar de app" om af te ronden.
+/// reageerden, en "Naar de app" om af te ronden. Stap 1 deelt de teamlink
+/// hier zelf (WhatsApp, kopiëren, QR), stap 2 koppelt het programma of laat
+/// het ons invoeren.
 ///
 /// Een startpunt, geen slagboom: het scherm staat in het menu zolang
-/// `onboarding_open` in `/me` aan staat; de app stuurt er niet automatisch
-/// heen.
+/// `onboarding_open` in `/me` aan staat. Een nieuwe trainer landt er na het
+/// inloggen één keer vanzelf ([onboardingLandingRedirect]); dit scherm zet
+/// dat bij openen op geland. Onderaan vraagt Daan één keer "Hoe ken je
+/// Assistje?" ([OnboardingSourceQuestion]).
 ///
 /// Opzet (ronde zonder bord, in de stijl van het bord Profiel): 18 van de kant,
 /// het team als kop (logo in een sticker, naam in Archivo Black), Daan zegt hoe
-/// ver jullie zijn (de enige Daan op het scherm), sectiekoppen in cond 14 inkt,
+/// ver jullie zijn (en onderaan eenmalig zijn vraag), sectiekoppen in cond 14 inkt,
 /// de stappen in één kaart met stippellijnen en "Overslaan" als witte
 /// stickerknop.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -43,6 +55,53 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _completing = false;
+
+  /// Vraagt Daan bij dit bezoek "Hoe ken je Assistje?"? Per team één keer
+  /// bepaald, zodat zijn bedankje blijft staan nadat de vraag beantwoord is.
+  final Map<int, bool> _askSource = {};
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_markLanded());
+  }
+
+  bool _shouldAskSource(int userId, TeamMembership membership) {
+    // Pas beslissen als de winkellink gelezen is: had die een bron, dan
+    // vraagt Daan het niet. Na een herstart vanaf het codescherm is hij
+    // misschien nog onderweg.
+    if (!ref.watch(installReferrerProvider).hasValue) return false;
+    return _askSource.putIfAbsent(membership.team.id, () {
+      final source = ref.read(onboardingSourceProvider);
+      // Een eerder antwoord dat door een netwerkfout bleef hangen.
+      unawaited(source.sendPending(userId, membership.team.id));
+      return source.shouldAsk(userId, membership);
+    });
+  }
+
+  /// Hier geweest: de router stuurt je niet nog eens vanaf de agenda hierheen.
+  Future<void> _markLanded() async {
+    final user = ref.read(meProvider).value?.user;
+    final membership = ref.read(currentMembershipProvider);
+    if (user == null || membership == null) return;
+    final landing = ref.read(onboardingLandingStoreProvider);
+    final tips = ref.read(screenTipStoreProvider);
+    // De eerste keer hier: een nieuwe trainer, die bij boetes en opstelling
+    // eenmalig Daans uitleg krijgt.
+    final first = !landing.isLanded(user.id, membership.team.id);
+    try {
+      await landing.markLanded(user.id, membership.team.id);
+    } on Object {
+      // Niet kunnen opslaan is niet erg: deze sessie telt het toch (in het
+      // geheugen); na een herstart land je hier hooguit nog één keer.
+    }
+    if (!first) return;
+    try {
+      await tips.markNewTrainer(user.id, membership);
+    } on Object {
+      // Lukt opslaan niet, dan geen tips: niet erg.
+    }
+  }
 
   OnboardingController _controller(int teamId) =>
       ref.read(onboardingControllerProvider(teamId).notifier);
@@ -99,12 +158,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     final List<Widget> body;
     if (onboarding != null) {
-      body = _checklist(
-        teamId,
-        onboarding,
-        logoUrl: membership.team.logoUrl,
-        logoFills: membership.team.logoFills,
-      );
+      body = _checklist(membership, onboarding);
     } else if (async.hasError) {
       body = [
         EmptyState(
@@ -157,26 +211,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  List<Widget> _checklist(
-    int teamId,
-    Onboarding onboarding, {
-    String? logoUrl,
-    bool logoFills = false,
-  }) {
+  List<Widget> _checklist(TeamMembership membership, Onboarding onboarding) {
     final l10n = AppLocalizations.of(context);
+    final teamId = membership.team.id;
+    final userId = ref.read(meProvider).value?.user.id;
 
     final match = onboarding.nextMatch;
     final steps = onboarding.steps;
-    final summary = onboarding.allDone
-        ? l10n.onboardingAllDone
-        : l10n.onboardingStepsLeft(onboarding.left);
+    final currentKey = onboarding.allDone
+        ? null
+        : steps[onboarding.currentIndex].key;
+    // Daan zegt wat nu de bedoeling is; bij de laatste stap hoe ver jullie
+    // zijn.
+    final summary = switch (currentKey) {
+      null => l10n.onboardingAllDone,
+      'team' => l10n.onboardingDaanTeam,
+      'schedule' => l10n.onboardingDaanSchedule,
+      _ => l10n.onboardingStepsLeft(onboarding.left),
+    };
 
     return [
       ...[
         _BoardTeamHeader(
           name: onboarding.team.name,
-          logoUrl: logoUrl,
-          logoFills: logoFills,
+          logoUrl: membership.team.logoUrl,
+          logoFills: membership.team.logoFills,
         ),
         const SizedBox(height: 14),
         // Daan zegt hoe ver jullie zijn (stickervel, regel 6).
@@ -206,6 +265,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     : ScheduleRequestState.none,
                 waiting: step.key == 'attendance' && match == null,
                 onOpen: () => _open(step.href),
+                action: switch (step.key) {
+                  'team' => OnboardingInvite(
+                    teamId: teamId,
+                    teamName: onboarding.team.name.isEmpty
+                        ? membership.team.name
+                        : onboarding.team.name,
+                  ),
+                  'schedule' => OnboardingSchedule(
+                    membership: membership,
+                    request: onboarding.scheduleRequest,
+                    onChanged: () => _refresh(teamId),
+                  ),
+                  _ => null,
+                },
               ),
           ],
         ),
@@ -218,6 +291,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onTap: () => _open(AppRoutes.event(match.id)),
         ),
       ],
+      if (userId != null && _shouldAskSource(userId, membership))
+        OnboardingSourceQuestion(
+          key: ValueKey('onboarding-source-$teamId'),
+          userId: userId,
+          teamId: teamId,
+        ),
       const SizedBox(height: 24),
       if (onboarding.allDone)
         SettingsSaveButton(

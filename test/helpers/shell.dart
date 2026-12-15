@@ -1,7 +1,7 @@
 import 'package:assistje/app.dart';
 import 'package:assistje/core/widgets/screen_header.dart';
-import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
-import 'package:assistje/features/onboarding/application/player_intro.dart';
+import 'package:assistje/features/agenda/application/rsvp_tip.dart';
+import 'package:assistje/features/onboarding/application/onboarding_landing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -18,10 +18,10 @@ import 'test_app.dart';
 /// [agenda] is het antwoord op `GET teams/{team}/agenda` (standaard een lege
 /// agenda); [setup] kan vóór het starten extra routes op de nep-API zetten.
 ///
-/// De trainer-intro staat voor elk team in [teams] al op gezien (anders
-/// opent een trainer met open onboarding niet op de agenda), tenzij
-/// [introSeen] uit staat. [overrides] komen bovenop die van de backend;
-/// [waitFor] vervangt het wachten op de tabbalk.
+/// "Aan de slag" staat voor elk team in [teams] al op geland (anders opent
+/// een trainer met open onboarding niet op de agenda maar op `/onboarding`),
+/// tenzij [introSeen] uit staat. [overrides] komen bovenop die van de
+/// backend; [waitFor] vervangt het wachten op de tabbalk.
 Future<(ProviderContainer, TestBackend)> pumpSignedIn(
   WidgetTester tester, {
   required List<Map<String, dynamic>> teams,
@@ -127,27 +127,27 @@ String? currentTitle(WidgetTester tester) {
   };
 }
 
-/// SharedPreferences waarin de trainer-intro voor elk team in [teams] al
-/// gezien is (gebruiker [userId], die van `ApiFixtures.meResponse`).
+/// SharedPreferences waarin de trainer voor elk team in [teams] al eens op
+/// "Aan de slag" landde (gebruiker [userId], die van `ApiFixtures.meResponse`).
 Map<String, Object> introSeenPrefs(
   List<Map<String, dynamic>> teams, {
   int userId = 7,
 }) => {
   for (final membership in teams)
-    OnboardingIntroStore.key(
+    OnboardingLandingStore.key(
       userId,
       (membership['team'] as Map<String, dynamic>)['id'] as int,
     ): true,
 };
 
-/// SharedPreferences waarin de speler-intro (na een join) voor elk team in
-/// [teams] al gezien is.
-Map<String, Object> playerIntroSeenPrefs(
+/// SharedPreferences waarin de Daan-tip in de agenda (na een join) voor elk
+/// team in [teams] al gezien is.
+Map<String, Object> rsvpTipSeenPrefs(
   List<Map<String, dynamic>> teams, {
   int userId = 7,
 }) => {
   for (final membership in teams)
-    PlayerIntroStore.seenKey(
+    RsvpTipStore.seenKey(
       userId,
       (membership['team'] as Map<String, dynamic>)['id'] as int,
     ): true,

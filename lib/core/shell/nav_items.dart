@@ -103,9 +103,6 @@ bool canVisit(TeamMembership m, String path) {
       : null;
 
   if (path == AppRoutes.intro) return m.isTrainer && !m.team.isDemo;
-  if (path == AppRoutes.playerIntro) {
-    return m.role == TeamRole.player && !m.team.isDemo;
-  }
   if (under(AppRoutes.poule)) return m.hasPoule;
   if (path == AppRoutes.players) return m.isTrainer;
   if (under(AppRoutes.fines)) return m.hasFeature('fines') && !m.isSpectator;

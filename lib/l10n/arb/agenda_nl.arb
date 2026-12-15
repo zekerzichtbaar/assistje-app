@@ -374,5 +374,15 @@
       }
     }
   },
-  "agendaBreakQuiet": "Geen trainingen of wedstrijden"
+  "agendaBreakQuiet": "Geen trainingen of wedstrijden",
+  "agendaRsvpTipTitle": "Welkom bij {team}!",
+  "@agendaRsvpTipTitle": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRsvpTipBody": "Ben je erbij? Tik op het vinkje. Kun je niet? Tik op het kruisje. Zo weet je trainer op tijd wie er komt.",
+  "agendaRsvpTipDismiss": "Begrepen"
 }

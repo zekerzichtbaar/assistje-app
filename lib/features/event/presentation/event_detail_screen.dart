@@ -17,6 +17,7 @@ import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/application/agenda_controller.dart';
+import '../../agenda/application/rsvp_tip.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/absence_reason_sheet.dart';
 import '../../onboarding/presentation/widgets/intro_notifications.dart';
@@ -195,6 +196,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     switch (outcome) {
       case RsvpSaved():
         unawaited(Haptics.success());
+        // De eerste reactie: de Daan-tip in de agenda hoeft niet meer.
+        unawaited(markRsvpTipSeen(ref));
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
       case RsvpNeedsReason(:final status, :final message):

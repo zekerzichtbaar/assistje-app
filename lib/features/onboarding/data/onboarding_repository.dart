@@ -22,6 +22,22 @@ class OnboardingRepository {
   Future<Onboarding> complete(int teamId) async =>
       _parse(await _api.post('${_base(teamId)}/complete'));
 
+  /// `POST onboarding/attribution`: "Hoe ken je Assistje?" als herkomst van
+  /// het team (zelfde sleutels als `attribution` bij `POST /signup`). Eén
+  /// keer per team: stond er al een herkomst, dan verandert er niets en is
+  /// het antwoord `false`. Opnieuw proberen is dus altijd veilig.
+  Future<bool> recordAttribution(
+    int teamId,
+    Map<String, String> attribution,
+  ) async {
+    final body = await _api.post(
+      '${_base(teamId)}/attribution',
+      data: {'attribution': attribution},
+    );
+    final data = body['data'];
+    return data is Map<String, dynamic> && data['saved'] == true;
+  }
+
   static Onboarding _parse(Map<String, dynamic> body) {
     final data = body['data'];
     if (data is! Map<String, dynamic>) {

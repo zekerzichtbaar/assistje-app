@@ -138,7 +138,9 @@ void main() {
       find.text('Te veel pogingen. Vraag een nieuwe code aan.'),
     );
 
-    // Nieuwe code aanvragen.
+    // Nieuwe code aanvragen: pas na de zichtbare wachttijd.
+    expect(find.textContaining('Nieuwe code over'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
     await tester.tap(find.text('Stuur een nieuwe code'));
     await pumpUntilFound(
       tester,

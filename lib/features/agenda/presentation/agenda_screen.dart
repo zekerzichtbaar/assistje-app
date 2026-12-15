@@ -21,11 +21,13 @@ import '../../wrapped/presentation/wrapped_agenda_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
 import '../application/calendar_feed.dart';
+import '../application/rsvp_tip.dart';
 import '../data/agenda_repository.dart';
 import '../data/models/agenda_models.dart';
 import 'widgets/absence_reason_sheet.dart';
 import 'widgets/agenda_add_event_button.dart';
 import 'widgets/agenda_b4.dart';
+import 'widgets/agenda_rsvp_tip.dart';
 import 'widgets/agenda_schedule_import.dart';
 import 'widgets/agenda_skeleton.dart';
 import 'widgets/calendar_subscribe_sheet.dart';
@@ -53,6 +55,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
   int? _teamId;
   Timer? _liveTimer;
   bool _autoMoreArmed = true;
+
+  /// Stond de Daan-tip bij de laatste opbouw in beeld?
+  bool _tipVisible = false;
 
   @override
   void dispose() {
@@ -156,6 +161,9 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     if (!mounted) return;
     switch (outcome) {
       case RsvpSaved():
+        // De eerste reactie: de Daan-tip heeft zijn werk gedaan.
+        if (_tipVisible) setState(() => _tipVisible = false);
+        unawaited(markRsvpTipSeen(ref));
         // Net "Ik ben er" getikt: de presentator zegt kort iets
         // (`showPresenterNote(cheerForRsvp(…))` op het web).
         if (option == AttendanceStatus.present &&
@@ -441,6 +449,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final all = _items(state);
     final items = all.length > _shown ? all.sublist(0, _shown) : all;
     final remaining = _remaining(state);
+    final tipEventId = _tipEventId(membership, items, data, meInjured);
+    _tipVisible = tipEventId != null;
 
     final slivers = <Widget>[];
     final importer = canImportSchedule(membership);
@@ -547,7 +557,24 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             day: day,
             first: index == 0,
           );
-          return _lightItem(newDay: newDay, header: header, child: body);
+          final tipped = item is AgendaEventItem && item.event.id == tipEventId;
+          return _lightItem(
+            newDay: newDay,
+            header: header,
+            child: tipped
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AgendaRsvpTip(
+                        key: const ValueKey('agenda-rsvp-tip'),
+                        teamName: team.name,
+                        onDismiss: _dismissTip,
+                      ),
+                      body,
+                    ],
+                  )
+                : body,
+          );
         },
       ),
     );
@@ -592,6 +619,37 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       );
     }
     return slivers;
+  }
+
+  /// Bij welke activiteit Daan zijn eenmalige tip geeft: alleen in
+  /// Aankomend, voor een speler die net lid werd ([RsvpTipStore]), bij de
+  /// eerste activiteit in beeld waarop hij nog niet reageerde.
+  int? _tipEventId(
+    TeamMembership membership,
+    List<AgendaItem> items,
+    AgendaData data,
+    bool meInjured,
+  ) {
+    if (_tab != AgendaTab.upcoming) return null;
+    final user = ref.read(meProvider).value?.user;
+    if (user == null) return null;
+    if (!ref.read(rsvpTipStoreProvider).shouldShow(user.id, membership)) {
+      return null;
+    }
+    return rsvpTipEvent(
+      [
+        for (final item in items)
+          if (item is AgendaEventItem) item.event,
+      ],
+      canRsvpFallback: data.canRsvp,
+      meInjured: meInjured,
+    )?.id;
+  }
+
+  void _dismissTip() {
+    unawaited(Haptics.light());
+    setState(() => _tipVisible = false);
+    unawaited(markRsvpTipSeen(ref));
   }
 
   /// Eén item in een lijst (bord Agenda): de dagkop erboven als er een

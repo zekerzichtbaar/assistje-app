@@ -28,13 +28,9 @@
   "signupNetworkError": "Geen verbinding. Controleer je internet en probeer het opnieuw.",
   "signupThrottled": "Je hebt het al een paar keer geprobeerd. Wacht even en probeer het dan opnieuw.",
   "signupGenericError": "Er ging iets mis. Probeer het opnieuw.",
-  "signupFootnoteSport": "Dit bepaalt hoe je omgeving werkt, en dat ligt daarna vast.",
   "signupFootnoteAddress": "Hiervan maken we het webadres van je omgeving, en dat ligt daarna vast.",
   "signupFootnoteProgramme": "Laat je dit leeg, dan staat je omgeving er ook.",
   "signupFootnoteLater": "Dit pas je later zelf aan.",
-  "signupSportTitle": "Welke sport?",
-  "signupOtherSportLink": "Wij doen een andere sport",
-  "signupClubTitle": "Welke club?",
   "signupClubSearchHint": "Clubnaam of plaats",
   "signupClubSearchLabel": "Zoek je club",
   "@signupClubSearchLabel": {
@@ -74,11 +70,6 @@
         "type": "int"
       }
     }
-  },
-  "signupTeamFallbackTitle": "Welk team?",
-  "signupDesignationLabel": "Team",
-  "@signupDesignationLabel": {
-    "description": "Label boven het teamveld als de sport geen eigen woord heeft (elftal, team)"
   },
   "signupTakenTitle": "{team} staat er al",
   "@signupTakenTitle": {
@@ -187,7 +178,6 @@
   },
   "signupSentSubtitle": "De link om in te loggen ligt in je mailbox. Open hem, dan ben je binnen.",
   "signupSentAlreadySubtitle": "Met dit adres heb je hem eerder aangemaakt, dus we maken er geen tweede. De link om weer binnen te komen ligt in je mailbox.",
-  "signupSentCodeLogin": "Inloggen met een code",
   "signupSentAddressLabel": "Ook op je laptop:",
   "signupSentFootnote": "Niets ontvangen? Kijk in je spam.",
   "signupRequestedTitle": "We hebben het",
@@ -200,28 +190,12 @@
     }
   },
   "signupRequestedFootnote": "Op dit adres laten we weten wanneer jouw sport erbij komt. Er is nu nog geen omgeving voor je gemaakt.",
-  "signupSourceTitle": "Hoe ken je Assistje? (mag je overslaan)",
-  "signupSourceInstagram": "Instagram",
-  "signupSourceTiktok": "TikTok",
-  "signupSourceDaan": "Via Daan Boom",
-  "signupSourceOtherTeam": "Via een ander team",
-  "signupSourceOther": "Anders",
-  "signupDaanSport": "Hoi, ik ben Daan! Kies je sport, dan richt ik de app daarop in. In een paar stappen staat je team klaar.",
-  "signupDaanClub": "Typ een stukje van de naam, dan zoek ik mee.",
   "signupDaanClubManual": "Staat je club er niet bij? Geen punt, typ de naam gewoon voluit.",
-  "signupDaanTeam": "Welk team wordt het? Zoals het bij de club heet, dan herkent iedereen het meteen.",
-  "signupDaanYou": "En wie ben jij? Met je e-mailadres kom je straks binnen, een wachtwoord heb je niet nodig.",
   "signupDaanTrainings": "Ik zet alle trainingen van het seizoen alvast in de agenda. Scheelt jou een hoop getik.",
   "signupDaanProgramme": "Dan haal ik jullie wedstrijden er zelf bij.",
   "signupDaanSent": "Het staat! Open de mail, dan loods ik je er verder doorheen.",
-  "signupDaanTeamHint": "Welk team wordt het? {hint}",
-  "@signupDaanTeamHint": {
-    "placeholders": {
-      "hint": {
-        "type": "String"
-      }
-    }
-  },
+  "signupCodeDaan": "Het staat! Ik heb je een code van zes cijfers gemaild. Vul hem hieronder in, dan ben je binnen.",
+  "signupCodeDaanAlready": "Met dit adres heb je dit team al, dus ik maak er geen tweede. Ik heb je een code gemaild, dan kom je er weer in.",
   "signupDaanProgrammeHint": "Dan haal ik jullie wedstrijden er zelf bij. {hint}",
   "@signupDaanProgrammeHint": {
     "placeholders": {
@@ -231,5 +205,47 @@
     }
   },
   "signupSentAddressCopy": "Kopieer het webadres",
-  "signupSentAddressCopied": "Webadres gekopieerd"
+  "signupSentAddressCopied": "Webadres gekopieerd",
+  "signupTeamTitle": "Voor welk team ben jij trainer?",
+  "signupDaanTeamStart": "Hoi, ik ben Daan! Kies je sport en club, en vul je team in. Dan zet ik alles voor je klaar.",
+  "signupDaanTeamStartLink": "Hoi, ik ben Daan! Zoek je club en vul je team in. Dan zet ik alles voor je klaar.",
+  "signupDaanClubPicked": "Top, {club}! Nu nog je {word}.",
+  "@signupDaanClubPicked": {
+    "placeholders": {
+      "club": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "signupDaanClubPickedHint": "Top, {club}! Nu nog je {word}. {hint}",
+  "@signupDaanClubPickedHint": {
+    "placeholders": {
+      "club": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      },
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "signupDesignationFallback": "team",
+  "signupSportLabel": "Je sport",
+  "signupSportOther": "Andere sport",
+  "signupClubChange": "Andere club",
+  "signupClubNew": "Nieuwe club",
+  "signupClubEdit": "Aanpassen",
+  "signupDaanYouTeam": "Leuk, {team}! Met je e-mailadres kom je straks binnen, een wachtwoord heb je niet nodig.",
+  "@signupDaanYouTeam": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  }
 }

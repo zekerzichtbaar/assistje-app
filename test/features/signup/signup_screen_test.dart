@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:assistje/app.dart';
+import 'package:assistje/core/attribution/install_referrer.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
+import 'package:assistje/features/signup/application/pending_signup.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
@@ -26,6 +32,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _start(
   List<Map<String, dynamic>> teams = const [],
   required Finder ready,
   void Function(FakeHttpAdapter http)? setup,
+  List<Override> overrides = const [],
 }) async {
   tester.view
     ..physicalSize = const Size(1800, 4200)
@@ -36,7 +43,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _start(
   backend.http.on('GET /me', 200, ApiFixtures.meResponse(teams: teams));
   setup?.call(backend.http);
   final container = ProviderContainer(
-    overrides: backend.overrides,
+    overrides: [...backend.overrides, ...overrides],
     retry: (_, _) => null,
   );
   addTearDown(container.dispose);
@@ -53,11 +60,13 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   String location, {
   required Finder until,
   void Function(FakeHttpAdapter http)? setup,
+  List<Override> overrides = const [],
 }) async {
   final (container, http) = await _start(
     tester,
     ready: find.byKey(const Key('login-email')),
     setup: setup,
+    overrides: overrides,
   );
   container.read(routerProvider).go(location);
   await pumpUntilFound(tester, until);
@@ -79,8 +88,6 @@ Future<void> _type(WidgetTester tester, Key key, String text) async {
 String _location(ProviderContainer container) =>
     container.read(routerProvider).state.uri.toString();
 
-/// Vanaf de clubstap: zoeken, club 412 kiezen, elftal 3 (nog niet bezet),
-/// naam en adres.
 /// De twee vinkjes in de stap "jij": toestemming van de spelers en de
 /// voorwaarden. Zonder allebei blijft Volgende uit.
 Future<void> _agree(WidgetTester tester) async {
@@ -88,57 +95,114 @@ Future<void> _agree(WidgetTester tester) async {
   await _tap(tester, find.byKey(const Key('signup-terms')));
 }
 
-Future<void> _clubTeamYou(WidgetTester tester, {String? source}) async {
+/// Heeft het veld met [key] de focus?
+bool _focused(WidgetTester tester, Key key) => tester
+    .widget<EditableText>(
+      find.descendant(of: find.byKey(key), matching: find.byType(EditableText)),
+    )
+    .focusNode
+    .hasFocus;
+
+TextField _field(WidgetTester tester, Key key) =>
+    tester.widget<TextField>(find.byKey(key));
+
+/// Stap 1 met de sport al gekozen: club 412 zoeken en kiezen, elftal 3
+/// (nog niet bezet); dan naam en adres en door naar de trainingen.
+Future<void> _clubTeamYou(WidgetTester tester) async {
   await _type(tester, const Key('signup-club-search'), 'vogel');
   await tester.pump(const Duration(milliseconds: 300));
   await pumpUntilFound(tester, find.byKey(const ValueKey('signup-club-412')));
   expect(find.text('Scherpenzeel'), findsOneWidget);
   await _tap(tester, find.byKey(const ValueKey('signup-club-412')));
 
-  expect(find.text('Welk elftal?'), findsOneWidget);
-  expect(find.text('Valleivogels'), findsOneWidget);
+  // De club staat als vlak in dezelfde kaart, het elftal eronder.
+  expect(find.byKey(const Key('signup-club-chosen-panel')), findsOneWidget);
+  expect(find.text('STAP 1 VAN 3'), findsOneWidget);
   await _type(tester, const Key('signup-designation'), '3');
   await _tap(tester, find.byKey(const Key('signup-next')));
 
   expect(find.text('Wie ben jij?'), findsOneWidget);
-  await _type(tester, const Key('signup-name'), 'Patrick van Setten');
-  await _type(tester, const Key('signup-email'), 'patrick@example.com');
+  expect(find.text('STAP 2 VAN 3'), findsOneWidget);
+  await _type(tester, const Key('signup-name'), 'Sanne de Vries');
+  await _type(tester, const Key('signup-email'), 'sanne@example.com');
   await _agree(tester);
-  expect(find.text('Hoe ken je Assistje? (mag je overslaan)'), findsOneWidget);
-  if (source != null) {
-    await _tap(tester, find.byKey(ValueKey('signup-source-$source')));
-  }
+  // "Hoe ken je Assistje?" vraagt Daan later op "Aan de slag".
+  expect(find.byKey(const ValueKey('signup-source-daan')), findsNothing);
+  await _tap(tester, find.byKey(const Key('signup-next')));
+  expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
+  expect(find.text('STAP 3 VAN 3'), findsOneWidget);
+}
+
+/// Hockey uit de link: club zelf intikken (subscherm), team, en tot op de
+/// stap "jij".
+Future<void> _hockeyToYou(WidgetTester tester) async {
+  await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
+  await _type(tester, const Key('signup-club-name'), 'HC Proef');
+  await _tap(tester, find.byKey(const Key('signup-club-done')));
+  await _type(tester, const Key('signup-designation'), 'Heren 3');
+  await _tap(tester, find.byKey(const Key('signup-next')));
+  expect(find.text('Wie ben jij?'), findsOneWidget);
+}
+
+Future<void> _hockeyToTrainings(WidgetTester tester) async {
+  await _hockeyToYou(tester);
+  await _type(tester, const Key('signup-name'), 'Sanne');
+  await _type(tester, const Key('signup-email'), 'sanne@example.com');
+  await _agree(tester);
   await _tap(tester, find.byKey(const Key('signup-next')));
   expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
 }
 
+/// Het team dat de aanmelding opleverde, zoals `/me` het na inloggen kent.
+Map<String, dynamic> _newTeamMembership() {
+  final membership = ApiFixtures.vogelsMembership();
+  return {
+    ...membership,
+    'team': {
+      ...(membership['team'] as Map<String, dynamic>),
+      'id': 31,
+      'name': 'Valleivogels 3',
+      'slug': 'valleivogels-3',
+    },
+  };
+}
+
+/// Een winkellink die pas gelezen is als de aanmelding al verstuurd wordt.
+class _SlowReferrer implements InstallReferrerSource {
+  final completer = Completer<String?>();
+
+  @override
+  Future<String?> read() => completer.future;
+}
+
 void main() {
-  testWidgets('de gekozen bron gaat als attribution mee', (tester) async {
-    final (_, http) = await _start(
+  testWidgets('de bron uit de winkellink gaat mee, ook als die bij het '
+      'versturen nog gelezen werd', (tester) async {
+    final slow = _SlowReferrer();
+    final (_, http) = await _open(
       tester,
-      ready: find.byKey(const Key('login-email')),
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      overrides: [installReferrerSourceProvider.overrideWithValue(slow)],
       setup: (http) => http
-        ..on(_options, 200, SignupFixtures.options())
-        ..on(_clubs, 200, SignupFixtures.clubs(more: 2))
-        ..on(_existing, 200, SignupFixtures.existing(found: false))
+        ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
         ..on(_submit, 202, SignupFixtures.sent()),
     );
-    await _tap(tester, find.byKey(const Key('login-signup')));
-    await pumpUntilFound(tester, find.text('Welke sport?'));
-    await _tap(tester, find.byKey(const ValueKey('signup-sport-football')));
-    await _clubTeamYou(tester, source: 'daan');
-    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
-    await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+    await _hockeyToTrainings(tester);
+    await tester.tap(find.byKey(const Key('signup-trainings-continue')));
+    await tester.pump();
+    slow.completer.complete('utm_source=instagram&utm_campaign=daan-promo');
+    await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
 
-    expect((http.requestsTo(_submit).single.body as Map)['attribution'], {
-      'utm_source': 'daan-boom',
-      'utm_medium': 'zelf-opgegeven',
+    expect((http.requestsTo(_submit).single.body! as Map)['attribution'], {
+      'utm_source': 'instagram',
+      'utm_campaign': 'daan-promo',
     });
   });
 
   testWidgets(
-    'uitgelogd vanaf het loginscherm: sport, club, elftal, jij, trainingen '
-    '→ check je mail → inloggen met een code',
+    'uitgelogd vanaf het loginscherm: sport/club/team, jij, trainingen '
+    '→ codescherm → ingelogd op het nieuwe team',
     (tester) async {
       final (container, http) = await _start(
         tester,
@@ -148,19 +212,25 @@ void main() {
           ..on(_clubs, 200, SignupFixtures.clubs(more: 2))
           ..on(_existing, 200, SignupFixtures.existing(found: false))
           ..on(_submit, 202, SignupFixtures.sent())
-          ..on('POST /auth/request', 202, ApiFixtures.requestResponse()),
+          ..on('POST /auth/exchange', 200, ApiFixtures.exchangeResponse()),
       );
 
       expect(find.text('Nieuw team aanmelden'), findsOneWidget);
       await _tap(tester, find.byKey(const Key('login-signup')));
-      await pumpUntilFound(tester, find.text('Welke sport?'));
+      await pumpUntilFound(
+        tester,
+        find.text('Voor welk team ben jij trainer?'),
+      );
       expect(_location(container), AppRoutes.signup);
-      expect(find.text('STAP 1 VAN 5'), findsOneWidget);
-      expect(find.text('Volleybal'), findsOneWidget);
+      expect(find.text('STAP 1 VAN 3'), findsOneWidget);
+      expect(find.text('VOLLEYBAL'), findsOneWidget);
+      // Eerst de sport: nog geen zoekveld.
+      expect(find.byKey(const Key('signup-club-search')), findsNothing);
 
       await _tap(tester, find.byKey(const ValueKey('signup-sport-football')));
-      expect(find.text('Welke club?'), findsOneWidget);
-      expect(find.text('STAP 2 VAN 5'), findsOneWidget);
+      // Zelfde kaart, zelfde stap: nu met het zoekveld.
+      expect(find.byKey(const ValueKey('signup-step-team')), findsOneWidget);
+      expect(find.text('STAP 1 VAN 3'), findsOneWidget);
 
       await _clubTeamYou(tester);
       expect(http.requestsTo(_clubs).last.options.uri.queryParameters, {
@@ -184,24 +254,21 @@ void main() {
       expect(find.text('Maak mijn omgeving'), findsOneWidget);
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
-      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+      // Meteen het codescherm, in de app, met het adres erbij.
+      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
+      expect(_location(container), AppRoutes.signupCode);
       expect(find.text('Valleivogels 3 staat klaar'), findsOneWidget);
       expect(find.text('patrick@example.com'), findsOneWidget);
-      // Het webadres als bijzaak onder de knop.
-      expect(
-        find.textContaining(
-          'Ook op je laptop: valleivogels-3.assistje.nl',
-          findRichText: true,
-        ),
-        findsOneWidget,
-      );
+      // Geen tweede mail: de code staat al in de welkomstmail.
+      expect(http.requestsTo('POST /auth/request'), isEmpty);
+      // Geen programma en geen zelfgekozen bron meer in de aanmelding.
       expect(http.requestsTo(_submit).single.body, {
         'sport': 'football',
         'club_id': 412,
         'club_name': null,
         'designation': '3',
-        'name': 'Patrick van Setten',
-        'email': 'patrick@example.com',
+        'name': 'Sanne de Vries',
+        'email': 'sanne@example.com',
         'trainings': [
           {
             'weekday': 2,
@@ -222,24 +289,139 @@ void main() {
         'players_consent': true,
       });
 
-      await _tap(tester, find.byKey(const Key('signup-code-login')));
-      expect(http.requestsTo('POST /auth/request').single.body, {
-        'email': 'patrick@example.com',
-        'team': 'valleivogels-3',
-      });
-      expect(
-        _location(container),
-        '${AppRoutes.loginCode}?email=patrick%40example.com',
+      // De code uit de mail: ingelogd, en het nieuwe team is actief.
+      http.on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(
+          teams: [ApiFixtures.vogelsMembership(), _newTeamMembership()],
+        ),
       );
+      await tester.enterText(find.byKey(const Key('login-code')), '042917');
+      await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
+      expect(http.requestsTo('POST /auth/exchange').single.body, {
+        'email': 'patrick@example.com',
+        'code': '042917',
+        'device_name': 'iPhone',
+      });
+      await pumpUntil(
+        tester,
+        () =>
+            container.read(currentMembershipProvider)?.team.slug ==
+            'valleivogels-3',
+      );
+      expect(container.read(pendingSignupProvider), isNull);
     },
   );
 
-  testWidgets('deeplink ?sport=volleyball: geen sportstap, club zelf intikken, '
-      'programmastap; 422 springt terug naar het veld', (tester) async {
+  testWidgets('native velden: focus bij binnenkomen, Volgende en Gereed, '
+      'het juiste toetsenbord en autofill', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      AppRoutes.signup,
+      until: find.text('Voor welk team ben jij trainer?'),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options())
+        ..on(_clubs, 200, SignupFixtures.clubs())
+        ..on(_existing, 200, SignupFixtures.existing(found: false)),
+    );
+    await tester.pumpAndSettle();
+    // Eerst de sportchips: geen veld, dus geen toetsenbord.
+    expect(
+      FocusManager.instance.primaryFocus?.context?.widget,
+      isNot(isA<EditableText>()),
+    );
+
+    // Sport gekozen: het zoekveld krijgt focus.
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-football')));
+    expect(_focused(tester, const Key('signup-club-search')), isTrue);
+    final search = _field(tester, const Key('signup-club-search'));
+    expect(search.textInputAction, TextInputAction.search);
+    expect(search.autocorrect, isFalse);
+    expect(search.textCapitalization, TextCapitalization.words);
+
+    // Club gekozen: het elftal krijgt focus; Gereed = Verder.
+    await _type(tester, const Key('signup-club-search'), 'vogel');
+    await tester.pump(const Duration(milliseconds: 300));
+    await pumpUntilFound(tester, find.byKey(const ValueKey('signup-club-412')));
+    await _tap(tester, find.byKey(const ValueKey('signup-club-412')));
+    expect(_focused(tester, const Key('signup-designation')), isTrue);
+    final designation = _field(tester, const Key('signup-designation'));
+    expect(designation.textInputAction, TextInputAction.done);
+    expect(designation.autocorrect, isFalse);
+    expect(designation.textCapitalization, TextCapitalization.sentences);
+    await tester.enterText(find.byKey(const Key('signup-designation')), '3');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(_existing), hasLength(1));
+
+    // Stap 2: de naam krijgt focus; Volgende gaat naar het adres.
+    expect(find.text('Wie ben jij?'), findsOneWidget);
+    expect(_focused(tester, const Key('signup-name')), isTrue);
+    final name = _field(tester, const Key('signup-name'));
+    expect(name.keyboardType, TextInputType.name);
+    expect(name.autofillHints, [AutofillHints.name]);
+    expect(name.textInputAction, TextInputAction.next);
+    expect(name.textCapitalization, TextCapitalization.words);
+    await tester.enterText(find.byKey(const Key('signup-name')), 'Sanne');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(_focused(tester, const Key('signup-email')), isTrue);
+    final email = _field(tester, const Key('signup-email'));
+    expect(email.keyboardType, TextInputType.emailAddress);
+    expect(email.autofillHints, [AutofillHints.email]);
+    expect(email.textInputAction, TextInputAction.done);
+    expect(email.autocorrect, isFalse);
+    expect(email.enableSuggestions, isFalse);
+    expect(email.textCapitalization, TextCapitalization.none);
+
+    // Gereed zonder de vinkjes: blijft op de stap.
+    await tester.enterText(
+      find.byKey(const Key('signup-email')),
+      'sanne@example.com',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Wie ben jij?'), findsOneWidget);
+
+    // Met de vinkjes: Gereed is de knop.
+    await _agree(tester);
+    await tester.showKeyboard(find.byKey(const Key('signup-email')));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
+    // De trainingsdagen zijn geen veld: het toetsenbord is dicht.
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+  });
+
+  testWidgets('sport uit de link: het zoekveld heeft focus na de overgang; '
+      'naast een veld tikken sluit het toetsenbord', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      setup: (http) =>
+          http..on(_options, 200, SignupFixtures.options(sport: 'hockey')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('signup-sport-hockey')), findsNothing);
+    expect(find.text('STAP 1 VAN 3'), findsOneWidget);
+    expect(_focused(tester, const Key('signup-club-search')), isTrue);
+
+    // Tik op de lege grond rechtsboven.
+    await tester.tapAt(const Offset(590, 30));
+    await tester.pumpAndSettle();
+    expect(_focused(tester, const Key('signup-club-search')), isFalse);
+  });
+
+  testWidgets('deeplink ?sport=volleyball: geen sportchips, nieuwe club in het '
+      'subscherm, geen programmastap; 422 springt naar het veld met focus', (
+    tester,
+  ) async {
     final (_, http) = await _open(
       tester,
       AppRoutes.signupLink(sport: 'volleyball'),
-      until: find.text('Welke club?'),
+      until: find.byKey(const Key('signup-club-search')),
       setup: (http) => http
         ..on(_options, 200, SignupFixtures.options(sport: 'volleyball'))
         ..on(_clubs, 200, SignupFixtures.noClubs())
@@ -255,8 +437,9 @@ void main() {
     expect(http.requestsTo(_options).single.options.uri.queryParameters, {
       'sport': 'volleyball',
     });
-    expect(find.text('STAP 1 VAN 5'), findsOneWidget);
+    expect(find.text('STAP 1 VAN 3'), findsOneWidget);
     expect(find.byKey(const Key('signup-close')), findsOneWidget);
+    expect(find.byKey(const ValueKey('signup-sport-other')), findsNothing);
 
     await _type(tester, const Key('signup-club-search'), 'proef');
     await tester.pump(const Duration(milliseconds: 300));
@@ -269,47 +452,194 @@ void main() {
       findsOneWidget,
     );
 
+    // Het subscherm neemt de zoekterm mee en geeft het veld focus.
     await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
     expect(find.text('Hoe heet je club?'), findsOneWidget);
-    await _type(tester, const Key('signup-club-name'), 'HV De Proefclub');
-    await _tap(tester, find.byKey(const Key('signup-next')));
+    expect(find.byKey(const Key('signup-back')), findsOneWidget);
+    expect(_focused(tester, const Key('signup-club-name')), isTrue);
+    expect(
+      _field(tester, const Key('signup-club-name')).controller!.text,
+      'proef',
+    );
+    await tester.enterText(
+      find.byKey(const Key('signup-club-name')),
+      'HV De Proefclub',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
 
-    expect(find.text('Welk team?'), findsOneWidget);
+    // Terug op de kaart van stap 1, met de club als vlak.
+    expect(find.text('Voor welk team ben jij trainer?'), findsOneWidget);
+    expect(find.byKey(const Key('signup-club-manual-panel')), findsOneWidget);
+    expect(find.text('HV De Proefclub'), findsOneWidget);
+    expect(_focused(tester, const Key('signup-designation')), isTrue);
     await _type(tester, const Key('signup-designation'), 'DS1');
     await _tap(tester, find.byKey(const Key('signup-next')));
     // Ingetypte club: geen "staat er al"-vraag.
     expect(http.requestsTo(_existing), isEmpty);
 
-    await _type(tester, const Key('signup-name'), 'Patrick');
-    await _type(tester, const Key('signup-email'), 'patrick@example.com');
+    await _type(tester, const Key('signup-name'), 'Sanne');
+    await _type(tester, const Key('signup-email'), 'sanne@example.com');
     await _agree(tester);
     await _tap(tester, find.byKey(const Key('signup-next')));
-    expect(find.text('Verder'), findsOneWidget);
+    expect(find.text('STAP 3 VAN 3'), findsOneWidget);
+    expect(find.text('Maak mijn omgeving'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
-
-    expect(find.text('Waar staat jullie programma?'), findsOneWidget);
-    expect(find.text('STAP 5 VAN 5'), findsOneWidget);
-    await _type(
-      tester,
-      const Key('signup-feed'),
-      'https://api.nevobo.nl/export/team/x.ics',
-    );
-    await _tap(tester, find.byKey(const Key('signup-submit')));
 
     final body = http.requestsTo(_submit).single.body! as Map;
     expect(body['sport'], 'volleyball');
     expect(body['club_id'], isNull);
     expect(body['club_name'], 'HV De Proefclub');
     expect(body['designation'], 'DS1');
-    expect(
-      body['schedule_feed_url'],
-      'https://api.nevobo.nl/export/team/x.ics',
-    );
+    expect(body['schedule_feed_url'], isNull);
 
-    // Terug op "Wie ben jij?" met de fout bij het adres.
+    // Terug op "Wie ben jij?" met de fout bij het adres, dat focus heeft.
     expect(find.text('Wie ben jij?'), findsOneWidget);
     expect(find.text('Dit e-mailadres klopt niet.'), findsOneWidget);
+    expect(_focused(tester, const Key('signup-email')), isTrue);
+    expect(find.text('Sanne'), findsOneWidget);
   });
+
+  testWidgets('422 op het team: terug naar stap 1, het veld krijgt focus', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
+        ..on(
+          _submit,
+          422,
+          SignupFixtures.validation({
+            'designation': ['Deze teamnaam kunnen we niet gebruiken.'],
+            'email': ['Dit e-mailadres klopt niet.'],
+          }),
+        ),
+    );
+    await _hockeyToTrainings(tester);
+    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
+
+    // De eerste fout in de flow wint: het team, op stap 1.
+    expect(find.text('STAP 1 VAN 3'), findsOneWidget);
+    expect(
+      find.text('Deze teamnaam kunnen we niet gebruiken.'),
+      findsOneWidget,
+    );
+    expect(_focused(tester, const Key('signup-designation')), isTrue);
+    expect(
+      _field(tester, const Key('signup-designation')).controller!.text,
+      'Heren 3',
+    );
+    // Aanpassen haalt de fout weg.
+    await _type(tester, const Key('signup-designation'), 'Heren 4');
+    expect(find.text('Deze teamnaam kunnen we niet gebruiken.'), findsNothing);
+  });
+
+  testWidgets('geen verbinding bij versturen: alles blijft staan, Daan zegt '
+      'het, en opnieuw lukt', (tester) async {
+    final (container, http) = await _open(
+      tester,
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      setup: (http) {
+        http
+          ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
+          ..routes[_submit] = (request) => throw DioException.connectionError(
+            requestOptions: request.options,
+            reason: 'offline',
+          );
+      },
+    );
+    await _hockeyToTrainings(tester);
+    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
+    expect(
+      find.text(
+        'Geen verbinding. Controleer je internet en probeer het opnieuw.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Opnieuw'), findsOneWidget);
+    // Geen technische tekst in beeld.
+    expect(find.textContaining('offline'), findsNothing);
+    expect(find.textContaining('Exception'), findsNothing);
+
+    // Terug: wat je invulde staat er nog.
+    await _tap(tester, find.byKey(const Key('signup-back')));
+    expect(_field(tester, const Key('signup-name')).controller!.text, 'Sanne');
+    expect(
+      _field(tester, const Key('signup-email')).controller!.text,
+      'sanne@example.com',
+    );
+    await _tap(tester, find.byKey(const Key('signup-next')));
+
+    http.on(_submit, 202, SignupFixtures.sent());
+    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
+    await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
+    expect(_location(container), AppRoutes.signupCode);
+  });
+
+  testWidgets('Android-terug: vorige stap met de invoer erin, op de eerste '
+      'stap sluiten', (tester) async {
+    final (container, _) = await _open(
+      tester,
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      setup: (http) =>
+          http..on(_options, 200, SignupFixtures.options(sport: 'hockey')),
+    );
+    await _hockeyToYou(tester);
+    await _type(tester, const Key('signup-name'), 'Sanne');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Voor welk team ben jij trainer?'), findsOneWidget);
+    expect(find.text('HC Proef'), findsOneWidget);
+    expect(
+      _field(tester, const Key('signup-designation')).controller!.text,
+      'Heren 3',
+    );
+    expect(_focused(tester, const Key('signup-designation')), isTrue);
+
+    // Weer vooruit: de naam staat er nog.
+    await _tap(tester, find.byKey(const Key('signup-next')));
+    expect(_field(tester, const Key('signup-name')).controller!.text, 'Sanne');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_location(container), AppRoutes.login);
+  });
+
+  testWidgets(
+    'iOS: vegen vanaf de linkerrand is de vorige stap',
+    (tester) async {
+      await _open(
+        tester,
+        AppRoutes.signupLink(sport: 'hockey'),
+        until: find.byKey(const Key('signup-club-search')),
+        setup: (http) =>
+            http..on(_options, 200, SignupFixtures.options(sport: 'hockey')),
+      );
+      // Op de eerste stap is er niets om naartoe terug te vegen.
+      expect(find.byKey(const Key('signup-edge-swipe')), findsNothing);
+      await _hockeyToYou(tester);
+
+      await tester.dragFrom(const Offset(4, 600), const Offset(240, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Voor welk team ben jij trainer?'), findsOneWidget);
+      expect(
+        _field(tester, const Key('signup-designation')).controller!.text,
+        'Heren 3',
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets(
     'elftal staat er al: melding, dan toch een nieuwe → duplicate_ok',
@@ -317,7 +647,7 @@ void main() {
       final (container, http) = await _open(
         tester,
         AppRoutes.signupLink(sport: 'football'),
-        until: find.text('Welke club?'),
+        until: find.byKey(const Key('signup-club-search')),
         setup: (http) => http
           ..on(_options, 200, SignupFixtures.options(sport: 'football'))
           ..on(_clubs, 200, SignupFixtures.clubs())
@@ -336,70 +666,67 @@ void main() {
       await _tap(tester, find.byKey(const Key('signup-next')));
 
       expect(find.byKey(const ValueKey('signup-taken')), findsOneWidget);
+      expect(find.text('STAP 1 VAN 3'), findsOneWidget);
       expect(find.text('Valleivogels 3 staat er al'), findsOneWidget);
       expect(find.text('Inloggen op Valleivogels 3'), findsOneWidget);
 
-      // Ander team kiezen: terug naar het veld.
+      // Ander team kiezen: terug naar het veld, met focus.
       await _tap(tester, find.byKey(const Key('signup-taken-other')));
       expect(find.byKey(const Key('signup-designation')), findsOneWidget);
+      expect(_focused(tester, const Key('signup-designation')), isTrue);
       await _tap(tester, find.byKey(const Key('signup-next')));
       await _tap(tester, find.byKey(const Key('signup-taken-create')));
 
       expect(find.text('Wie ben jij?'), findsOneWidget);
-      await _type(tester, const Key('signup-name'), 'Patrick');
-      await _type(tester, const Key('signup-email'), 'patrick@example.com');
+      await _type(tester, const Key('signup-name'), 'Sanne');
+      await _type(tester, const Key('signup-email'), 'sanne@example.com');
       await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
-      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+      // `already`: hetzelfde codescherm, met Daans uitleg.
+      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
       expect(
         (http.requestsTo(_submit).single.body! as Map)['duplicate_ok'],
         true,
       );
       expect(find.text('Je hebt Valleivogels 3 al'), findsOneWidget);
+      expect(find.textContaining('dus ik maak er geen tweede'), findsOneWidget);
 
-      // Sluiten → loginscherm (uitgelogd).
-      await _tap(tester, find.byKey(const Key('join-close')));
+      // Terug → loginscherm (uitgelogd), en de aanmelding is opgeruimd.
+      await _tap(tester, find.byKey(const Key('signup-code-back')));
       expect(_location(container), AppRoutes.login);
+      expect(container.read(pendingSignupProvider), isNull);
     },
   );
 
-  testWidgets(
-    'errors.duplicate van de server toont de melding op de teamstap',
-    (tester) async {
-      final (_, http) = await _open(
-        tester,
-        AppRoutes.signupLink(sport: 'hockey'),
-        until: find.text('Welke club?'),
-        setup: (http) => http
-          ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
-          ..on(
-            _submit,
-            422,
-            SignupFixtures.validation({
-              'duplicate': [SignupFixtures.duplicateMessage],
-            }),
-          ),
-      );
+  testWidgets('errors.duplicate van de server toont de melding op stap 1', (
+    tester,
+  ) async {
+    final (_, http) = await _open(
+      tester,
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
+        ..on(
+          _submit,
+          422,
+          SignupFixtures.validation({
+            'duplicate': [SignupFixtures.duplicateMessage],
+          }),
+        ),
+    );
 
-      await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
-      await _type(tester, const Key('signup-club-name'), 'HC Proef');
-      await _tap(tester, find.byKey(const Key('signup-next')));
-      await _type(tester, const Key('signup-designation'), 'Heren 3');
-      await _tap(tester, find.byKey(const Key('signup-next')));
-      await _type(tester, const Key('signup-name'), 'Patrick');
-      await _type(tester, const Key('signup-email'), 'patrick@example.com');
-      await _agree(tester);
-      await _tap(tester, find.byKey(const Key('signup-next')));
-      await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
+    await _hockeyToTrainings(tester);
+    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
-      expect(find.text('Dit team staat er al'), findsOneWidget);
-      expect(find.text(SignupFixtures.duplicateMessage), findsOneWidget);
-      expect(find.byKey(const Key('signup-taken-login')), findsNothing);
-      expect(http.requestsTo(_submit), hasLength(1));
-    },
-  );
+    expect(find.text('STAP 1 VAN 3'), findsOneWidget);
+    expect(find.text('Dit team staat er al'), findsOneWidget);
+    expect(find.text(SignupFixtures.duplicateMessage), findsOneWidget);
+    expect(find.byKey(const Key('signup-taken-login')), findsNothing);
+    expect(http.requestsTo(_submit), hasLength(1));
+  });
 
   testWidgets('429 bij versturen: eigen melding, blijft op de stap', (
     tester,
@@ -407,21 +734,13 @@ void main() {
     await _open(
       tester,
       AppRoutes.signupLink(sport: 'hockey'),
-      until: find.text('Welke club?'),
+      until: find.byKey(const Key('signup-club-search')),
       setup: (http) => http
         ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
         ..on(_submit, 429, SignupFixtures.throttled()),
     );
 
-    await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
-    await _type(tester, const Key('signup-club-name'), 'HC Proef');
-    await _tap(tester, find.byKey(const Key('signup-next')));
-    await _type(tester, const Key('signup-designation'), 'Heren 3');
-    await _tap(tester, find.byKey(const Key('signup-next')));
-    await _type(tester, const Key('signup-name'), 'Patrick');
-    await _type(tester, const Key('signup-email'), 'patrick@example.com');
-    await _agree(tester);
-    await _tap(tester, find.byKey(const Key('signup-next')));
+    await _hockeyToTrainings(tester);
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
     expect(
@@ -434,20 +753,36 @@ void main() {
     expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
   });
 
-  testWidgets('terug-knop loopt de stappen terug, sluiten op de eerste', (
-    tester,
-  ) async {
+  testWidgets('terug-knop: subscherm dicht, stappen terug, sluiten op de '
+      'eerste', (tester) async {
     final (container, _) = await _open(
       tester,
       AppRoutes.signup,
-      until: find.text('Welke sport?'),
+      until: find.text('Voor welk team ben jij trainer?'),
       setup: (http) => http..on(_options, 200, SignupFixtures.options()),
     );
 
     await _tap(tester, find.byKey(const ValueKey('signup-sport-hockey')));
-    expect(find.text('Welke club?'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
+    expect(find.text('Hoe heet je club?'), findsOneWidget);
+    // Terug zonder naam: geen ingetikte club, weer het zoekveld.
     await _tap(tester, find.byKey(const Key('signup-back')));
-    expect(find.text('Welke sport?'), findsOneWidget);
+    expect(find.byKey(const Key('signup-club-search')), findsOneWidget);
+    expect(find.byKey(const Key('signup-club-manual-panel')), findsNothing);
+
+    await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
+    await _type(tester, const Key('signup-club-name'), 'HC Proef');
+    // Terug met een naam: de club blijft staan, tik erop om aan te passen.
+    await _tap(tester, find.byKey(const Key('signup-back')));
+    expect(find.byKey(const Key('signup-club-manual-panel')), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('signup-club-manual-panel')));
+    expect(find.text('Hoe heet je club?'), findsOneWidget);
+    expect(
+      _field(tester, const Key('signup-club-name')).controller!.text,
+      'HC Proef',
+    );
+    await _tap(tester, find.byKey(const Key('signup-club-done')));
+
     await _tap(tester, find.byKey(const Key('signup-close')));
     expect(_location(container), AppRoutes.login);
   });
@@ -456,13 +791,13 @@ void main() {
     final (_, http) = await _open(
       tester,
       AppRoutes.signup,
-      until: find.text('Welke sport?'),
+      until: find.text('Voor welk team ben jij trainer?'),
       setup: (http) => http
         ..on(_options, 200, SignupFixtures.options())
         ..on(_other, 202, SignupFixtures.requested()),
     );
 
-    await _tap(tester, find.byKey(const Key('signup-other-sport-link')));
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
     expect(find.text('Welke sport doen jullie?'), findsOneWidget);
     expect(
       find.text(
@@ -473,8 +808,8 @@ void main() {
     );
     await _type(tester, const Key('signup-other-sport'), 'Handbal');
     await _type(tester, const Key('signup-other-club'), 'HV De Proefclub');
-    await _type(tester, const Key('signup-other-name'), 'Patrick van Setten');
-    await _type(tester, const Key('signup-other-email'), 'patrick@example.com');
+    await _type(tester, const Key('signup-other-name'), 'Sanne de Vries');
+    await _type(tester, const Key('signup-other-email'), 'sanne@example.com');
     await _tap(tester, find.byKey(const Key('signup-other-submit')));
 
     await pumpUntilFound(
@@ -489,8 +824,8 @@ void main() {
     expect(http.requestsTo(_other).single.body, {
       'sport': 'Handbal',
       'club_name': 'HV De Proefclub',
-      'name': 'Patrick van Setten',
-      'email': 'patrick@example.com',
+      'name': 'Sanne de Vries',
+      'email': 'sanne@example.com',
     });
   });
 
@@ -498,7 +833,7 @@ void main() {
     await _open(
       tester,
       AppRoutes.signup,
-      until: find.text('Welke sport?'),
+      until: find.text('Voor welk team ben jij trainer?'),
       setup: (http) => http
         ..on(_options, 200, SignupFixtures.options())
         ..on(
@@ -510,11 +845,11 @@ void main() {
         ),
     );
 
-    await _tap(tester, find.byKey(const Key('signup-other-sport-link')));
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
     await _type(tester, const Key('signup-other-sport'), 'Handbal');
     await _type(tester, const Key('signup-other-club'), '???');
-    await _type(tester, const Key('signup-other-name'), 'Patrick');
-    await _type(tester, const Key('signup-other-email'), 'patrick@example.com');
+    await _type(tester, const Key('signup-other-name'), 'Sanne');
+    await _type(tester, const Key('signup-other-email'), 'sanne@example.com');
     await _tap(tester, find.byKey(const Key('signup-other-submit')));
 
     expect(
@@ -522,6 +857,183 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('signup-requested')), findsNothing);
+    // Het foute veld krijgt focus; typen haalt de fout weg.
+    expect(_focused(tester, const Key('signup-other-club')), isTrue);
+    await _type(tester, const Key('signup-other-club'), 'HV Proef');
+    expect(find.text('Deze clubnaam kunnen we niet gebruiken.'), findsNothing);
+  });
+
+  testWidgets('andere sport: native velden (focus, Volgende/Gereed, '
+      'toetsenbord en autofill)', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      AppRoutes.signup,
+      until: find.text('Voor welk team ben jij trainer?'),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options())
+        ..on(_other, 202, SignupFixtures.requested()),
+    );
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
+
+    // Het eerste veld heeft focus.
+    expect(_focused(tester, const Key('signup-other-sport')), isTrue);
+    final sport = _field(tester, const Key('signup-other-sport'));
+    expect(sport.textInputAction, TextInputAction.next);
+    expect(sport.keyboardType, TextInputType.text);
+    expect(sport.textCapitalization, TextCapitalization.sentences);
+    expect(sport.autofocus, isFalse);
+
+    final club = _field(tester, const Key('signup-other-club'));
+    expect(club.textInputAction, TextInputAction.next);
+    expect(club.textCapitalization, TextCapitalization.words);
+    expect(club.autocorrect, isFalse);
+    expect(club.autofillHints, isNull);
+
+    final name = _field(tester, const Key('signup-other-name'));
+    expect(name.keyboardType, TextInputType.name);
+    expect(name.autofillHints, [AutofillHints.name]);
+    expect(name.textInputAction, TextInputAction.next);
+    expect(name.textCapitalization, TextCapitalization.words);
+
+    final email = _field(tester, const Key('signup-other-email'));
+    expect(email.keyboardType, TextInputType.emailAddress);
+    expect(email.autofillHints, [AutofillHints.email]);
+    expect(email.textInputAction, TextInputAction.done);
+    expect(email.autocorrect, isFalse);
+    expect(email.enableSuggestions, isFalse);
+    expect(email.textCapitalization, TextCapitalization.none);
+    // Naam en adres horen bij elkaar voor autofill.
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('signup-other-email')),
+        matching: find.byType(AutofillGroup),
+      ),
+      findsOneWidget,
+    );
+
+    // Volgende gaat het rijtje af.
+    await tester.enterText(
+      find.byKey(const Key('signup-other-sport')),
+      'Handbal',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(_focused(tester, const Key('signup-other-club')), isTrue);
+    await tester.enterText(
+      find.byKey(const Key('signup-other-club')),
+      'HV De Proefclub',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(_focused(tester, const Key('signup-other-name')), isTrue);
+    await tester.enterText(find.byKey(const Key('signup-other-name')), 'Sanne');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(_focused(tester, const Key('signup-other-email')), isTrue);
+
+    // Gereed met een half adres: niets verstuurd, focus blijft.
+    await tester.enterText(
+      find.byKey(const Key('signup-other-email')),
+      'sanne',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(_other), isEmpty);
+    expect(_focused(tester, const Key('signup-other-email')), isTrue);
+
+    // Gereed met alles ingevuld: verstuurt de aanvraag.
+    await tester.enterText(
+      find.byKey(const Key('signup-other-email')),
+      'sanne@example.com',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('signup-requested')),
+    );
+    expect(http.requestsTo(_other), hasLength(1));
+  });
+
+  testWidgets('andere sport: naast tikken sluit het toetsenbord, terug houdt '
+      'de invoer', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.signup,
+      until: find.text('Voor welk team ben jij trainer?'),
+      setup: (http) => http..on(_options, 200, SignupFixtures.options()),
+    );
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
+    await _type(tester, const Key('signup-other-sport'), 'Handbal');
+    await _type(tester, const Key('signup-other-club'), 'HV De Proefclub');
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+
+    // Naast een veld tikken (op de kop): toetsenbord dicht.
+    await tester.tap(find.text('Welke sport doen jullie?'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+
+    // Android-terug: weer stap 1.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('signup-other')), findsNothing);
+    expect(find.text('Voor welk team ben jij trainer?'), findsOneWidget);
+
+    // Weer "Andere sport": de invoer staat er nog, focus op het eerste
+    // lege veld.
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
+    expect(
+      _field(tester, const Key('signup-other-sport')).controller!.text,
+      'Handbal',
+    );
+    expect(
+      _field(tester, const Key('signup-other-club')).controller!.text,
+      'HV De Proefclub',
+    );
+    expect(_focused(tester, const Key('signup-other-name')), isTrue);
+  });
+
+  testWidgets('andere sport: geen verbinding laat de invoer staan, opnieuw '
+      'lukt', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      AppRoutes.signup,
+      until: find.text('Voor welk team ben jij trainer?'),
+      setup: (http) {
+        http
+          ..on(_options, 200, SignupFixtures.options())
+          ..routes[_other] = (request) => throw DioException.connectionError(
+            requestOptions: request.options,
+            reason: 'offline',
+          );
+      },
+    );
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
+    await _type(tester, const Key('signup-other-sport'), 'Handbal');
+    await _type(tester, const Key('signup-other-club'), 'HV De Proefclub');
+    await _type(tester, const Key('signup-other-name'), 'Sanne');
+    await _type(tester, const Key('signup-other-email'), 'sanne@example.com');
+    await _tap(tester, find.byKey(const Key('signup-other-submit')));
+
+    expect(
+      find.text(
+        'Geen verbinding. Controleer je internet en probeer het opnieuw.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Opnieuw'), findsOneWidget);
+    expect(find.textContaining('offline'), findsNothing);
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(
+      _field(tester, const Key('signup-other-email')).controller!.text,
+      'sanne@example.com',
+    );
+
+    http.on(_other, 202, SignupFixtures.requested());
+    await _tap(tester, find.byKey(const Key('signup-other-submit')));
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('signup-requested')),
+    );
   });
 
   testWidgets('laadfout → opnieuw', (tester) async {
@@ -538,7 +1050,7 @@ void main() {
 
     api.on(_options, 200, SignupFixtures.options());
     await _tap(tester, find.text('Opnieuw'));
-    await pumpUntilFound(tester, find.text('Welke sport?'));
+    await pumpUntilFound(tester, find.text('Voor welk team ben jij trainer?'));
   });
 
   testWidgets('ingelogd zonder team: knop op het geen-teamscherm, na aanmelden '
@@ -553,18 +1065,10 @@ void main() {
     );
     expect(find.text('Team aanmelden'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('no-team-signup')));
-    await pumpUntilFound(tester, find.text('Welke club?'));
+    await pumpUntilFound(tester, find.byKey(const Key('signup-club-search')));
     expect(_location(container), AppRoutes.signup);
 
-    await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
-    await _type(tester, const Key('signup-club-name'), 'HC Proef');
-    await _tap(tester, find.byKey(const Key('signup-next')));
-    await _type(tester, const Key('signup-designation'), 'Heren 3');
-    await _tap(tester, find.byKey(const Key('signup-next')));
-    await _type(tester, const Key('signup-name'), 'Sam de Vries');
-    await _type(tester, const Key('signup-email'), 'sam@example.com');
-    await _agree(tester);
-    await _tap(tester, find.byKey(const Key('signup-next')));
+    await _hockeyToTrainings(tester);
 
     final meCalls = http.requestsTo('GET /me').length;
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));

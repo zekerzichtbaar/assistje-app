@@ -18,54 +18,34 @@ void main() {
   });
 
   group('stappen', () {
-    final options = SignupOptions.fromJson(
-      SignupFixtures.options()['data'] as Map<String, dynamic>,
-    );
-
-    test('zonder sport uit de link: begin bij de sportkeuze', () {
-      expect(signupSteps(sportFromLink: false, chosen: null), [
-        SignupStep.sport,
-        SignupStep.club,
+    test('precies drie: sport/club/team, jij, trainingen; geen programma', () {
+      expect(signupSteps, [
         SignupStep.team,
         SignupStep.you,
         SignupStep.trainings,
       ]);
-    });
-
-    test('sport uit de link: geen sportstap; feed-sport: programmastap', () {
       expect(
-        signupSteps(
-          sportFromLink: true,
-          chosen: options.sportFor('volleyball'),
-        ),
-        [
-          SignupStep.club,
-          SignupStep.team,
-          SignupStep.you,
-          SignupStep.trainings,
-          SignupStep.programme,
-        ],
+        SignupStep.values.map((s) => s.name),
+        isNot(contains('programme')),
       );
-      // `paste` (voetbal) en geen import (hockey): geen programmastap.
-      for (final sport in ['football', 'hockey']) {
-        expect(
-          signupSteps(sportFromLink: true, chosen: options.sportFor(sport)),
-          isNot(contains(SignupStep.programme)),
-          reason: sport,
-        );
-      }
     });
 
     test('veldfout → stap', () {
-      expect(signupStepOf('sport'), SignupStep.sport);
-      expect(signupStepOf('club_id'), SignupStep.club);
-      expect(signupStepOf('club_name'), SignupStep.club);
-      expect(signupStepOf('logo'), SignupStep.club);
-      expect(signupStepOf('designation'), SignupStep.team);
-      expect(signupStepOf('duplicate'), SignupStep.team);
+      for (final field in [
+        'sport',
+        'club_id',
+        'club_name',
+        'logo',
+        'designation',
+        'duplicate',
+      ]) {
+        expect(signupStepOf(field), SignupStep.team, reason: field);
+      }
+      expect(signupStepOf('name'), SignupStep.you);
       expect(signupStepOf('email'), SignupStep.you);
       expect(signupStepOf('trainings.1.ends_at'), SignupStep.trainings);
-      expect(signupStepOf('schedule_feed_url'), SignupStep.programme);
+      // Het programma zit niet meer in de aanmelding.
+      expect(signupStepOf('schedule_feed_url'), isNull);
       expect(signupStepOf('iets'), isNull);
     });
 
@@ -130,7 +110,9 @@ void main() {
         SignupFixtures.sent()['data'] as Map<String, dynamic>,
       );
 
-      await container.read(signupFlowProvider).requestLoginCode(sent);
+      await container
+          .read(signupFlowProvider)
+          .requestLoginCode(email: sent.email, teamSlug: sent.team.slug);
 
       expect(backend.http.requestsTo('POST /auth/request').single.body, {
         'email': 'patrick@example.com',

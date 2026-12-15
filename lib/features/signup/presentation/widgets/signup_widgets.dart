@@ -137,10 +137,12 @@ class SignupField extends StatelessWidget {
     this.hint,
     this.error,
     this.autofocus = false,
+    this.focusNode,
     this.keyboardType,
     this.autofillHints,
     this.textCapitalization = TextCapitalization.none,
     this.autocorrect = true,
+    this.enableSuggestions = true,
     this.maxLength,
     this.onChanged,
     this.onSubmitted,
@@ -157,10 +159,15 @@ class SignupField extends StatelessWidget {
   final String? hint;
   final String? error;
   final bool autofocus;
+
+  /// Van het scherm, zodat het de focus kan zetten: bij binnenkomen van een
+  /// stap, met Volgende en bij een fout van de server.
+  final FocusNode? focusNode;
   final TextInputType? keyboardType;
   final Iterable<String>? autofillHints;
   final TextCapitalization textCapitalization;
   final bool autocorrect;
+  final bool enableSuggestions;
   final int? maxLength;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -183,10 +190,12 @@ class SignupField extends StatelessWidget {
             key: fieldKey,
             controller: controller,
             autofocus: autofocus,
+            focusNode: focusNode,
             keyboardType: keyboardType,
             autofillHints: autofillHints,
             textCapitalization: textCapitalization,
             autocorrect: autocorrect,
+            enableSuggestions: enableSuggestions,
             maxLength: maxLength,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
@@ -207,6 +216,35 @@ class SignupField extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Zet de focus op [node] zodra de route-overgang van [context] klaar is
+/// en het frame staat. Niet `autofocus`: tijdens de overgang ruimt het
+/// vorige scherm (met zijn AutofillGroup) nog op en sluit dan de
+/// toetsenbordverbinding, zodat het toetsenbord meteen weer dichtklapt
+/// (zoals bij de inlogcode). [mounted] zegt of het scherm er nog is.
+void focusWhenSettled(
+  BuildContext context,
+  FocusNode node, {
+  required bool Function() mounted,
+}) {
+  void focus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted() && node.context != null && !node.hasFocus) {
+      node.requestFocus();
+    }
+  });
+  final animation = ModalRoute.of(context)?.animation;
+  if (animation == null || animation.isCompleted) {
+    focus();
+    return;
+  }
+  late final AnimationStatusListener listener;
+  listener = (status) {
+    if (status != AnimationStatus.completed) return;
+    animation.removeStatusListener(listener);
+    focus();
+  };
+  animation.addStatusListener(listener);
 }
 
 /// Het logo van een club in een vast vak; zonder logo de beginletter in een

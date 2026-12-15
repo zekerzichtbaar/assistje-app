@@ -53,6 +53,8 @@ class AuditScreen {
     this.label,
     this.contrastFalsePositives = const [],
     this.platform = TargetPlatform.iOS,
+    this.signedIn = true,
+    this.prefs,
   });
 
   final String path;
@@ -69,6 +71,14 @@ class AuditScreen {
   /// Platformgedrag (standaard iOS); Android voor schermen die daar anders
   /// zijn (bv. de clubicoon-kaart op het profiel).
   final TargetPlatform platform;
+
+  /// Uitgelogd starten (aanmelden, meedoen via de teamlink).
+  final bool signedIn;
+
+  /// Wat er bij de start al op het toestel staat (SharedPreferences): een
+  /// lopende aanmelding of join, of een Daan-tip die nog moet. Een functie,
+  /// zodat tijdstempels bij de test horen en niet verlopen.
+  final Map<String, Object> Function()? prefs;
 }
 
 /// Contrast-vals-alarm op elk scherm: het tablabel "Meer" staat op promax op
@@ -260,7 +270,10 @@ void registerAudit(List<AuditScreen> screens) {
               features: auditFeatures,
               hasPoule: true,
             );
-            final backend = TestBackend(token: '12|abc');
+            final backend = TestBackend(
+              token: screen.signedIn ? '12|abc' : null,
+              prefs: screen.prefs?.call(),
+            );
             await backend.init();
             backend.http
               ..on('GET /me', 200, ApiFixtures.meResponse(teams: [membership]))

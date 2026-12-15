@@ -97,4 +97,48 @@ void main() {
     backend.http.on('GET /teams/3/onboarding', 200, {'data': <Object>[]});
     await expectLater(repository.fetch(3), throwsA(isA<UnknownApiException>()));
   });
+
+  test('recordAttribution stuurt de herkomst en leest saved', () async {
+    backend.http.on('POST /teams/3/onboarding/attribution', 200, {
+      'data': {'saved': true},
+    });
+    final saved = await repository.recordAttribution(3, {
+      'utm_source': 'instagram',
+      'utm_medium': 'zelf-opgegeven',
+    });
+
+    expect(saved, isTrue);
+    expect(
+      backend.http
+          .requestsTo('POST /teams/3/onboarding/attribution')
+          .single
+          .body,
+      {
+        'attribution': {
+          'utm_source': 'instagram',
+          'utm_medium': 'zelf-opgegeven',
+        },
+      },
+    );
+  });
+
+  test('recordAttribution: stond er al een herkomst, dan false', () async {
+    backend.http.on('POST /teams/3/onboarding/attribution', 200, {
+      'data': {'saved': false},
+    });
+    expect(
+      await repository.recordAttribution(3, {'utm_source': 'tiktok'}),
+      isFalse,
+    );
+  });
+
+  test('recordAttribution: 403 wordt een ForbiddenException', () async {
+    backend.http.on('POST /teams/3/onboarding/attribution', 403, {
+      'message': 'Geen toegang.',
+    });
+    expect(
+      () => repository.recordAttribution(3, {'utm_source': 'tiktok'}),
+      throwsA(isA<ForbiddenException>()),
+    );
+  });
 }

@@ -44,6 +44,18 @@
   },
   "loginCodeResend": "Stuur een nieuwe code",
   "loginCodeResent": "Nieuwe code verstuurd. Kijk in je mail.",
+  "loginCodeResendIn": "Nieuwe code over {seconds} s",
+  "@loginCodeResendIn": {
+    "description": "Wachttijd voor 'Stuur een nieuwe code' op het codescherm",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "27"
+      }
+    }
+  },
+  "loginCodeOpenMail": "Open je mail",
+  "loginCodeOpenMailFailed": "Je mail-app ging niet open. Open hem even zelf.",
   "loginCodeOtherEmail": "Ander e-mailadres",
   "loginTeamLink": "Ik heb een teamlink",
   "loginTeamLinkMissing": "Geen teamlink gevonden. Kopieer de link uit de groepsapp en tik dan nog een keer."

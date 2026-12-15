@@ -1,5 +1,7 @@
 package nl.assistje.app
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,9 +23,25 @@ class MainActivity : FlutterActivity() {
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     // Herkomst en teamlink uit de winkellink (lib/core/attribution).
                     "installReferrer" -> InstallReferrer.read(applicationContext, result)
+                    // "Open je mail" op het codescherm (lib/core/auth/mail_app_launcher.dart).
+                    "openMailApp" -> result.success(openMailApp())
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Opent de mail-app op de inbox (geen nieuw bericht). Staan er meerdere,
+     * dan laat Android kiezen. `false` als er geen mail-app is.
+     */
+    private fun openMailApp(): Boolean = try {
+        startActivity(
+            Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
     }
 
     override fun onStop() {

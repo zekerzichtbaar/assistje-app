@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/auth/auth_controller.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -13,54 +12,21 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/door_board.dart';
 import '../../../join/presentation/widgets/join_board.dart';
 import '../../../player_management/application/share_service.dart';
-import '../../application/signup_controller.dart';
 import '../../data/models/signup_models.dart';
 import 'signup_board.dart';
-import 'signup_widgets.dart';
 
-/// "Check je mail" (PWA `Signup/Sent.tsx`): de omgeving staat er, de
-/// inloglink ligt in de mailbox. Uitgelogd biedt de app daarnaast een
-/// inlogcode aan (`POST /auth/request` met de teamslug → codescherm).
-class SignupSentView extends ConsumerStatefulWidget {
+/// "Staat klaar" na een aanmelding terwijl je al ingelogd bent (PWA
+/// `Signup/Sent.tsx`): de omgeving staat er, de link ligt ook in de mailbox.
+/// Uitgelogd gaat de app meteen naar het codescherm (`SignupCodeScreen`).
+class SignupSentView extends StatelessWidget {
   const SignupSentView({required this.sent, super.key});
 
   final SignupSent sent;
 
   @override
-  ConsumerState<SignupSentView> createState() => _SignupSentViewState();
-}
-
-class _SignupSentViewState extends ConsumerState<SignupSentView> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _codeLogin() async {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref.read(signupFlowProvider).requestLoginCode(widget.sent);
-      if (!mounted) return;
-      context.goNamed(
-        AppRoutes.loginCodeName,
-        queryParameters: {'email': widget.sent.email},
-      );
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = signupErrorText(l10n, error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final sent = widget.sent;
-    final signedIn = ref.watch(authControllerProvider) == AuthStatus.signedIn;
     final address = sent.team.url.replaceFirst(RegExp('^https?://'), '');
-    final error = _error;
     return DoorBoardCard(
       key: const ValueKey('signup-sent'),
       children: [
@@ -81,20 +47,11 @@ class _SignupSentViewState extends ConsumerState<SignupSentView> {
           key: const Key('signup-sent-email'),
           child: Text(sent.email, textAlign: TextAlign.center),
         ),
-        if (error != null) DoorBoardNote(text: error, error: true),
-        if (!signedIn && sent.email.isNotEmpty)
-          DoorBoardButton(
-            key: const Key('signup-code-login'),
-            label: l10n.signupSentCodeLogin,
-            busy: _busy,
-            onPressed: _codeLogin,
-          )
-        else
-          DoorBoardButton(
-            key: const Key('signup-to-app'),
-            label: l10n.signupToApp,
-            onPressed: () => context.go(AppRoutes.home),
-          ),
+        DoorBoardButton(
+          key: const Key('signup-to-app'),
+          label: l10n.signupToApp,
+          onPressed: () => context.go(AppRoutes.home),
+        ),
         // Bijzaak: het team staat ook op het web, handig op de laptop.
         if (address.isNotEmpty)
           Center(

@@ -9,8 +9,8 @@ import '../../data/models/onboarding_models.dart';
 import 'onboarding_ui.dart';
 
 /// Eén rij in de gegroepeerde lijst (`StepRow` in de PWA). Gedaan = één regel
-/// met een vinkje en aantikbaar, nu = open met de ene knop, straks = titel en
-/// een regel tekst, gedimd.
+/// met een vinkje en aantikbaar, nu = open met de ene knop (of met [action],
+/// wat je in de stap zelf doet), straks = titel en een regel tekst, gedimd.
 ///
 /// De rij van het bord Profiel (12/14, titel 700 16, tekst 13/14), de tekening
 /// in een crème vak met inkrand, gedaan als veldgroen stickertje met een
@@ -25,6 +25,7 @@ class OnboardingStepRow extends StatelessWidget {
     required this.scheduleRequest,
     required this.waiting,
     required this.onOpen,
+    this.action,
   });
 
   final OnboardingStep step;
@@ -38,6 +39,10 @@ class OnboardingStepRow extends StatelessWidget {
   final bool waiting;
 
   final VoidCallback onOpen;
+
+  /// Wat de huidige stap zelf laat doen, in plaats van de ene knop naar een
+  /// ander scherm (de teamlink delen, het programma koppelen).
+  final Widget? action;
 
   /// De titel zonder punt aan het eind.
   String get _title => step.title.endsWith('.')
@@ -168,7 +173,10 @@ class OnboardingStepRow extends StatelessWidget {
                 ),
               ],
             ),
-            if (current && !waiting) ...[
+            if (current && action != null) ...[
+              const SizedBox(height: 14),
+              action!,
+            ] else if (current && !waiting) ...[
               const SizedBox(height: 14),
               PrimaryButton(
                 key: ValueKey('onboarding-step-${step.key}-cta'),

@@ -86,7 +86,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   return (container, backend.http);
 }
 
-/// Naar de teamlink, uitgelogd, tot de rolkeuze er staat.
+/// Naar de teamlink, uitgelogd, tot het eerste scherm (namenlijst) er staat.
 Future<(ProviderContainer, FakeHttpAdapter)> _openJoin(
   WidgetTester tester, {
   bool dark = false,
@@ -98,7 +98,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _openJoin(
 }) => _open(
   tester,
   location: AppRoutes.joinLink(JoinFixtures.token),
-  until: find.byKey(const Key('join-role-player')),
+  until: find.byKey(const Key('join-role-spectator')),
   dark: dark,
   size: size,
   top: top,
@@ -119,7 +119,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Van de rolkeuze naar het e-mailveld, als toeschouwer "Oma".
+/// Van het eerste scherm naar het e-mailveld, als toeschouwer "Oma".
 Future<void> _toEmail(WidgetTester tester) async {
   await _tap(tester, find.byKey(const Key('join-role-spectator')));
   await tester.enterText(find.byKey(const Key('join-name')), 'Oma');
@@ -236,8 +236,9 @@ void _expectDaanNote(WidgetTester tester, String text, {bool error = false}) {
   );
 }
 
-/// De rolkeuze volgens de deur.
-void _expectRoleStep(WidgetTester tester) {
+/// Het eerste scherm volgens de deur: de vraag als kop, Daan heet je
+/// welkom, de namen als tikbare stickers en de twee uitwegen als links.
+void _expectPickStep(WidgetTester tester) {
   _expectDoor(tester);
 
   // Daan klein (104) op de middenstip, zonder merknaam.
@@ -260,45 +261,56 @@ void _expectRoleStep(WidgetTester tester) {
   _expectInkBorder(closeFace);
   expect(closeFace.boxShadow, _buttonShadow);
 
-  // Kop Archivo Black 24, de vraag eronder in Figtree.
-  final heading = tester.widget<Text>(find.text('Welkom bij Vogels 3'));
+  // De kop is alleen de vraag, in Archivo Black 24.
+  final heading = tester.widget<Text>(find.text('Tik je naam aan'));
   expect(heading.style!.fontFamily, 'ArchivoBlack');
   expect(heading.style!.fontSize, 24);
-  expect(find.text('Wat doe jij bij dit team?'), findsOneWidget);
 
-  // "Ik speel mee" is de hoofdknop, "toeschouwer" een tikbare sticker.
-  _expectInkButton(tester, find.byKey(const Key('join-role-player')));
-  final playerText = tester.widget<Text>(find.text('Ik speel mee'));
-  expect(playerText.style!.color, AssistjeDesign.grass);
-  _expectTappablePanel(tester, find.byKey(const Key('join-role-spectator')));
+  // Daan heet je persoonlijk welkom, in zijn wolkje.
+  _expectDaanNote(tester, 'Hoi, ik ben Daan. Welkom bij Vogels 3!');
 
-  // Daan legt uit wat een toeschouwer is.
-  _expectDaanNote(
-    tester,
-    'Toeschouwer ben je als ouder, familie of buurman: je ziet de agenda en '
-    'de uitslagen, maar hoeft niets door te geven.',
-  );
+  _expectTappablePanel(tester, find.byKey(const ValueKey('join-player-12')));
+  for (final key in ['join-not-listed', 'join-role-spectator']) {
+    _expectLink(tester, find.byKey(Key(key)));
+  }
 }
 
 void main() {
   setUpAll(_loadFonts);
 
   group('deur Meedoen', () {
-    testWidgets('rol kiezen op de deur van het bord', (tester) async {
+    testWidgets('naam aantikken op de deur van het bord', (tester) async {
       await _openJoin(tester);
-      _expectRoleStep(tester);
+      _expectPickStep(tester);
     });
 
     testWidgets('in het donkere thema precies hetzelfde', (tester) async {
       await _openJoin(tester, dark: true);
-      _expectRoleStep(tester);
+      _expectPickStep(tester);
+    });
+
+    testWidgets('zonder selectie: meedoen is de hoofdknop, meekijken een '
+        'link', (tester) async {
+      await _open(
+        tester,
+        location: AppRoutes.joinLink(JoinFixtures.token),
+        until: find.byKey(const Key('join-role-player')),
+        setup: (http) =>
+            http.on(_show, 200, JoinFixtures.link(players: const [])),
+      );
+      _expectDoor(tester);
+      expect(find.text('Wat doe jij bij dit team?'), findsOneWidget);
+      _expectDaanNote(tester, 'Hoi, ik ben Daan. Welkom bij Vogels 3!');
+      _expectInkButton(tester, find.byKey(const Key('join-role-player')));
+      final playerText = tester.widget<Text>(find.text('Ik speel mee'));
+      expect(playerText.style!.color, AssistjeDesign.grass);
+      _expectLink(tester, find.byKey(const Key('join-role-spectator')));
     });
 
     testWidgets('spelerrij: tikbare sticker die in zijn schaduw schuift', (
       tester,
     ) async {
       await _openJoin(tester);
-      await _tap(tester, find.byKey(const Key('join-role-player')));
       _expectDoor(tester);
 
       final row = find.byKey(const ValueKey('join-player-12'));
@@ -325,7 +337,7 @@ void main() {
         tester.getRect(name).left,
       );
 
-      for (final key in ['join-not-listed', 'join-back']) {
+      for (final key in ['join-not-listed', 'join-role-spectator']) {
         _expectLink(tester, find.byKey(Key(key)));
       }
 
@@ -342,8 +354,12 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      // Losgelaten: door naar "ben jij …?".
+      // Losgelaten: door naar "ben jij …?", Daan zegt wat dat betekent.
       expect(find.text('Ben jij Jeroen Bakker?'), findsOneWidget);
+      _expectDaanNote(
+        tester,
+        'Dan neem ik je plek in het team over, met rugnummer 7.',
+      );
       _expectInkButton(tester, find.byKey(const Key('join-claim-yes')));
       _expectLink(tester, find.byKey(const Key('join-claim-no')));
     });
@@ -385,8 +401,12 @@ void main() {
       }
       _expectDaanNote(
         tester,
-        'Overslaan mag. Je kunt je adres later bij je profiel zetten, maar '
-        'zonder adres werkt alleen dit toestel.',
+        'Top, Oma! Met je e-mailadres kom je ook op een ander toestel '
+        'binnen. Een wachtwoord heb je niet nodig.',
+      );
+      expect(
+        find.text('Overslaan mag, maar zonder adres werkt alleen dit toestel.'),
+        findsOneWidget,
       );
     });
 
@@ -440,7 +460,8 @@ void main() {
       expect(find.text(invalid), findsNothing);
     });
 
-    testWidgets('verstuurd: het adres als vlak zonder schaduw', (tester) async {
+    testWidgets('verstuurd: het codescherm, het adres als vlak zonder '
+        'schaduw, Daan in zijn wolkje', (tester) async {
       await _openJoin(tester);
       await _toEmail(tester);
       await tester.enterText(
@@ -449,7 +470,7 @@ void main() {
       );
       await _tap(tester, find.byKey(const Key('join-submit')));
 
-      expect(find.text('Je hebt al een account'), findsOneWidget);
+      expect(find.text('Wat is de code uit je mail?'), findsOneWidget);
       final face = find.descendant(
         of: find.byKey(const Key('join-sent-email')),
         matching: find.byKey(const Key('join-panel-face')),
@@ -458,11 +479,14 @@ void main() {
       expect(deco.color, const Color(0xFFFFFDF4));
       expect(deco.boxShadow, isNull);
       _expectInkBorder(deco);
-      _expectInkButton(tester, find.byKey(const Key('join-code-login')));
+      expect(find.byKey(const Key('join-code-login')), findsNothing);
+      expect(find.byKey(const Key('login-code')), findsOneWidget);
       _expectDaanNote(
         tester,
-        'Open de mail op dit toestel, dan opent de knop de app. Niets '
-        'ontvangen? Kijk in je spam.',
+        'Met dit adres heb je al een account, dus je hoeft niets aan te '
+        'maken. Ik heb je een code van zes cijfers gemaild. Vul hem '
+        'hieronder in, dan sta je in Vogels 3. Niets ontvangen? Kijk in je '
+        'spam.',
       );
     });
 
@@ -536,7 +560,12 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
 
-      await _tap(tester, find.byKey(const Key('join-role-player')));
+      await _tap(tester, find.byKey(const Key('join-role-spectator')));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+      await _tap(tester, find.byKey(const Key('join-back')));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -564,16 +593,15 @@ void main() {
         expect(tester.takeException(), isNull);
         _expectDoor(tester, width: 375);
 
-        await _tap(tester, find.byKey(const Key('join-role-player')));
-        expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.byKey(const Key('join-back')));
+        await tester.ensureVisible(
+          find.byKey(const Key('join-role-spectator')),
+        );
         await tester.pumpAndSettle();
         expect(
-          tester.getRect(find.byKey(const Key('join-back'))).bottom,
+          tester.getRect(find.byKey(const Key('join-role-spectator'))).bottom,
           lessThanOrEqualTo(667),
         );
 
-        await _tap(tester, find.byKey(const Key('join-back')));
         await _toEmail(tester);
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(find.byKey(const Key('join-skip')));

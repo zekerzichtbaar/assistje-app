@@ -14,6 +14,7 @@ import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../onboarding/application/screen_tips.dart';
 import '../application/lineup_controller.dart';
 import '../data/models/lineup_models.dart';
 import 'widgets/field_painters.dart';
@@ -159,6 +160,13 @@ class _LineupViewState extends ConsumerState<LineupView> {
     } else {
       showLineupError(context, l10n.lineupShareError, error);
     }
+  }
+
+  /// Daans eenmalige uitleg wegdoen ([ScreenTip.lineup]).
+  void _dismissTip() {
+    unawaited(Haptics.light());
+    unawaited(markScreenTipSeen(ref, ScreenTip.lineup));
+    setState(() {});
   }
 
   Future<void> _retry(int teamId) async {
@@ -404,6 +412,18 @@ class _LineupViewState extends ConsumerState<LineupView> {
         key: const ValueKey('lineup-screen'),
         body: _stickerBody(
           headerLine: _headerLine(lineup, chrome, opponent: opponent),
+          // Een nieuwe trainer: eenmalig Daans uitleg boven het veld.
+          tip: canEdit && shouldShowScreenTip(ref, ScreenTip.lineup)
+              ? DaanTip(
+                  key: const ValueKey('lineup-tip'),
+                  title: l10n.lineupTipTitle,
+                  text: l10n.lineupTipBody,
+                  dismissLabel: l10n.screenTipDismiss,
+                  onDismiss: _dismissTip,
+                  bubbleKey: const ValueKey('lineup-tip-daan'),
+                  dismissKey: const ValueKey('lineup-tip-dismiss'),
+                )
+              : null,
           picker: picker,
           field: _StickerField(
             lifted: canEdit,
@@ -423,6 +443,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
   /// (grote tekst op een klein toestel).
   Widget _stickerBody({
     required Widget? headerLine,
+    required Widget? tip,
     required Widget? picker,
     required Widget field,
     required Widget bench,
@@ -455,6 +476,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
                       ),
                       child: headerLine,
                     ),
+                    if (tip != null) ...[tip, const SizedBox(height: 14)],
                     if (picker != null) ...[picker, const SizedBox(height: 14)],
                     Flexible(
                       child: ConstrainedBox(

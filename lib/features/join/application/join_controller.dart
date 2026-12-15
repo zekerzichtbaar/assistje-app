@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/session/session_providers.dart';
-import '../../onboarding/application/player_intro.dart';
+import '../../agenda/application/rsvp_tip.dart';
 import '../data/join_repository.dart';
 import '../data/models/join_models.dart';
+import 'pending_join.dart';
 
 /// Sleutel voor [joinConfirmationProvider]: de query als string, zodat twee
 /// gelijke links dezelfde provider geven.
@@ -40,8 +41,11 @@ final inviteInfoProvider = FutureProvider.autoDispose
 
 /// De acties van de publieke schermen. Elke actie die een token oplevert
 /// eindigt ingelogd, met `/me` geladen en het team van de link gekozen; het
-/// scherm gaat daarna naar `AppRoutes.home`. Een speler die zo net lid
-/// werd, ziet daar eerst eenmalig de speler-intro ([PlayerIntroStore]).
+/// scherm gaat daarna naar `AppRoutes.home`. Een `202` (bestaand account)
+/// bewaart de keuze als lopende join ([pendingJoinProvider]) voor het
+/// codescherm; inwisselen met code of maillink ruimt hem op. Een speler die zo net lid
+/// werd, krijgt daar eenmalig de Daan-tip bij zijn eerste activiteit
+/// ([RsvpTipStore]).
 ///
 /// Fouten (`ApiException`) gaan door naar het scherm.
 class JoinFlow {
@@ -52,8 +56,8 @@ class JoinFlow {
   JoinRepository get _repository => _ref.read(joinRepositoryProvider);
 
   /// `POST /join/{token}`. Bij [JoinSignedIn] is de gebruiker daarna
-  /// ingelogd in het team van [link]; bij [JoinConfirmationSent] verandert
-  /// er niets.
+  /// ingelogd in het team van [link]; bij [JoinConfirmationSent] staat de
+  /// keuze klaar voor [joinWithCode] (ook na een herstart).
   Future<JoinOutcome> join(
     String token,
     JoinLink link, {
@@ -69,11 +73,71 @@ class JoinFlow {
       name: name,
       email: email,
     );
-    if (outcome is JoinSignedIn) {
-      await _signIn(outcome.token, teamId: link.team.id);
+    switch (outcome) {
+      case JoinSignedIn(token: final accessToken):
+        await _signIn(accessToken, teamId: link.team.id);
+      case JoinConfirmationSent(:final email):
+        await _ref
+            .read(pendingJoinProvider.notifier)
+            .save(
+              token: token,
+              email: email,
+              link: link,
+              role: role,
+              playerId: playerId,
+              name: name,
+            );
     }
     return outcome;
   }
+
+  /// `POST /join/{token}/code` met de code uit `JoinConfirmMail` en de keuze
+  /// van de lopende join. Daarna ingelogd in dat team, met de agenda-tip
+  /// klaar. Fouten (`ApiException`) gaan door; de lopende join blijft dan
+  /// staan.
+  Future<void> joinWithCode(String code) async {
+    final pending = _ref.read(pendingJoinProvider);
+    if (pending == null) throw StateError('Geen lopende join');
+    final accessToken = await _repository.joinWithCode(
+      pending.token,
+      email: pending.email,
+      code: code,
+      role: pending.role,
+      playerId: pending.playerId,
+      name: pending.name,
+    );
+    await _signIn(accessToken, teamId: pending.teamId);
+    await cancelPending();
+  }
+
+  /// "Stuur een nieuwe code": dezelfde `POST /join/{token}` nog eens, met de
+  /// keuze van de lopende join. Er gaat een nieuwe mail; de vorige code werkt
+  /// dan niet meer. `true` als je daardoor meteen binnen bent.
+  Future<bool> resendCode() async {
+    final pending = _ref.read(pendingJoinProvider);
+    if (pending == null) throw StateError('Geen lopende join');
+    final outcome = await _repository.join(
+      pending.token,
+      role: pending.role,
+      playerId: pending.playerId,
+      name: pending.name,
+      email: pending.email,
+    );
+    switch (outcome) {
+      case JoinConfirmationSent():
+        await _ref.read(pendingJoinProvider.notifier).renew();
+        return false;
+      case JoinSignedIn(token: final accessToken):
+        // Het account bestond intussen niet meer: gewoon binnen.
+        await _signIn(accessToken, teamId: pending.teamId);
+        await cancelPending();
+        return true;
+    }
+  }
+
+  /// Het codescherm verlaten (terug, sluiten): niet meer terugkomen.
+  Future<void> cancelPending() =>
+      _ref.read(pendingJoinProvider.notifier).clear();
 
   /// `POST /join/{token}/confirm/{login}` met de keuze uit de maillink.
   Future<void> confirm(
@@ -89,12 +153,15 @@ class JoinFlow {
       name: confirmation.name,
     );
     await _signIn(accessToken, teamId: confirmation.team.id);
+    // De link uit de mail is de reserve voor de code: het codescherm hoeft
+    // niet meer terug te komen.
+    await cancelPending();
   }
 
   /// `POST /invites/{token}/accept`. De uitnodiging noemt geen team: `/me`
   /// kiest het (bewaarde of eerste) team. Daarom krijgt alleen wie daarna in
-  /// precies één team zit de speler-intro; bij meer teams is niet zeker
-  /// welk team nieuw is.
+  /// precies één team zit de agenda-tip; bij meer teams is niet zeker welk
+  /// team nieuw is.
   Future<void> acceptInvite(String token) async {
     final accessToken = await _repository.acceptInvite(token);
     await _signIn(accessToken);
@@ -119,7 +186,7 @@ class JoinFlow {
   }
 
   /// Net lid geworden van het gekozen team ([teamId], of bij een
-  /// uitnodiging het enige team): de speler-intro moet nog.
+  /// uitnodiging het enige team): de agenda-tip moet nog.
   Future<void> _markJoined(int? teamId) async {
     try {
       final me = _ref.read(meProvider).value;
@@ -131,9 +198,9 @@ class JoinFlow {
       } else if (membership.team.id != teamId) {
         return;
       }
-      await _ref.read(playerIntroStoreProvider).markJoined(user.id, membership);
+      await _ref.read(rsvpTipStoreProvider).markJoined(user.id, membership);
     } on Object {
-      // Niet kunnen opslaan is niet erg: dan geen intro.
+      // Niet kunnen opslaan is niet erg: dan geen tip.
     }
   }
 }

@@ -13,6 +13,7 @@ import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/daylight.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../onboarding/application/screen_tips.dart';
 import '../application/fines_controller.dart';
 import '../application/money.dart';
 import '../data/models/fines_models.dart';
@@ -218,6 +219,13 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
     });
   }
 
+  /// Daans eenmalige uitleg wegdoen ([ScreenTip.fines]).
+  void _dismissTip() {
+    unawaited(Haptics.light());
+    unawaited(markScreenTipSeen(ref, ScreenTip.fines));
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final membership = ref.watch(currentMembershipProvider);
@@ -319,6 +327,22 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
     }
 
     return [
+      // Een nieuwe trainer: eenmalig Daans uitleg bovenaan.
+      if (shouldShowScreenTip(ref, ScreenTip.fines))
+        SliverToBoxAdapter(
+          child: Padding(
+            key: const ValueKey('fines-tip'),
+            padding: const EdgeInsets.only(bottom: 14),
+            child: DaanTip(
+              title: l10n.finesTipTitle,
+              text: l10n.finesTipBody,
+              dismissLabel: l10n.screenTipDismiss,
+              onDismiss: _dismissTip,
+              bubbleKey: const ValueKey('fines-tip-daan'),
+              dismissKey: const ValueKey('fines-tip-dismiss'),
+            ),
+          ),
+        ),
       if (showPeriods)
         SliverToBoxAdapter(
           child: Padding(

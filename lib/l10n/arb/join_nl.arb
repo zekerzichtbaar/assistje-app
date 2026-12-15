@@ -1,7 +1,7 @@
 {
   "@@locale": "nl",
-  "joinWelcome": "Welkom bij {team}",
-  "@joinWelcome": {
+  "joinDaanWelcome": "Hoi, ik ben Daan. Welkom bij {team}!",
+  "@joinDaanWelcome": {
     "placeholders": {
       "team": {
         "type": "String"
@@ -10,10 +10,8 @@
   },
   "joinRoleQuestion": "Wat doe jij bij dit team?",
   "joinRolePlayer": "Ik speel mee",
-  "joinRoleSpectator": "Ik ben toeschouwer",
-  "joinRoleFootnote": "Toeschouwer ben je als ouder, familie of buurman: je ziet de agenda en de uitslagen, maar hoeft niets door te geven.",
-  "joinPickTitle": "Wie ben jij?",
-  "joinPickSubtitle": "Tik je eigen naam aan",
+  "joinRoleSpectator": "Ik kijk alleen mee",
+  "joinPickTitle": "Tik je naam aan",
   "joinPickNotListed": "Mijn naam staat er niet bij",
   "joinBack": "Terug",
   "joinClaimTitle": "Ben jij {name}?",
@@ -24,7 +22,7 @@
       }
     }
   },
-  "joinClaimShirt": "Rugnummer {number} in de selectie",
+  "joinClaimShirt": "Dan neem ik je plek in het team over, met rugnummer {number}.",
   "@joinClaimShirt": {
     "placeholders": {
       "number": {
@@ -32,33 +30,40 @@
       }
     }
   },
-  "joinClaimNoShirt": "Je neemt deze plek in de selectie over",
+  "joinClaimNoShirt": "Dan zet ik je op deze plek in het team.",
   "joinClaimYes": "Ja, dat ben ik",
   "joinClaimNo": "Nee, iemand anders",
   "joinNameTitle": "Hoe heet je?",
-  "joinNameSubtitlePlayer": "Zoals je team je noemt",
-  "joinNameSubtitleSpectator": "Dan weet het team wie je bent",
+  "joinNameDaanPlayer": "Leuk dat je meedoet! Gebruik de naam die je team kent.",
+  "joinNameDaanSpectator": "Leuk dat je meekijkt! Je ziet de agenda en de uitslagen, en je hoeft niets door te geven.",
   "joinNameLabel": "Je naam",
   "joinNext": "Verder",
   "joinEmailTitle": "Hoe kom je er straks weer in?",
-  "joinEmailSubtitle": "Vul je e-mailadres in. Dan sturen we je een inlogcode als je op een ander toestel wilt, of als je bent uitgelogd. Een wachtwoord heb je niet nodig.",
+  "joinEmailDaan": "Top, {name}! Met je e-mailadres kom je ook op een ander toestel binnen. Een wachtwoord heb je niet nodig.",
+  "@joinEmailDaan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinEmailDaanNoName": "Met je e-mailadres kom je ook op een ander toestel binnen. Een wachtwoord heb je niet nodig.",
+  "joinEmailSkipNote": "Overslaan mag, maar zonder adres werkt alleen dit toestel.",
   "joinEmailLabel": "E-mailadres",
   "joinEmailPlaceholder": "naam@voorbeeld.nl",
   "joinEmailInvalid": "Vul een geldig e-mailadres in.",
   "joinSubmit": "Doe mee",
   "joinSkip": "Sla over",
-  "joinEmailFootnote": "Overslaan mag. Je kunt je adres later bij je profiel zetten, maar zonder adres werkt alleen dit toestel.",
-  "joinSentTitle": "Je hebt al een account",
-  "joinSentSubtitle": "We hebben je een mail gestuurd. Tik op de knop daarin, dan sta je in {team}.",
-  "@joinSentSubtitle": {
+  "joinCodeTitle": "Wat is de code uit je mail?",
+  "joinCodeDaan": "Met dit adres heb je al een account, dus je hoeft niets aan te maken. Ik heb je een code van zes cijfers gemaild. Vul hem hieronder in, dan sta je in {team}.",
+  "@joinCodeDaan": {
     "placeholders": {
       "team": {
         "type": "String"
       }
     }
   },
-  "joinSentFootnote": "Open de mail op dit toestel, dan opent de knop de app. Niets ontvangen? Kijk in je spam.",
-  "joinSentCodeLogin": "Inloggen met een code",
+  "joinCodeFootnote": "Niets ontvangen? Kijk in je spam.",
   "joinInvalidTitle": "Deze teamlink werkt niet meer",
   "joinInvalidFallback": "Vraag je trainer om een nieuwe link.",
   "joinToApp": "Naar de app",

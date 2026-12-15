@@ -242,6 +242,16 @@ abstract final class DeepLinkMapper {
       return _public(segments, uri);
     }
 
+    // De oude trainer-intro (`/welkom`) bestaat niet meer: "Aan de slag".
+    if (segments.length == 1 && '/${segments.first}' == AppRoutes.intro) {
+      return OpenRoute(AppRoutes.onboarding, teamId: teamId, teamSlug: slug);
+    }
+
+    // De oude speler-intro (`/welkom-speler`) ook niet: de agenda.
+    if (segments.length == 1 && '/${segments.first}' == AppRoutes.playerIntro) {
+      return OpenRoute(AppRoutes.home, teamId: teamId, teamSlug: slug);
+    }
+
     // Exact een app-route: query mee (bv. `/settings?tab=season`).
     if (_matches(segments)) {
       final path = '/${segments.join('/')}';

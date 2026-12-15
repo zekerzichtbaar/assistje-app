@@ -85,6 +85,18 @@ class DeepLinkHandler {
     return next;
   }
 
+  /// Onthoudt [target] voor na het inloggen, voor een inlogweg zonder link:
+  /// de code na het aanmelden komt zo op dezelfde plek uit als de link uit
+  /// de welkomstmail (het team van het subdomein). Wint van een eerder
+  /// onthouden route; de nieuwste handeling telt.
+  void openAfterSignIn(OpenRoute target) => _pending = target;
+
+  /// Vergeet [target] weer (inloggen mislukte of werd afgebroken), zodat een
+  /// latere login er niet op uitkomt. Een nieuwere route blijft staan.
+  void forgetAfterSignIn(OpenRoute target) {
+    if (identical(_pending, target)) _pending = null;
+  }
+
   /// Opent de onthouden route, als die er is (na inloggen / `/me` geladen).
   Future<void> replayPending() {
     final target = _pending;

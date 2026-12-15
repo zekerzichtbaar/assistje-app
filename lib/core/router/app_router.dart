@@ -22,17 +22,15 @@ import '../../features/fines/presentation/fines_screen.dart';
 import '../../features/hall_of_fame/presentation/hall_of_fame_screen.dart';
 import '../../features/home/presentation/no_team_screen.dart';
 import '../../features/home/presentation/profile_tab_screen.dart';
+import '../../features/join/application/pending_join.dart';
 import '../../features/join/presentation/invite_screen.dart';
 import '../../features/join/presentation/join_confirm_screen.dart';
 import '../../features/join/presentation/join_screen.dart';
 import '../../features/messages/presentation/messages_screen.dart';
 import '../../features/notifications/presentation/notification_preferences_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
-import '../../features/onboarding/application/onboarding_intro.dart';
-import '../../features/onboarding/application/player_intro.dart';
-import '../../features/onboarding/presentation/onboarding_intro_screen.dart';
+import '../../features/onboarding/application/onboarding_landing.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
-import '../../features/onboarding/presentation/player_intro_screen.dart';
 import '../../features/players/presentation/player_detail_screen.dart';
 import '../../features/players/presentation/players_screen.dart';
 import '../../features/poule/presentation/poule_screen.dart';
@@ -40,6 +38,8 @@ import '../../features/savings/presentation/savings_screen.dart';
 import '../../features/schedule/presentation/schedule_screen.dart';
 import '../../features/seasons/presentation/seasons_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/signup/application/pending_signup.dart';
+import '../../features/signup/presentation/signup_code_screen.dart';
 import '../../features/signup/presentation/signup_screen.dart';
 import '../../features/stats/presentation/stats_screen.dart';
 import '../../features/team/presentation/team_screen.dart';
@@ -81,6 +81,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(authControllerProvider, (_, _) => refresh.value++)
     ..listen(meProvider, (_, _) => refresh.value++)
     ..listen(currentMembershipProvider, (_, _) => refresh.value++)
+    // Een lopende aanmelding komt of gaat: codescherm tonen of opruimen.
+    ..listen(pendingSignupProvider, (_, _) => refresh.value++)
+    // Een lopende join (bestaand account, code nog niet ingevuld) idem.
+    ..listen(pendingJoinProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
   final router = GoRouter(
@@ -92,10 +96,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             status: ref.read(authControllerProvider),
             me: ref.read(meProvider),
             location: location,
+            pendingSignup: ref.read(pendingSignupProvider) != null,
+            pendingJoin: ref.read(pendingJoinProvider)?.path,
           ) ??
           navGuardRedirect(ref.read(currentMembershipProvider), location) ??
-          introRedirect(ref, location) ??
-          playerIntroRedirect(ref, location);
+          onboardingLandingRedirect(ref, location);
     },
     routes: [
       GoRoute(
@@ -115,19 +120,28 @@ final routerProvider = Provider<GoRouter>((ref) {
             LoginCodeScreen(email: state.uri.queryParameters['email'] ?? ''),
       ),
       GoRoute(
+        path: AppRoutes.signupCode,
+        name: AppRoutes.signupCodeName,
+        builder: (context, state) => const SignupCodeScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.noTeam,
         name: AppRoutes.noTeamName,
         builder: (context, state) => const NoTeamScreen(),
       ),
+      // De oude trainer-intro bestaat niet meer: oude routes en links komen
+      // op "Aan de slag" uit (de navGuard stuurt wie daar niet mag naar huis).
       GoRoute(
         path: AppRoutes.intro,
         name: AppRoutes.introName,
-        builder: (context, state) => const OnboardingIntroScreen(),
+        redirect: (context, state) => AppRoutes.onboarding,
       ),
+      // De oude speler-intro ook niet meer: Daan geeft de uitleg nu in de
+      // agenda zelf (zie `RsvpTipStore`).
       GoRoute(
         path: AppRoutes.playerIntro,
         name: AppRoutes.playerIntroName,
-        builder: (context, state) => const PlayerIntroScreen(),
+        redirect: (context, state) => AppRoutes.home,
       ),
       // Publiek (teamlink, uitnodiging, team aanmelden): buiten de tabshell,
       // in- én uitgelogd.

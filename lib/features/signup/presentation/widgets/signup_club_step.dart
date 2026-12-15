@@ -17,25 +17,24 @@ import '../../data/signup_logo_picker.dart';
 import 'signup_board.dart';
 import 'signup_widgets.dart';
 
-/// De club kiezen: zoeken in de lijst van deze sport (`GET /signup/clubs`,
-/// 250 ms na de laatste aanslag), of intikken als hij er niet tussen staat.
-/// Een tik op een treffer is de keuze en gaat meteen verder; wie terugkomt
-/// ziet "Je club" met "Andere club kiezen".
+/// De club in stap 1: zoeken in de lijst van deze sport (`GET
+/// /signup/clubs`, 250 ms na de laatste aanslag). Een tik op een treffer is
+/// de keuze; daarna staat de club als vlak in de kaart, en een tik daarop
+/// kiest een andere. Staat hij er niet tussen, dan opent het scherm het
+/// subscherm [SignupClubManual]; een ingetikte club staat daarna net zo als
+/// vlak in de kaart.
 class SignupClubStep extends ConsumerStatefulWidget {
   const SignupClubStep({
     required this.sport,
     required this.club,
-    required this.manual,
-    required this.clubName,
+    required this.manualName,
+    required this.manualLogo,
     required this.minChars,
+    required this.searchFocus,
     required this.onPick,
     required this.onManual,
-    required this.onNext,
-    required this.logo,
-    required this.onPickLogo,
-    required this.onRemoveLogo,
+    required this.onEditManual,
     this.error,
-    this.logoError,
     super.key,
   });
 
@@ -44,22 +43,23 @@ class SignupClubStep extends ConsumerStatefulWidget {
   /// De gekozen club uit de lijst, of `null`.
   final SignupClub? club;
 
-  /// Club zelf intikken in plaats van zoeken.
-  final bool manual;
-
-  /// Het naamveld bij [manual].
-  final TextEditingController clubName;
+  /// De ingetikte club (klaar met het subscherm), of `null`.
+  final String? manualName;
+  final PickedSignupLogo? manualLogo;
   final int minChars;
+
+  /// Het zoekveld; het scherm zet hier de focus.
+  final FocusNode searchFocus;
+
+  /// Een club uit de lijst, of `null` (een andere kiezen).
   final ValueChanged<SignupClub?> onPick;
 
-  /// Naar (true, met de zoekterm) of uit (false) het intikken.
-  final void Function(bool manual, String term) onManual;
-  final VoidCallback onNext;
-  final PickedSignupLogo? logo;
-  final VoidCallback onPickLogo;
-  final VoidCallback onRemoveLogo;
+  /// "Staat er niet tussen", met wat er al getypt was.
+  final ValueChanged<String> onManual;
+
+  /// De ingetikte club aanpassen.
+  final VoidCallback onEditManual;
   final String? error;
-  final String? logoError;
 
   @override
   ConsumerState<SignupClubStep> createState() => _SignupClubStepState();
@@ -123,11 +123,6 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
     });
   }
 
-  void _choose(SignupClub club) {
-    widget.onPick(club);
-    widget.onNext();
-  }
-
   void _restart() {
     _timer?.cancel();
     _seq++;
@@ -143,63 +138,287 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (widget.manual) return _manual(l10n);
     final club = widget.club;
-    if (club != null) return _chosen(l10n, club);
+    if (club != null) {
+      return _chosen(
+        l10n,
+        key: const Key('signup-club-chosen-panel'),
+        mark: SignupClubMark(name: club.name, logoUrl: club.logoUrl),
+        name: club.name,
+        detail: [
+          club.place ?? '',
+          l10n.signupClubChange,
+        ].where((part) => part.isNotEmpty).join(' · '),
+        onTap: () {
+          _restart();
+          widget.onPick(null);
+        },
+      );
+    }
+    final manual = widget.manualName;
+    if (manual != null) {
+      final logo = widget.manualLogo;
+      return _chosen(
+        l10n,
+        key: const Key('signup-club-manual-panel'),
+        mark: logo == null
+            ? SignupClubMark(name: manual)
+            : ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: Image.memory(logo.bytes, fit: BoxFit.contain),
+                ),
+              ),
+        name: manual,
+        detail: '${l10n.signupClubNew} · ${l10n.signupClubEdit}',
+        onTap: widget.onEditManual,
+      );
+    }
     return _searchView(l10n);
   }
 
-  Widget _manual(AppLocalizations l10n) {
-    final ready = widget.clubName.text.trim().length > 1;
-    final logoError = widget.logoError;
+  /// De gekozen club als tikbaar vlak met het label "Je club" erboven. Geen
+  /// [DoorBoardField]: dat voegt het label samen met de knop, en dan leest
+  /// VoiceOver de clubnaam niet meer voor.
+  Widget _chosen(
+    AppLocalizations l10n, {
+    required Key key,
+    required Widget mark,
+    required String name,
+    required String detail,
+    required VoidCallback onTap,
+  }) {
+    final error = widget.error;
     return SignupCardColumn(
-      key: const ValueKey('signup-club-manual'),
       children: [
-        SignupHeading(
-          title: l10n.signupClubManualTitle,
-          text: l10n.signupFootnoteAddress,
-          daan: l10n.signupDaanClubManual,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.signupClubChosenTitle.toUpperCase(),
+              semanticsLabel: l10n.signupClubChosenTitle,
+              style: DesignType.cond(
+                fontSize: 13,
+                color: AssistjeDesign.ink,
+                letterSpacing: 13 * 0.06,
+              ),
+            ),
+            const SizedBox(height: 6),
+            JoinBoardPanel(
+              key: key,
+              onTap: onTap,
+              child: Row(
+                children: [
+                  mark,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name),
+                        Text(
+                          detail,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
+                            color: DoorBoardColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
+        if (error != null) DoorBoardNote(text: error, error: true),
+      ],
+    );
+  }
+
+  Widget _searchView(AppLocalizations l10n) {
+    final term = _term.text.trim();
+    return SignupCardColumn(
+      key: const ValueKey('signup-club-search-view'),
+      children: [
         SignupField(
-          fieldKey: const Key('signup-club-name'),
-          controller: widget.clubName,
-          label: l10n.signupClubNameLabel,
-          autofocus: true,
+          fieldKey: const Key('signup-club-search'),
+          controller: _term,
+          focusNode: widget.searchFocus,
+          label: l10n.signupClubSearchLabel,
+          hint: l10n.signupClubSearchHint,
           autocorrect: false,
-          maxLength: 120,
           textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.search,
           error: widget.error,
-          onChanged: (_) => setState(() {}),
+          onChanged: _onTerm,
           onSubmitted: (_) {
-            if (ready) widget.onNext();
+            if (_results.length == 1) widget.onPick(_results.single);
           },
+          suffix: _searching
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: AppSpinner(
+                    strokeWidth: 2.5,
+                    color: AssistjeDesign.ink,
+                  ),
+                )
+              : null,
         ),
-        _logoTile(l10n),
-        if (logoError != null) DoorBoardNote(text: logoError, error: true),
-        DoorBoardButton(
-          key: const Key('signup-next'),
-          label: l10n.signupNext,
-          onPressed: ready ? widget.onNext : null,
-        ),
+        // Daan zoekt mee: niets gevonden zegt hij zelf (regel 6).
+        if (!_searching && _searched && _results.isEmpty)
+          DoorBoardNote(
+            key: const Key('signup-club-none'),
+            text: l10n.signupClubNone(term),
+          ),
+        if (_results.isNotEmpty)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, club) in _results.indexed) ...[
+                if (index > 0) const SizedBox(height: 10),
+                JoinBoardPanel(
+                  key: ValueKey('signup-club-${club.id}'),
+                  onTap: () => widget.onPick(club),
+                  trailing: true,
+                  child: Row(
+                    children: [
+                      SignupClubMark(name: club.name, logoUrl: club.logoUrl),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(club.name, overflow: TextOverflow.ellipsis),
+                            if (club.place case final place?
+                                when place.isNotEmpty)
+                              Text(
+                                place,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w500,
+                                  color: DoorBoardColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        if (_results.isNotEmpty && _more > 0)
+          DoorBoardNote(
+            key: const Key('signup-club-more'),
+            text: l10n.signupClubMore(_more),
+          ),
         DoorBoardLink(
-          key: const Key('signup-club-search-list'),
-          label: l10n.signupClubSearchList,
+          key: const Key('signup-club-not-listed'),
+          label: l10n.signupClubNotListed,
           onPressed: () {
-            _restart();
-            widget.onManual(false, '');
+            _timer?.cancel();
+            _seq++;
+            widget.onManual(_term.text.trim());
           },
         ),
       ],
+    );
+  }
+}
+
+/// Het subscherm "Hoe heet je club?" binnen stap 1: de naam intikken en
+/// eventueel een logo. Verder (of Gereed op het toetsenbord) brengt je
+/// terug naar de kaart van stap 1.
+class SignupClubManual extends StatelessWidget {
+  const SignupClubManual({
+    required this.clubName,
+    required this.focusNode,
+    required this.logo,
+    required this.onPickLogo,
+    required this.onRemoveLogo,
+    required this.onDone,
+    required this.onSearchList,
+    this.error,
+    this.logoError,
+    super.key,
+  });
+
+  final TextEditingController clubName;
+  final FocusNode focusNode;
+  final PickedSignupLogo? logo;
+  final VoidCallback onPickLogo;
+  final VoidCallback onRemoveLogo;
+  final VoidCallback onDone;
+  final VoidCallback onSearchList;
+  final String? error;
+  final String? logoError;
+
+  /// Een clubnaam van minstens twee tekens.
+  static bool ready(String name) => name.trim().length > 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final logoError = this.logoError;
+    return ListenableBuilder(
+      listenable: clubName,
+      builder: (context, _) {
+        final canGo = ready(clubName.text);
+        return SignupCardColumn(
+          key: const ValueKey('signup-club-manual'),
+          children: [
+            SignupHeading(
+              title: l10n.signupClubManualTitle,
+              text: l10n.signupFootnoteAddress,
+              daan: l10n.signupDaanClubManual,
+            ),
+            SignupField(
+              fieldKey: const Key('signup-club-name'),
+              controller: clubName,
+              focusNode: focusNode,
+              label: l10n.signupClubNameLabel,
+              autocorrect: false,
+              maxLength: 120,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              error: error,
+              onSubmitted: (_) {
+                if (canGo) onDone();
+              },
+            ),
+            _logoTile(l10n),
+            if (logoError != null) DoorBoardNote(text: logoError, error: true),
+            DoorBoardButton(
+              key: const Key('signup-club-done'),
+              label: l10n.signupNext,
+              onPressed: canGo ? onDone : null,
+            ),
+            DoorBoardLink(
+              key: const Key('signup-club-search-list'),
+              label: l10n.signupClubSearchList,
+              onPressed: onSearchList,
+            ),
+          ],
+        );
+      },
     );
   }
 
   /// Het clublogo kiezen: een tikbare sticker; met een logo staat het
   /// weghalen er als eigen knop naast.
   Widget _logoTile(AppLocalizations l10n) {
-    final logo = widget.logo;
+    final logo = this.logo;
     final tile = JoinBoardPanel(
       key: const Key('signup-logo'),
-      onTap: widget.onPickLogo,
+      onTap: onPickLogo,
       trailing: logo == null,
       child: Row(
         children: [
@@ -262,156 +481,12 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
           tapKey: const Key('signup-logo-remove'),
           label: l10n.signupLogoRemove,
           haptic: false,
-          onTap: widget.onRemoveLogo,
+          onTap: onRemoveLogo,
           icon: const PhosphorIcon(
             PhosphorIconsBold.x,
             size: 18,
             color: AssistjeDesign.ink,
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _chosen(AppLocalizations l10n, SignupClub club) {
-    final error = widget.error;
-    return SignupCardColumn(
-      key: const ValueKey('signup-club-chosen'),
-      children: [
-        SignupHeading(
-          title: l10n.signupClubChosenTitle,
-          text: l10n.signupFootnoteAddress,
-        ),
-        // Alleen informerend: crème zonder schaduw.
-        JoinBoardPanel(
-          key: const Key('signup-club-chosen-panel'),
-          child: Column(
-            children: [
-              const SizedBox(height: 6),
-              SignupClubMark(name: club.name, logoUrl: club.logoUrl, size: 96),
-              const SizedBox(height: 12),
-              Text(
-                club.name,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-            ],
-          ),
-        ),
-        if (error != null) DoorBoardNote(text: error, error: true),
-        DoorBoardButton(
-          key: const Key('signup-next'),
-          label: l10n.signupNext,
-          onPressed: widget.onNext,
-        ),
-        DoorBoardLink(
-          key: const Key('signup-club-other'),
-          label: l10n.signupClubOther,
-          onPressed: () {
-            _restart();
-            widget.onPick(null);
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _searchView(AppLocalizations l10n) {
-    final term = _term.text.trim();
-    return SignupCardColumn(
-      key: const ValueKey('signup-club-search-view'),
-      children: [
-        SignupHeading(
-          title: l10n.signupClubTitle,
-          text: l10n.signupFootnoteAddress,
-          daan: l10n.signupDaanClub,
-        ),
-        SignupField(
-          fieldKey: const Key('signup-club-search'),
-          controller: _term,
-          label: l10n.signupClubSearchLabel,
-          hint: l10n.signupClubSearchHint,
-          autofocus: true,
-          autocorrect: false,
-          error: widget.error,
-          onChanged: _onTerm,
-          onSubmitted: (_) {
-            if (_results.length == 1) _choose(_results.single);
-          },
-          suffix: _searching
-              ? const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: AppSpinner(
-                    strokeWidth: 2.5,
-                    color: AssistjeDesign.ink,
-                  ),
-                )
-              : null,
-        ),
-        // Daan zoekt mee: niets gevonden zegt hij zelf (regel 6).
-        if (!_searching && _searched && _results.isEmpty)
-          DoorBoardNote(
-            key: const Key('signup-club-none'),
-            text: l10n.signupClubNone(term),
-          ),
-        if (_results.isNotEmpty)
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, club) in _results.indexed) ...[
-                if (index > 0) const SizedBox(height: 10),
-                JoinBoardPanel(
-                  key: ValueKey('signup-club-${club.id}'),
-                  onTap: () => _choose(club),
-                  trailing: true,
-                  child: Row(
-                    children: [
-                      SignupClubMark(name: club.name, logoUrl: club.logoUrl),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(club.name, overflow: TextOverflow.ellipsis),
-                            if (club.place case final place?
-                                when place.isNotEmpty)
-                              Text(
-                                place,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w500,
-                                  color: DoorBoardColors.muted,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        if (_results.isNotEmpty && _more > 0)
-          DoorBoardNote(
-            key: const Key('signup-club-more'),
-            text: l10n.signupClubMore(_more),
-          ),
-        DoorBoardLink(
-          key: const Key('signup-club-not-listed'),
-          label: l10n.signupClubNotListed,
-          onPressed: () {
-            _timer?.cancel();
-            _seq++;
-            widget.onManual(true, _term.text.trim());
-          },
         ),
       ],
     );

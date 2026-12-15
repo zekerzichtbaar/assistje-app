@@ -99,6 +99,37 @@ class JoinRepository {
     ),
   );
 
+  /// `POST /join/{token}/code` → het nieuwe Sanctum-token. Rondt meedoen met
+  /// een bestaand account af met de code uit `JoinConfirmMail` in plaats van
+  /// de link; de keuze ([role], [playerId], [name]) is dezelfde als bij de
+  /// `202`. Foute of verlopen code: `422` met `errors.code`; te vaak fout:
+  /// `429`.
+  Future<String> joinWithCode(
+    String token, {
+    required String email,
+    required String code,
+    required JoinRole role,
+    int? playerId,
+    String? name,
+  }) async {
+    final trimmedName = name?.trim();
+    return AuthRepository.tokenFrom(
+      await _api.post(
+        '${_join(token)}/code',
+        data: {
+          'email': email.trim(),
+          'code': code,
+          'role': role.name,
+          'player_id': role == JoinRole.player ? playerId : null,
+          'name': trimmedName == null || trimmedName.isEmpty
+              ? null
+              : trimmedName,
+          'device_name': _deviceName,
+        },
+      ),
+    );
+  }
+
   /// `GET /invites/{token}`.
   Future<InviteInfo> fetchInvite(String token) async =>
       InviteInfo.fromJson(_data(await _api.get(_invite(token))));

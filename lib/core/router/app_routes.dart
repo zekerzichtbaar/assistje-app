@@ -17,17 +17,23 @@ abstract final class AppRoutes {
   static const String loginCode = '/login/code';
   static const String loginCodeName = 'loginCode';
 
+  /// De code na het aanmelden van een team: het adres en het team komen uit
+  /// de lopende aanmelding (`pendingSignupProvider`), niet uit de URL. Alleen
+  /// uitgelogd; zonder lopende aanmelding stuurt de router naar [login].
+  static const String signupCode = '/aanmelden/code';
+  static const String signupCodeName = 'signupCode';
+
   /// Ingelogd, maar (nog) geen lid van een team.
   static const String noTeam = '/geen-team';
   static const String noTeamName = 'noTeam';
 
-  /// De trainer-intro na het activeren van een nieuw team: schermvullend,
-  /// buiten de tabshell. De router stuurt er eenmalig heen vanaf [home].
+  /// De oude trainer-intro: alleen nog een doorverwijzing naar [onboarding],
+  /// zodat oude routes en links niet op een fout uitkomen.
   static const String intro = '/welkom';
   static const String introName = 'intro';
 
-  /// De speler-intro na het joinen van een team (teamlink of uitnodiging):
-  /// schermvullend, eenmalig, vanaf [home].
+  /// De oude speler-intro: alleen nog een doorverwijzing naar [home], zodat
+  /// oude routes en links niet op een fout uitkomen.
   static const String playerIntro = '/welkom-speler';
   static const String playerIntroName = 'playerIntro';
 

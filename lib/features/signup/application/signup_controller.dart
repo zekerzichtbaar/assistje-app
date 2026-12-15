@@ -6,34 +6,29 @@ import '../../../core/session/session_providers.dart';
 import '../data/models/signup_models.dart';
 import '../data/signup_repository.dart';
 
-/// De stappen van de aanmeldflow, in volgorde (PWA `Pages/Signup/Index.tsx`).
-enum SignupStep { sport, club, team, you, trainings, programme }
+/// De drie stappen van de aanmeldflow: (1) sport, club en team op één
+/// kaart, (2) wie je bent en (3) de trainingen. Kwam de sport uit de link,
+/// dan vallen alleen de sportchips weg; het programma koppelen gebeurt
+/// later op "Aan de slag".
+enum SignupStep { team, you, trainings }
 
-/// Welke stappen er zijn: de sportstap valt weg als de sport uit de link
-/// kwam ([SignupOptions.sport]); de programmastap staat er alleen bij een
-/// sport met een agenda-feed.
-List<SignupStep> signupSteps({
-  required bool sportFromLink,
-  required SignupSport? chosen,
-}) => [
-  if (!sportFromLink) SignupStep.sport,
-  SignupStep.club,
-  SignupStep.team,
-  SignupStep.you,
-  SignupStep.trainings,
-  if (chosen?.hasFeed ?? false) SignupStep.programme,
-];
+/// De stappen in volgorde; altijd alle drie.
+const List<SignupStep> signupSteps = SignupStep.values;
 
 /// Op welke stap een veldfout van de server (`422`) hoort; `null` = geen.
 SignupStep? signupStepOf(String field) {
-  if (field == 'sport') return SignupStep.sport;
-  if (const {'club_id', 'club_name', 'logo'}.contains(field)) {
-    return SignupStep.club;
+  if (const {
+    'sport',
+    'club_id',
+    'club_name',
+    'logo',
+    'designation',
+    'duplicate',
+  }.contains(field)) {
+    return SignupStep.team;
   }
-  if (field == 'designation' || field == 'duplicate') return SignupStep.team;
   if (field == 'name' || field == 'email') return SignupStep.you;
   if (field.startsWith('trainings')) return SignupStep.trainings;
-  if (field == 'schedule_feed_url') return SignupStep.programme;
   return null;
 }
 
@@ -100,14 +95,16 @@ class SignupFlow {
     }
   }
 
-  /// Na "check je mail": een inlogcode aanvragen voor het adres, met de
-  /// slug van de (nieuwe) omgeving (`POST /auth/request` met `team`).
-  Future<void> requestLoginCode(SignupSent sent) => _ref
+  /// "Stuur een nieuwe code" op het codescherm na aanmelden: een nieuwe
+  /// inlogmail met code voor het adres, met de slug van de (nieuwe)
+  /// omgeving (`POST /auth/request` met `team`). De code uit de
+  /// welkomstmail werkt daarna niet meer.
+  Future<void> requestLoginCode({
+    required String email,
+    required String teamSlug,
+  }) => _ref
       .read(authRepositoryProvider)
-      .requestCode(
-        sent.email,
-        team: sent.team.slug.isEmpty ? null : sent.team.slug,
-      );
+      .requestCode(email, team: teamSlug.isEmpty ? null : teamSlug);
 
   /// Ingelogd aangemeld: `/me` opnieuw laden, want een nieuw team van dit
   /// account staat er dan bij.

@@ -18,6 +18,7 @@ export 'app_switch.dart';
 export 'app_toast.dart';
 export 'confetti_burst.dart';
 export 'daan_bubble.dart';
+export 'daan_tip.dart';
 export 'date_tile.dart';
 export 'day_header.dart';
 export 'empty_state.dart';

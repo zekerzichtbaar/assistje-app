@@ -2,10 +2,6 @@ import 'package:assistje/core/api/api_client.dart';
 import 'package:assistje/core/push/device_repository.dart';
 import 'package:assistje/core/push/local_notifier.dart';
 import 'package:assistje/core/push/push_messaging.dart';
-import 'package:assistje/core/push/push_prompt.dart';
-import 'package:assistje/core/router/app_router.dart';
-import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,9 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../core/push/fake_push.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
-import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
-import '../player_management/pm_fixtures.dart';
 
 const _devices = 'POST /devices';
 const _rsvpRoute = 'PATCH /teams/3/events/412/attendance';
@@ -48,119 +42,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 void main() {
-  group('trainer-intro: meldingen-stap', () {
-    final trainer = ApiFixtures.membership(
-      role: 'trainer',
-      onboardingOpen: true,
-    );
-
-    Future<(ProviderContainer, FakeHttpAdapter)> start(
-      WidgetTester tester,
-      FakePushMessaging push,
-    ) async {
-      final (container, backend) = await pumpSignedIn(
-        tester,
-        teams: [trainer],
-        introSeen: false,
-        overrides: _pushOverrides(push),
-        setup: (http) {
-          http.on('GET /teams/3/teamlink', 200, PmFixtures.teamLink());
-          _devicesRoute(http);
-        },
-        waitFor: _key('intro-invite-active'),
-      );
-      await tester.pumpAndSettle();
-      return (container, backend.http);
-    }
-
-    testWidgets('na inloggen geen vraag; "Meldingen aanzetten" stelt hem, '
-        'meldt het token aan en daarna "Naar de app"', (tester) async {
-      final push = FakePushMessaging(status: PushPermissionStatus.undecided);
-      final (container, http) = await start(tester, push);
-
-      expect(push.permissionRequests, 0);
-      expect(http.requestsTo(_devices), isEmpty);
-
-      for (var i = 0; i < 3; i++) {
-        await _tap(tester, 'intro-next');
-      }
-      expect(_key('intro-step-push'), findsOneWidget);
-      expect(_key('intro-dots-3'), findsOneWidget);
-      expect(find.text('Mis niets van je team'), findsOneWidget);
-      expect(_key('intro-later'), findsOneWidget);
-      expect(_key('intro-next'), findsNothing);
-      // Nog steeds niets gevraagd: eerst de uitleg.
-      expect(push.permissionRequests, 0);
-
-      await _tap(tester, 'intro-push-enable');
-
-      expect(push.permissionRequests, 1);
-      expect(http.requestsTo(_devices), hasLength(1));
-      expect(
-        (http.requestsTo(_devices).single.body! as Map)['token'],
-        'fcm-token-1',
-      );
-      expect(_key('intro-push-granted'), findsOneWidget);
-      expect(find.text('Naar de app'), findsOneWidget);
-
-      await _tap(tester, 'intro-next');
-      await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
-      expect(container.read(routerProvider).state.uri.path, AppRoutes.agenda);
-      expect(
-        container.read(sharedPreferencesProvider).getBool(PushPrompt.askedKey),
-        isTrue,
-      );
-    });
-
-    testWidgets('geweigerd: geen aanmelding, uitleg dat het uit staat', (
-      tester,
-    ) async {
-      final push = FakePushMessaging(
-        status: PushPermissionStatus.undecided,
-        permission: PushPermission.denied,
-      );
-      final (_, http) = await start(tester, push);
-      for (var i = 0; i < 3; i++) {
-        await _tap(tester, 'intro-next');
-      }
-      await _tap(tester, 'intro-push-enable');
-
-      expect(push.permissionRequests, 1);
-      expect(http.requestsTo(_devices), isEmpty);
-      expect(_key('intro-push-denied'), findsOneWidget);
-      expect(find.text('Naar de app'), findsOneWidget);
-    });
-
-    testWidgets('"Later" op de meldingen-stap: geen vraag', (tester) async {
-      final push = FakePushMessaging(status: PushPermissionStatus.undecided);
-      final (container, _) = await start(tester, push);
-      for (var i = 0; i < 3; i++) {
-        await _tap(tester, 'intro-next');
-      }
-      await _tap(tester, 'intro-later');
-      await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
-
-      expect(push.permissionRequests, 0);
-      // De vraag komt later nog (na een aan- of afmelding).
-      expect(await container.read(pushPromptProvider).shouldOffer(), isTrue);
-    });
-
-    testWidgets('al toestemming: token zonder vraag aangemeld, en geen '
-        'meldingen-stap', (tester) async {
-      final push = FakePushMessaging();
-      final (_, http) = await start(tester, push);
-
-      expect(push.permissionRequests, 0);
-      expect(http.requestsTo(_devices), hasLength(1));
-
-      await _tap(tester, 'intro-next');
-      await _tap(tester, 'intro-next');
-      expect(_key('intro-step-lineup'), findsOneWidget);
-      expect(find.text('Naar de app'), findsOneWidget);
-      expect(_key('intro-step-push'), findsNothing);
-    });
-  });
-
+  // Na het delen van de teamlink (trainer): zie onboarding_steps_test.dart.
   group('na de eerste aan-/afmelding', () {
     final player = ApiFixtures.membership();
 

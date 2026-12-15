@@ -1,6 +1,6 @@
 import 'package:assistje/core/session/models/team_membership.dart';
-import 'package:assistje/features/onboarding/application/onboarding_intro.dart';
-import 'package:assistje/features/onboarding/application/player_intro.dart';
+import 'package:assistje/features/agenda/application/rsvp_tip.dart';
+import 'package:assistje/features/onboarding/application/onboarding_landing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,23 +22,26 @@ void main() {
     when(() => prefs.remove(any())).thenThrow(StateError('opslaan mislukt'));
   });
 
-  // Zonder dit stuurt de router je na "Later" steeds terug naar de intro.
-  test('trainer-intro: opslaan mislukt, toch gezien in deze sessie', () async {
-    final store = OnboardingIntroStore(prefs);
+  // Zonder dit stuurt de router je vanaf de agenda steeds terug naar
+  // "Aan de slag".
+  test('landen op "Aan de slag": opslaan mislukt, toch geland in deze '
+      'sessie', () async {
+    final store = OnboardingLandingStore(prefs);
     final trainer = TeamMembership.fromJson(
       ApiFixtures.membership(role: 'trainer'),
     );
     final open = trainer.copyWith(onboardingOpen: true);
-    expect(store.shouldShow(7, open), isTrue);
+    expect(store.shouldLand(7, open), isTrue);
 
-    await expectLater(store.markSeen(7, open.team.id), throwsStateError);
+    await expectLater(store.markLanded(7, open.team.id), throwsStateError);
 
-    expect(store.isSeen(7, open.team.id), isTrue);
-    expect(store.shouldShow(7, open), isFalse);
+    expect(store.isLanded(7, open.team.id), isTrue);
+    expect(store.shouldLand(7, open), isFalse);
   });
 
-  test('speler-intro: opslaan mislukt, toch gezien in deze sessie', () async {
-    final store = PlayerIntroStore(prefs);
+  test('Daan-tip in de agenda: opslaan mislukt, toch gezien in deze '
+      'sessie', () async {
+    final store = RsvpTipStore(prefs);
     final player = TeamMembership.fromJson(ApiFixtures.vogelsMembership());
 
     await expectLater(store.markSeen(7, player.team.id), throwsStateError);

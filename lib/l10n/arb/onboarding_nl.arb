@@ -59,65 +59,25 @@
   "onboardingCardNextSchedule": "zet de wedstrijden in de agenda",
   "onboardingCardNextScheduleRequest": "laat ons het programma invoeren",
   "onboardingCardNextAttendance": "kijk wie er komen bij de eerste wedstrijd",
-  "introLater": "Later",
-  "introNext": "Volgende",
-  "introFinish": "Naar de app",
-  "introStepOf": "Stap {step} van {total}",
-  "@introStepOf": {
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "introInviteTitle": "Nodig je team uit",
-  "introInviteBody": "Eén link in de groepsapp en je team is binnen. Spelers en toeschouwers melden zich er zelf mee aan; jij hoeft niemand toe te voegen.",
-  "introInviteHowTitle": "Zo werkt het",
-  "introInviteHow1": "Tik op Deel in WhatsApp.",
-  "introInviteHow2": "Kies de groepsapp van je team en verstuur het bericht.",
-  "introInviteHow3": "Wie op de link tikt, doet meteen mee.",
-  "introInviteShare": "Deel in WhatsApp",
-  "introInviteCopy": "Kopieer",
-  "introInviteQr": "QR-code",
-  "introInviteNoLink": "Er is nog geen werkende teamlink. Maak er een, dan kun je hem meteen delen.",
-  "introInviteRevoked": "Je hebt de teamlink ingetrokken. Maak een nieuwe om je team uit te nodigen.",
-  "introInviteCreate": "Maak de teamlink",
-  "introInviteLater": "Geen haast: de teamlink staat ook onder Meer, bij Teamlink.",
-  "introFinesTitle": "Boetes en taken regelen zichzelf",
-  "introFinesBody": "Geen lijstjes meer in de groepsapp. De app houdt bij wie wat moet doen of betalen.",
-  "introFinesPot": "De boetepot: boetes uitdelen en zien wie nog moet betalen.",
-  "introFinesDuties": "Rijden, wassen en andere taken worden eerlijk verdeeld.",
-  "introFinesReminders": "Iedereen ziet zelf wanneer hij aan de beurt is.",
-  "introLineupTitle": "Opstelling en live",
-  "introLineupBody": "Zet je opstelling op het veld en houd tijdens de wedstrijd de stand bij.",
-  "introLineupField": "Sleep spelers op het veld en deel de opstelling met het team.",
-  "introLineupLive": "Houd live de stand en de doelpunten bij.",
-  "introLineupReport": "Na afloop staat het verslag voor iedereen klaar.",
-  "introDaanInvite": "Hoi, ik ben Daan. Ik loods je er even doorheen. Eerst je team erin, dat scheelt je straks een hoop appjes.",
-  "introDaanFines": "Wie moet er rijden en wie heeft er nog een boete open? Dat houd ik voortaan voor je bij.",
-  "introDaanLineup": "Op wedstrijddag zet je hier je opstelling neer. Tijdens de wedstrijd tik je de goals erbij.",
-  "introDaanPush": "Laatste stap. Zet je meldingen aan, anders hoor je het pas op het veld als iemand afzegt.",
-  "introPushTitle": "Mis niets van je team",
-  "introPushBody": "Zet meldingen aan, dan hoor je het meteen als er iets verandert. Je telefoon vraagt daarna om toestemming.",
-  "introPushEvents": "Nieuwe trainingen en wedstrijden, en wijzigingen daarin.",
-  "introPushMessages": "Berichten van je team en je trainers.",
-  "introPushForYou": "Een seintje als er iets voor jou klaarstaat, zoals een taak of boete.",
-  "introPushEnable": "Meldingen aanzetten",
-  "introPushGranted": "Meldingen staan aan.",
-  "introPushDenied": "Meldingen staan uit. Je kunt ze altijd aanzetten in de instellingen van je telefoon.",
-  "playerIntroRsvpTitle": "Zo meld je je aan of af",
-  "playerIntroRsvpBody": "Welkom bij {team}! Laat bij elke training en wedstrijd weten of je erbij bent, dan weet je trainer op tijd wie er komt.",
-  "@playerIntroRsvpBody": {
-    "placeholders": {
-      "team": {
-        "type": "String"
-      }
-    }
-  },
-  "playerIntroRsvpTap": "Tik in de agenda bij een training of wedstrijd op Aanwezig of Afwezig.",
-  "playerIntroRsvpChange": "Verandert er iets? Tik opnieuw en pas je keuze aan.",
-  "playerIntroRsvpVacation": "Op vakantie? Zet het in je profiel bij Vakantiemodus, dan sta je die dagen vanzelf op afwezig."
+  "onboardingDaanTeam": "Hoi, ik ben Daan. Eerst je team erin: deel de teamlink in de groepsapp, dan melden je spelers zich zelf aan.",
+  "onboardingDaanSchedule": "Nu de wedstrijden. Koppel jullie programma, of laat ons het voor je invoeren.",
+  "onboardingInviteShare": "Deel in WhatsApp",
+  "onboardingInviteCopy": "Kopieer",
+  "onboardingInviteQr": "QR-code",
+  "onboardingInviteNoLink": "Er is nog geen werkende teamlink. Maak er een, dan kun je hem meteen delen.",
+  "onboardingInviteRevoked": "Je hebt de teamlink ingetrokken. Maak een nieuwe om je team uit te nodigen.",
+  "onboardingInviteCreate": "Maak de teamlink",
+  "onboardingInviteLoadError": "De teamlink kwam niet binnen.",
+  "onboardingPushDaan": "Gedeeld! Zal ik je een seintje geven zodra er iemand meedoet?",
+  "onboardingScheduleLink": "Programma koppelen",
+  "onboardingScheduleRequest": "Laat ons het invoeren",
+  "onboardingSourceQuestion": "Mag ik nog één ding vragen? Hoe ken je Assistje?",
+  "onboardingSourceInstagram": "Instagram",
+  "onboardingSourceTiktok": "TikTok",
+  "onboardingSourceDaanBoom": "Via Daan Boom",
+  "onboardingSourceOtherTeam": "Via een ander team",
+  "onboardingSourceOther": "Anders",
+  "onboardingSourceSkip": "Sla deze vraag over",
+  "onboardingSourceThanks": "Dank je! Zo weten we hoe trainers ons vinden.",
+  "screenTipDismiss": "Begrepen"
 }

@@ -2,75 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/push/push_messaging.dart';
 import '../../../../core/push/push_prompt.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import 'intro_highlight.dart';
-
-/// De meldingen-stap van een intro: eerst uitleg, de systeemvraag pas na
-/// "Meldingen aanzetten" (de knop zit onderaan het introscherm).
-///
-/// Daan praat (regel 6): eerst legt hij uit ([daan], anders de gewone
-/// uitleg), na het antwoord ([result]) zegt hij hoe het nu staat.
-class IntroNotificationsStep extends StatelessWidget {
-  const IntroNotificationsStep({super.key, this.result, this.daan});
-
-  /// `null` zolang er nog niet gevraagd is.
-  final PushPermission? result;
-
-  /// Zie [IntroBadge.daan].
-  final String? daan;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final result = this.result;
-    final granted = result == PushPermission.granted;
-    return IntroHighlight(
-      icon: PhosphorIconsDuotone.bellRinging,
-      glyph: GlyphName.bell,
-      daan: switch (result) {
-        null => daan ?? l10n.introPushBody,
-        _ when granted => l10n.introPushGranted,
-        _ => l10n.introPushDenied,
-      },
-      daanKey: result == null
-          ? null
-          : ValueKey(granted ? 'intro-push-granted' : 'intro-push-denied'),
-      tint: IntroTint.ice,
-      title: l10n.introPushTitle,
-      body: l10n.introPushBody,
-      points: [
-        IntroPoint(
-          PhosphorIconsDuotone.calendarPlus,
-          l10n.introPushEvents,
-          glyph: GlyphName.calendarPlus,
-        ),
-        IntroPoint(
-          PhosphorIconsDuotone.chatsCircle,
-          l10n.introPushMessages,
-          glyph: GlyphName.megaphone,
-        ),
-        IntroPoint(
-          PhosphorIconsDuotone.userFocus,
-          l10n.introPushForYou,
-          glyph: GlyphName.target,
-        ),
-      ],
-    );
-  }
-}
 
 /// Na een aan- of afmelding voor een event: wie nog niets besloot over
-/// meldingen (en de intro oversloeg) krijgt eenmalig een korte uitleg en
-/// pas daarna de systeemvraag. Doet niets als dat niet hoeft
-/// ([PushPrompt.claimOffer]).
+/// meldingen krijgt eenmalig een korte uitleg en pas daarna de systeemvraag.
+/// Zie [offerPush].
+Future<void> offerPushAfterRsvp(BuildContext context, WidgetRef ref) =>
+    offerPush(context, ref);
+
+/// Eenmalig om meldingen vragen, op een moment dat het logisch is (na een
+/// aanmelding, nadat de trainer de teamlink deelde). Eerst Daan met [daan]
+/// (anders zijn gewone vraag) en een korte uitleg, de systeemvraag pas na
+/// "Meldingen aanzetten". "Niet nu" is ook een besluit: dan vraagt de app
+/// het op dit toestel nooit meer. Doet niets als dat niet hoeft
+/// ([PushPrompt.claimOffer], alleen als [PushPrompt.shouldOffer]).
 ///
 /// Een sticker-sheet met Daan erboven.
-Future<void> offerPushAfterRsvp(BuildContext context, WidgetRef ref) async {
+Future<void> offerPush(
+  BuildContext context,
+  WidgetRef ref, {
+  String? daan,
+}) async {
   final prompt = ref.read(pushPromptProvider);
   if (!await prompt.claimOffer() || !context.mounted) return;
   final l10n = AppLocalizations.of(context);
@@ -83,7 +39,7 @@ Future<void> offerPushAfterRsvp(BuildContext context, WidgetRef ref) async {
       padding: const EdgeInsets.symmetric(horizontal: 22),
       child: DaanBubble(
         key: const ValueKey('push-prompt-daan'),
-        title: l10n.pushPromptDaan,
+        title: daan ?? l10n.pushPromptDaan,
         alignment: MainAxisAlignment.end,
       ),
     ),
@@ -114,7 +70,7 @@ class _PushPromptSheet extends StatelessWidget {
       onPressed: () => Navigator.of(context).pop(false),
     );
 
-    // Daan staat boven de sheet (zie offerPushAfterRsvp); in de sheet de grote
+    // Daan staat boven de sheet (zie offerPush); in de sheet de grote
     // titel met de uitleg eronder en twee stickerknoppen van 52.
     return Column(
       key: const ValueKey('push-prompt-sheet'),

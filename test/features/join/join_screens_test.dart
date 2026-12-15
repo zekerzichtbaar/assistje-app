@@ -16,6 +16,7 @@ import 'join_fixtures.dart';
 
 final _show = 'GET ${JoinFixtures.joinPath}';
 final _join = 'POST ${JoinFixtures.joinPath}';
+final _code = 'POST ${JoinFixtures.joinPath}/code';
 final _confirmShow = 'GET ${JoinFixtures.confirmPath}';
 final _confirm = 'POST ${JoinFixtures.confirmPath}';
 final _invite = 'GET ${JoinFixtures.invitePath}';
@@ -37,10 +38,9 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     token: token,
     prefs: {
       'current_team_id': 9,
-      // De trainer-intro van Zwaluwen en de speler-intro van Vogels zijn al
-      // gezien (eigen tests: onboarding_intro_test, player_intro_test).
+      // Zwaluwen is al geland op "Aan de slag" (eigen test:
+      // onboarding_landing_test).
       ...introSeenPrefs([ApiFixtures.zwaluwenMembership()]),
-      ...playerIntroSeenPrefs([ApiFixtures.vogelsMembership()]),
     },
   );
   await backend.init();
@@ -107,22 +107,30 @@ void main() {
         final (container, http) = await _open(
           tester,
           AppRoutes.joinLink(JoinFixtures.token),
-          until: find.byKey(const Key('join-role-player')),
+          until: find.byKey(const ValueKey('join-player-12')),
           setup: (http) => http
             ..on(_show, 200, JoinFixtures.link())
             ..on(_join, 200, JoinFixtures.tokenResponse()),
         );
 
-        expect(find.text('Welkom bij Vogels 3'), findsOneWidget);
-        expect(find.text('Wat doe jij bij dit team?'), findsOneWidget);
-
-        await _tap(tester, find.byKey(const Key('join-role-player')));
-        expect(find.text('Wie ben jij?'), findsOneWidget);
+        // Eén scherm: de vraag als kop, Daan heet je welkom, de namen en
+        // de twee uitwegen eronder.
+        expect(find.text('Tik je naam aan'), findsOneWidget);
+        expect(
+          find.text('Hoi, ik ben Daan. Welkom bij Vogels 3!'),
+          findsOneWidget,
+        );
         expect(find.text('Linda de Lange'), findsOneWidget);
+        expect(find.byKey(const Key('join-not-listed')), findsOneWidget);
+        expect(find.text('Ik kijk alleen mee'), findsOneWidget);
+        expect(find.byKey(const Key('join-role-player')), findsNothing);
 
         await _tap(tester, find.byKey(const ValueKey('join-player-12')));
         expect(find.text('Ben jij Jeroen Bakker?'), findsOneWidget);
-        expect(find.text('Rugnummer 7 in de selectie'), findsOneWidget);
+        expect(
+          find.text('Dan neem ik je plek in het team over, met rugnummer 7.'),
+          findsOneWidget,
+        );
 
         await _tap(tester, find.byKey(const Key('join-claim-yes')));
         expect(find.text('Hoe kom je er straks weer in?'), findsOneWidget);
@@ -156,7 +164,14 @@ void main() {
       );
 
       await _tap(tester, find.byKey(const Key('join-role-spectator')));
-      expect(find.text('Dan weet het team wie je bent'), findsOneWidget);
+      expect(find.text('Hoe heet je?'), findsOneWidget);
+      expect(
+        find.text(
+          'Leuk dat je meekijkt! Je ziet de agenda en de uitslagen, en je '
+          'hoeft niets door te geven.',
+        ),
+        findsOneWidget,
+      );
       await tester.enterText(find.byKey(const Key('join-name')), 'Oma Bakker');
       await tester.pump();
       await _tap(tester, find.byKey(const Key('join-next')));
@@ -179,13 +194,12 @@ void main() {
         final (_, http) = await _open(
           tester,
           AppRoutes.joinLink(JoinFixtures.token),
-          until: find.byKey(const Key('join-role-player')),
+          until: find.byKey(const Key('join-not-listed')),
           setup: (http) => http
             ..on(_show, 200, JoinFixtures.link())
             ..on(_join, 202, JoinFixtures.confirmationSent()),
         );
 
-        await _tap(tester, find.byKey(const Key('join-role-player')));
         await _tap(tester, find.byKey(const Key('join-not-listed')));
         await tester.enterText(
           find.byKey(const Key('join-name')),
@@ -195,7 +209,7 @@ void main() {
         await _tap(tester, find.byKey(const Key('join-next')));
         expect(find.text('Ben jij Linda de Lange?'), findsOneWidget);
         expect(
-          find.text('Je neemt deze plek in de selectie over'),
+          find.text('Dan zet ik je op deze plek in het team.'),
           findsOneWidget,
         );
 
@@ -213,9 +227,8 @@ void main() {
       },
     );
 
-    testWidgets('202 bestaand account: check je mail + inloggen met code', (
-      tester,
-    ) async {
+    testWidgets('202 bestaand account: het codescherm; de code zet je als '
+        'speler in het team', (tester) async {
       final (container, http) = await _open(
         tester,
         AppRoutes.joinLink(JoinFixtures.token),
@@ -223,10 +236,12 @@ void main() {
         setup: (http) => http
           ..on(_show, 200, JoinFixtures.link(players: const []))
           ..on(_join, 202, JoinFixtures.confirmationSent())
-          ..on('POST /auth/request', 202, ApiFixtures.requestResponse()),
+          ..on(_code, 200, JoinFixtures.tokenResponse()),
       );
 
-      // Zonder selectie: meteen het naamveld.
+      // Zonder selectie: meedoen of meekijken, dan het naamveld.
+      expect(find.text('Wat doe jij bij dit team?'), findsOneWidget);
+      expect(find.byKey(const Key('join-role-spectator')), findsOneWidget);
       await _tap(tester, find.byKey(const Key('join-role-player')));
       expect(find.text('Hoe heet je?'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('join-name')), 'Jeroen');
@@ -238,24 +253,22 @@ void main() {
       );
       await _tap(tester, find.byKey(const Key('join-submit')));
 
-      expect(find.text('Je hebt al een account'), findsOneWidget);
-      expect(
-        find.text(
-          'We hebben je een mail gestuurd. Tik op de knop daarin, dan sta je in Vogels 3.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Wat is de code uit je mail?'), findsOneWidget);
       expect(find.text('jeroen@example.com'), findsOneWidget);
+      expect(find.byKey(const Key('join-code-login')), findsNothing);
       expect(container.read(authControllerProvider), AuthStatus.signedOut);
 
-      await _tap(tester, find.byKey(const Key('join-code-login')));
-      expect(http.requestsTo('POST /auth/request').single.body, {
+      await tester.enterText(find.byKey(const Key('login-code')), '042917');
+      await _expectHome(tester, container, 3);
+      expect(http.requestsTo(_code).single.body, {
         'email': 'jeroen@example.com',
+        'code': '042917',
+        'role': 'player',
+        'player_id': null,
+        'name': 'Jeroen',
+        'device_name': 'iPhone',
       });
-      expect(
-        _location(container),
-        '${AppRoutes.loginCode}?email=jeroen%40example.com',
-      );
+      expect(http.requestsTo('POST /auth/request'), isEmpty);
     });
 
     testWidgets('verlopen teamlink (410): de zin van de server', (
@@ -458,7 +471,10 @@ void main() {
 
       expect(find.text('Deze link werkt niet meer'), findsOneWidget);
       await _tap(tester, find.text('Naar de teamlink'));
-      await pumpUntilFound(tester, find.byKey(const Key('join-role-player')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('join-player-12')),
+      );
       expect(_location(container), AppRoutes.joinLink(JoinFixtures.token));
     });
   });

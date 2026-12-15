@@ -47,6 +47,92 @@ void main() {
     );
   });
 
+  test('uitgelogd met een lopende aanmelding → codescherm na aanmelden', () {
+    const me = AsyncData<Me?>(null);
+    String? pending(String location) => authRedirect(
+      status: AuthStatus.signedOut,
+      me: me,
+      location: location,
+      pendingSignup: true,
+    );
+    expect(pending(AppRoutes.login), AppRoutes.signupCode);
+    expect(pending(AppRoutes.splash), AppRoutes.signupCode);
+    expect(pending(AppRoutes.home), AppRoutes.signupCode);
+    expect(pending(AppRoutes.signupCode), isNull);
+    // Publieke schermen (teamlink, aanmelden) blijven bereikbaar.
+    expect(pending(AppRoutes.signup), isNull);
+    expect(pending(AppRoutes.joinLink('abc')), isNull);
+    // Zonder lopende aanmelding is het codescherm leeg: naar login.
+    expect(
+      redirect(AuthStatus.signedOut, me, AppRoutes.signupCode),
+      AppRoutes.login,
+    );
+  });
+
+  test('uitgelogd met een lopende join → het codescherm op die teamlink', () {
+    final join = AppRoutes.joinLink('abc');
+    String? pending(String location) => authRedirect(
+      status: AuthStatus.signedOut,
+      me: const AsyncData(null),
+      location: location,
+      pendingJoin: join,
+    );
+    expect(pending(AppRoutes.splash), join);
+    expect(pending(AppRoutes.login), join);
+    expect(pending(AppRoutes.loginCode), join);
+    expect(pending(AppRoutes.home), join);
+    expect(pending(join), isNull);
+    // Andere publieke schermen blijven bereikbaar.
+    expect(pending(AppRoutes.signup), isNull);
+    expect(pending(AppRoutes.joinLink('xyz')), isNull);
+    // Een lopende aanmelding gaat voor.
+    expect(
+      authRedirect(
+        status: AuthStatus.signedOut,
+        me: const AsyncData(null),
+        location: AppRoutes.login,
+        pendingSignup: true,
+        pendingJoin: join,
+      ),
+      AppRoutes.signupCode,
+    );
+  });
+
+  test('ingelogd met een lopende join: alleen bij het opstarten naar het '
+      'codescherm', () {
+    final join = AppRoutes.joinLink('abc');
+    String? pending(String location, Me me) => authRedirect(
+      status: AuthStatus.signedIn,
+      me: AsyncData(me),
+      location: location,
+      pendingJoin: join,
+    );
+    expect(pending(AppRoutes.splash, withTeam), join);
+    expect(pending(AppRoutes.root, withTeam), join);
+    // Ook zonder team: meedoen geeft er een.
+    expect(pending(AppRoutes.splash, withoutTeam), join);
+    // Verder in de app: niet steeds terug naar het codescherm.
+    expect(pending(AppRoutes.home, withTeam), isNull);
+    expect(pending(AppRoutes.profile, withTeam), isNull);
+    // /me laadt nog: eerst het startscherm.
+    expect(
+      authRedirect(
+        status: AuthStatus.signedIn,
+        me: const AsyncLoading(),
+        location: AppRoutes.splash,
+        pendingJoin: join,
+      ),
+      isNull,
+    );
+  });
+
+  test('ingelogd op het codescherm na aanmelden → agenda', () {
+    expect(
+      redirect(AuthStatus.signedIn, AsyncData(withTeam), AppRoutes.signupCode),
+      AppRoutes.home,
+    );
+  });
+
   test('ingelogd terwijl /me laadt of faalt → start', () {
     expect(
       redirect(AuthStatus.signedIn, const AsyncLoading(), AppRoutes.loginCode),

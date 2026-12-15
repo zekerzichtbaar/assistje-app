@@ -130,11 +130,23 @@ void main() {
   testWidgets('de knop van een stap opent het app-scherm', (tester) async {
     final (container, _) = await _open(
       tester,
-      checklist: OnboardingFixtures.checklist(scheduleDone: false),
+      checklist: OnboardingFixtures.checklist(),
     );
     await _tap(
       tester,
-      find.byKey(const ValueKey('onboarding-step-schedule-cta')),
+      find.byKey(const ValueKey('onboarding-step-attendance-cta')),
+    );
+    expect(_location(container), AppRoutes.event(412));
+  });
+
+  testWidgets('een gedane stap is aan te tikken', (tester) async {
+    final (container, _) = await _open(
+      tester,
+      checklist: OnboardingFixtures.checklist(),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('onboarding-step-schedule-open')),
     );
     expect(_location(container), AppRoutes.agenda);
   });

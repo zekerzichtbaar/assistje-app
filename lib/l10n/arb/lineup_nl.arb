@@ -112,5 +112,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "lineupTipTitle": "Hier zet je je opstelling neer.",
+  "lineupTipBody": "Sleep spelers op het veld en deel de opstelling met je team. Tijdens de wedstrijd houd je live de stand bij."
 }

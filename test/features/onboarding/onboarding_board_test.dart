@@ -6,6 +6,7 @@ import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/onboarding/application/onboarding_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../helpers/api_fixtures.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
+import '../player_management/pm_fixtures.dart';
 import 'onboarding_fixtures.dart';
 
 const _show = 'GET /teams/3/onboarding';
@@ -36,7 +38,7 @@ Future<void> _loadFonts() async {
   }
 }
 
-/// De trainer van team 3 met open onboarding (intro al gezien).
+/// De trainer van team 3 met open onboarding (al eens geland).
 Map<String, dynamic> _trainer() =>
     ApiFixtures.membership(role: 'trainer', onboardingOpen: true);
 
@@ -59,13 +61,18 @@ Future<ProviderContainer> _open(
   final membership = _trainer();
   final backend = TestBackend(
     token: '12|abc',
-    prefs: introSeenPrefs([membership]),
+    prefs: {
+      ...introSeenPrefs([membership]),
+      // Het bord zonder Daans eenmalige vraag (onboarding_source_test).
+      OnboardingSource.askedKey(7, 3): true,
+    },
   );
   await backend.init();
   backend.http
     ..on('GET /me', 200, ApiFixtures.meResponse(teams: [membership]))
     ..on('GET /teams/3/agenda', 200, ApiFixtures.emptyAgendaResponse())
-    ..on(_show, 200, checklist ?? OnboardingFixtures.checklist());
+    ..on(_show, 200, checklist ?? OnboardingFixtures.checklist())
+    ..on('GET /teams/3/teamlink', 200, PmFixtures.teamLink());
   final container = ProviderContainer(
     overrides: backend.overrides,
     retry: (_, _) => null,
@@ -356,6 +363,101 @@ void main() {
           'onboarding-step-attendance-cta',
           'onboarding-next-match',
           'onboarding-skip',
+        ]) {
+          await tester.ensureVisible(_key(key));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  });
+
+  group('Aan de slag: stap 1 en 2 doe je hier', () {
+    /// Stap 1 (teamlink delen) of stap 2 (programma) is aan de beurt.
+    Map<String, dynamic> current(String step) => OnboardingFixtures.checklist(
+      teamDone: step != 'team',
+      scheduleDone: false,
+      scheduleRequest: 'available',
+      withMatch: false,
+    );
+
+    for (final step in ['team', 'schedule']) {
+      testWidgets('HIG ($step): tikvlakken, labels en contrast', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          checklist: current(step),
+          size: const Size(390, 844),
+        );
+        final handle = tester.ensureSemantics();
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      }, tags: 'a11y');
+    }
+
+    testWidgets('de deelknoppen zijn stickerknoppen ≥ 44, delen ≥ 52', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        checklist: current('team'),
+        size: const Size(390, 844),
+      );
+      for (final key in [
+        'onboarding-invite-share',
+        'onboarding-invite-copy',
+        'onboarding-invite-qr',
+      ]) {
+        expect(
+          tester.getSize(_key(key)).height,
+          greaterThanOrEqualTo(44),
+          reason: key,
+        );
+      }
+      expect(
+        tester.getSize(_key('onboarding-invite-share')).height,
+        greaterThanOrEqualTo(52),
+      );
+    });
+
+    for (final (size, scale) in [
+      (const Size(320, 568), 1.0),
+      (const Size(320, 568), 3.12),
+      (const Size(430, 932), 1.0),
+      (const Size(430, 932), 3.12),
+    ]) {
+      testWidgets('${size.width.toInt()}×${size.height.toInt()} met tekst '
+          '$scale×: niets loopt over', (tester) async {
+        await _open(
+          tester,
+          checklist: current('team'),
+          size: size,
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        for (final key in [
+          'onboarding-invite-share',
+          'onboarding-invite-copy',
+          'onboarding-invite-qr',
+        ]) {
+          await tester.ensureVisible(_key(key));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
+        await tester.pumpWidget(const SizedBox());
+        await _open(
+          tester,
+          checklist: current('schedule'),
+          size: size,
+          textScale: scale,
+        );
+        for (final key in [
+          'onboarding-schedule-link',
+          'onboarding-schedule-request',
         ]) {
           await tester.ensureVisible(_key(key));
           await tester.pumpAndSettle();

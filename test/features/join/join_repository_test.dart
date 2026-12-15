@@ -23,6 +23,7 @@ void main() {
   final show = 'GET ${JoinFixtures.joinPath}';
   final confirmShow = 'GET ${JoinFixtures.confirmPath}';
   final confirm = 'POST ${JoinFixtures.confirmPath}';
+  final code = 'POST ${JoinFixtures.joinPath}/code';
   final invite = 'GET ${JoinFixtures.invitePath}';
   final accept = 'POST ${JoinFixtures.invitePath}/accept';
 
@@ -258,6 +259,98 @@ void main() {
           role: 'player',
         ),
         throwsA(isA<ForbiddenException>()),
+      );
+    });
+  });
+
+  group('POST join/{token}/code', () {
+    test('code + keuze → token met device_name', () async {
+      backend.http.on(code, 200, JoinFixtures.tokenResponse(token: '44|c'));
+      expect(
+        await repository.joinWithCode(
+          JoinFixtures.token,
+          email: ' jeroen@example.com ',
+          code: '042917',
+          role: JoinRole.player,
+          playerId: 12,
+          name: '  ',
+        ),
+        '44|c',
+      );
+      expect(backend.http.requestsTo(code).single.body, {
+        'email': 'jeroen@example.com',
+        'code': '042917',
+        'role': 'player',
+        'player_id': 12,
+        'name': null,
+        'device_name': 'iPhone',
+      });
+    });
+
+    test('toeschouwer: nooit een player_id, wel de naam', () async {
+      backend.http.on(code, 200, JoinFixtures.tokenResponse());
+      await repository.joinWithCode(
+        JoinFixtures.token,
+        email: 'oma@example.com',
+        code: '000111',
+        role: JoinRole.spectator,
+        playerId: 12,
+        name: ' Oma ',
+      );
+      expect(backend.http.requestsTo(code).single.body, {
+        'email': 'oma@example.com',
+        'code': '000111',
+        'role': 'spectator',
+        'player_id': null,
+        'name': 'Oma',
+        'device_name': 'iPhone',
+      });
+    });
+
+    test('422 foute code, 429 te vaak, 410 verlopen teamlink', () async {
+      Future<String> send() => repository.joinWithCode(
+        JoinFixtures.token,
+        email: 'jeroen@example.com',
+        code: '000000',
+        role: JoinRole.player,
+      );
+
+      backend.http.on(
+        code,
+        422,
+        JoinFixtures.validation('code', 'De code is ongeldig of verlopen.'),
+      );
+      await expectLater(
+        send(),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.fieldError('code'),
+            'code',
+            'De code is ongeldig of verlopen.',
+          ),
+        ),
+      );
+
+      backend.http.on(
+        code,
+        429,
+        JoinFixtures.validation(
+          'code',
+          'Te vaak een verkeerde code. Vraag een nieuwe inlogmail aan.',
+        ),
+      );
+      await expectLater(send(), throwsA(isA<ThrottledException>()));
+
+      backend.http.on(code, 410, JoinFixtures.expired());
+      await expectLater(
+        send(),
+        throwsA(
+          isA<UnknownApiException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            410,
+          ),
+        ),
       );
     });
   });

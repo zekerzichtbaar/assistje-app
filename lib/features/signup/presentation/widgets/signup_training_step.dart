@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -26,7 +29,7 @@ class SignupTrainingStep extends StatefulWidget {
   final ValueChanged<List<SignupTraining>> onChanged;
   final int maxTrainings;
 
-  /// "Verder" (er volgt nog een programmastap) of "Maak mijn omgeving".
+  /// "Maak mijn omgeving", of "Opnieuw" na een verbindingsfout.
   final String buttonLabel;
   final VoidCallback onContinue;
   final bool busy;
@@ -127,11 +130,10 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
         ),
         // Zeven knoppen van samen de volle breedte: elk tikvlak is een
         // zevende, de sticker zelf staat er met 3 lucht aan weerszijden in.
-        Row(
-          children: [
-            for (var i = 0; i < 7; i++)
-              Expanded(child: _dayButton(i + 1, days[i])),
-          ],
+        // Is een zevende smaller dan een tikvlak van 44 (iPhone SE en mini),
+        // dan twee rijen ([_DayGrid]).
+        _DayGrid(
+          children: [for (var i = 0; i < 7; i++) _dayButton(i + 1, days[i])],
         ),
         for (final slot in slots) _slot(l10n, days, slot),
         if (message != null) DoorBoardNote(text: message, error: true),
@@ -220,6 +222,8 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
               key: ValueKey('signup-venue-${slot.weekday}'),
               controller: _venue(slot),
               maxLength: 160,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
               onChanged: (value) =>
                   _update(slot.weekday, (s) => s.copyWith(venue: value)),
               style: doorBoardInputStyle,
@@ -277,4 +281,124 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
       ),
     );
   }
+}
+
+/// De zeven dagknoppen. Past een tikvlak van 44 zeven keer in de breedte,
+/// dan één rij van zeven gelijke vakken. Anders (iPhone SE en mini) twee
+/// rijen: maandag t/m donderdag, en vrijdag t/m zondag gecentreerd eronder,
+/// elk vak een kwart van de breedte. Een eigen layout en geen
+/// `LayoutBuilder`: het bord meet de kaart met `IntrinsicHeight`.
+class _DayGrid extends MultiChildRenderObjectWidget {
+  const _DayGrid({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderDayGrid();
+}
+
+class _DayGridParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderDayGrid extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _DayGridParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _DayGridParentData> {
+  /// Het kleinste tikvlak volgens de iOS-richtlijnen.
+  static const double _minTapTarget = 44;
+
+  /// Ruimte tussen de twee rijen.
+  static const double _rowGap = 8;
+
+  /// Vakken per rij: alles op één rij, of vier boven en de rest eronder.
+  int _perRow(double width) =>
+      width / childCount >= _minTapTarget ? childCount : 4;
+
+  /// Breedte en hoogte bij [width], met per rij de hoogste knop.
+  ({double cell, double height}) _measure(
+    double width,
+    double Function(RenderBox child, double cell) heightOf,
+  ) {
+    final perRow = _perRow(width);
+    final cell = width / perRow;
+    var height = 0.0;
+    var rowHeight = 0.0;
+    var i = 0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      rowHeight = math.max(rowHeight, heightOf(child, cell));
+      i++;
+      if (i % perRow == 0 || i == childCount) {
+        height += rowHeight + (height > 0 ? _rowGap : 0);
+        rowHeight = 0;
+      }
+    }
+    return (cell: cell, height: height);
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _DayGridParentData) {
+      child.parentData = _DayGridParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 4 * _minTapTarget;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => childCount * _minTapTarget;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _measure(width, (c, cell) => c.getMinIntrinsicHeight(cell)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _measure(width, (c, cell) => c.getMaxIntrinsicHeight(cell)).height;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    final m = _measure(
+      width,
+      (c, cell) => c.getDryLayout(BoxConstraints.tightFor(width: cell)).height,
+    );
+    return constraints.constrain(Size(width, m.height));
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final perRow = _perRow(width);
+    final m = _measure(width, (c, cell) {
+      c.layout(BoxConstraints.tightFor(width: cell), parentUsesSize: true);
+      return c.size.height;
+    });
+    var y = 0.0;
+    var start = firstChild;
+    while (start != null) {
+      final row = <RenderBox>[];
+      for (
+        RenderBox? c = start;
+        c != null && row.length < perRow;
+        c = childAfter(c)
+      ) {
+        row.add(c);
+      }
+      final rowHeight = row.map((c) => c.size.height).reduce(math.max);
+      var x = (width - row.length * m.cell) / 2;
+      for (final c in row) {
+        (c.parentData! as _DayGridParentData).offset = Offset(x, y);
+        x += m.cell;
+      }
+      y += rowHeight + _rowGap;
+      start = childAfter(row.last);
+    }
+    size = constraints.constrain(Size(width, m.height));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

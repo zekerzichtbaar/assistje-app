@@ -202,5 +202,7 @@
     }
   },
   "finesTypeArchived": "Uit de lijst gehaald",
-  "finesManageForbidden": "Alleen de penningmeester kan dit aanpassen."
+  "finesManageForbidden": "Alleen de penningmeester kan dit aanpassen.",
+  "finesTipTitle": "Wie heeft er nog een boete open?",
+  "finesTipBody": "Dat zie je hier. Geen lijstjes meer in de groepsapp: ik houd de boetepot voortaan voor je bij."
 }

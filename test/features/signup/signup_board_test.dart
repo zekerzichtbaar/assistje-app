@@ -83,12 +83,15 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   );
   await pumpUntilFound(tester, find.byKey(const Key('login-email')));
   container.read(routerProvider).go(location);
-  await pumpUntilFound(tester, until ?? find.text('Welke sport?'));
+  await pumpUntilFound(
+    tester,
+    until ?? find.text('Voor welk team ben jij trainer?'),
+  );
   await tester.pumpAndSettle();
   return (container, backend.http);
 }
 
-/// Hockey uit de link: geen sportstap en geen programmastap.
+/// Hockey uit de link: geen sportchips.
 Future<(ProviderContainer, FakeHttpAdapter)> _openHockey(
   WidgetTester tester, {
   Size size = const Size(390, 844),
@@ -99,7 +102,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _openHockey(
 }) => _open(
   tester,
   location: AppRoutes.signupLink(sport: 'hockey'),
-  until: find.text('Welke club?'),
+  until: find.byKey(const Key('signup-club-search')),
   size: size,
   top: top,
   bottom: bottom,
@@ -129,11 +132,11 @@ Future<void> _agree(WidgetTester tester) async {
   await _tap(tester, find.byKey(const Key('signup-terms')));
 }
 
-/// Hockey: club zelf intikken, team, en tot op de stap "jij".
+/// Hockey: club zelf intikken (subscherm), team, en tot op de stap "jij".
 Future<void> _hockeyToYou(WidgetTester tester) async {
   await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
   await _type(tester, const Key('signup-club-name'), 'HC Proef');
-  await _tap(tester, find.byKey(const Key('signup-next')));
+  await _tap(tester, find.byKey(const Key('signup-club-done')));
   await _type(tester, const Key('signup-designation'), 'Heren 3');
   await _tap(tester, find.byKey(const Key('signup-next')));
   expect(find.text('Wie ben jij?'), findsOneWidget);
@@ -142,8 +145,8 @@ Future<void> _hockeyToYou(WidgetTester tester) async {
 /// Hockey tot op de trainingsstap.
 Future<void> _hockeyToTrainings(WidgetTester tester) async {
   await _hockeyToYou(tester);
-  await _type(tester, const Key('signup-name'), 'Patrick');
-  await _type(tester, const Key('signup-email'), 'patrick@example.com');
+  await _type(tester, const Key('signup-name'), 'Sanne');
+  await _type(tester, const Key('signup-email'), 'sanne@example.com');
   await _agree(tester);
   await _tap(tester, find.byKey(const Key('signup-next')));
   expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
@@ -338,74 +341,77 @@ void _expectField(WidgetTester tester, Key key, String label, {String? hint}) {
   if (hint != null) expect(decoration.hintText, hint);
 }
 
-/// De sportstap volgens de deur.
-void _expectSportStep(WidgetTester tester) {
+/// Stap 1 (sport, club en team) volgens de deur.
+void _expectTeamStep(WidgetTester tester) {
   _expectDoor(tester);
   expect(
     tester.getSize(find.byKey(const Key('door-logo'))),
     const Size(104, 104),
   );
-  expect(find.byKey(const ValueKey('signup-step-sport')), findsOneWidget);
+  expect(find.byKey(const ValueKey('signup-step-team')), findsOneWidget);
   _expectCornerButton(tester, const Key('signup-close'));
 
   // Voortgang in cond, hoofdletters, met een veldgroene stickerbalk.
-  final progress = tester.widget<Text>(find.text('STAP 1 VAN 5'));
+  final progress = tester.widget<Text>(find.text('STAP 1 VAN 3'));
   expect(progress.style!.fontFamily, 'ArchivoNarrow');
 
-  // Kop Archivo Black 24, de uitleg eronder in Figtree.
-  final heading = tester.widget<Text>(find.text('Welke sport?'));
+  // Kop Archivo Black 24 (alleen de vraag), de uitleg eronder in Figtree.
+  final heading = tester.widget<Text>(
+    find.text('Voor welk team ben jij trainer?'),
+  );
   expect(heading.style!.fontFamily, 'ArchivoBlack');
   expect(heading.style!.fontSize, 24);
   expect(
-    find.text('Dit bepaalt hoe je omgeving werkt, en dat ligt daarna vast.'),
+    find.text(
+      'Hiervan maken we het webadres van je omgeving, en dat ligt daarna '
+      'vast.',
+    ),
     findsOneWidget,
   );
   // Daan praat (regel 6), in de kaart: geen losse Daan met gele ballon meer.
   _expectDaanNote(
     tester,
-    'Hoi, ik ben Daan! Kies je sport, dan richt ik de app daarop in. In '
-    'een paar stappen staat je team klaar.',
+    'Hoi, ik ben Daan! Kies je sport en club, en vul je team in. Dan zet '
+    'ik alles voor je klaar.',
   );
   expect(find.byType(PresenterSays), findsNothing);
 
-  // De sporten zijn tikbare witte stickers, ook de laatste.
-  for (final sport in ['football', 'volleyball', 'hockey']) {
-    _expectTappablePanel(tester, find.byKey(ValueKey('signup-sport-$sport')));
+  // De sporten zijn witte stickerchips, ook "Andere sport".
+  for (final sport in ['football', 'volleyball', 'hockey', 'other']) {
+    _expectSticker(
+      tester,
+      find.byKey(ValueKey('signup-sport-$sport')),
+      depth: 2,
+    );
   }
-  _expectLink(tester, find.byKey(const Key('signup-other-sport-link')));
 }
 
 void main() {
   setUpAll(_loadFonts);
 
   group('deur Aanmelden', () {
-    testWidgets('sportstap op de deur van het bord', (tester) async {
+    testWidgets('stap 1 op de deur van het bord', (tester) async {
       await _open(tester);
-      _expectSportStep(tester);
+      _expectTeamStep(tester);
     });
 
     testWidgets('in het donkere thema precies hetzelfde', (tester) async {
       await _open(tester, dark: true);
-      _expectSportStep(tester);
+      _expectTeamStep(tester);
     });
 
     testWidgets('sport en club kiezen: stickers die in hun schaduw schuiven', (
       tester,
     ) async {
       await _open(tester);
-      await _expectPressSlides(
-        tester,
-        _panelFace(find.byKey(const ValueKey('signup-sport-football'))),
-        3,
-      );
+      final football = find.byKey(const ValueKey('signup-sport-football'));
+      await _expectPressSlides(tester, _stickerFace(football), 2);
 
-      // Losgelaten: door naar de club, met terug in plaats van sluiten.
-      expect(find.text('Welke club?'), findsOneWidget);
-      expect(find.byKey(const ValueKey('signup-step-club')), findsOneWidget);
+      // Losgelaten: gekozen (zon-geel), en het zoekveld in dezelfde kaart.
+      _expectSticker(tester, football, color: AssistjeDesign.sun, depth: 2);
+      expect(find.byKey(const ValueKey('signup-step-team')), findsOneWidget);
       _expectDoor(tester);
-      expect(find.byKey(const Key('signup-close')), findsNothing);
-      _expectCornerButton(tester, const Key('signup-back'));
-      _expectDaanNote(tester, 'Typ een stukje van de naam, dan zoek ik mee.');
+      _expectCornerButton(tester, const Key('signup-close'));
       _expectField(
         tester,
         const Key('signup-club-search'),
@@ -435,8 +441,18 @@ void main() {
       _expectLink(tester, find.byKey(const Key('signup-club-not-listed')));
 
       await _expectPressSlides(tester, _panelFace(club), 3);
-      expect(find.text('Welk elftal?'), findsOneWidget);
-      expect(find.text('Valleivogels'), findsOneWidget);
+      // De club als tikbaar vlak met "Je club" erboven; Daan noemt hem.
+      _expectTappablePanel(
+        tester,
+        find.byKey(const Key('signup-club-chosen-panel')),
+      );
+      expect(find.text('JE CLUB'), findsOneWidget);
+      expect(find.text('Scherpenzeel · Andere club'), findsOneWidget);
+      _expectDaanNote(
+        tester,
+        'Top, Valleivogels! Nu nog je elftal. Zoals het bij de club heet, '
+        'bijvoorbeeld 3, JO17-1 of Zaterdag 2',
+      );
       _expectField(
         tester,
         const Key('signup-designation'),
@@ -513,7 +529,7 @@ void main() {
       );
     });
 
-    testWidgets('jij: velden, bron en vinkjes als stickers', (tester) async {
+    testWidgets('jij: velden en vinkjes als stickers', (tester) async {
       await _openHockey(tester);
       await _hockeyToYou(tester);
       _expectField(tester, const Key('signup-name'), 'JE NAAM');
@@ -523,12 +539,13 @@ void main() {
         'E-MAILADRES',
         hint: 'naam@voorbeeld.nl',
       );
-
-      // Bron: witte stickers, gekozen zon-geel.
-      final daan = find.byKey(const ValueKey('signup-source-daan'));
-      _expectSticker(tester, daan, depth: 2);
-      await _tap(tester, daan);
-      _expectSticker(tester, daan, color: AssistjeDesign.sun, depth: 2);
+      _expectDaanNote(
+        tester,
+        'Leuk, HC Proef Heren 3! Met je e-mailadres kom je straks binnen, '
+        'een wachtwoord heb je niet nodig.',
+      );
+      // "Hoe ken je Assistje?" vraagt Daan later op "Aan de slag".
+      expect(find.byKey(const ValueKey('signup-source-daan')), findsNothing);
 
       // Vinkje: wit vakje met inkrand en schaduw 2, aangevinkt veldgroen.
       final consent = find.byKey(const Key('signup-consent'));
@@ -561,8 +578,8 @@ void main() {
       final (_, http) = await _openHockey(tester);
       await _hockeyToYou(tester);
 
-      await _type(tester, const Key('signup-name'), 'Patrick');
-      await _type(tester, const Key('signup-email'), 'patrick@ex');
+      await _type(tester, const Key('signup-name'), 'Sanne');
+      await _type(tester, const Key('signup-email'), 'sanne@ex');
       await tester.pumpAndSettle();
       const invalid = 'Vul een geldig e-mailadres in.';
       _expectDaanNote(tester, invalid, error: true);
@@ -594,7 +611,7 @@ void main() {
 
       // Een fout van de server bij versturen: tussen de dag en de knop.
       http.on(_submit, 429, SignupFixtures.throttled());
-      await _type(tester, const Key('signup-email'), 'patrick@example.com');
+      await _type(tester, const Key('signup-email'), 'sanne@example.com');
       expect(find.text(invalid), findsNothing);
       await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
@@ -622,35 +639,38 @@ void main() {
       );
     });
 
-    testWidgets('verstuurd: het adres crème, de kopieerregel een sticker', (
+    testWidgets('verstuurd: het codescherm met Daan, het adres crème', (
       tester,
     ) async {
       await _openHockey(tester);
       await _hockeyToTrainings(tester);
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
-      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
+      await tester.pumpAndSettle();
 
       _expectDoor(tester);
-      _expectCornerButton(tester, const Key('join-close'));
+      _expectCornerButton(tester, const Key('signup-code-back'));
       expect(find.text('Valleivogels 3 staat klaar'), findsOneWidget);
       _expectDaanNote(
         tester,
-        'Het staat! Open de mail, dan loods ik je er verder doorheen. '
-        'Niets ontvangen? Kijk in je spam.',
+        'Het staat! Ik heb je een code van zes cijfers gemaild. Vul hem '
+        'hieronder in, dan ben je binnen. Niets ontvangen? Kijk in je spam.',
       );
       final email = _animated(
         tester,
-        _panelFace(find.byKey(const Key('signup-sent-email'))),
+        _panelFace(find.byKey(const Key('signup-code-email'))),
       );
       expect(email.color, const Color(0xFFFFFDF4));
       expect(email.boxShadow, isNull);
       _expectInkBorder(email);
-      _expectInkButton(tester, find.byKey(const Key('signup-code-login')));
-      _expectSticker(
+      _expectInkButton(
         tester,
-        find.byKey(const Key('signup-sent-address')),
-        depth: 2,
+        find.ancestor(
+          of: find.text('Inloggen'),
+          matching: find.byType(DoorBoardButton),
+        ),
       );
+      expect(find.byKey(const Key('login-code-open-mail')), findsOneWidget);
     });
 
     testWidgets('laden mislukt en andere sport: dezelfde deur', (tester) async {
@@ -676,7 +696,7 @@ void main() {
       tester,
     ) async {
       await _open(tester);
-      await _tap(tester, find.byKey(const Key('signup-other-sport-link')));
+      await _tap(tester, find.byKey(const ValueKey('signup-sport-other')));
       expect(find.text('Welke sport doen jullie?'), findsOneWidget);
       _expectDoor(tester);
       _expectCornerButton(tester, const Key('signup-back'));
@@ -690,7 +710,7 @@ void main() {
       _expectInkButton(tester, find.byKey(const Key('signup-other-submit')));
     });
 
-    testWidgets('HIG: tikvlakken, labels en contrast op sport en club', (
+    testWidgets('HIG: tikvlakken, labels en contrast op stap 1', (
       tester,
     ) async {
       await _open(tester);
@@ -717,6 +737,25 @@ void main() {
       expect(node.label, contains('Valleivogels'));
       expect(node.label, contains('Scherpenzeel'));
       expect(node, isSemantics(isButton: true));
+
+      // Elke sportchip is een eigen knop; de gekozen staat aan.
+      expect(
+        tester.getSemantics(
+          find.byKey(const ValueKey('signup-sport-football')),
+        ),
+        isSemantics(isButton: true, isSelected: true, label: 'Voetbal'),
+      );
+
+      // De gekozen club en het elftal op dezelfde kaart.
+      await _tap(tester, find.byKey(const ValueKey('signup-club-412')));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      final chosen = tester.getSemantics(
+        find.byKey(const Key('signup-club-chosen-panel')),
+      );
+      expect(chosen.label, contains('Valleivogels'));
+      expect(chosen, isSemantics(isButton: true));
       handle.dispose();
     }, tags: 'a11y');
 
@@ -749,13 +788,9 @@ void main() {
         await _tap(tester, find.byKey(const Key('signup-next')));
         expect(tester.takeException(), isNull);
 
-        await _type(tester, const Key('signup-name'), 'Patrick van Setten');
-        await _type(tester, const Key('signup-email'), 'patrick@example.com');
+        await _type(tester, const Key('signup-name'), 'Sanne de Vries');
+        await _type(tester, const Key('signup-email'), 'sanne@example.com');
         await _agree(tester);
-        await _tap(
-          tester,
-          find.byKey(const ValueKey('signup-source-otherTeam')),
-        );
         expect(tester.takeException(), isNull);
         await _tap(tester, find.byKey(const Key('signup-next')));
 
@@ -775,11 +810,10 @@ void main() {
         expect(tester.takeException(), isNull);
 
         await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
-        await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+        await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(
-          find.byKey(const Key('signup-sent-address')),
-        );
+        await tester.ensureVisible(find.byKey(const Key('login-code-resend')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });

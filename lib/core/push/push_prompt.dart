@@ -7,9 +7,9 @@ import 'push_controller.dart';
 import 'push_messaging.dart';
 
 /// Wanneer de app om pushtoestemming vraagt: nooit koud, altijd na een
-/// uitleg in de app. Dat gebeurt in de intro (de meldingen-stap) of, voor
-/// wie die oversloeg, eenmalig na de eerste aan- of afmelding voor een
-/// event.
+/// uitleg van Daan in de app (`offerPush`). Dat gebeurt eenmalig op een
+/// logisch moment: nadat de trainer de teamlink deelde op "Aan de slag", of
+/// na de eerste aan- of afmelding voor een event.
 ///
 /// Alleen als push hier werkt (Firebase geconfigureerd, ingelogd), het geen
 /// demoteam is, er nog niets besloten is en de app het op dit toestel nog
