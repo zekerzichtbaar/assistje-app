@@ -4,9 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
+import '../theme/assistje_tokens.dart';
 import 'glyph.dart';
 import 'presenter.dart';
+
+part 'title_icon_motion.dart';
 
 /// Per titel- of prestatiesleutel de tekening (`TITLE_GLYPH` in
 /// `Components/TitleIcon.tsx`).
@@ -66,8 +70,25 @@ class TitleIcon extends StatelessWidget {
     0, 0, 0, 1, 0,
   ]);
 
+  /// Kleiner dan dit staat het icoon stil (chips, badges): daar leidt
+  /// beweging af in plaats van dat hij iets toevoegt.
+  static const _moveFrom = 20.0;
+
   @override
   Widget build(BuildContext context) {
+    final icon = _icon(context);
+    if (muted || size < _moveFrom) return icon;
+    // De bokaal heeft zijn eigen bewegingsje (de bal gaat het net in).
+    if (titleKey == 'sven_van_beek') return icon;
+    return _Idle(
+      kind: _idleKindFor(titleKey),
+      phase: _phaseOf(titleKey),
+      size: size,
+      child: icon,
+    );
+  }
+
+  Widget _icon(BuildContext context) {
     // De Bankzitter is het plekje van Daan: hij zat er zelf jaren. Zijn
     // gezicht in het gele rondje, grijs zolang niemand de titel heeft.
     if (titleKey == 'bankzitter') {
@@ -83,14 +104,14 @@ class TitleIcon extends StatelessWidget {
         child: face,
       );
     }
-    // De Sven van Beek-bokaal: het gezichtje wiebelt, net uit balans.
-    if (titleKey == 'sven_van_beek' && !muted) {
-      return _Wobble(
-        child: Glyph(
-          key: const ValueKey('title-glyph-sven_van_beek'),
-          GlyphName.oops,
-          size: size,
-        ),
+    // De Sven van Beek-bokaal (meeste eigen doelpunten): een bal die met
+    // een boogje in het eigen net valt.
+    if (titleKey == 'sven_van_beek') {
+      return OwnGoalIcon(
+        key: const ValueKey('title-own-goal'),
+        size: size,
+        muted: muted,
+        moving: size >= _moveFrom,
       );
     }
     final glyph = titleGlyphs[titleKey];
@@ -115,55 +136,4 @@ class TitleIcon extends StatelessWidget {
     }
     return ExcludeSemantics(child: text);
   }
-}
-
-/// In widgettests staat hij stil: een eindeloze animatie laat
-/// `pumpAndSettle` nooit klaar zijn.
-final bool _inTest =
-    !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-
-/// Wiebelt af en toe, als iemand die net de bal in eigen doel tikte: een
-/// paar keer heen en weer, dan even stil. Stil bij "beperk beweging".
-class _Wobble extends StatefulWidget {
-  const _Wobble({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_Wobble> createState() => _WobbleState();
-}
-
-class _WobbleState extends State<_Wobble> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3200),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_inTest || MediaQuery.disableAnimationsOf(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    child: widget.child,
-    builder: (context, child) {
-      // Het eerste kwart: drie uitdempende wiebels; daarna rust.
-      final t = (_controller.value / 0.25).clamp(0.0, 1.0);
-      final angle = t >= 1 ? 0.0 : math.sin(t * math.pi * 6) * (1 - t) * 0.22;
-      return Transform.rotate(angle: angle, child: child);
-    },
-  );
 }

@@ -709,13 +709,14 @@ class HofAwardsCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [
+                        // Even groot als in de titels erboven.
                         SizedBox(
-                          width: 28,
+                          width: 32,
                           child: Center(
                             child: TitleIcon(
                               titleKey: winner.titleKey,
                               emoji: winner.icon,
-                              size: 18,
+                              size: 28,
                             ),
                           ),
                         ),

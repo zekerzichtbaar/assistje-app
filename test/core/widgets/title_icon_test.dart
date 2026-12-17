@@ -50,8 +50,15 @@ void main() {
     expect(find.byType(ColorFiltered), findsOneWidget);
   });
 
-  testWidgets('Sven van Beek-bokaal: het oeps-gezichtje', (tester) async {
+  testWidgets('Sven van Beek-bokaal: de bal in eigen net', (tester) async {
     await _pump(tester, const TitleIcon(titleKey: 'sven_van_beek'));
-    expect(tester.widget<Glyph>(find.byType(Glyph)).name, GlyphName.oops);
+    expect(find.byKey(const ValueKey('title-own-goal')), findsOneWidget);
+    expect(tester.widget<OwnGoalIcon>(find.byType(OwnGoalIcon)).muted, isFalse);
+
+    await _pump(
+      tester,
+      const TitleIcon(titleKey: 'sven_van_beek', muted: true),
+    );
+    expect(tester.widget<OwnGoalIcon>(find.byType(OwnGoalIcon)).muted, isTrue);
   });
 }
