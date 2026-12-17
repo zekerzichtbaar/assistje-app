@@ -4,6 +4,7 @@
 #   cd ios && bundle exec fastlane release             # bouwen + App Store (niet indienen)
 #   cd ios && bundle exec fastlane release submit:true # … en indienen ter beoordeling
 #   cd ios && bundle exec fastlane images              # storebeelden (nl-NL)
+#   cd ios && bundle exec fastlane tekst               # naam, ondertitel, trefwoorden (nl-NL)
 #
 # Opties (alle lanes): icons:false (sla tool/app_icons.dart over),
 #                      build_number:<n> (anders laatste TestFlight-build + 1).
@@ -107,6 +108,29 @@ platform :ios do
       skip_screenshots: false,
       screenshots_path: root,
       overwrite_screenshots: true,
+      run_precheck_before_submit: false,
+      force: true,
+      submit_for_review: false
+    )
+  end
+
+  desc "Zet naam, ondertitel en trefwoorden uit ios/fastlane/metadata (nl-NL)"
+  desc "bij de pubspec-versie in App Store Connect. Maakt die versie aan als"
+  desc "hij er nog niet is. Geen build, geen screenshots, niet indienen."
+  desc "Andere velden (beschrijving, URL's) blijven zoals ze in ASC staan."
+  lane :tekst do
+    %w[ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH].each do |key|
+      UI.user_error!("#{key} ontbreekt — zie ios/fastlane/.env.example") if ENV[key].to_s.empty?
+    end
+    version, = pubspec_version
+    UI.message("Storetekst voor #{version}")
+    upload_to_app_store(
+      api_key: asc_api_key,
+      app_version: version,
+      metadata_path: File.join(IOS, "fastlane", "metadata"),
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_metadata: false,
       run_precheck_before_submit: false,
       force: true,
       submit_for_review: false

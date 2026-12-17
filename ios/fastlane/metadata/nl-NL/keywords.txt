@@ -1,0 +1,1 @@
+voetbal,hockey,volleybal,korfbal,elftal,trainer,coach,wedstrijd,training,afmelden,rijschema,uitslag
