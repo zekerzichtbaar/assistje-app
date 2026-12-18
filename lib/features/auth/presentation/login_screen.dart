@@ -14,6 +14,21 @@ import 'widgets/door_board.dart';
 
 final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
+/// "Ik heb een teamlink": op iOS komt de app na het installeren niet vanzelf
+/// bij de teamlink uit, dus zette /meedoen hem op het klembord. iOS vraagt
+/// hierbij zelf of plakken mag; daarom pas na een tik, nooit vanzelf.
+/// Geeft het token van de teamlink, of `null` als er geen op het klembord
+/// staat.
+Future<String?> teamLinkFromClipboard() async {
+  String? text;
+  try {
+    text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+  } on PlatformException {
+    text = null;
+  }
+  return teamLinkToken(text);
+}
+
 /// Stap 1: e-mailadres → inlogmail met code.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -47,19 +62,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (mounted) context.go(AppRoutes.joinLink(token));
   }
 
-  /// "Ik heb een teamlink": op iOS komt de app na het installeren niet vanzelf
-  /// bij de teamlink uit, dus zette /meedoen hem op het klembord. iOS vraagt
-  /// hierbij zelf of plakken mag; daarom pas na een tik, nooit vanzelf.
   Future<void> _pasteTeamLink() async {
     final l10n = AppLocalizations.of(context);
-    String? text;
-    try {
-      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    } on PlatformException {
-      text = null;
-    }
+    final token = await teamLinkFromClipboard();
     if (!mounted) return;
-    final token = teamLinkToken(text);
     if (token == null) {
       setState(() => _error = l10n.loginTeamLinkMissing);
       return;

@@ -59,6 +59,8 @@ class LoginCodeCard extends ConsumerStatefulWidget {
     this.onOtherEmail,
     this.submitLabel,
     this.initialCooldown = loginCodeResendCooldown,
+    this.helpLink,
+    this.footer = const [],
     super.key,
   });
 
@@ -81,6 +83,14 @@ class LoginCodeCard extends ConsumerStatefulWidget {
   /// Wachttijd voor "Stuur een nieuwe code" bij het openen; de mail is
   /// meestal net verstuurd.
   final Duration initialCooldown;
+
+  /// Een extra link naast "Ander e-mailadres" (op dezelfde regel, zodat de
+  /// kaart niet hoger wordt). Maak hem met `centered: false`.
+  final Widget? helpLink;
+
+  /// Wat er onder de links staat (bij inloggen: hulp voor wie geen mail
+  /// krijgt omdat hij nog geen account heeft).
+  final List<Widget> footer;
 
   @override
   ConsumerState<LoginCodeCard> createState() => _LoginCodeCardState();
@@ -287,13 +297,28 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
               onPressed: _resending || _cooldown > 0 ? null : _resend,
             ),
             if (widget.onOtherEmail case final onOtherEmail?)
-              DoorBoardLink(
-                key: const Key('login-code-other-email'),
-                label: l10n.loginCodeOtherEmail,
-                onPressed: onOtherEmail,
-              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: DoorBoardLink(
+                      key: const Key('login-code-other-email'),
+                      label: l10n.loginCodeOtherEmail,
+                      onPressed: onOtherEmail,
+                      centered: false,
+                    ),
+                  ),
+                  if (widget.helpLink case final help?) ...[
+                    const SizedBox(width: 8),
+                    Flexible(child: help),
+                  ],
+                ],
+              )
+            else
+              ?widget.helpLink,
           ],
         ),
+        ...widget.footer,
       ],
     );
   }

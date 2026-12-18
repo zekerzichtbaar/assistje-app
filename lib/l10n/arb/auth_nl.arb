@@ -58,5 +58,17 @@
   "loginCodeOpenMailFailed": "Je mail-app ging niet open. Open hem even zelf.",
   "loginCodeOtherEmail": "Ander e-mailadres",
   "loginTeamLink": "Ik heb een teamlink",
-  "loginTeamLinkMissing": "Geen teamlink gevonden. Kopieer de link uit de groepsapp en tik dan nog een keer."
+  "loginTeamLinkMissing": "Geen teamlink gevonden. Kopieer de link uit de groepsapp en tik dan nog een keer.",
+  "loginCodeNoAccount": "Geen mail gekregen? Kijk ook even in je spam. Zit je nog niet in een team? Dan krijg je geen code. Vraag je trainer om de teamlink, of maak zelf een team aan.",
+  "@loginCodeNoAccount": {
+    "description": "Daan onder het codescherm: voor een onbekend adres stuurt de server geen code"
+  },
+  "loginCodeHelp": "Geen mail?",
+  "@loginCodeHelp": {
+    "description": "Link op het codescherm die uitlegt waarom er soms geen mail komt"
+  },
+  "loginCodeCreateTeam": "Zelf een team maken",
+  "@loginCodeCreateTeam": {
+    "description": "Link op het codescherm naar /aanmelden"
+  }
 }

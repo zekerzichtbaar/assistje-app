@@ -222,16 +222,18 @@ class DoorBoardScaffold extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 460),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: cardInset,
-                                ),
-                                child: card,
-                              ),
+                          // Hooguit 460 breed, in het midden. Met padding en
+                          // niet met een ConstrainedBox: die geeft de volle
+                          // breedte door aan de intrinsieke maat, en dan
+                          // meet IntrinsicHeight de tekst te breed (en dus te
+                          // laag) en loopt een lange kaart over.
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal:
+                                  cardInset +
+                                  math.max(0, constraints.maxWidth - 460) / 2,
                             ),
+                            child: card,
                           ),
                           SizedBox(height: bottom),
                         ],
@@ -644,11 +646,16 @@ class DoorBoardLink extends StatelessWidget {
   const DoorBoardLink({
     required this.label,
     required this.onPressed,
+    this.centered = true,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// `false`: zo breed als de tekst, om naast een andere link te staan
+  /// (in een [Wrap]).
+  final bool centered;
 
   static const TextStyle _style = TextStyle(
     fontSize: 15,
@@ -660,33 +667,32 @@ class DoorBoardLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final onPressed = this.onPressed;
     final enabled = onPressed != null;
-    return Center(
-      child: Semantics(
-        container: true,
-        button: true,
-        enabled: enabled,
-        label: label,
+    final link = Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: label,
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Center(
-                widthFactor: 1,
-                child: Opacity(
-                  opacity: enabled ? 1 : 0.45,
-                  child: _UnderlinedText(label, style: _style),
-                ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Center(
+              widthFactor: 1,
+              child: Opacity(
+                opacity: enabled ? 1 : 0.45,
+                child: _UnderlinedText(label, style: _style),
               ),
             ),
           ),
         ),
       ),
     );
+    return centered ? Center(child: link) : link;
   }
 }
 
