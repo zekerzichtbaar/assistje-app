@@ -13,6 +13,7 @@ import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/data/models/agenda_models.dart';
+import '../../agenda/presentation/widgets/absence_reason_sheet.dart';
 import '../../agenda/presentation/widgets/agenda_add_event_button.dart';
 import '../../event/application/event_detail_controller.dart';
 import '../../event/presentation/widgets/event_responses_card.dart';
@@ -60,7 +61,23 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     unawaited(Haptics.light());
     if (row.status == status) return;
     final l10n = _l10n;
-    final error = await _controller(teamId).setStatus(row, status);
+    // Vraagt het team om een reden bij afmelden, dan mag de trainer er ook
+    // een bij zetten als hij iemand afmeldt ("te laat afgemeld"); hoeft niet.
+    String? reason;
+    final asksReason =
+        ref.read(currentMembershipProvider)?.hasFeature('absence_reason') ??
+        false;
+    if (status == AttendanceStatus.absent && !row.isStaff && asksReason) {
+      reason = await showAbsenceReasonSheet(
+        context,
+        status: status,
+        forName: row.name.split(' ').first,
+      );
+      if (reason == null || !mounted) return;
+    }
+    final error = await _controller(
+      teamId,
+    ).setStatus(row, status, reason: reason);
     if (error != null && mounted) {
       showAttendanceError(context, l10n.attendanceSaveFailed, error);
     }

@@ -267,6 +267,11 @@ class LiveController extends AsyncNotifier<LiveMatch> {
     ),
   );
 
+  /// Een eigen doelpunt van de tegenstander: voor ons, zonder maker.
+  Future<Object?> addOpponentOwnGoal({required int minute}) => _write(
+    () => _repository.addOpponentOwnGoal(_teamId, _eventId, minute: minute),
+  );
+
   Future<Object?> addOpponentGoal({required int minute}) => _write(
     () => _repository.addOpponentGoal(_teamId, _eventId, minute: minute),
   );

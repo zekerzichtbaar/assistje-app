@@ -1994,6 +1994,281 @@ as String?,
 
 
 /// @nodoc
+mixin _$MatchDurationSettings {
+
+@JsonKey(fromJson: _intOrNull) int? get periodMinutes;@JsonKey(fromJson: _int) int get defaultPeriodMinutes;@JsonKey(fromJson: _int) int get periodCount; String get periodLabel; String get periodPlural;
+/// Create a copy of MatchDurationSettings
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MatchDurationSettingsCopyWith<MatchDurationSettings> get copyWith => _$MatchDurationSettingsCopyWithImpl<MatchDurationSettings>(this as MatchDurationSettings, _$identity);
+
+  /// Serializes this MatchDurationSettings to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MatchDurationSettings&&(identical(other.periodMinutes, periodMinutes) || other.periodMinutes == periodMinutes)&&(identical(other.defaultPeriodMinutes, defaultPeriodMinutes) || other.defaultPeriodMinutes == defaultPeriodMinutes)&&(identical(other.periodCount, periodCount) || other.periodCount == periodCount)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.periodPlural, periodPlural) || other.periodPlural == periodPlural));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,periodMinutes,defaultPeriodMinutes,periodCount,periodLabel,periodPlural);
+
+@override
+String toString() {
+  return 'MatchDurationSettings(periodMinutes: $periodMinutes, defaultPeriodMinutes: $defaultPeriodMinutes, periodCount: $periodCount, periodLabel: $periodLabel, periodPlural: $periodPlural)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MatchDurationSettingsCopyWith<$Res>  {
+  factory $MatchDurationSettingsCopyWith(MatchDurationSettings value, $Res Function(MatchDurationSettings) _then) = _$MatchDurationSettingsCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(fromJson: _intOrNull) int? periodMinutes,@JsonKey(fromJson: _int) int defaultPeriodMinutes,@JsonKey(fromJson: _int) int periodCount, String periodLabel, String periodPlural
+});
+
+
+
+
+}
+/// @nodoc
+class _$MatchDurationSettingsCopyWithImpl<$Res>
+    implements $MatchDurationSettingsCopyWith<$Res> {
+  _$MatchDurationSettingsCopyWithImpl(this._self, this._then);
+
+  final MatchDurationSettings _self;
+  final $Res Function(MatchDurationSettings) _then;
+
+/// Create a copy of MatchDurationSettings
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? periodMinutes = freezed,Object? defaultPeriodMinutes = null,Object? periodCount = null,Object? periodLabel = null,Object? periodPlural = null,}) {
+  return _then(_self.copyWith(
+periodMinutes: freezed == periodMinutes ? _self.periodMinutes : periodMinutes // ignore: cast_nullable_to_non_nullable
+as int?,defaultPeriodMinutes: null == defaultPeriodMinutes ? _self.defaultPeriodMinutes : defaultPeriodMinutes // ignore: cast_nullable_to_non_nullable
+as int,periodCount: null == periodCount ? _self.periodCount : periodCount // ignore: cast_nullable_to_non_nullable
+as int,periodLabel: null == periodLabel ? _self.periodLabel : periodLabel // ignore: cast_nullable_to_non_nullable
+as String,periodPlural: null == periodPlural ? _self.periodPlural : periodPlural // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [MatchDurationSettings].
+extension MatchDurationSettingsPatterns on MatchDurationSettings {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _MatchDurationSettings value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _MatchDurationSettings() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _MatchDurationSettings value)  $default,){
+final _that = this;
+switch (_that) {
+case _MatchDurationSettings():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _MatchDurationSettings value)?  $default,){
+final _that = this;
+switch (_that) {
+case _MatchDurationSettings() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _intOrNull)  int? periodMinutes, @JsonKey(fromJson: _int)  int defaultPeriodMinutes, @JsonKey(fromJson: _int)  int periodCount,  String periodLabel,  String periodPlural)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _MatchDurationSettings() when $default != null:
+return $default(_that.periodMinutes,_that.defaultPeriodMinutes,_that.periodCount,_that.periodLabel,_that.periodPlural);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: _intOrNull)  int? periodMinutes, @JsonKey(fromJson: _int)  int defaultPeriodMinutes, @JsonKey(fromJson: _int)  int periodCount,  String periodLabel,  String periodPlural)  $default,) {final _that = this;
+switch (_that) {
+case _MatchDurationSettings():
+return $default(_that.periodMinutes,_that.defaultPeriodMinutes,_that.periodCount,_that.periodLabel,_that.periodPlural);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: _intOrNull)  int? periodMinutes, @JsonKey(fromJson: _int)  int defaultPeriodMinutes, @JsonKey(fromJson: _int)  int periodCount,  String periodLabel,  String periodPlural)?  $default,) {final _that = this;
+switch (_that) {
+case _MatchDurationSettings() when $default != null:
+return $default(_that.periodMinutes,_that.defaultPeriodMinutes,_that.periodCount,_that.periodLabel,_that.periodPlural);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _MatchDurationSettings extends MatchDurationSettings {
+  const _MatchDurationSettings({@JsonKey(fromJson: _intOrNull) this.periodMinutes, @JsonKey(fromJson: _int) this.defaultPeriodMinutes = 45, @JsonKey(fromJson: _int) this.periodCount = 2, this.periodLabel = 'Helft', this.periodPlural = 'Helften'}): super._();
+  factory _MatchDurationSettings.fromJson(Map<String, dynamic> json) => _$MatchDurationSettingsFromJson(json);
+
+@override@JsonKey(fromJson: _intOrNull) final  int? periodMinutes;
+@override@JsonKey(fromJson: _int) final  int defaultPeriodMinutes;
+@override@JsonKey(fromJson: _int) final  int periodCount;
+@override@JsonKey() final  String periodLabel;
+@override@JsonKey() final  String periodPlural;
+
+/// Create a copy of MatchDurationSettings
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MatchDurationSettingsCopyWith<_MatchDurationSettings> get copyWith => __$MatchDurationSettingsCopyWithImpl<_MatchDurationSettings>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$MatchDurationSettingsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MatchDurationSettings&&(identical(other.periodMinutes, periodMinutes) || other.periodMinutes == periodMinutes)&&(identical(other.defaultPeriodMinutes, defaultPeriodMinutes) || other.defaultPeriodMinutes == defaultPeriodMinutes)&&(identical(other.periodCount, periodCount) || other.periodCount == periodCount)&&(identical(other.periodLabel, periodLabel) || other.periodLabel == periodLabel)&&(identical(other.periodPlural, periodPlural) || other.periodPlural == periodPlural));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,periodMinutes,defaultPeriodMinutes,periodCount,periodLabel,periodPlural);
+
+@override
+String toString() {
+  return 'MatchDurationSettings(periodMinutes: $periodMinutes, defaultPeriodMinutes: $defaultPeriodMinutes, periodCount: $periodCount, periodLabel: $periodLabel, periodPlural: $periodPlural)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MatchDurationSettingsCopyWith<$Res> implements $MatchDurationSettingsCopyWith<$Res> {
+  factory _$MatchDurationSettingsCopyWith(_MatchDurationSettings value, $Res Function(_MatchDurationSettings) _then) = __$MatchDurationSettingsCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(fromJson: _intOrNull) int? periodMinutes,@JsonKey(fromJson: _int) int defaultPeriodMinutes,@JsonKey(fromJson: _int) int periodCount, String periodLabel, String periodPlural
+});
+
+
+
+
+}
+/// @nodoc
+class __$MatchDurationSettingsCopyWithImpl<$Res>
+    implements _$MatchDurationSettingsCopyWith<$Res> {
+  __$MatchDurationSettingsCopyWithImpl(this._self, this._then);
+
+  final _MatchDurationSettings _self;
+  final $Res Function(_MatchDurationSettings) _then;
+
+/// Create a copy of MatchDurationSettings
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? periodMinutes = freezed,Object? defaultPeriodMinutes = null,Object? periodCount = null,Object? periodLabel = null,Object? periodPlural = null,}) {
+  return _then(_MatchDurationSettings(
+periodMinutes: freezed == periodMinutes ? _self.periodMinutes : periodMinutes // ignore: cast_nullable_to_non_nullable
+as int?,defaultPeriodMinutes: null == defaultPeriodMinutes ? _self.defaultPeriodMinutes : defaultPeriodMinutes // ignore: cast_nullable_to_non_nullable
+as int,periodCount: null == periodCount ? _self.periodCount : periodCount // ignore: cast_nullable_to_non_nullable
+as int,periodLabel: null == periodLabel ? _self.periodLabel : periodLabel // ignore: cast_nullable_to_non_nullable
+as String,periodPlural: null == periodPlural ? _self.periodPlural : periodPlural // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$CarpoolSettings {
 
 @JsonKey(fromJson: _int) int get reminderHours;
@@ -3666,7 +3941,7 @@ $ClosedSeasonCopyWith<$Res>? get closedSeason {
 /// @nodoc
 mixin _$TeamSettings {
 
- SettingsTeam get team;@JsonKey(fromJson: _strings) List<String> get formations; RsvpSettings get rsvp; List<SettingsFeature> get features; List<DutyTypeSetting> get dutyTypes; List<DutyPerson> get dutyPeople; IcalLinks get ical; CarpoolSettings get carpool; GuestSettings get guests; TrainingPointsSettings get trainingPoints; PeriodSettings get period;
+ SettingsTeam get team;@JsonKey(fromJson: _strings) List<String> get formations; RsvpSettings get rsvp; List<SettingsFeature> get features; List<DutyTypeSetting> get dutyTypes; List<DutyPerson> get dutyPeople; IcalLinks get ical; CarpoolSettings get carpool; MatchDurationSettings? get matchDuration; GuestSettings get guests; TrainingPointsSettings get trainingPoints; PeriodSettings get period;
 /// Create a copy of TeamSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3679,16 +3954,16 @@ $TeamSettingsCopyWith<TeamSettings> get copyWith => _$TeamSettingsCopyWithImpl<T
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TeamSettings&&(identical(other.team, team) || other.team == team)&&const DeepCollectionEquality().equals(other.formations, formations)&&(identical(other.rsvp, rsvp) || other.rsvp == rsvp)&&const DeepCollectionEquality().equals(other.features, features)&&const DeepCollectionEquality().equals(other.dutyTypes, dutyTypes)&&const DeepCollectionEquality().equals(other.dutyPeople, dutyPeople)&&(identical(other.ical, ical) || other.ical == ical)&&(identical(other.carpool, carpool) || other.carpool == carpool)&&(identical(other.guests, guests) || other.guests == guests)&&(identical(other.trainingPoints, trainingPoints) || other.trainingPoints == trainingPoints)&&(identical(other.period, period) || other.period == period));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TeamSettings&&(identical(other.team, team) || other.team == team)&&const DeepCollectionEquality().equals(other.formations, formations)&&(identical(other.rsvp, rsvp) || other.rsvp == rsvp)&&const DeepCollectionEquality().equals(other.features, features)&&const DeepCollectionEquality().equals(other.dutyTypes, dutyTypes)&&const DeepCollectionEquality().equals(other.dutyPeople, dutyPeople)&&(identical(other.ical, ical) || other.ical == ical)&&(identical(other.carpool, carpool) || other.carpool == carpool)&&(identical(other.matchDuration, matchDuration) || other.matchDuration == matchDuration)&&(identical(other.guests, guests) || other.guests == guests)&&(identical(other.trainingPoints, trainingPoints) || other.trainingPoints == trainingPoints)&&(identical(other.period, period) || other.period == period));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,team,const DeepCollectionEquality().hash(formations),rsvp,const DeepCollectionEquality().hash(features),const DeepCollectionEquality().hash(dutyTypes),const DeepCollectionEquality().hash(dutyPeople),ical,carpool,guests,trainingPoints,period);
+int get hashCode => Object.hash(runtimeType,team,const DeepCollectionEquality().hash(formations),rsvp,const DeepCollectionEquality().hash(features),const DeepCollectionEquality().hash(dutyTypes),const DeepCollectionEquality().hash(dutyPeople),ical,carpool,matchDuration,guests,trainingPoints,period);
 
 @override
 String toString() {
-  return 'TeamSettings(team: $team, formations: $formations, rsvp: $rsvp, features: $features, dutyTypes: $dutyTypes, dutyPeople: $dutyPeople, ical: $ical, carpool: $carpool, guests: $guests, trainingPoints: $trainingPoints, period: $period)';
+  return 'TeamSettings(team: $team, formations: $formations, rsvp: $rsvp, features: $features, dutyTypes: $dutyTypes, dutyPeople: $dutyPeople, ical: $ical, carpool: $carpool, matchDuration: $matchDuration, guests: $guests, trainingPoints: $trainingPoints, period: $period)';
 }
 
 
@@ -3699,11 +3974,11 @@ abstract mixin class $TeamSettingsCopyWith<$Res>  {
   factory $TeamSettingsCopyWith(TeamSettings value, $Res Function(TeamSettings) _then) = _$TeamSettingsCopyWithImpl;
 @useResult
 $Res call({
- SettingsTeam team,@JsonKey(fromJson: _strings) List<String> formations, RsvpSettings rsvp, List<SettingsFeature> features, List<DutyTypeSetting> dutyTypes, List<DutyPerson> dutyPeople, IcalLinks ical, CarpoolSettings carpool, GuestSettings guests, TrainingPointsSettings trainingPoints, PeriodSettings period
+ SettingsTeam team,@JsonKey(fromJson: _strings) List<String> formations, RsvpSettings rsvp, List<SettingsFeature> features, List<DutyTypeSetting> dutyTypes, List<DutyPerson> dutyPeople, IcalLinks ical, CarpoolSettings carpool, MatchDurationSettings? matchDuration, GuestSettings guests, TrainingPointsSettings trainingPoints, PeriodSettings period
 });
 
 
-$SettingsTeamCopyWith<$Res> get team;$RsvpSettingsCopyWith<$Res> get rsvp;$IcalLinksCopyWith<$Res> get ical;$CarpoolSettingsCopyWith<$Res> get carpool;$GuestSettingsCopyWith<$Res> get guests;$TrainingPointsSettingsCopyWith<$Res> get trainingPoints;$PeriodSettingsCopyWith<$Res> get period;
+$SettingsTeamCopyWith<$Res> get team;$RsvpSettingsCopyWith<$Res> get rsvp;$IcalLinksCopyWith<$Res> get ical;$CarpoolSettingsCopyWith<$Res> get carpool;$MatchDurationSettingsCopyWith<$Res>? get matchDuration;$GuestSettingsCopyWith<$Res> get guests;$TrainingPointsSettingsCopyWith<$Res> get trainingPoints;$PeriodSettingsCopyWith<$Res> get period;
 
 }
 /// @nodoc
@@ -3716,7 +3991,7 @@ class _$TeamSettingsCopyWithImpl<$Res>
 
 /// Create a copy of TeamSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? team = null,Object? formations = null,Object? rsvp = null,Object? features = null,Object? dutyTypes = null,Object? dutyPeople = null,Object? ical = null,Object? carpool = null,Object? guests = null,Object? trainingPoints = null,Object? period = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? team = null,Object? formations = null,Object? rsvp = null,Object? features = null,Object? dutyTypes = null,Object? dutyPeople = null,Object? ical = null,Object? carpool = null,Object? matchDuration = freezed,Object? guests = null,Object? trainingPoints = null,Object? period = null,}) {
   return _then(_self.copyWith(
 team: null == team ? _self.team : team // ignore: cast_nullable_to_non_nullable
 as SettingsTeam,formations: null == formations ? _self.formations : formations // ignore: cast_nullable_to_non_nullable
@@ -3726,7 +4001,8 @@ as List<SettingsFeature>,dutyTypes: null == dutyTypes ? _self.dutyTypes : dutyTy
 as List<DutyTypeSetting>,dutyPeople: null == dutyPeople ? _self.dutyPeople : dutyPeople // ignore: cast_nullable_to_non_nullable
 as List<DutyPerson>,ical: null == ical ? _self.ical : ical // ignore: cast_nullable_to_non_nullable
 as IcalLinks,carpool: null == carpool ? _self.carpool : carpool // ignore: cast_nullable_to_non_nullable
-as CarpoolSettings,guests: null == guests ? _self.guests : guests // ignore: cast_nullable_to_non_nullable
+as CarpoolSettings,matchDuration: freezed == matchDuration ? _self.matchDuration : matchDuration // ignore: cast_nullable_to_non_nullable
+as MatchDurationSettings?,guests: null == guests ? _self.guests : guests // ignore: cast_nullable_to_non_nullable
 as GuestSettings,trainingPoints: null == trainingPoints ? _self.trainingPoints : trainingPoints // ignore: cast_nullable_to_non_nullable
 as TrainingPointsSettings,period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as PeriodSettings,
@@ -3767,6 +4043,18 @@ $CarpoolSettingsCopyWith<$Res> get carpool {
   
   return $CarpoolSettingsCopyWith<$Res>(_self.carpool, (value) {
     return _then(_self.copyWith(carpool: value));
+  });
+}/// Create a copy of TeamSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MatchDurationSettingsCopyWith<$Res>? get matchDuration {
+    if (_self.matchDuration == null) {
+    return null;
+  }
+
+  return $MatchDurationSettingsCopyWith<$Res>(_self.matchDuration!, (value) {
+    return _then(_self.copyWith(matchDuration: value));
   });
 }/// Create a copy of TeamSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -3877,10 +4165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SettingsTeam team, @JsonKey(fromJson: _strings)  List<String> formations,  RsvpSettings rsvp,  List<SettingsFeature> features,  List<DutyTypeSetting> dutyTypes,  List<DutyPerson> dutyPeople,  IcalLinks ical,  CarpoolSettings carpool,  GuestSettings guests,  TrainingPointsSettings trainingPoints,  PeriodSettings period)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SettingsTeam team, @JsonKey(fromJson: _strings)  List<String> formations,  RsvpSettings rsvp,  List<SettingsFeature> features,  List<DutyTypeSetting> dutyTypes,  List<DutyPerson> dutyPeople,  IcalLinks ical,  CarpoolSettings carpool,  MatchDurationSettings? matchDuration,  GuestSettings guests,  TrainingPointsSettings trainingPoints,  PeriodSettings period)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TeamSettings() when $default != null:
-return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.dutyTypes,_that.dutyPeople,_that.ical,_that.carpool,_that.guests,_that.trainingPoints,_that.period);case _:
+return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.dutyTypes,_that.dutyPeople,_that.ical,_that.carpool,_that.matchDuration,_that.guests,_that.trainingPoints,_that.period);case _:
   return orElse();
 
 }
@@ -3898,10 +4186,10 @@ return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.duty
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SettingsTeam team, @JsonKey(fromJson: _strings)  List<String> formations,  RsvpSettings rsvp,  List<SettingsFeature> features,  List<DutyTypeSetting> dutyTypes,  List<DutyPerson> dutyPeople,  IcalLinks ical,  CarpoolSettings carpool,  GuestSettings guests,  TrainingPointsSettings trainingPoints,  PeriodSettings period)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SettingsTeam team, @JsonKey(fromJson: _strings)  List<String> formations,  RsvpSettings rsvp,  List<SettingsFeature> features,  List<DutyTypeSetting> dutyTypes,  List<DutyPerson> dutyPeople,  IcalLinks ical,  CarpoolSettings carpool,  MatchDurationSettings? matchDuration,  GuestSettings guests,  TrainingPointsSettings trainingPoints,  PeriodSettings period)  $default,) {final _that = this;
 switch (_that) {
 case _TeamSettings():
-return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.dutyTypes,_that.dutyPeople,_that.ical,_that.carpool,_that.guests,_that.trainingPoints,_that.period);case _:
+return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.dutyTypes,_that.dutyPeople,_that.ical,_that.carpool,_that.matchDuration,_that.guests,_that.trainingPoints,_that.period);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3918,10 +4206,10 @@ return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.duty
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SettingsTeam team, @JsonKey(fromJson: _strings)  List<String> formations,  RsvpSettings rsvp,  List<SettingsFeature> features,  List<DutyTypeSetting> dutyTypes,  List<DutyPerson> dutyPeople,  IcalLinks ical,  CarpoolSettings carpool,  GuestSettings guests,  TrainingPointsSettings trainingPoints,  PeriodSettings period)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SettingsTeam team, @JsonKey(fromJson: _strings)  List<String> formations,  RsvpSettings rsvp,  List<SettingsFeature> features,  List<DutyTypeSetting> dutyTypes,  List<DutyPerson> dutyPeople,  IcalLinks ical,  CarpoolSettings carpool,  MatchDurationSettings? matchDuration,  GuestSettings guests,  TrainingPointsSettings trainingPoints,  PeriodSettings period)?  $default,) {final _that = this;
 switch (_that) {
 case _TeamSettings() when $default != null:
-return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.dutyTypes,_that.dutyPeople,_that.ical,_that.carpool,_that.guests,_that.trainingPoints,_that.period);case _:
+return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.dutyTypes,_that.dutyPeople,_that.ical,_that.carpool,_that.matchDuration,_that.guests,_that.trainingPoints,_that.period);case _:
   return null;
 
 }
@@ -3933,7 +4221,7 @@ return $default(_that.team,_that.formations,_that.rsvp,_that.features,_that.duty
 @JsonSerializable()
 
 class _TeamSettings extends TeamSettings {
-  const _TeamSettings({this.team = const SettingsTeam(), @JsonKey(fromJson: _strings) final  List<String> formations = const <String>[], this.rsvp = const RsvpSettings(), final  List<SettingsFeature> features = const <SettingsFeature>[], final  List<DutyTypeSetting> dutyTypes = const <DutyTypeSetting>[], final  List<DutyPerson> dutyPeople = const <DutyPerson>[], this.ical = const IcalLinks(), this.carpool = const CarpoolSettings(), this.guests = const GuestSettings(), this.trainingPoints = const TrainingPointsSettings(), this.period = const PeriodSettings()}): _formations = formations,_features = features,_dutyTypes = dutyTypes,_dutyPeople = dutyPeople,super._();
+  const _TeamSettings({this.team = const SettingsTeam(), @JsonKey(fromJson: _strings) final  List<String> formations = const <String>[], this.rsvp = const RsvpSettings(), final  List<SettingsFeature> features = const <SettingsFeature>[], final  List<DutyTypeSetting> dutyTypes = const <DutyTypeSetting>[], final  List<DutyPerson> dutyPeople = const <DutyPerson>[], this.ical = const IcalLinks(), this.carpool = const CarpoolSettings(), this.matchDuration, this.guests = const GuestSettings(), this.trainingPoints = const TrainingPointsSettings(), this.period = const PeriodSettings()}): _formations = formations,_features = features,_dutyTypes = dutyTypes,_dutyPeople = dutyPeople,super._();
   factory _TeamSettings.fromJson(Map<String, dynamic> json) => _$TeamSettingsFromJson(json);
 
 @override@JsonKey() final  SettingsTeam team;
@@ -3968,6 +4256,7 @@ class _TeamSettings extends TeamSettings {
 
 @override@JsonKey() final  IcalLinks ical;
 @override@JsonKey() final  CarpoolSettings carpool;
+@override final  MatchDurationSettings? matchDuration;
 @override@JsonKey() final  GuestSettings guests;
 @override@JsonKey() final  TrainingPointsSettings trainingPoints;
 @override@JsonKey() final  PeriodSettings period;
@@ -3985,16 +4274,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TeamSettings&&(identical(other.team, team) || other.team == team)&&const DeepCollectionEquality().equals(other._formations, _formations)&&(identical(other.rsvp, rsvp) || other.rsvp == rsvp)&&const DeepCollectionEquality().equals(other._features, _features)&&const DeepCollectionEquality().equals(other._dutyTypes, _dutyTypes)&&const DeepCollectionEquality().equals(other._dutyPeople, _dutyPeople)&&(identical(other.ical, ical) || other.ical == ical)&&(identical(other.carpool, carpool) || other.carpool == carpool)&&(identical(other.guests, guests) || other.guests == guests)&&(identical(other.trainingPoints, trainingPoints) || other.trainingPoints == trainingPoints)&&(identical(other.period, period) || other.period == period));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TeamSettings&&(identical(other.team, team) || other.team == team)&&const DeepCollectionEquality().equals(other._formations, _formations)&&(identical(other.rsvp, rsvp) || other.rsvp == rsvp)&&const DeepCollectionEquality().equals(other._features, _features)&&const DeepCollectionEquality().equals(other._dutyTypes, _dutyTypes)&&const DeepCollectionEquality().equals(other._dutyPeople, _dutyPeople)&&(identical(other.ical, ical) || other.ical == ical)&&(identical(other.carpool, carpool) || other.carpool == carpool)&&(identical(other.matchDuration, matchDuration) || other.matchDuration == matchDuration)&&(identical(other.guests, guests) || other.guests == guests)&&(identical(other.trainingPoints, trainingPoints) || other.trainingPoints == trainingPoints)&&(identical(other.period, period) || other.period == period));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,team,const DeepCollectionEquality().hash(_formations),rsvp,const DeepCollectionEquality().hash(_features),const DeepCollectionEquality().hash(_dutyTypes),const DeepCollectionEquality().hash(_dutyPeople),ical,carpool,guests,trainingPoints,period);
+int get hashCode => Object.hash(runtimeType,team,const DeepCollectionEquality().hash(_formations),rsvp,const DeepCollectionEquality().hash(_features),const DeepCollectionEquality().hash(_dutyTypes),const DeepCollectionEquality().hash(_dutyPeople),ical,carpool,matchDuration,guests,trainingPoints,period);
 
 @override
 String toString() {
-  return 'TeamSettings(team: $team, formations: $formations, rsvp: $rsvp, features: $features, dutyTypes: $dutyTypes, dutyPeople: $dutyPeople, ical: $ical, carpool: $carpool, guests: $guests, trainingPoints: $trainingPoints, period: $period)';
+  return 'TeamSettings(team: $team, formations: $formations, rsvp: $rsvp, features: $features, dutyTypes: $dutyTypes, dutyPeople: $dutyPeople, ical: $ical, carpool: $carpool, matchDuration: $matchDuration, guests: $guests, trainingPoints: $trainingPoints, period: $period)';
 }
 
 
@@ -4005,11 +4294,11 @@ abstract mixin class _$TeamSettingsCopyWith<$Res> implements $TeamSettingsCopyWi
   factory _$TeamSettingsCopyWith(_TeamSettings value, $Res Function(_TeamSettings) _then) = __$TeamSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- SettingsTeam team,@JsonKey(fromJson: _strings) List<String> formations, RsvpSettings rsvp, List<SettingsFeature> features, List<DutyTypeSetting> dutyTypes, List<DutyPerson> dutyPeople, IcalLinks ical, CarpoolSettings carpool, GuestSettings guests, TrainingPointsSettings trainingPoints, PeriodSettings period
+ SettingsTeam team,@JsonKey(fromJson: _strings) List<String> formations, RsvpSettings rsvp, List<SettingsFeature> features, List<DutyTypeSetting> dutyTypes, List<DutyPerson> dutyPeople, IcalLinks ical, CarpoolSettings carpool, MatchDurationSettings? matchDuration, GuestSettings guests, TrainingPointsSettings trainingPoints, PeriodSettings period
 });
 
 
-@override $SettingsTeamCopyWith<$Res> get team;@override $RsvpSettingsCopyWith<$Res> get rsvp;@override $IcalLinksCopyWith<$Res> get ical;@override $CarpoolSettingsCopyWith<$Res> get carpool;@override $GuestSettingsCopyWith<$Res> get guests;@override $TrainingPointsSettingsCopyWith<$Res> get trainingPoints;@override $PeriodSettingsCopyWith<$Res> get period;
+@override $SettingsTeamCopyWith<$Res> get team;@override $RsvpSettingsCopyWith<$Res> get rsvp;@override $IcalLinksCopyWith<$Res> get ical;@override $CarpoolSettingsCopyWith<$Res> get carpool;@override $MatchDurationSettingsCopyWith<$Res>? get matchDuration;@override $GuestSettingsCopyWith<$Res> get guests;@override $TrainingPointsSettingsCopyWith<$Res> get trainingPoints;@override $PeriodSettingsCopyWith<$Res> get period;
 
 }
 /// @nodoc
@@ -4022,7 +4311,7 @@ class __$TeamSettingsCopyWithImpl<$Res>
 
 /// Create a copy of TeamSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? team = null,Object? formations = null,Object? rsvp = null,Object? features = null,Object? dutyTypes = null,Object? dutyPeople = null,Object? ical = null,Object? carpool = null,Object? guests = null,Object? trainingPoints = null,Object? period = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? team = null,Object? formations = null,Object? rsvp = null,Object? features = null,Object? dutyTypes = null,Object? dutyPeople = null,Object? ical = null,Object? carpool = null,Object? matchDuration = freezed,Object? guests = null,Object? trainingPoints = null,Object? period = null,}) {
   return _then(_TeamSettings(
 team: null == team ? _self.team : team // ignore: cast_nullable_to_non_nullable
 as SettingsTeam,formations: null == formations ? _self._formations : formations // ignore: cast_nullable_to_non_nullable
@@ -4032,7 +4321,8 @@ as List<SettingsFeature>,dutyTypes: null == dutyTypes ? _self._dutyTypes : dutyT
 as List<DutyTypeSetting>,dutyPeople: null == dutyPeople ? _self._dutyPeople : dutyPeople // ignore: cast_nullable_to_non_nullable
 as List<DutyPerson>,ical: null == ical ? _self.ical : ical // ignore: cast_nullable_to_non_nullable
 as IcalLinks,carpool: null == carpool ? _self.carpool : carpool // ignore: cast_nullable_to_non_nullable
-as CarpoolSettings,guests: null == guests ? _self.guests : guests // ignore: cast_nullable_to_non_nullable
+as CarpoolSettings,matchDuration: freezed == matchDuration ? _self.matchDuration : matchDuration // ignore: cast_nullable_to_non_nullable
+as MatchDurationSettings?,guests: null == guests ? _self.guests : guests // ignore: cast_nullable_to_non_nullable
 as GuestSettings,trainingPoints: null == trainingPoints ? _self.trainingPoints : trainingPoints // ignore: cast_nullable_to_non_nullable
 as TrainingPointsSettings,period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as PeriodSettings,
@@ -4074,6 +4364,18 @@ $CarpoolSettingsCopyWith<$Res> get carpool {
   
   return $CarpoolSettingsCopyWith<$Res>(_self.carpool, (value) {
     return _then(_self.copyWith(carpool: value));
+  });
+}/// Create a copy of TeamSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MatchDurationSettingsCopyWith<$Res>? get matchDuration {
+    if (_self.matchDuration == null) {
+    return null;
+  }
+
+  return $MatchDurationSettingsCopyWith<$Res>(_self.matchDuration!, (value) {
+    return _then(_self.copyWith(matchDuration: value));
   });
 }/// Create a copy of TeamSettings
 /// with the given fields replaced by the non-null parameter values.

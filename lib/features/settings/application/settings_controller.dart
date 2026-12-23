@@ -130,6 +130,24 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     );
   }
 
+  /// De duur van één speeldeel op [minutes] (`null` = die van de sport,
+  /// optimistisch).
+  Future<Object?> setMatchDuration(int? minutes) {
+    final now = state.value?.data;
+    final before = now?.matchDuration;
+    if (now == null || before == null) {
+      return Future.value(const NotFoundException());
+    }
+    final next = minutes == before.defaultPeriodMinutes ? null : minutes;
+    if (next == before.periodMinutes) return Future.value();
+    return _optimistic(
+      apply: (s) =>
+          s.copyWith(matchDuration: before.copyWith(periodMinutes: next)),
+      restore: (s) => s.copyWith(matchDuration: before),
+      request: () => _repository.setMatchDuration(teamId, next),
+    );
+  }
+
   /// Gastspeler-instellingen wijzigen (optimistisch).
   Future<Object?> updateGuests(GuestUpdate update) {
     final now = state.value?.data;

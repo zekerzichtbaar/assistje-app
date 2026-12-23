@@ -296,6 +296,37 @@ void main() {
     expect(s.carpool.reminderHours, 6);
   });
 
+  test('PATCH settings/match-duration: minuten per helft of null', () async {
+    http.on(
+      'PATCH /teams/3/settings/match-duration',
+      200,
+      SettingsFixtures.response({
+        ...SettingsFixtures.settings(),
+        'match_duration': {
+          'period_minutes': 30,
+          'default_period_minutes': 45,
+          'period_count': 2,
+          'period_label': 'Helft',
+          'period_plural': 'Helften',
+        },
+      }),
+    );
+
+    final s = await repository.setMatchDuration(3, 30);
+
+    expect(body('PATCH /teams/3/settings/match-duration'), {
+      'period_minutes': 30,
+    });
+    expect(s.matchDuration!.periodMinutes, 30);
+    expect(s.matchDuration!.effective, 30);
+  });
+
+  test('zonder match_duration (oudere server of volleybal): null', () async {
+    http.on('GET /teams/3/settings', 200, SettingsFixtures.response());
+    final s = await repository.fetch(3);
+    expect(s.matchDuration, isNull);
+  });
+
   test('PATCH settings/guests stuurt alleen wat wijzigt', () async {
     http.on('PATCH /teams/3/settings/guests', 200, SettingsFixtures.response());
 

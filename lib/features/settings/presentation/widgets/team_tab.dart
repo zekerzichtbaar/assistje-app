@@ -23,6 +23,7 @@ class TeamTabActions {
     required this.copyLink,
     required this.shareLink,
     required this.rotateIcal,
+    this.setMatchDuration,
   });
 
   final Future<Object?> Function(TeamBranding branding) save;
@@ -33,7 +34,17 @@ class TeamTabActions {
   final Future<void> Function(String url) copyLink;
   final Future<void> Function(String url, Rect? origin) shareLink;
   final Future<Object?> Function() rotateIcal;
+
+  /// Minuten per speeldeel (`null` = die van de sport).
+  final Future<Object?> Function(int? minutes)? setMatchDuration;
 }
+
+/// De formaties voor 8 tegen 8 (pupillen): daar hoort meestal een kortere
+/// speelduur bij.
+const Set<String> _eightASide = {'3-3-1', '2-3-2', '3-2-2'};
+
+/// Vaste keuzes voor de duur van een helft (of kwart).
+const List<int> _durationPresets = [20, 25, 30, 35, 40, 45];
 
 final RegExp _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
@@ -436,11 +447,66 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ),
           );
 
+    final duration = widget.settings.matchDuration;
+    final setDuration = widget.actions.setMatchDuration;
+    final durationCard = duration == null
+        ? null
+        : SettingsSection(
+            key: const ValueKey('settings-match-duration'),
+            title: l10n.settingsMatchDurationTitle,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.settingsMatchDurationIntro(
+                      duration.periodCount,
+                      duration.periodLabel.toLowerCase(),
+                      duration.defaultPeriodMinutes,
+                    ),
+                    style: TextStyle(fontSize: 14, color: t.inkSoft),
+                  ),
+                  // Een 8-tegen-8-formatie maar nog de volle speelduur: vaak
+                  // spelen pupillen korter.
+                  if (_eightASide.contains(_formation) &&
+                      duration.periodMinutes == null)
+                    SettingsHint(
+                      l10n.settingsMatchDurationEightHint,
+                      key: const ValueKey('settings-match-duration-hint'),
+                    ),
+                  const SizedBox(height: 10),
+                  NumberPicker(
+                    labelFor: l10n.settingsMatchDurationPreset,
+                    unit: l10n.settingsMinuteUnit,
+                    keyPrefix: 'settings-match-duration',
+                    value: duration.effective,
+                    presets: {
+                      ..._durationPresets,
+                      duration.defaultPeriodMinutes,
+                    }.toList()..sort(),
+                    min: 5,
+                    max: 60,
+                    onChanged: readOnly || setDuration == null
+                        ? null
+                        : (m) async {
+                            final error = await setDuration(m);
+                            if (error != null && context.mounted) {
+                              showSettingsError(context, error);
+                            }
+                          },
+                  ),
+                ],
+              ),
+            ),
+          );
+
     final gap = SizedBox(height: settingsGap(context));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         form,
+        if (durationCard != null) ...[gap, durationCard],
         if (webCard != null) ...[gap, webCard],
         gap,
         icalCard,

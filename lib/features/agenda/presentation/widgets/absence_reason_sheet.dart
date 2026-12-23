@@ -30,15 +30,22 @@ String absenceReasonSubtitle(
 ///
 /// Volgens het bord Afmelden: Daan boven de sheet ("Balen! Wat is er?"), een
 /// grote titel met [subtitle] eronder, de redenen als raster van stickers.
+///
+/// [forName]: de trainer meldt iemand anders af. Dan is de reden optioneel
+/// ("Zonder reden afmelden" geeft een lege tekst terug), en staan "Te laat
+/// afgemeld" en "Niet komen opdagen" erbij.
 Future<String?> showAbsenceReasonSheet(
   BuildContext context, {
   required AttendanceStatus status,
   String? error,
   String? subtitle,
+  String? forName,
 }) {
   final l10n = AppLocalizations.of(context);
 
-  final title = status == AttendanceStatus.nonplay
+  final title = forName != null
+      ? l10n.reasonTitleOther(forName)
+      : status == AttendanceStatus.nonplay
       ? l10n.reasonTitleNonplay
       : l10n.reasonTitleAbsent;
   return showAppSheet<String>(
@@ -48,20 +55,32 @@ Future<String?> showAbsenceReasonSheet(
       padding: const EdgeInsets.only(left: 22, right: 22),
       child: DaanBubble(
         key: const ValueKey('reason-daan'),
-        title: l10n.reasonDaanSays,
+        title: forName != null ? l10n.reasonDaanSaysOther : l10n.reasonDaanSays,
         size: 104,
         alignment: MainAxisAlignment.end,
       ),
     ),
-    builder: (context) =>
-        _AbsenceReasonForm(error: error, title: title, subtitle: subtitle),
+    builder: (context) => _AbsenceReasonForm(
+      error: error,
+      title: title,
+      subtitle: subtitle,
+      optional: forName != null,
+    ),
   );
 }
 
 class _AbsenceReasonForm extends StatefulWidget {
-  const _AbsenceReasonForm({this.error, this.title, this.subtitle});
+  const _AbsenceReasonForm({
+    this.error,
+    this.title,
+    this.subtitle,
+    this.optional = false,
+  });
 
   final String? error;
+
+  /// De trainer voor een ander: de reden mag leeg blijven.
+  final bool optional;
 
   /// De titel in de sheet.
   final String? title;
@@ -121,6 +140,10 @@ class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
       (l10n.reasonQuickWork, GlyphName.clipboard),
       (l10n.reasonQuickSick, GlyphName.thermometer),
       (l10n.reasonQuickVacation, GlyphName.vacation),
+      if (widget.optional) ...[
+        (l10n.reasonQuickLate, GlyphName.timer),
+        (l10n.reasonQuickNoShow, GlyphName.ghost),
+      ],
     ];
     final title = widget.title;
     final subtitle = widget.subtitle;
@@ -221,6 +244,16 @@ class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
           expand: true,
           onPressed: _reason == null ? null : _submit,
         ),
+        if (widget.optional)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: GhostButton(
+              key: const ValueKey('reason-skip'),
+              label: l10n.reasonSkip,
+              expand: true,
+              onPressed: () => Navigator.of(context).pop(''),
+            ),
+          ),
       ],
     );
   }

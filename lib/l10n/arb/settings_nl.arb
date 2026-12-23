@@ -231,6 +231,21 @@
   "settingsCleanSheetSidelineHint": "Ook wie \"niet spelend\" antwoordde.",
   "settingsCleanSheetNotPlaying": "+ afwezigen",
   "settingsCleanSheetNotPlayingHint": "Ook wie niet spelend was of zich had afgemeld.",
+  "settingsMatchDurationTitle": "Speelduur",
+  "settingsMatchDurationIntro": "Hoe lang duurt een {label}? Standaard {count} × {minutes} minuten. Telt mee in de klok, de rust en de speelminuten.",
+  "@settingsMatchDurationIntro": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "label": { "type": "String" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "settingsMatchDurationEightHint": "Bij 8 tegen 8 spelen pupillen meestal 2 × 30 minuten.",
+  "settingsMatchDurationPreset": "{minutes} min",
+  "@settingsMatchDurationPreset": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "settingsMinuteUnit": "min",
   "settingsCarpoolTitle": "Carpool-reminder",
   "settingsCarpoolIntro": "Hoe lang vóór een uitwedstrijd moet de push komen?",
   "settingsGuestsTitle": "Gastspelers",

@@ -108,6 +108,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       StatsWindow.season => l10n.statsScopeWholeSeason,
       StatsWindow.last10 => l10n.statsScopeLast10,
       StatsWindow.last5 => l10n.statsScopeLast5,
+      StatsWindow.half1 => l10n.statsScopeHalf1,
+      StatsWindow.half2 => l10n.statsScopeHalf2,
     };
   }
 
@@ -257,6 +259,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           section: l10n.statsScopeSectionSeason,
           key: const ValueKey('stats-scope-season'),
         ),
+        // Vóór en na de winterstop; de tweede pas als die begonnen is.
+        for (final half in stats.halves)
+          if (half.started && (half.key == 'half1' || half.key == 'half2'))
+            AppPickerOption(
+              value: StatsScope.window(StatsWindow.parse(half.key)),
+              label: half.key == 'half1'
+                  ? l10n.statsScopeHalf1
+                  : l10n.statsScopeHalf2,
+              section: l10n.statsScopeSectionSeason,
+              key: ValueKey('stats-scope-${half.key}'),
+            ),
         for (final p in stats.periods)
           AppPickerOption(
             value: StatsScope.period(p.id),

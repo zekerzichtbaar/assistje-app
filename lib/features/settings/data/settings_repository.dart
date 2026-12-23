@@ -69,6 +69,16 @@ class SettingsRepository {
     ),
   );
 
+  /// `PATCH settings/match-duration`: minuten per speeldeel (5–60), of
+  /// `null` voor die van de sport.
+  Future<TeamSettings> setMatchDuration(int teamId, int? minutes) async =>
+      _parse(
+        await _api.patch(
+          '${_settings(teamId)}/match-duration',
+          data: {'period_minutes': minutes},
+        ),
+      );
+
   /// `PATCH settings/guests`: alleen wat in [update] staat.
   Future<TeamSettings> updateGuests(int teamId, GuestUpdate update) async =>
       _parse(

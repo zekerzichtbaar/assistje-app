@@ -238,6 +238,29 @@ abstract class IcalLinks with _$IcalLinks {
       _$IcalLinksFromJson(json);
 }
 
+/// De duur van één speeldeel (`data.match_duration`): wat het team instelde
+/// ([periodMinutes], `null` = die van de sport) en wat de sport zegt. Het
+/// blok ontbreekt bij een sport die niet op tijd speelt, en bij een oudere
+/// server.
+@freezed
+abstract class MatchDurationSettings with _$MatchDurationSettings {
+  const MatchDurationSettings._();
+
+  const factory MatchDurationSettings({
+    @JsonKey(fromJson: _intOrNull) int? periodMinutes,
+    @JsonKey(fromJson: _int) @Default(45) int defaultPeriodMinutes,
+    @JsonKey(fromJson: _int) @Default(2) int periodCount,
+    @Default('Helft') String periodLabel,
+    @Default('Helften') String periodPlural,
+  }) = _MatchDurationSettings;
+
+  factory MatchDurationSettings.fromJson(Map<String, dynamic> json) =>
+      _$MatchDurationSettingsFromJson(json);
+
+  /// Wat er nu geldt: die van het team, anders die van de sport.
+  int get effective => periodMinutes ?? defaultPeriodMinutes;
+}
+
 /// Carpool-herinnering (`data.carpool`).
 @freezed
 abstract class CarpoolSettings with _$CarpoolSettings {
@@ -342,6 +365,7 @@ abstract class TeamSettings with _$TeamSettings {
     @Default(<DutyPerson>[]) List<DutyPerson> dutyPeople,
     @Default(IcalLinks()) IcalLinks ical,
     @Default(CarpoolSettings()) CarpoolSettings carpool,
+    MatchDurationSettings? matchDuration,
     @Default(GuestSettings()) GuestSettings guests,
     @Default(TrainingPointsSettings()) TrainingPointsSettings trainingPoints,
     @Default(PeriodSettings()) PeriodSettings period,

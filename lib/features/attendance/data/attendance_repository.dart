@@ -34,17 +34,25 @@ class AttendanceRepository {
 
   /// Zet de aanwezigheid van [row] namens hem: een speler (ook gast) via
   /// `…/attendance/{player}`, een staflid via `…/attendance/staff/{user}`.
-  /// Geeft de status terug die de server bewaarde.
+  /// Geeft de status terug die de server bewaarde. [reason]: waarom iemand
+  /// er niet is (optioneel, alleen bij een speler).
   Future<AttendanceStatus> setOnBehalf(
     int teamId,
     int eventId,
     AttendanceRow row,
-    AttendanceStatus status,
-  ) async {
+    AttendanceStatus status, {
+    String? reason,
+  }) async {
     final path = row.isStaff
         ? '${_event(teamId, eventId)}/attendance/staff/${row.userId}'
         : '${_event(teamId, eventId)}/attendance/${row.playerId}';
-    final body = await _api.patch(path, data: {'status': status.name});
+    final body = await _api.patch(
+      path,
+      data: {
+        'status': status.name,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+      },
+    );
     final saved = _data(body)['status'];
     return AttendanceStatus.values.firstWhere(
       (s) => s.name == saved,

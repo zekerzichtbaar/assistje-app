@@ -62,18 +62,30 @@ class AttendanceController extends AsyncNotifier<EventAttendance> {
     if (ref.mounted) state = AsyncData(value);
   }
 
-  /// Zet [row] op [status], namens hem.
-  Future<Object?> setStatus(AttendanceRow row, AttendanceStatus status) async {
+  /// Zet [row] op [status], namens hem, eventueel met een [reason].
+  Future<Object?> setStatus(
+    AttendanceRow row,
+    AttendanceStatus status, {
+    String? reason,
+  }) async {
     final before = state.value;
     if (before == null) return const NotFoundException();
     if (!before.event.canEdit || !row.isEditable) {
       return const ForbiddenException();
     }
-    if (row.status == status) return null;
+    if (row.status == status && (reason == null || reason.isEmpty)) {
+      return null;
+    }
 
     _set(before.withStatus(row, status));
     try {
-      final saved = await _repository.setOnBehalf(teamId, eventId, row, status);
+      final saved = await _repository.setOnBehalf(
+        teamId,
+        eventId,
+        row,
+        status,
+        reason: reason,
+      );
       final latest = ref.mounted ? state.value : null;
       if (latest != null && saved != status) {
         _set(latest.withStatus(row, saved));

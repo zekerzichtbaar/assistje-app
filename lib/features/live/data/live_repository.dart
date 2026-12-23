@@ -198,6 +198,19 @@ class LiveRepository {
     ),
   );
 
+  /// Een eigen doelpunt van de tegenstander: een `goal` voor ons zonder
+  /// speler (`opponent_own_goal`), dus zonder maker of assist.
+  Future<LiveMatch> addOpponentOwnGoal(
+    int teamId,
+    int eventId, {
+    required int minute,
+  }) async => _match(
+    await _api.post(
+      '${_event(teamId, eventId)}/goals',
+      data: {'minute': minute, 'type': 'goal', 'opponent_own_goal': true},
+    ),
+  );
+
   /// Doelpunt (eigen, eigen doelpunt of tegendoelpunt) weg.
   Future<LiveMatch> deleteGoal(int teamId, int eventId, int goalId) async =>
       _match(await _api.delete('${_event(teamId, eventId)}/goals/$goalId'));

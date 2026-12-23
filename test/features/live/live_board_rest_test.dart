@@ -516,6 +516,38 @@ void main() {
       await _close(tester, container);
     });
 
+    testWidgets('eigen doelpunt tegenstander: geen maker, Daan legt uit, '
+        'een goal zonder speler', (tester) async {
+      final (container, http) = await _open(
+        tester,
+        live: LiveFixtures.response(canManage: true),
+        setup: (http) => http.on(
+          'POST ${LiveFixtures.event}/goals',
+          201,
+          LiveFixtures.response(canManage: true, homeScore: 2),
+        ),
+      );
+      await _tap(tester, byKey('live-add'));
+      expect(byKey('live-pick-scorer'), findsOneWidget);
+
+      await tester.ensureVisible(byKey('live-opponent-own-goal'));
+      await _tap(tester, byKey('live-opponent-own-goal'));
+      // Geen maker of assist meer, wel Daans uitleg.
+      expect(byKey('live-pick-scorer'), findsNothing);
+      expect(byKey('live-pick-assist'), findsNothing);
+      expect(_daans(_sheet), 1);
+
+      await tester.ensureVisible(byKey('live-add-submit'));
+      await _tap(tester, byKey('live-add-submit'));
+      final body =
+          http.requestsTo('POST ${LiveFixtures.event}/goals').single.body!
+              as Map<String, dynamic>;
+      expect(body['type'], 'goal');
+      expect(body['opponent_own_goal'], isTrue);
+      expect(body.containsKey('player_id'), isFalse);
+      await _close(tester, container);
+    });
+
     testWidgets('spelers: veld en bank elk een kaart met een smalle kop', (
       tester,
     ) async {

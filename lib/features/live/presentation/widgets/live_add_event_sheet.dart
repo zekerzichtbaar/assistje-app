@@ -96,6 +96,9 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             : _rules.momentTypes.first.type);
   bool _penalty = false;
 
+  /// Een eigen doelpunt van de tegenstander: voor ons, zonder maker.
+  bool _opponentOwnGoal = false;
+
   /// Een moment van de tegenstander: hún bal op de lat, hún grote kans.
   bool _theirs = false;
   bool _busy = false;
@@ -130,6 +133,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
       _off = null;
       _on = null;
       _penalty = false;
+      _opponentOwnGoal = false;
       _theirs = false;
       _error = null;
     });
@@ -137,7 +141,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
 
   bool get _canSubmit => switch (_type) {
     LiveAddType.opponent => true,
-    LiveAddType.goal => _player != null,
+    LiveAddType.goal => _opponentOwnGoal || _player != null,
     LiveAddType.other => _otherKind != _cardKind || _player != null,
     LiveAddType.sub => _off != null && _on != null && _off != _on,
   };
@@ -156,12 +160,14 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     switch (_type) {
       case LiveAddType.goal:
         added = LiveAdded.goal;
-        error = await c.addGoal(
-          minute: minute,
-          playerId: player!,
-          assistPlayerId: _assist,
-          penalty: _penalty,
-        );
+        error = _opponentOwnGoal
+            ? await c.addOpponentOwnGoal(minute: minute)
+            : await c.addGoal(
+                minute: minute,
+                playerId: player!,
+                assistPlayerId: _assist,
+                penalty: _penalty,
+              );
       case LiveAddType.opponent:
         added = LiveAdded.other;
         error = player != null
@@ -249,6 +255,8 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
       switch (_type) {
         LiveAddType.opponent =>
           _ownGoal ? l10n.liveOwnGoalExplain : l10n.liveOpponentExplain,
+        LiveAddType.goal when _opponentOwnGoal =>
+          l10n.liveOpponentOwnGoalExplain,
         LiveAddType.other when _otherKind != _cardKind =>
           l10n.liveMomentExplain,
         _ => null,
@@ -302,6 +310,34 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     final body = <Widget>[];
     switch (_type) {
       case LiveAddType.goal:
+        // Een eigen doelpunt van de tegenstander: telt voor ons, maar niemand
+        // van ons scoorde. Dan geen maker, assist of strafschop.
+        final opponentOwnGoal = StickerCheckTile(
+          key: const ValueKey('live-opponent-own-goal'),
+          value: _opponentOwnGoal,
+          onChanged: (v) => setState(() {
+            _opponentOwnGoal = v;
+            if (v) {
+              _player = null;
+              _assist = null;
+              _penalty = false;
+            }
+            _error = null;
+          }),
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            l10n.liveOpponentOwnGoalToggle,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: t.ink,
+            ),
+          ),
+        );
+        if (_opponentOwnGoal) {
+          body.add(opponentOwnGoal);
+          break;
+        }
         body.addAll([
           field(
             l10n.liveScorer,
@@ -338,6 +374,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                 ),
               ),
             ),
+          opponentOwnGoal,
           Align(
             alignment: Alignment.centerLeft,
             child: LiveQuietSticker(

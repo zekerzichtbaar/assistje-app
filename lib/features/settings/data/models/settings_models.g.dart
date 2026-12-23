@@ -177,6 +177,28 @@ Map<String, dynamic> _$IcalLinksToJson(_IcalLinks instance) =>
       'trainings_url': instance.trainingsUrl,
     };
 
+_MatchDurationSettings _$MatchDurationSettingsFromJson(
+  Map<String, dynamic> json,
+) => _MatchDurationSettings(
+  periodMinutes: _intOrNull(json['period_minutes']),
+  defaultPeriodMinutes: json['default_period_minutes'] == null
+      ? 45
+      : _int(json['default_period_minutes']),
+  periodCount: json['period_count'] == null ? 2 : _int(json['period_count']),
+  periodLabel: json['period_label'] as String? ?? 'Helft',
+  periodPlural: json['period_plural'] as String? ?? 'Helften',
+);
+
+Map<String, dynamic> _$MatchDurationSettingsToJson(
+  _MatchDurationSettings instance,
+) => <String, dynamic>{
+  'period_minutes': instance.periodMinutes,
+  'default_period_minutes': instance.defaultPeriodMinutes,
+  'period_count': instance.periodCount,
+  'period_label': instance.periodLabel,
+  'period_plural': instance.periodPlural,
+};
+
 _CarpoolSettings _$CarpoolSettingsFromJson(Map<String, dynamic> json) =>
     _CarpoolSettings(
       reminderHours: json['reminder_hours'] == null
@@ -355,6 +377,11 @@ _TeamSettings _$TeamSettingsFromJson(Map<String, dynamic> json) =>
       carpool: json['carpool'] == null
           ? const CarpoolSettings()
           : CarpoolSettings.fromJson(json['carpool'] as Map<String, dynamic>),
+      matchDuration: json['match_duration'] == null
+          ? null
+          : MatchDurationSettings.fromJson(
+              json['match_duration'] as Map<String, dynamic>,
+            ),
       guests: json['guests'] == null
           ? const GuestSettings()
           : GuestSettings.fromJson(json['guests'] as Map<String, dynamic>),
@@ -378,6 +405,7 @@ Map<String, dynamic> _$TeamSettingsToJson(_TeamSettings instance) =>
       'duty_people': instance.dutyPeople.map((e) => e.toJson()).toList(),
       'ical': instance.ical.toJson(),
       'carpool': instance.carpool.toJson(),
+      'match_duration': instance.matchDuration?.toJson(),
       'guests': instance.guests.toJson(),
       'training_points': instance.trainingPoints.toJson(),
       'period': instance.period.toJson(),

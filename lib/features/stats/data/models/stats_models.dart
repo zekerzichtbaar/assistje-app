@@ -99,16 +99,35 @@ abstract class StatsPeriod with _$StatsPeriod {
       _$StatsPeriodFromJson(json);
 }
 
+/// Een seizoenshelft (`halves[]`): vóór (`half1`) of na (`half2`) de
+/// winterstop. [started]: de tweede helft is begonnen.
+@freezed
+abstract class StatsHalf with _$StatsHalf {
+  const factory StatsHalf({
+    required String key,
+    @asStringOrNull String? startsOn,
+    @asStringOrNull String? endsOn,
+    @Default(true) bool started,
+  }) = _StatsHalf;
+
+  factory StatsHalf.fromJson(Map<String, dynamic> json) =>
+      _$StatsHalfFromJson(json);
+}
+
 /// `GET teams/{team}/stats`.
 @freezed
 abstract class TeamStats with _$TeamStats {
   const factory TeamStats({
-    /// `season`, `5` of `10` (wat de server werkelijk gebruikte).
+    /// `season`, `5`, `10`, `half1` of `half2` (wat de server werkelijk
+    /// gebruikte).
     @asStringOrNull String? window,
 
     /// De badge-periodes (leeg als het team ze uit heeft) en de gekozen.
     @Default(<StatsPeriod>[]) List<StatsPeriod> periods,
     @asIntOrNull int? periodId,
+
+    /// Vóór en na de winterstop; leeg bij een oudere server.
+    @Default(<StatsHalf>[]) List<StatsHalf> halves,
     @asIntOrNull int? seasonId,
     @Default(<SeasonOption>[]) List<SeasonOption> seasons,
     @asIntOrNull int? myPlayerId,

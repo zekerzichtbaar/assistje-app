@@ -130,6 +130,21 @@ Map<String, dynamic> _$StatsPeriodToJson(_StatsPeriod instance) =>
       'is_closed': instance.isClosed,
     };
 
+_StatsHalf _$StatsHalfFromJson(Map<String, dynamic> json) => _StatsHalf(
+  key: json['key'] as String,
+  startsOn: readStringOrNull(json['starts_on']),
+  endsOn: readStringOrNull(json['ends_on']),
+  started: json['started'] as bool? ?? true,
+);
+
+Map<String, dynamic> _$StatsHalfToJson(_StatsHalf instance) =>
+    <String, dynamic>{
+      'key': instance.key,
+      'starts_on': instance.startsOn,
+      'ends_on': instance.endsOn,
+      'started': instance.started,
+    };
+
 _TeamStats _$TeamStatsFromJson(Map<String, dynamic> json) => _TeamStats(
   window: readStringOrNull(json['window']),
   periods:
@@ -138,6 +153,11 @@ _TeamStats _$TeamStatsFromJson(Map<String, dynamic> json) => _TeamStats(
           .toList() ??
       const <StatsPeriod>[],
   periodId: readIntOrNull(json['period_id']),
+  halves:
+      (json['halves'] as List<dynamic>?)
+          ?.map((e) => StatsHalf.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <StatsHalf>[],
   seasonId: readIntOrNull(json['season_id']),
   seasons:
       (json['seasons'] as List<dynamic>?)
@@ -157,6 +177,7 @@ Map<String, dynamic> _$TeamStatsToJson(_TeamStats instance) =>
       'window': instance.window,
       'periods': instance.periods.map((e) => e.toJson()).toList(),
       'period_id': instance.periodId,
+      'halves': instance.halves.map((e) => e.toJson()).toList(),
       'season_id': instance.seasonId,
       'seasons': instance.seasons.map((e) => e.toJson()).toList(),
       'my_player_id': instance.myPlayerId,

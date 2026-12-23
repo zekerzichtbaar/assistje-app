@@ -2656,7 +2656,9 @@ $LiveExtraTimeCopyWith<$Res>? get extraTime {
 /// @nodoc
 mixin _$LiveGoal {
 
- int get id; String get itemKey; int get minute; String get type; bool get penalty; String? get scorer; String? get scorerAvatar; String? get assist; int get createdAt;
+ int get id; String get itemKey; int get minute; String get type; bool get penalty; String? get scorer; String? get scorerAvatar; String? get assist;/// Een `goal` voor ons zonder maker: eigen doelpunt van de tegenstander
+/// ([scorer] is dan "Eigen doelpunt …").
+ bool get opponentOwnGoal; int get createdAt;
 /// Create a copy of LiveGoal
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2669,16 +2671,16 @@ $LiveGoalCopyWith<LiveGoal> get copyWith => _$LiveGoalCopyWithImpl<LiveGoal>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveGoal&&(identical(other.id, id) || other.id == id)&&(identical(other.itemKey, itemKey) || other.itemKey == itemKey)&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveGoal&&(identical(other.id, id) || other.id == id)&&(identical(other.itemKey, itemKey) || other.itemKey == itemKey)&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist)&&(identical(other.opponentOwnGoal, opponentOwnGoal) || other.opponentOwnGoal == opponentOwnGoal)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,itemKey,minute,type,penalty,scorer,scorerAvatar,assist,createdAt);
+int get hashCode => Object.hash(runtimeType,id,itemKey,minute,type,penalty,scorer,scorerAvatar,assist,opponentOwnGoal,createdAt);
 
 @override
 String toString() {
-  return 'LiveGoal(id: $id, itemKey: $itemKey, minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist, createdAt: $createdAt)';
+  return 'LiveGoal(id: $id, itemKey: $itemKey, minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist, opponentOwnGoal: $opponentOwnGoal, createdAt: $createdAt)';
 }
 
 
@@ -2689,7 +2691,7 @@ abstract mixin class $LiveGoalCopyWith<$Res>  {
   factory $LiveGoalCopyWith(LiveGoal value, $Res Function(LiveGoal) _then) = _$LiveGoalCopyWithImpl;
 @useResult
 $Res call({
- int id, String itemKey, int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist, int createdAt
+ int id, String itemKey, int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist, bool opponentOwnGoal, int createdAt
 });
 
 
@@ -2706,7 +2708,7 @@ class _$LiveGoalCopyWithImpl<$Res>
 
 /// Create a copy of LiveGoal
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? itemKey = null,Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? itemKey = null,Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,Object? opponentOwnGoal = null,Object? createdAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,itemKey: null == itemKey ? _self.itemKey : itemKey // ignore: cast_nullable_to_non_nullable
@@ -2716,7 +2718,8 @@ as String,penalty: null == penalty ? _self.penalty : penalty // ignore: cast_nul
 as bool,scorer: freezed == scorer ? _self.scorer : scorer // ignore: cast_nullable_to_non_nullable
 as String?,scorerAvatar: freezed == scorerAvatar ? _self.scorerAvatar : scorerAvatar // ignore: cast_nullable_to_non_nullable
 as String?,assist: freezed == assist ? _self.assist : assist // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,opponentOwnGoal: null == opponentOwnGoal ? _self.opponentOwnGoal : opponentOwnGoal // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -2802,10 +2805,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String itemKey,  int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  int createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String itemKey,  int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  bool opponentOwnGoal,  int createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LiveGoal() when $default != null:
-return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.createdAt);case _:
+return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.opponentOwnGoal,_that.createdAt);case _:
   return orElse();
 
 }
@@ -2823,10 +2826,10 @@ return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String itemKey,  int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  int createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String itemKey,  int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  bool opponentOwnGoal,  int createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _LiveGoal():
-return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.createdAt);case _:
+return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.opponentOwnGoal,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2843,10 +2846,10 @@ return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String itemKey,  int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  int createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String itemKey,  int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  bool opponentOwnGoal,  int createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _LiveGoal() when $default != null:
-return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.createdAt);case _:
+return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.opponentOwnGoal,_that.createdAt);case _:
   return null;
 
 }
@@ -2858,7 +2861,7 @@ return $default(_that.id,_that.itemKey,_that.minute,_that.type,_that.penalty,_th
 @JsonSerializable()
 
 class _LiveGoal extends LiveGoal {
-  const _LiveGoal({required this.id, required this.itemKey, this.minute = 0, this.type = 'goal', this.penalty = false, this.scorer, this.scorerAvatar, this.assist, this.createdAt = 0}): super._();
+  const _LiveGoal({required this.id, required this.itemKey, this.minute = 0, this.type = 'goal', this.penalty = false, this.scorer, this.scorerAvatar, this.assist, this.opponentOwnGoal = false, this.createdAt = 0}): super._();
   factory _LiveGoal.fromJson(Map<String, dynamic> json) => _$LiveGoalFromJson(json);
 
 @override final  int id;
@@ -2869,6 +2872,9 @@ class _LiveGoal extends LiveGoal {
 @override final  String? scorer;
 @override final  String? scorerAvatar;
 @override final  String? assist;
+/// Een `goal` voor ons zonder maker: eigen doelpunt van de tegenstander
+/// ([scorer] is dan "Eigen doelpunt …").
+@override@JsonKey() final  bool opponentOwnGoal;
 @override@JsonKey() final  int createdAt;
 
 /// Create a copy of LiveGoal
@@ -2884,16 +2890,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveGoal&&(identical(other.id, id) || other.id == id)&&(identical(other.itemKey, itemKey) || other.itemKey == itemKey)&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveGoal&&(identical(other.id, id) || other.id == id)&&(identical(other.itemKey, itemKey) || other.itemKey == itemKey)&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist)&&(identical(other.opponentOwnGoal, opponentOwnGoal) || other.opponentOwnGoal == opponentOwnGoal)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,itemKey,minute,type,penalty,scorer,scorerAvatar,assist,createdAt);
+int get hashCode => Object.hash(runtimeType,id,itemKey,minute,type,penalty,scorer,scorerAvatar,assist,opponentOwnGoal,createdAt);
 
 @override
 String toString() {
-  return 'LiveGoal(id: $id, itemKey: $itemKey, minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist, createdAt: $createdAt)';
+  return 'LiveGoal(id: $id, itemKey: $itemKey, minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist, opponentOwnGoal: $opponentOwnGoal, createdAt: $createdAt)';
 }
 
 
@@ -2904,7 +2910,7 @@ abstract mixin class _$LiveGoalCopyWith<$Res> implements $LiveGoalCopyWith<$Res>
   factory _$LiveGoalCopyWith(_LiveGoal value, $Res Function(_LiveGoal) _then) = __$LiveGoalCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String itemKey, int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist, int createdAt
+ int id, String itemKey, int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist, bool opponentOwnGoal, int createdAt
 });
 
 
@@ -2921,7 +2927,7 @@ class __$LiveGoalCopyWithImpl<$Res>
 
 /// Create a copy of LiveGoal
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? itemKey = null,Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? itemKey = null,Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,Object? opponentOwnGoal = null,Object? createdAt = null,}) {
   return _then(_LiveGoal(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,itemKey: null == itemKey ? _self.itemKey : itemKey // ignore: cast_nullable_to_non_nullable
@@ -2931,7 +2937,8 @@ as String,penalty: null == penalty ? _self.penalty : penalty // ignore: cast_nul
 as bool,scorer: freezed == scorer ? _self.scorer : scorer // ignore: cast_nullable_to_non_nullable
 as String?,scorerAvatar: freezed == scorerAvatar ? _self.scorerAvatar : scorerAvatar // ignore: cast_nullable_to_non_nullable
 as String?,assist: freezed == assist ? _self.assist : assist // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,opponentOwnGoal: null == opponentOwnGoal ? _self.opponentOwnGoal : opponentOwnGoal // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

@@ -71,6 +71,8 @@
   "liveOwnGoalNone": "Niemand, gewoon tegendoelpunt",
   "liveOwnGoalExplain": "Telt als eigen doelpunt. Het punt gaat naar de tegenstander en staat aan hun kant van de tijdlijn, met de naam erbij.",
   "liveOpponentExplain": "Voegt een doelpunt voor de tegenstander toe (stand +1).",
+  "liveOpponentOwnGoalToggle": "Eigen doelpunt van de tegenstander",
+  "liveOpponentOwnGoalExplain": "Telt voor ons (stand +1), zonder maker of assist. Het telt voor niemand in de statistieken.",
   "liveSubOff": "Eruit",
   "liveSubOn": "Erin",
   "liveCard": "Kaart",

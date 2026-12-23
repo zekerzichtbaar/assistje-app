@@ -206,6 +206,7 @@ _LiveGoal _$LiveGoalFromJson(Map<String, dynamic> json) => _LiveGoal(
   scorer: json['scorer'] as String?,
   scorerAvatar: json['scorer_avatar'] as String?,
   assist: json['assist'] as String?,
+  opponentOwnGoal: json['opponent_own_goal'] as bool? ?? false,
   createdAt: (json['created_at'] as num?)?.toInt() ?? 0,
 );
 
@@ -218,6 +219,7 @@ Map<String, dynamic> _$LiveGoalToJson(_LiveGoal instance) => <String, dynamic>{
   'scorer': instance.scorer,
   'scorer_avatar': instance.scorerAvatar,
   'assist': instance.assist,
+  'opponent_own_goal': instance.opponentOwnGoal,
   'created_at': instance.createdAt,
 };
 

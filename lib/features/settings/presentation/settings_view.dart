@@ -262,6 +262,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
               origin: origin,
             ),
             rotateIcal: controller.rotateIcal,
+            setMatchDuration: controller.setMatchDuration,
           ),
         );
       case SettingsTab.season:

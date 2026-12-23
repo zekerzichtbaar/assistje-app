@@ -17,7 +17,13 @@ enum StatsWindow {
   last10('10'),
 
   /// De laatste 5 wedstrijden.
-  last5('5');
+  last5('5'),
+
+  /// De eerste seizoenshelft: tot de winterstop.
+  half1('half1'),
+
+  /// De tweede seizoenshelft: na de winterstop.
+  half2('half2');
 
   const StatsWindow(this.query);
 
@@ -29,6 +35,8 @@ enum StatsWindow {
   static StatsWindow parse(String? value) => switch (value) {
     '10' => last10,
     '5' => last5,
+    'half1' => half1,
+    'half2' => half2,
     _ => season,
   };
 }

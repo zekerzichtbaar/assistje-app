@@ -80,6 +80,50 @@ void main() {
     });
   });
 
+  test(
+    'seizoenshelften: ?window=half1 en de helften uit het antwoord',
+    () async {
+      http.on(
+        _stats,
+        200,
+        StatsFixtures.response({
+          'window': 'half1',
+          'halves': [
+            {
+              'key': 'half1',
+              'starts_on': '2026-08-01',
+              'ends_on': '2027-01-22',
+              'started': true,
+            },
+            {
+              'key': 'half2',
+              'starts_on': '2027-01-23',
+              'ends_on': null,
+              'started': false,
+            },
+          ],
+        }),
+      );
+
+      final stats = await repository.fetchStats(3, window: StatsWindow.half1);
+
+      expect(http.requests.single.options.uri.queryParameters, {
+        'window': 'half1',
+      });
+      expect(StatsWindow.parse(stats.window), StatsWindow.half1);
+      expect(stats.halves.map((h) => (h.key, h.started)), [
+        ('half1', true),
+        ('half2', false),
+      ]);
+    },
+  );
+
+  test('een oudere server zonder halves: lege lijst', () async {
+    http.on(_stats, 200, StatsFixtures.response());
+    final stats = await repository.fetchStats(3);
+    expect(stats.halves, isEmpty);
+  });
+
   test('lenient: ontbrekende velden, getallen als tekst, extra keys', () async {
     http.on(_stats, 200, {
       'data': {

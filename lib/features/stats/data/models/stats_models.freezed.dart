@@ -1435,11 +1435,285 @@ as bool,
 
 
 /// @nodoc
+mixin _$StatsHalf {
+
+ String get key;@asStringOrNull String? get startsOn;@asStringOrNull String? get endsOn; bool get started;
+/// Create a copy of StatsHalf
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$StatsHalfCopyWith<StatsHalf> get copyWith => _$StatsHalfCopyWithImpl<StatsHalf>(this as StatsHalf, _$identity);
+
+  /// Serializes this StatsHalf to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatsHalf&&(identical(other.key, key) || other.key == key)&&(identical(other.startsOn, startsOn) || other.startsOn == startsOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn)&&(identical(other.started, started) || other.started == started));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,key,startsOn,endsOn,started);
+
+@override
+String toString() {
+  return 'StatsHalf(key: $key, startsOn: $startsOn, endsOn: $endsOn, started: $started)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $StatsHalfCopyWith<$Res>  {
+  factory $StatsHalfCopyWith(StatsHalf value, $Res Function(StatsHalf) _then) = _$StatsHalfCopyWithImpl;
+@useResult
+$Res call({
+ String key,@asStringOrNull String? startsOn,@asStringOrNull String? endsOn, bool started
+});
+
+
+
+
+}
+/// @nodoc
+class _$StatsHalfCopyWithImpl<$Res>
+    implements $StatsHalfCopyWith<$Res> {
+  _$StatsHalfCopyWithImpl(this._self, this._then);
+
+  final StatsHalf _self;
+  final $Res Function(StatsHalf) _then;
+
+/// Create a copy of StatsHalf
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? startsOn = freezed,Object? endsOn = freezed,Object? started = null,}) {
+  return _then(_self.copyWith(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,startsOn: freezed == startsOn ? _self.startsOn : startsOn // ignore: cast_nullable_to_non_nullable
+as String?,endsOn: freezed == endsOn ? _self.endsOn : endsOn // ignore: cast_nullable_to_non_nullable
+as String?,started: null == started ? _self.started : started // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [StatsHalf].
+extension StatsHalfPatterns on StatsHalf {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _StatsHalf value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _StatsHalf() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _StatsHalf value)  $default,){
+final _that = this;
+switch (_that) {
+case _StatsHalf():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _StatsHalf value)?  $default,){
+final _that = this;
+switch (_that) {
+case _StatsHalf() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key, @asStringOrNull  String? startsOn, @asStringOrNull  String? endsOn,  bool started)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _StatsHalf() when $default != null:
+return $default(_that.key,_that.startsOn,_that.endsOn,_that.started);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key, @asStringOrNull  String? startsOn, @asStringOrNull  String? endsOn,  bool started)  $default,) {final _that = this;
+switch (_that) {
+case _StatsHalf():
+return $default(_that.key,_that.startsOn,_that.endsOn,_that.started);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key, @asStringOrNull  String? startsOn, @asStringOrNull  String? endsOn,  bool started)?  $default,) {final _that = this;
+switch (_that) {
+case _StatsHalf() when $default != null:
+return $default(_that.key,_that.startsOn,_that.endsOn,_that.started);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _StatsHalf implements StatsHalf {
+  const _StatsHalf({required this.key, @asStringOrNull this.startsOn, @asStringOrNull this.endsOn, this.started = true});
+  factory _StatsHalf.fromJson(Map<String, dynamic> json) => _$StatsHalfFromJson(json);
+
+@override final  String key;
+@override@asStringOrNull final  String? startsOn;
+@override@asStringOrNull final  String? endsOn;
+@override@JsonKey() final  bool started;
+
+/// Create a copy of StatsHalf
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$StatsHalfCopyWith<_StatsHalf> get copyWith => __$StatsHalfCopyWithImpl<_StatsHalf>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$StatsHalfToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StatsHalf&&(identical(other.key, key) || other.key == key)&&(identical(other.startsOn, startsOn) || other.startsOn == startsOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn)&&(identical(other.started, started) || other.started == started));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,key,startsOn,endsOn,started);
+
+@override
+String toString() {
+  return 'StatsHalf(key: $key, startsOn: $startsOn, endsOn: $endsOn, started: $started)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$StatsHalfCopyWith<$Res> implements $StatsHalfCopyWith<$Res> {
+  factory _$StatsHalfCopyWith(_StatsHalf value, $Res Function(_StatsHalf) _then) = __$StatsHalfCopyWithImpl;
+@override @useResult
+$Res call({
+ String key,@asStringOrNull String? startsOn,@asStringOrNull String? endsOn, bool started
+});
+
+
+
+
+}
+/// @nodoc
+class __$StatsHalfCopyWithImpl<$Res>
+    implements _$StatsHalfCopyWith<$Res> {
+  __$StatsHalfCopyWithImpl(this._self, this._then);
+
+  final _StatsHalf _self;
+  final $Res Function(_StatsHalf) _then;
+
+/// Create a copy of StatsHalf
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? startsOn = freezed,Object? endsOn = freezed,Object? started = null,}) {
+  return _then(_StatsHalf(
+key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,startsOn: freezed == startsOn ? _self.startsOn : startsOn // ignore: cast_nullable_to_non_nullable
+as String?,endsOn: freezed == endsOn ? _self.endsOn : endsOn // ignore: cast_nullable_to_non_nullable
+as String?,started: null == started ? _self.started : started // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$TeamStats {
 
-/// `season`, `5` of `10` (wat de server werkelijk gebruikte).
+/// `season`, `5`, `10`, `half1` of `half2` (wat de server werkelijk
+/// gebruikte).
 @asStringOrNull String? get window;/// De badge-periodes (leeg als het team ze uit heeft) en de gekozen.
- List<StatsPeriod> get periods;@asIntOrNull int? get periodId;@asIntOrNull int? get seasonId; List<SeasonOption> get seasons;@asIntOrNull int? get myPlayerId; List<StatsRow> get rows;
+ List<StatsPeriod> get periods;@asIntOrNull int? get periodId;/// Vóór en na de winterstop; leeg bij een oudere server.
+ List<StatsHalf> get halves;@asIntOrNull int? get seasonId; List<SeasonOption> get seasons;@asIntOrNull int? get myPlayerId; List<StatsRow> get rows;
 /// Create a copy of TeamStats
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1452,16 +1726,16 @@ $TeamStatsCopyWith<TeamStats> get copyWith => _$TeamStatsCopyWithImpl<TeamStats>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TeamStats&&(identical(other.window, window) || other.window == window)&&const DeepCollectionEquality().equals(other.periods, periods)&&(identical(other.periodId, periodId) || other.periodId == periodId)&&(identical(other.seasonId, seasonId) || other.seasonId == seasonId)&&const DeepCollectionEquality().equals(other.seasons, seasons)&&(identical(other.myPlayerId, myPlayerId) || other.myPlayerId == myPlayerId)&&const DeepCollectionEquality().equals(other.rows, rows));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TeamStats&&(identical(other.window, window) || other.window == window)&&const DeepCollectionEquality().equals(other.periods, periods)&&(identical(other.periodId, periodId) || other.periodId == periodId)&&const DeepCollectionEquality().equals(other.halves, halves)&&(identical(other.seasonId, seasonId) || other.seasonId == seasonId)&&const DeepCollectionEquality().equals(other.seasons, seasons)&&(identical(other.myPlayerId, myPlayerId) || other.myPlayerId == myPlayerId)&&const DeepCollectionEquality().equals(other.rows, rows));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,window,const DeepCollectionEquality().hash(periods),periodId,seasonId,const DeepCollectionEquality().hash(seasons),myPlayerId,const DeepCollectionEquality().hash(rows));
+int get hashCode => Object.hash(runtimeType,window,const DeepCollectionEquality().hash(periods),periodId,const DeepCollectionEquality().hash(halves),seasonId,const DeepCollectionEquality().hash(seasons),myPlayerId,const DeepCollectionEquality().hash(rows));
 
 @override
 String toString() {
-  return 'TeamStats(window: $window, periods: $periods, periodId: $periodId, seasonId: $seasonId, seasons: $seasons, myPlayerId: $myPlayerId, rows: $rows)';
+  return 'TeamStats(window: $window, periods: $periods, periodId: $periodId, halves: $halves, seasonId: $seasonId, seasons: $seasons, myPlayerId: $myPlayerId, rows: $rows)';
 }
 
 
@@ -1472,7 +1746,7 @@ abstract mixin class $TeamStatsCopyWith<$Res>  {
   factory $TeamStatsCopyWith(TeamStats value, $Res Function(TeamStats) _then) = _$TeamStatsCopyWithImpl;
 @useResult
 $Res call({
-@asStringOrNull String? window, List<StatsPeriod> periods,@asIntOrNull int? periodId,@asIntOrNull int? seasonId, List<SeasonOption> seasons,@asIntOrNull int? myPlayerId, List<StatsRow> rows
+@asStringOrNull String? window, List<StatsPeriod> periods,@asIntOrNull int? periodId, List<StatsHalf> halves,@asIntOrNull int? seasonId, List<SeasonOption> seasons,@asIntOrNull int? myPlayerId, List<StatsRow> rows
 });
 
 
@@ -1489,12 +1763,13 @@ class _$TeamStatsCopyWithImpl<$Res>
 
 /// Create a copy of TeamStats
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? window = freezed,Object? periods = null,Object? periodId = freezed,Object? seasonId = freezed,Object? seasons = null,Object? myPlayerId = freezed,Object? rows = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? window = freezed,Object? periods = null,Object? periodId = freezed,Object? halves = null,Object? seasonId = freezed,Object? seasons = null,Object? myPlayerId = freezed,Object? rows = null,}) {
   return _then(_self.copyWith(
 window: freezed == window ? _self.window : window // ignore: cast_nullable_to_non_nullable
 as String?,periods: null == periods ? _self.periods : periods // ignore: cast_nullable_to_non_nullable
 as List<StatsPeriod>,periodId: freezed == periodId ? _self.periodId : periodId // ignore: cast_nullable_to_non_nullable
-as int?,seasonId: freezed == seasonId ? _self.seasonId : seasonId // ignore: cast_nullable_to_non_nullable
+as int?,halves: null == halves ? _self.halves : halves // ignore: cast_nullable_to_non_nullable
+as List<StatsHalf>,seasonId: freezed == seasonId ? _self.seasonId : seasonId // ignore: cast_nullable_to_non_nullable
 as int?,seasons: null == seasons ? _self.seasons : seasons // ignore: cast_nullable_to_non_nullable
 as List<SeasonOption>,myPlayerId: freezed == myPlayerId ? _self.myPlayerId : myPlayerId // ignore: cast_nullable_to_non_nullable
 as int?,rows: null == rows ? _self.rows : rows // ignore: cast_nullable_to_non_nullable
@@ -1583,10 +1858,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@asStringOrNull  String? window,  List<StatsPeriod> periods, @asIntOrNull  int? periodId, @asIntOrNull  int? seasonId,  List<SeasonOption> seasons, @asIntOrNull  int? myPlayerId,  List<StatsRow> rows)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@asStringOrNull  String? window,  List<StatsPeriod> periods, @asIntOrNull  int? periodId,  List<StatsHalf> halves, @asIntOrNull  int? seasonId,  List<SeasonOption> seasons, @asIntOrNull  int? myPlayerId,  List<StatsRow> rows)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TeamStats() when $default != null:
-return $default(_that.window,_that.periods,_that.periodId,_that.seasonId,_that.seasons,_that.myPlayerId,_that.rows);case _:
+return $default(_that.window,_that.periods,_that.periodId,_that.halves,_that.seasonId,_that.seasons,_that.myPlayerId,_that.rows);case _:
   return orElse();
 
 }
@@ -1604,10 +1879,10 @@ return $default(_that.window,_that.periods,_that.periodId,_that.seasonId,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@asStringOrNull  String? window,  List<StatsPeriod> periods, @asIntOrNull  int? periodId, @asIntOrNull  int? seasonId,  List<SeasonOption> seasons, @asIntOrNull  int? myPlayerId,  List<StatsRow> rows)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@asStringOrNull  String? window,  List<StatsPeriod> periods, @asIntOrNull  int? periodId,  List<StatsHalf> halves, @asIntOrNull  int? seasonId,  List<SeasonOption> seasons, @asIntOrNull  int? myPlayerId,  List<StatsRow> rows)  $default,) {final _that = this;
 switch (_that) {
 case _TeamStats():
-return $default(_that.window,_that.periods,_that.periodId,_that.seasonId,_that.seasons,_that.myPlayerId,_that.rows);case _:
+return $default(_that.window,_that.periods,_that.periodId,_that.halves,_that.seasonId,_that.seasons,_that.myPlayerId,_that.rows);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1624,10 +1899,10 @@ return $default(_that.window,_that.periods,_that.periodId,_that.seasonId,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@asStringOrNull  String? window,  List<StatsPeriod> periods, @asIntOrNull  int? periodId, @asIntOrNull  int? seasonId,  List<SeasonOption> seasons, @asIntOrNull  int? myPlayerId,  List<StatsRow> rows)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@asStringOrNull  String? window,  List<StatsPeriod> periods, @asIntOrNull  int? periodId,  List<StatsHalf> halves, @asIntOrNull  int? seasonId,  List<SeasonOption> seasons, @asIntOrNull  int? myPlayerId,  List<StatsRow> rows)?  $default,) {final _that = this;
 switch (_that) {
 case _TeamStats() when $default != null:
-return $default(_that.window,_that.periods,_that.periodId,_that.seasonId,_that.seasons,_that.myPlayerId,_that.rows);case _:
+return $default(_that.window,_that.periods,_that.periodId,_that.halves,_that.seasonId,_that.seasons,_that.myPlayerId,_that.rows);case _:
   return null;
 
 }
@@ -1639,10 +1914,11 @@ return $default(_that.window,_that.periods,_that.periodId,_that.seasonId,_that.s
 @JsonSerializable()
 
 class _TeamStats extends TeamStats {
-  const _TeamStats({@asStringOrNull this.window, final  List<StatsPeriod> periods = const <StatsPeriod>[], @asIntOrNull this.periodId, @asIntOrNull this.seasonId, final  List<SeasonOption> seasons = const <SeasonOption>[], @asIntOrNull this.myPlayerId, final  List<StatsRow> rows = const <StatsRow>[]}): _periods = periods,_seasons = seasons,_rows = rows,super._();
+  const _TeamStats({@asStringOrNull this.window, final  List<StatsPeriod> periods = const <StatsPeriod>[], @asIntOrNull this.periodId, final  List<StatsHalf> halves = const <StatsHalf>[], @asIntOrNull this.seasonId, final  List<SeasonOption> seasons = const <SeasonOption>[], @asIntOrNull this.myPlayerId, final  List<StatsRow> rows = const <StatsRow>[]}): _periods = periods,_halves = halves,_seasons = seasons,_rows = rows,super._();
   factory _TeamStats.fromJson(Map<String, dynamic> json) => _$TeamStatsFromJson(json);
 
-/// `season`, `5` of `10` (wat de server werkelijk gebruikte).
+/// `season`, `5`, `10`, `half1` of `half2` (wat de server werkelijk
+/// gebruikte).
 @override@asStringOrNull final  String? window;
 /// De badge-periodes (leeg als het team ze uit heeft) en de gekozen.
  final  List<StatsPeriod> _periods;
@@ -1654,6 +1930,15 @@ class _TeamStats extends TeamStats {
 }
 
 @override@asIntOrNull final  int? periodId;
+/// Vóór en na de winterstop; leeg bij een oudere server.
+ final  List<StatsHalf> _halves;
+/// Vóór en na de winterstop; leeg bij een oudere server.
+@override@JsonKey() List<StatsHalf> get halves {
+  if (_halves is EqualUnmodifiableListView) return _halves;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_halves);
+}
+
 @override@asIntOrNull final  int? seasonId;
  final  List<SeasonOption> _seasons;
 @override@JsonKey() List<SeasonOption> get seasons {
@@ -1684,16 +1969,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TeamStats&&(identical(other.window, window) || other.window == window)&&const DeepCollectionEquality().equals(other._periods, _periods)&&(identical(other.periodId, periodId) || other.periodId == periodId)&&(identical(other.seasonId, seasonId) || other.seasonId == seasonId)&&const DeepCollectionEquality().equals(other._seasons, _seasons)&&(identical(other.myPlayerId, myPlayerId) || other.myPlayerId == myPlayerId)&&const DeepCollectionEquality().equals(other._rows, _rows));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TeamStats&&(identical(other.window, window) || other.window == window)&&const DeepCollectionEquality().equals(other._periods, _periods)&&(identical(other.periodId, periodId) || other.periodId == periodId)&&const DeepCollectionEquality().equals(other._halves, _halves)&&(identical(other.seasonId, seasonId) || other.seasonId == seasonId)&&const DeepCollectionEquality().equals(other._seasons, _seasons)&&(identical(other.myPlayerId, myPlayerId) || other.myPlayerId == myPlayerId)&&const DeepCollectionEquality().equals(other._rows, _rows));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,window,const DeepCollectionEquality().hash(_periods),periodId,seasonId,const DeepCollectionEquality().hash(_seasons),myPlayerId,const DeepCollectionEquality().hash(_rows));
+int get hashCode => Object.hash(runtimeType,window,const DeepCollectionEquality().hash(_periods),periodId,const DeepCollectionEquality().hash(_halves),seasonId,const DeepCollectionEquality().hash(_seasons),myPlayerId,const DeepCollectionEquality().hash(_rows));
 
 @override
 String toString() {
-  return 'TeamStats(window: $window, periods: $periods, periodId: $periodId, seasonId: $seasonId, seasons: $seasons, myPlayerId: $myPlayerId, rows: $rows)';
+  return 'TeamStats(window: $window, periods: $periods, periodId: $periodId, halves: $halves, seasonId: $seasonId, seasons: $seasons, myPlayerId: $myPlayerId, rows: $rows)';
 }
 
 
@@ -1704,7 +1989,7 @@ abstract mixin class _$TeamStatsCopyWith<$Res> implements $TeamStatsCopyWith<$Re
   factory _$TeamStatsCopyWith(_TeamStats value, $Res Function(_TeamStats) _then) = __$TeamStatsCopyWithImpl;
 @override @useResult
 $Res call({
-@asStringOrNull String? window, List<StatsPeriod> periods,@asIntOrNull int? periodId,@asIntOrNull int? seasonId, List<SeasonOption> seasons,@asIntOrNull int? myPlayerId, List<StatsRow> rows
+@asStringOrNull String? window, List<StatsPeriod> periods,@asIntOrNull int? periodId, List<StatsHalf> halves,@asIntOrNull int? seasonId, List<SeasonOption> seasons,@asIntOrNull int? myPlayerId, List<StatsRow> rows
 });
 
 
@@ -1721,12 +2006,13 @@ class __$TeamStatsCopyWithImpl<$Res>
 
 /// Create a copy of TeamStats
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? window = freezed,Object? periods = null,Object? periodId = freezed,Object? seasonId = freezed,Object? seasons = null,Object? myPlayerId = freezed,Object? rows = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? window = freezed,Object? periods = null,Object? periodId = freezed,Object? halves = null,Object? seasonId = freezed,Object? seasons = null,Object? myPlayerId = freezed,Object? rows = null,}) {
   return _then(_TeamStats(
 window: freezed == window ? _self.window : window // ignore: cast_nullable_to_non_nullable
 as String?,periods: null == periods ? _self._periods : periods // ignore: cast_nullable_to_non_nullable
 as List<StatsPeriod>,periodId: freezed == periodId ? _self.periodId : periodId // ignore: cast_nullable_to_non_nullable
-as int?,seasonId: freezed == seasonId ? _self.seasonId : seasonId // ignore: cast_nullable_to_non_nullable
+as int?,halves: null == halves ? _self._halves : halves // ignore: cast_nullable_to_non_nullable
+as List<StatsHalf>,seasonId: freezed == seasonId ? _self.seasonId : seasonId // ignore: cast_nullable_to_non_nullable
 as int?,seasons: null == seasons ? _self._seasons : seasons // ignore: cast_nullable_to_non_nullable
 as List<SeasonOption>,myPlayerId: freezed == myPlayerId ? _self.myPlayerId : myPlayerId // ignore: cast_nullable_to_non_nullable
 as int?,rows: null == rows ? _self._rows : rows // ignore: cast_nullable_to_non_nullable

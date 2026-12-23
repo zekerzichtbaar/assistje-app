@@ -274,6 +274,10 @@ abstract class LiveGoal with _$LiveGoal {
     String? scorer,
     String? scorerAvatar,
     String? assist,
+
+    /// Een `goal` voor ons zonder maker: eigen doelpunt van de tegenstander
+    /// ([scorer] is dan "Eigen doelpunt …").
+    @Default(false) bool opponentOwnGoal,
     @Default(0) int createdAt,
   }) = _LiveGoal;
 

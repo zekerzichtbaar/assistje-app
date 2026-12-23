@@ -207,6 +207,37 @@ void main() {
       });
     });
 
+    test(
+      'eigen doelpunt van de tegenstander: een goal zonder speler',
+      () async {
+        backend.http.on(
+          'POST $event/goals',
+          201,
+          LiveFixtures.response(
+            goals: [
+              {
+                ...LiveFixtures.goal(
+                  scorer: 'Eigen doelpunt Woudenberg',
+                  assist: null,
+                ),
+                'opponent_own_goal': true,
+              },
+            ],
+          ),
+        );
+        final match = await repository.addOpponentOwnGoal(3, 412, minute: 33);
+        expect(lastBody('POST $event/goals'), {
+          'minute': 33,
+          'type': 'goal',
+          'opponent_own_goal': true,
+        });
+        final goal = match.goals.single;
+        expect(goal.opponentOwnGoal, isTrue);
+        expect(goal.isOurs, isTrue);
+        expect(goal.scorer, 'Eigen doelpunt Woudenberg');
+      },
+    );
+
     test('tegendoelpunt toevoegen en het laatste weghalen', () async {
       backend.http
         ..on('POST $event/opponent-goal', 201, LiveFixtures.response())

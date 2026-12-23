@@ -20,6 +20,14 @@
   "statsScopeWholeSeason": "Heel seizoen",
   "statsScopeLast10": "Laatste 10 wedstrijden",
   "statsScopeLast5": "Laatste 5 wedstrijden",
+  "statsScopeHalf1": "1e seizoenshelft",
+  "@statsScopeHalf1": {
+    "description": "Periodekiezer: tot de winterstop"
+  },
+  "statsScopeHalf2": "2e seizoenshelft",
+  "@statsScopeHalf2": {
+    "description": "Periodekiezer: na de winterstop"
+  },
   "statsPeriodClosed": "{name} (afgesloten)",
   "@statsPeriodClosed": {
     "placeholders": {

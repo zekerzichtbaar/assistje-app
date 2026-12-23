@@ -147,6 +147,15 @@
   "reasonOwnHint": "Bijvoorbeeld: bruiloft van m'n zus",
   "reasonSubmit": "Afmelden",
   "reasonDaanSays": "Balen! Wat is er?",
+  "reasonTitleOther": "Waarom is {name} er niet?",
+  "@reasonTitleOther": {
+    "description": "Redensheet als de trainer iemand anders afmeldt",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "reasonDaanSaysOther": "Weet je waarom? Zet het erbij.",
+  "reasonQuickLate": "Te laat afgemeld",
+  "reasonQuickNoShow": "Niet komen opdagen",
+  "reasonSkip": "Zonder reden afmelden",
   "@reasonDaanSays": {
     "description": "Daans ballon boven de afmeld-sheet"
   },

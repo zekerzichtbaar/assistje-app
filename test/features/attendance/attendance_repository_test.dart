@@ -117,6 +117,45 @@ void main() {
     expect(http.requests.single.body, {'status': 'present'});
   });
 
+  test('speler namens hem met een reden: de reden gaat mee', () async {
+    http.on(
+      'PATCH $_base/attendance/42',
+      200,
+      AttendanceFixtures.saved(playerId: 42, status: 'absent'),
+    );
+
+    await repository.setOnBehalf(
+      3,
+      412,
+      const AttendanceRow(playerId: 42, name: 'Piet'),
+      AttendanceStatus.absent,
+      reason: 'Te laat afgemeld',
+    );
+
+    expect(http.requests.single.body, {
+      'status': 'absent',
+      'reason': 'Te laat afgemeld',
+    });
+  });
+
+  test('zonder reden (of leeg) gaat er geen reason mee', () async {
+    http.on(
+      'PATCH $_base/attendance/42',
+      200,
+      AttendanceFixtures.saved(playerId: 42, status: 'absent'),
+    );
+
+    await repository.setOnBehalf(
+      3,
+      412,
+      const AttendanceRow(playerId: 42, name: 'Piet'),
+      AttendanceStatus.absent,
+      reason: '',
+    );
+
+    expect(http.requests.single.body, {'status': 'absent'});
+  });
+
   test('staf namens hem: PATCH …/attendance/staff/{user}', () async {
     http.on(
       'PATCH $_base/attendance/staff/51',
