@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:assistje/core/widgets/presenter.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
@@ -59,6 +60,7 @@ class StoreSlide {
     required this.headline,
     required this.sub,
     required this.backdrop,
+    this.daan,
     this.mascot = false,
     this.lightStatusBar = false,
   });
@@ -76,6 +78,10 @@ class StoreSlide {
   /// Regels gescheiden door `\n`; `*woord*` krijgt de accentkleur.
   final String headline;
   final String sub;
+
+  /// Wat Daan zegt (gezicht met tekstballon, zoals in de onboarding). Met
+  /// Daan vervalt [sub].
+  final String? daan;
   final Backdrop backdrop;
   final bool mascot;
 
@@ -113,7 +119,12 @@ class StoreFrame extends StatelessWidget {
         final tablet = kind == DeviceKind.ipad;
         final headSize = w * (tablet ? 0.058 : 0.098);
         final headTop = h * (tablet ? 0.045 : 0.05);
-        final deviceTop = h * (tablet ? 0.235 : 0.28);
+        // Met Daans tekstballon iets lager: die is hoger dan één regel.
+        final deviceTop =
+            h *
+            (slide.daan != null
+                ? (tablet ? 0.255 : 0.305)
+                : (tablet ? 0.235 : 0.28));
         // Toestel: zo breed als past, de onderkant loopt net uit beeld.
         final aspect = screenSize.height / screenSize.width;
         final bezel = w * (tablet ? 0.018 : 0.026);
@@ -148,18 +159,25 @@ class StoreFrame extends StatelessWidget {
                       pill: b.pill,
                     ),
                     SizedBox(height: headSize * 0.3),
-                    Text(
-                      slide.sub,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: Brand.font,
-                        fontFamilyFallback: Brand.fontFallback,
-                        fontWeight: FontWeight.w400,
-                        fontSize: headSize * 0.33,
-                        height: 1.3,
-                        color: Brand.ink,
+                    if (slide.daan case final daan?)
+                      _DaanSays(
+                        text: daan,
+                        size: headSize,
+                        maxWidth: w * (tablet ? 0.62 : 0.74),
+                      )
+                    else
+                      Text(
+                        slide.sub,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: Brand.font,
+                          fontFamilyFallback: Brand.fontFallback,
+                          fontWeight: FontWeight.w400,
+                          fontSize: headSize * 0.33,
+                          height: 1.3,
+                          color: Brand.ink,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -203,9 +221,14 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: size * 0.9,
-        vertical: size * 0.38,
+      // Obviously met regelhoogte 1: 0,08 em boven de hoofdletters en 0,17
+      // em eronder. Zo staat er boven en onder de hoofdletters evenveel
+      // lucht (0,45 em).
+      padding: EdgeInsets.fromLTRB(
+        size * 0.9,
+        size * (0.45 - 0.08),
+        size * 0.9,
+        size * (0.45 - 0.17),
       ),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -222,6 +245,79 @@ class _Label extends StatelessWidget {
           height: 1,
           color: Brand.ink,
         ),
+      ),
+    );
+  }
+}
+
+/// Daan aan het woord, zoals in de onboarding van de app: zijn gezicht in
+/// een geel rondje en een witte tekstballon met zwarte rand, de hoek naar
+/// hem toe, met een harde schaduw zoals de knoppen op de site.
+class _DaanSays extends StatelessWidget {
+  const _DaanSays({
+    required this.text,
+    required this.size,
+    required this.maxWidth,
+  });
+
+  final String text;
+  final double size;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final face = size * 1.15;
+    final border = size * 0.04;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth + face),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: face,
+            height: face,
+            padding: EdgeInsets.all(face * 0.08),
+            decoration: BoxDecoration(
+              color: Brand.yellow,
+              shape: BoxShape.circle,
+              border: Border.all(width: border),
+              boxShadow: [BoxShadow(offset: Offset(0, size * 0.06))],
+            ),
+            child: Image.asset(Presenter.daan.asset, fit: BoxFit.contain),
+          ),
+          SizedBox(width: size * 0.18),
+          Flexible(
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: size * 0.26,
+                vertical: size * 0.2,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(size * 0.08),
+                  topRight: Radius.circular(size * 0.36),
+                  bottomLeft: Radius.circular(size * 0.36),
+                  bottomRight: Radius.circular(size * 0.36),
+                ),
+                border: Border.all(width: border),
+                boxShadow: [BoxShadow(offset: Offset(0, size * 0.06))],
+              ),
+              child: Text(
+                text,
+                maxLines: 2,
+                style: TextStyle(
+                  fontFamily: Brand.font,
+                  fontFamilyFallback: Brand.fontFallback,
+                  fontWeight: FontWeight.w400,
+                  fontSize: size * 0.3,
+                  height: 1.25,
+                  color: Brand.ink,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -272,15 +368,16 @@ class _Headline extends StatelessWidget {
           else if (i.isOdd)
             Container(
               margin: EdgeInsets.symmetric(vertical: size * 0.08),
-              // Accenten op hoofdletters (ÉÉN) steken 0,24 em boven de
-              // ascent van Obviously uit, en de eerste letter staat in de
-              // ronde hoek: boven en opzij extra lucht. Onder geen padding:
-              // daar zit de descent van de font al.
+              // Obviously met regelhoogte 1: 0,08 em boven de hoofdletters en
+              // 0,17 em eronder. Boven en onder de hoofdletters evenveel
+              // lucht (0,30 em); een accent (ÉÉN, 0,24 em boven de
+              // hoofdletter) past er dan nog in. Opzij extra, want de eerste
+              // letter staat in de ronde hoek.
               padding: EdgeInsets.fromLTRB(
                 size * 0.42,
-                size * 0.46,
+                size * (0.30 - 0.08),
                 size * 0.42,
-                0,
+                size * (0.30 - 0.17),
               ),
               decoration: BoxDecoration(
                 color: pill,

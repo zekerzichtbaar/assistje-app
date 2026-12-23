@@ -131,6 +131,7 @@ final _shots = [
       name: '01-agenda',
       headline: 'Je hele team\nin *één app*',
       sub: 'Wedstrijden, trainingen en wie er komt',
+      daan: 'Ik hou de agenda bij. Jij hoeft alleen nog te komen opdagen.',
       backdrop: Backdrop.field,
       mascot: true,
     ),
@@ -141,6 +142,7 @@ final _shots = [
       name: '02-aanwezigheid',
       headline: 'Aanmelden?\n*Eén tik.*',
       sub: 'Zie meteen wie er zijn en wie niet',
+      daan: 'Eén tik en ik weet of je komt. Een smoes mag je erbij zetten.',
       backdrop: Backdrop.sand,
     ),
     '/events/412',
@@ -150,8 +152,8 @@ final _shots = [
       name: '03-opstelling',
       headline: 'Opstelling\n*klaar in 1 minuut*',
       sub: 'Sleep spelers op het veld en deel hem',
+      daan: 'Ik zat zelf jaren op de bank. Jij zet ze er in een minuut op.',
       backdrop: Backdrop.field,
-      lightStatusBar: true,
     ),
     '/events/412/lineup',
     trainer: true,
@@ -161,6 +163,7 @@ final _shots = [
       name: '04-live',
       headline: 'Volg elke\nwedstrijd *live*',
       sub: 'Stand, goals en wissels, ook als je er niet bent',
+      daan: 'Niet bij de wedstrijd? Ik roep het als we scoren.',
       backdrop: Backdrop.sand,
     ),
     '/events/412/live',
@@ -170,6 +173,7 @@ final _shots = [
       name: '05-statistieken',
       headline: 'Wie wordt\n*topscorer?*',
       sub: 'Goals, assists, speelminuten en opkomst',
+      daan: 'De cijfers liegen niet. Over mijn eigen goals zwijg ik even.',
       backdrop: Backdrop.field,
     ),
     '/stats',
@@ -179,6 +183,7 @@ final _shots = [
       name: '06-poule',
       headline: 'Altijd de\n*actuele stand*',
       sub: 'Uitslagen en programma van je poule',
+      daan: 'Bovenaan of onderaan? Je ziet het meteen. Ik hoop op het eerste.',
       backdrop: Backdrop.sand,
     ),
     '/poule',
@@ -188,6 +193,7 @@ final _shots = [
       name: '07-boetepot',
       headline: 'Boetepot?\n*Geregeld.*',
       sub: 'Boetes, spaarpot en diensten zonder gedoe',
+      daan: 'Te laat? Dat kost je een rondje. Ik hou de pot wel bij.',
       backdrop: Backdrop.field,
       mascot: true,
     ),
@@ -437,6 +443,12 @@ void main() {
               ),
             ),
           );
+          // Daans gezicht is een PNG: eerst laden, anders is het rondje leeg.
+          await tester.runAsync(() async {
+            for (final e in find.byType(Image).evaluate()) {
+              await precacheImage((e.widget as Image).image, e);
+            }
+          });
           await tester.pump();
           await _write(
             tester,
