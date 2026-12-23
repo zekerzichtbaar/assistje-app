@@ -250,13 +250,13 @@ void main() {
       final share = _key('tl-share');
       expect(tester.widget(share), isA<PrimaryButton>());
       expect(tester.getSize(share).height, 52);
-      _expectLift(_buttonFace(tester, share).boxShadow, 3);
+      _expectLift(_buttonFace(tester, share).boxShadow, 2);
       for (final key in ['tl-copy', 'tl-show-qr', 'tl-rotate']) {
         expect(tester.widget(_key(key)), isA<SecondaryButton>(), reason: key);
         final face = _buttonFace(tester, _key(key));
         expect(face.color, Colors.white, reason: key);
         _expectInk(face.border);
-        _expectLift(face.boxShadow, 3);
+        _expectLift(face.boxShadow, 2);
       }
       // Intrekken: wit met de letter van gevaar, nooit vol rood.
       expect(tester.widget(_key('tl-revoke')), isA<DangerButton>());

@@ -269,7 +269,7 @@ void main() {
         'rondje met inkrand, inkt-pijltje', (tester) async {
       await _open(tester);
       final card = _key('pm-teamlink-card');
-      _expectLift(_cardShadow(tester, card), 4);
+      _expectLift(_cardShadow(tester, card), 3);
       final disc = _box(tester, _key('pm-teamlink-disc'));
       expect(disc.color, AssistjeDesign.grass);
       _expectInk(disc.border);
@@ -291,8 +291,8 @@ void main() {
       tester,
     ) async {
       await _open(tester);
-      _expectLift(_cardShadow(tester, _key('pm-section-other')), 4);
-      _expectLift(_cardShadow(tester, _key('pm-section-guests')), 4);
+      _expectLift(_cardShadow(tester, _key('pm-section-other')), 3);
+      _expectLift(_cardShadow(tester, _key('pm-section-guests')), 3);
       // Alleen trainers zonder spelersprofiel en toeschouwers: plat.
       expect(_cardShadow(tester, _key('pm-section-trainers')), isEmpty);
       expect(_cardShadow(tester, _key('pm-section-spectators')), isEmpty);
@@ -375,7 +375,7 @@ void main() {
       expect(box.color, AssistjeDesign.sun);
       expect(box.borderRadius, BorderRadius.circular(12));
       _expectInk(box.border);
-      _expectLift(box.boxShadow, 2);
+      _expectLift(box.boxShadow, 1);
       // De gele rij zegt het al; VoiceOver hoort het nog wel.
       expect(find.byType(YouTag), findsNothing);
       expect(
@@ -457,7 +457,7 @@ void main() {
       expect(panel.boxShadow, isNull);
       expect(_key('pm-trainer-remove-60'), findsNothing);
       // Toeschouwers en trainers liggen plat; de linies blijven tikbaar.
-      _expectLift(_cardShadow(tester, _key('pm-section-other')), 4);
+      _expectLift(_cardShadow(tester, _key('pm-section-other')), 3);
     });
 
     testWidgets('lege lijst: Daan in de lege staat, de enige Daan', (
@@ -560,7 +560,7 @@ void main() {
 
       final link = _key('pm-add-open-teamlink');
       expect(tester.widget(link), isA<AppCard>());
-      _expectLift(_cardShadow(tester, link), 4);
+      _expectLift(_cardShadow(tester, link), 3);
 
       _expectCondLabel(tester, 'NAAM');
       _expectCondLabel(tester, 'RUGNUMMER');

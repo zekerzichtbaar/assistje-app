@@ -458,7 +458,7 @@ void main() {
       final edge = box.border! as Border;
       expect(edge.top.color, AssistjeDesign.ink);
       expect(edge.top.width, AssistjeDesign.stickerBorder);
-      expect(box.boxShadow!.single.offset, const Offset(0, 2));
+      expect(box.boxShadow!.single.offset, const Offset(0, 1));
 
       final tilt = tester.widget<Transform>(
         _key('profile-avatar-sticker-tilt'),
@@ -524,7 +524,7 @@ void main() {
       expect(face.color, t.primary);
       expect((face.border! as Border).top.color, AssistjeDesign.ink);
       expect(face.borderRadius, BorderRadius.circular(14));
-      expect(face.boxShadow!.single.offset, const Offset(0, 3));
+      expect(face.boxShadow!.single.offset, const Offset(0, 2));
       // 14 onder de groep.
       final group = tester.getRect(
         find
@@ -618,7 +618,7 @@ void main() {
               as BoxDecoration;
       final on = face('profile-standing-2-face');
       expect(on.color, AssistjeDesign.chosenAbsent);
-      expect(on.boxShadow!.single.offset, const Offset(0, 2));
+      expect(on.boxShadow!.single.offset, const Offset(0, 1));
       final off = face('profile-standing-4-face');
       expect(off.color, Colors.white);
       expect(off.boxShadow, isNull);

@@ -58,7 +58,7 @@ void main() {
       final face = _face(tester);
       expect(face.color, AssistjeDesign.sun);
       expectInkBorder(face.border);
-      expectLift(face.boxShadow, 4);
+      expectLift(face.boxShadow, 3);
       expect(
         tester
             .widgetList<Transform>(
@@ -85,7 +85,7 @@ void main() {
         tester,
         const AgendaWrapped(title: 'Jouw seizoen', opened: true),
       );
-      expectLift(cardShadow(tester, byKey('agenda-wrapped-card')), 4);
+      expectLift(cardShadow(tester, byKey('agenda-wrapped-card')), 3);
       expectNoForbiddenColors(tester, byKey('agenda-wrapped-card'));
     });
   });

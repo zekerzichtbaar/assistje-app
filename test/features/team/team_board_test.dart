@@ -122,9 +122,9 @@ void main() {
         '(plat); labels in de smalle hoofdletter in inkt; stippellijnen '
         'in plaats van haarlijnen', (tester) async {
       await _open(tester, roster: _fullRoster());
-      expectLift(cardShadow(tester, byKey('roster-section-mid')), 4);
-      expectLift(cardShadow(tester, byKey('roster-section-def')), 4);
-      expectLift(cardShadow(tester, byKey('roster-section-guests')), 4);
+      expectLift(cardShadow(tester, byKey('roster-section-mid')), 3);
+      expectLift(cardShadow(tester, byKey('roster-section-def')), 3);
+      expectLift(cardShadow(tester, byKey('roster-section-guests')), 3);
       expect(cardShadow(tester, byKey('roster-section-coaches')), isEmpty);
 
       final label = tester.widget<Text>(
@@ -177,7 +177,7 @@ void main() {
       // Het is de rij van speler 15, en die tikt nog naar het detail.
       expect(inside(mine, byKey('roster-player-15')), findsOneWidget);
       final box = tester.widget<DecoratedBox>(mine).decoration as BoxDecoration;
-      expectLift(box.boxShadow, 2);
+      expectLift(box.boxShadow, 1);
       expect(box.borderRadius, BorderRadius.circular(12));
       final face = tester.widget<Material>(
         inside(mine, find.byType(Material)).first,
@@ -260,7 +260,7 @@ void main() {
     testWidgets('teamafspraken: tikbare kaart met schaduw 4, crème vak van 40 '
         'met inkrand, titel 700 16', (tester) async {
       await _open(tester, roster: _fullRoster());
-      expectLift(cardShadow(tester, byKey('roster-agreements')), 4);
+      expectLift(cardShadow(tester, byKey('roster-agreements')), 3);
       final tile = byKey('roster-agreements-tile');
       expect(tester.getSize(tile), const Size(40, 40));
       final box = tester.widget<Container>(tile).decoration! as BoxDecoration;

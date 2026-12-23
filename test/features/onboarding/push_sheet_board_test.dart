@@ -64,7 +64,7 @@ BoxDecoration _animated(WidgetTester tester, Finder finder) =>
     tester.widget<AnimatedContainer>(finder).decoration! as BoxDecoration;
 
 const _buttonShadow = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
 ];
 
 /// De meldingenvraag op het bord: Daan boven een sticker-sheet. De oude

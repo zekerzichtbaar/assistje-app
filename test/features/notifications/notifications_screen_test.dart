@@ -384,7 +384,7 @@ void main() {
         find.descendant(of: card, matching: find.byType(AnimatedContainer)),
       );
       expect((lift.decoration! as BoxDecoration).boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
       ]);
       final dot = tester.widget<Container>(
         find.byKey(const ValueKey('notification-unread-$_id')),

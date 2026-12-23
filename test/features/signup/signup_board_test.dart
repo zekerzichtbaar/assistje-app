@@ -191,7 +191,7 @@ void _expectDoor(WidgetTester tester, {double width = 390}) {
   expect(cardDeco.color, Colors.white);
   _expectInkBorder(cardDeco);
   expect(cardDeco.borderRadius, BorderRadius.circular(24));
-  expect(cardDeco.boxShadow, _shadow(4));
+  expect(cardDeco.boxShadow, _shadow(3));
   final cardRect = tester.getRect(card);
   expect(cardRect.left, 18);
   expect(cardRect.right, width - 18);
@@ -216,7 +216,7 @@ void _expectCornerButton(WidgetTester tester, Key key) {
   );
   expect(face.color, Colors.white);
   _expectInkBorder(face);
-  expect(face.boxShadow, _shadow(3));
+  expect(face.boxShadow, _shadow(2));
 }
 
 /// De hoofdknop: inkt met veldgroene letters en knopschaduw, ≥ 54 hoog.
@@ -230,7 +230,7 @@ void _expectInkButton(WidgetTester tester, Finder button) {
   final deco = _animated(tester, face);
   expect(deco.color, AssistjeDesign.sun);
   expect(deco.borderRadius, BorderRadius.circular(27));
-  expect(deco.boxShadow, _shadow(3));
+  expect(deco.boxShadow, _shadow(2));
   expect(tester.getSize(face).height, greaterThanOrEqualTo(54));
 }
 
@@ -254,7 +254,7 @@ void _expectTappablePanel(WidgetTester tester, Finder panel) {
   expect(deco.color, Colors.white);
   _expectInkBorder(deco);
   expect(deco.borderRadius, BorderRadius.circular(14));
-  expect(deco.boxShadow, _shadow(3));
+  expect(deco.boxShadow, _shadow(2));
   expect(tester.getSize(face).height, greaterThanOrEqualTo(52));
 }
 
@@ -268,7 +268,7 @@ void _expectSticker(
   WidgetTester tester,
   Finder sticker, {
   Color color = Colors.white,
-  double depth = 3,
+  double depth = 2,
 }) {
   final face = _stickerFace(sticker);
   final deco = _animated(tester, face);
@@ -381,7 +381,7 @@ void _expectTeamStep(WidgetTester tester) {
     _expectSticker(
       tester,
       find.byKey(ValueKey('signup-sport-$sport')),
-      depth: 2,
+      depth: 1,
     );
   }
 }
@@ -405,10 +405,10 @@ void main() {
     ) async {
       await _open(tester);
       final football = find.byKey(const ValueKey('signup-sport-football'));
-      await _expectPressSlides(tester, _stickerFace(football), 2);
+      await _expectPressSlides(tester, _stickerFace(football), 1);
 
       // Losgelaten: gekozen (zon-geel), en het zoekveld in dezelfde kaart.
-      _expectSticker(tester, football, color: AssistjeDesign.sun, depth: 2);
+      _expectSticker(tester, football, color: AssistjeDesign.sun, depth: 1);
       expect(find.byKey(const ValueKey('signup-step-team')), findsOneWidget);
       _expectDoor(tester);
       _expectCornerButton(tester, const Key('signup-close'));
@@ -440,7 +440,7 @@ void main() {
       _expectDaanNote(tester, 'Nog 2 clubs. Typ verder om je club te vinden.');
       _expectLink(tester, find.byKey(const Key('signup-club-not-listed')));
 
-      await _expectPressSlides(tester, _panelFace(club), 3);
+      await _expectPressSlides(tester, _panelFace(club), 2);
       // De club als tikbaar vlak met "Je club" erboven; Daan noemt hem.
       _expectTappablePanel(
         tester,
@@ -473,14 +473,14 @@ void main() {
       // schaduw 2 en een tikvlak van een zevende van de kaart (≥ 44).
       final tuesday = find.byKey(const ValueKey('signup-day-2'));
       final thursday = find.byKey(const ValueKey('signup-day-4'));
-      _expectSticker(tester, tuesday, color: AssistjeDesign.sun, depth: 2);
-      _expectSticker(tester, thursday, depth: 2);
+      _expectSticker(tester, tuesday, color: AssistjeDesign.sun, depth: 1);
+      _expectSticker(tester, thursday, depth: 1);
       expect(tester.getSize(thursday).width, greaterThanOrEqualTo(44));
       expect(tester.getSize(thursday).height, greaterThanOrEqualTo(44));
       expect(find.byKey(const ValueKey('signup-slot-4')), findsNothing);
 
-      await _expectPressSlides(tester, _stickerFace(thursday), 2);
-      _expectSticker(tester, thursday, color: AssistjeDesign.sun, depth: 2);
+      await _expectPressSlides(tester, _stickerFace(thursday), 1);
+      _expectSticker(tester, thursday, color: AssistjeDesign.sun, depth: 1);
       expect(find.byKey(const ValueKey('signup-slot-4')), findsOneWidget);
 
       // De dag zelf informeert: lila (training), inkrand, geen schaduw.
@@ -511,7 +511,7 @@ void main() {
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(_stickerFace(start));
       expect((pressed.decoration! as BoxDecoration).boxShadow, isNull);
-      expect(pressed.transform, Matrix4.translationValues(0, 3, 0));
+      expect(pressed.transform, Matrix4.translationValues(0, 2, 0));
       await pressStart.cancel();
       await tester.pumpAndSettle();
 
@@ -556,7 +556,7 @@ void main() {
       var deco = _animated(tester, box);
       expect(deco.color, Colors.white);
       _expectInkBorder(deco);
-      expect(deco.boxShadow, _shadow(2));
+      expect(deco.boxShadow, _shadow(1));
       expect(tester.getSize(consent).height, greaterThanOrEqualTo(44));
       await _tap(tester, consent);
       deco = _animated(tester, box);

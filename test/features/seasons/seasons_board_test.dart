@@ -152,7 +152,7 @@ void main() {
       final face = _iconButtonFace(tester, edit);
       _expectInkBorder(face);
       expect(face.boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
       ]);
 
       final label = tester.widget<Text>(_key('seasons-label')).style!;

@@ -370,7 +370,7 @@ void main() {
       expect(on.borderRadius, BorderRadius.circular(12));
       expect((on.border! as Border).top.color, AssistjeDesign.ink);
       expect((on.border! as Border).top.width, AssistjeDesign.stickerBorder);
-      expect(on.boxShadow!.single.offset, const Offset(0, 2));
+      expect(on.boxShadow!.single.offset, const Offset(0, 1));
       final off = _chip(tester, closed);
       expect(off.color, Colors.white);
       expect((off.border! as Border).top.color, AssistjeDesign.ink);
@@ -523,7 +523,7 @@ void main() {
       // Jouw rij: zon-geel, inkrand, ronding 12, schaduw 2, marge 6/2.
       final mine = tester.widget<DecoratedBox>(_key('fines-row-mine'));
       final shadow = (mine.decoration as BoxDecoration).boxShadow!.single;
-      expect(shadow.offset, const Offset(0, 2));
+      expect(shadow.offset, const Offset(0, 1));
       final sticker = tester.widget<Material>(
         find
             .descendant(

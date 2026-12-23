@@ -176,7 +176,7 @@ void _expectChoice(WidgetTester tester, String key, {required bool selected}) {
     expect(face.boxShadow, isEmpty);
   } else {
     expect(face.color, Colors.white);
-    expectLift(face.boxShadow, 2);
+    expectLift(face.boxShadow, 1);
   }
   expect(tester.getSize(byKey(key)).height, greaterThanOrEqualTo(44));
 }
@@ -246,7 +246,7 @@ void main() {
         final face = _face(tester, key);
         expect(face.color, Colors.white);
         expectInkBorder(face.border);
-        expectLift(face.boxShadow, 3);
+        expectLift(face.boxShadow, 2);
       }
       // Start en eind naast elkaar, even hoog; de wisknop is 44.
       final start = tester.getRect(byKey('schedule-start'));
@@ -287,7 +287,7 @@ void main() {
       expect(inside(card, find.byType(StickerDivider)), findsNothing);
       await _tap(tester, 'schedule-recurring');
       expect(inside(card, find.byType(StickerDivider)), findsOneWidget);
-      expectLift(_face(tester, 'schedule-recur-until').boxShadow, 3);
+      expectLift(_face(tester, 'schedule-recur-until').boxShadow, 2);
       expect(
         find.ancestor(
           of: byKey('schedule-rsvp-fines'),

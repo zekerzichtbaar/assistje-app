@@ -462,7 +462,7 @@ void main() {
         expect(deco.color, Colors.white);
         expect(deco.borderRadius, BorderRadius.circular(18));
         expect(deco.boxShadow, const [
-          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
         ]);
         final border =
             (sticker.foregroundDecoration! as BoxDecoration).border! as Border;
@@ -582,7 +582,7 @@ void main() {
       );
 
       const dotShadow = [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
+        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 1)),
       ];
       void expectChosen(AttendanceStatus chosen, Color color) {
         for (final o in options) {
@@ -986,7 +986,7 @@ void main() {
           AssistjeDesign.stickerBorder,
         );
         expect(deco.boxShadow, const [
-          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
         ]);
         expect(
           tester.widget<Text>(find.text(score)).style!.fontFamily,
@@ -1032,7 +1032,7 @@ void main() {
       expect(border.top.color, AssistjeDesign.ink);
       expect(border.top.width, AssistjeDesign.stickerBorder);
       expect(deco.boxShadow, const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
       ]);
       // 36 hoog; bij grote tekst groeit hij mee (het testfont is breed).
       expect(tester.widget<Container>(button).constraints!.minHeight, 36);
@@ -1057,7 +1057,7 @@ void main() {
       expect(deco.color, Colors.white);
       expect(deco.borderRadius, BorderRadius.circular(18));
       expect(deco.boxShadow, const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
       ]);
       final border =
           (card.foregroundDecoration! as BoxDecoration).border! as Border;

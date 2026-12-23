@@ -33,7 +33,7 @@ void main() {
       expect(deco.border!.top.width, AssistjeDesign.stickerBorder);
       expect(deco.border!.top.color, AssistjeDesign.ink);
       expect(deco.borderRadius, DaanBubble.radius);
-      expect(deco.boxShadow!.single.offset, const Offset(0, 3));
+      expect(deco.boxShadow!.single.offset, const Offset(0, 2));
 
       // Daan rechts, de ballon 62 boven zijn voeten (60 % van 104).
       final daan = find.byKey(const ValueKey('daan-bubble-daan'));
@@ -111,7 +111,7 @@ void main() {
       expect(deco.color, Colors.white);
       expect(deco.border!.top.width, AssistjeDesign.stickerBorder);
       expect(deco.borderRadius, BorderRadius.circular(12));
-      expect(deco.boxShadow!.single.offset, const Offset(0, 3));
+      expect(deco.boxShadow!.single.offset, const Offset(0, 2));
       final text = tester.widget<Text>(find.text('14:30'));
       expect(text.style!.fontFamily, 'ArchivoBlack');
       expect(text.style!.fontSize, 26);
@@ -227,7 +227,7 @@ void main() {
       expect(block(tester, '9').color, AssistjeDesign.ice);
       expect(block(tester, '7').color, AssistjeDesign.peach);
       final win = block(tester, '14');
-      expect(win.boxShadow!.single.offset, const Offset(0, 4));
+      expect(win.boxShadow!.single.offset, const Offset(0, 3));
       expect(win.border!.top.width, AssistjeDesign.stickerBorder);
       expect(
         win.borderRadius,

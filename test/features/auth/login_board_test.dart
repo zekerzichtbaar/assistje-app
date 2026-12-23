@@ -126,7 +126,7 @@ void _expectBoard(WidgetTester tester) {
   expect(logoDeco.shape, BoxShape.circle);
   _expectInkBorder(logoDeco);
   expect(logoDeco.boxShadow, [
-    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
   ]);
   expect(_degrees(tester, logo), closeTo(-4, 0.01));
   final image = tester.widget<SvgPicture>(
@@ -151,7 +151,7 @@ void _expectBoard(WidgetTester tester) {
   _expectInkBorder(cardDeco);
   expect(cardDeco.borderRadius, BorderRadius.circular(24));
   expect(cardDeco.boxShadow, [
-    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
   ]);
   final cardRect = tester.getRect(card);
   expect(cardRect.left, 18);
@@ -202,7 +202,7 @@ void _expectBoard(WidgetTester tester) {
   expect(faceDeco.borderRadius, BorderRadius.circular(27));
   expect((faceDeco.border! as Border).top.width, 2);
   expect(faceDeco.boxShadow, [
-    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
   ]);
   expect(tester.getSize(face).height, 54);
   final buttonText = tester.widget<Text>(find.text('Stuur mij een code'));
@@ -250,7 +250,7 @@ void main() {
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(face);
       expect((pressed.decoration! as BoxDecoration).boxShadow, isEmpty);
-      expect(pressed.transform, Matrix4.translationValues(0, 3, 0));
+      expect(pressed.transform, Matrix4.translationValues(0, 2, 0));
       await gesture.up();
       await tester.pumpAndSettle();
       final released =
@@ -478,7 +478,7 @@ void main() {
       expect(backFace.color, Colors.white);
       _expectInkBorder(backFace);
       expect(backFace.boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
       ]);
 
       // Dezelfde gele knop; "Open je mail" eronder is een witte.

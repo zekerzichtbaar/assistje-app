@@ -203,7 +203,7 @@ void main() {
                   )
                   .decoration!
               as BoxDecoration;
-      expectLift(face.boxShadow, 3);
+      expectLift(face.boxShadow, 2);
       expectInkBorder(face.border);
       expect(tester.getSize(byKey('vacations-add')).height, 52);
       expect(tester.widget(byKey('vacations-add')), isA<PrimaryButton>());

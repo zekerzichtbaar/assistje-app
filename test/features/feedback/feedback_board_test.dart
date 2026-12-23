@@ -257,7 +257,7 @@ void main() {
     ) async {
       await _open(tester, image: true);
       final face = _box(tester, byKey('feedback-image-face-88'));
-      expectLift(face.boxShadow, 3);
+      expectLift(face.boxShadow, 2);
       final ink = _box(
         tester,
         inside(
@@ -342,10 +342,10 @@ void main() {
       BoxDecoration kind(String key) =>
           _box(tester, inside(byKey(key), byKey('event-choice-face')));
       expect(kind('feedback-kind-issue').color, Colors.white);
-      expectLift(kind('feedback-kind-issue').boxShadow, 3);
+      expectLift(kind('feedback-kind-issue').boxShadow, 2);
       await _tap(tester, byKey('feedback-kind-issue'));
       expect(kind('feedback-kind-issue').color, AssistjeDesign.sun);
-      expectLift(kind('feedback-kind-issue').boxShadow, 3);
+      expectLift(kind('feedback-kind-issue').boxShadow, 2);
       expectInkBorder(kind('feedback-kind-issue').border);
       expect(
         tester.getSize(byKey('feedback-kind-idea')).height,

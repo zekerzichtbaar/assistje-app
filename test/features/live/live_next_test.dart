@@ -314,7 +314,7 @@ void main() {
         findsOneWidget,
       );
       // Tikbaar (reageren) = schaduw van 4.
-      expect(shadow('g1834')!.single.offset, const Offset(0, 4));
+      expect(shadow('g1834')!.single.offset, const Offset(0, 3));
 
       await _close(tester, container);
     });

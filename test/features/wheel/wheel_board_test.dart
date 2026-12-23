@@ -226,7 +226,7 @@ void main() {
         await tester.pumpAndSettle();
         final face = _face(tester, byKey(key));
         expectInkBorder(face.border);
-        expectLift(face.boxShadow, 3);
+        expectLift(face.boxShadow, 2);
       }
     });
 
@@ -296,10 +296,10 @@ void main() {
       final t = AssistjeTokens.of(tester.element(byKey('wheel-winner')));
       final assign = _face(tester, byKey('wheel-winner-assign'));
       expect(assign.color, t.primary);
-      expectLift(assign.boxShadow, 3);
+      expectLift(assign.boxShadow, 2);
       final undo = _face(tester, byKey('wheel-winner-undo'));
       expect(undo.color, Colors.white);
-      expectLift(undo.boxShadow, 3);
+      expectLift(undo.boxShadow, 2);
 
       // Na de draai zegt Daan niets meer op het scherm.
       expect(_daans(), 0);

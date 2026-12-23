@@ -184,7 +184,7 @@ void main() {
       _expectCardInk(tester, byKey('report-score-card'));
       expect(cardShadow(tester, byKey('report-flag-card')), isEmpty);
       _expectCardInk(tester, byKey('report-flag-card'));
-      expectLift(cardShadow(tester, byKey('report-stats-card')), 4);
+      expectLift(cardShadow(tester, byKey('report-stats-card')), 3);
       _expectCardInk(tester, byKey('report-stats-card'));
 
       for (final key in [
@@ -193,7 +193,7 @@ void main() {
         'report-import',
       ]) {
         final face = _buttonFace(tester, byKey(key));
-        expectLift(face.boxShadow, 3);
+        expectLift(face.boxShadow, 2);
         expectInkBorder(face.border);
       }
       // Rijen gescheiden door stippellijnen, niet door haarlijnen.
@@ -514,7 +514,7 @@ void main() {
       _expectBoardLabel(tester, 'PDF');
       _expectBoardLabel(tester, 'OF PLAK DE TABEL');
       expect(inside(_sheet, find.byType(StickerDivider)), findsOneWidget);
-      expectLift(_buttonFace(tester, byKey('report-scout-pick')).boxShadow, 3);
+      expectLift(_buttonFace(tester, byKey('report-scout-pick')).boxShadow, 2);
       _expectSave52(tester, 'report-scout-read');
       expectNoForbiddenColors(tester, _sheet);
     });
@@ -552,7 +552,7 @@ void main() {
       expect(ours.boxShadow, isEmpty, reason: 'gekozen is plat');
       final theirs = _stickerFace(tester, byKey('report-scout-team-0'));
       expect(theirs.color, Colors.white);
-      expectLift(theirs.boxShadow, 3);
+      expectLift(theirs.boxShadow, 2);
       expect(
         tester.getSize(byKey('report-scout-team-0')).height,
         greaterThanOrEqualTo(44),
@@ -604,7 +604,7 @@ void main() {
       expect(tester.getSize(remove), const Size(44, 44));
       expect(tester.widget(remove), isA<StickerIconButton>());
       expect(byKey('report-flag-remove-0'), findsNothing);
-      expectLift(_buttonFace(tester, byKey('report-flag-add')).boxShadow, 3);
+      expectLift(_buttonFace(tester, byKey('report-flag-add')).boxShadow, 2);
       _expectSave52(tester, 'report-flag-save');
       expect(_daans(_sheet), 0);
       expectNoForbiddenColors(tester, _sheet);

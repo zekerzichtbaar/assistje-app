@@ -217,7 +217,7 @@ void main() {
     testWidgets('geschiedenis: met een link tikbaar (schaduw 4), de '
         'automatische pushes plat met een wit labeltje', (tester) async {
       await _open(tester);
-      expectLift(cardShadow(tester, byKey('messages-history-card')), 4);
+      expectLift(cardShadow(tester, byKey('messages-history-card')), 3);
       _expectCardInk(tester, byKey('messages-history-card'));
       final auto = byKey('messages-auto-history-card');
       expect(cardShadow(tester, auto), isEmpty);
@@ -353,7 +353,7 @@ void main() {
               as BoxDecoration;
       expect(face.color, Colors.white);
       expectInkBorder(face.border);
-      expectLift(face.boxShadow, 2);
+      expectLift(face.boxShadow, 1);
       expect(tester.getSize(token).height, greaterThanOrEqualTo(44));
       expect(inside(form, find.byType(StickerDivider)), findsOneWidget);
       expect(

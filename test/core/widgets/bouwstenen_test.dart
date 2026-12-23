@@ -75,7 +75,7 @@ void main() {
       expect(deco.border!.top.color, AssistjeDesign.ink);
       expect(deco.border!.top.width, AssistjeDesign.stickerBorder);
       expect(deco.borderRadius, BorderRadius.circular(14));
-      expect(deco.boxShadow!.single.offset, const Offset(0, 3));
+      expect(deco.boxShadow!.single.offset, const Offset(0, 2));
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const ValueKey('ib'))),
@@ -140,15 +140,19 @@ void main() {
       );
       final deco = block.decoration! as BoxDecoration;
       expect(deco.color, AssistjeDesign.ink);
-      expect(deco.borderRadius, BorderRadius.circular(9));
+      expect(deco.borderRadius, BorderRadius.circular(10));
       final number = tester.widget<Text>(find.text('12'));
       expect(number.style!.fontFamily, 'ArchivoBlack');
-      expect(number.style!.fontSize, 18);
+      expect(number.style!.fontSize, 20);
       expect(number.style!.color, Colors.white);
       final label = tester.widget<Text>(find.text('DONDERDAG'));
       expect(label.style!.fontFamily, 'ArchivoNarrow');
       expect(label.style!.fontSize, 15);
-      expect(find.text('december'), findsOneWidget);
+      // De maand onder de dag, niet ernaast.
+      expect(
+        tester.getTopLeft(find.text('december')).dy,
+        greaterThan(tester.getBottomLeft(find.text('DONDERDAG')).dy - 1),
+      );
     });
   });
 

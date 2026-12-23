@@ -56,7 +56,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 50));
     expect(transform(tester).getTranslation().x, 0);
-    expect(transform(tester).getTranslation().y, 4);
+    expect(transform(tester).getTranslation().y, 3);
 
     await gesture.up();
     await tester.pumpAndSettle();

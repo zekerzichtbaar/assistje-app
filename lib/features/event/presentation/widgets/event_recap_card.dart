@@ -369,7 +369,7 @@ class _RecapFrame extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
           boxShadow: const [
-            BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+            BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
           ],
         ),
         child: child,

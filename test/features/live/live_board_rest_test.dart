@@ -223,18 +223,18 @@ void main() {
       for (final side in ['us', 'opp']) {
         final scored = _face(tester, 'live-kick-$side-scored');
         expect(scored.color, AssistjeDesign.grass);
-        expectLift(scored.boxShadow, 3);
+        expectLift(scored.boxShadow, 2);
         final missed = _face(tester, 'live-kick-$side-missed');
         expect(missed.color, AssistjeDesign.chosenAbsent);
-        expectLift(missed.boxShadow, 3);
+        expectLift(missed.boxShadow, 2);
         // Snel tikken: even breed en minstens 44 hoog.
         final a = tester.getSize(byKey('live-kick-$side-scored'));
         expect(a, tester.getSize(byKey('live-kick-$side-missed')));
         expect(a.height, greaterThanOrEqualTo(44));
       }
-      expectLift(_face(tester, 'live-shooter').boxShadow, 3);
-      expectLift(_face(tester, 'live-shootout-undo').boxShadow, 2);
-      expectLift(_face(tester, 'live-shootout-clear').boxShadow, 2);
+      expectLift(_face(tester, 'live-shooter').boxShadow, 2);
+      expectLift(_face(tester, 'live-shootout-undo').boxShadow, 1);
+      expectLift(_face(tester, 'live-shootout-clear').boxShadow, 1);
       expect(
         tester.widget<Text>(find.text('Strafschoppen wissen')).style?.color,
         AssistjeDesign.dangerText,
@@ -281,7 +281,7 @@ void main() {
       final (container, _) = await _open(tester, live: _shootout());
       await _tap(tester, byKey('live-shooter'));
       final list = byKey('live-shooter-list');
-      expectLift(cardShadow(tester, list), 4);
+      expectLift(cardShadow(tester, list), 3);
       expect(inside(list, find.byType(StickerDivider)), findsNWidgets(2));
       Color? fill(String key) => tester
           .widget<Material>(inside(byKey(key), find.byType(Material)).first)
@@ -324,7 +324,7 @@ void main() {
       expect(box.boxShadow, isNull);
 
       expect(tester.widget(byKey('live-clock-set')), isA<LiveQuietSticker>());
-      expectLift(_face(tester, 'live-clock-set').boxShadow, 2);
+      expectLift(_face(tester, 'live-clock-set').boxShadow, 1);
       expect(
         tester.getSize(byKey('live-clock-set')).height,
         greaterThanOrEqualTo(44),
@@ -341,7 +341,7 @@ void main() {
       expect(byKey('live-overdue'), findsOneWidget);
       final pause = _face(tester, 'live-pause');
       expect(pause.color, AssistjeDesign.peach);
-      expectLift(pause.boxShadow, 3);
+      expectLift(pause.boxShadow, 2);
       expectNoForbiddenColors(tester, _panel);
       await _close(tester, container);
     });
@@ -362,7 +362,7 @@ void main() {
           reactions: const <String, dynamic>{},
         ),
       );
-      expectLift(_face(tester, 'live-late-start').boxShadow, 2);
+      expectLift(_face(tester, 'live-late-start').boxShadow, 1);
       await _tap(tester, byKey('live-late-start'));
       expect(byKey('live-start-minute'), findsOneWidget);
       expectCond(tester.widget<Text>(find.text('VANAF MINUUT')).style);
@@ -384,7 +384,7 @@ void main() {
       );
       expect(_face(tester, 'live-extra-time').color, Colors.white);
       for (final key in ['live-shootout-start', 'live-extra-time']) {
-        expectLift(_face(tester, key).boxShadow, 3);
+        expectLift(_face(tester, key).boxShadow, 2);
         expect(tester.getSize(byKey(key)).height, greaterThanOrEqualTo(44));
       }
       // Wissen is een icoonknop met een label voor VoiceOver.
@@ -430,7 +430,7 @@ void main() {
       final (container, _) = await _open(tester, live: _ended());
       await _tap(tester, byKey('live-duration'));
       expect(_daans(_sheet), 1);
-      expectLift(_face(tester, 'live-duration-suggest').boxShadow, 2);
+      expectLift(_face(tester, 'live-duration-suggest').boxShadow, 1);
       expect(tester.getSize(byKey('live-duration-save')).height, 52);
       expectNoForbiddenColors(tester, _sheet);
       // Het voorstel overnemen zet het veld goed en verdwijnt.
@@ -493,7 +493,7 @@ void main() {
       for (final label in ['MINUUT', 'SCORER', 'ASSISTJE (OPTIONEEL)']) {
         expectCond(tester.widget<Text>(find.text(label)).style);
       }
-      expectLift(_face(tester, 'live-pick-scorer').boxShadow, 3);
+      expectLift(_face(tester, 'live-pick-scorer').boxShadow, 2);
       expect(
         tester.getSize(byKey('live-pick-scorer')).height,
         greaterThanOrEqualTo(44),
@@ -507,7 +507,7 @@ void main() {
 
       // Een eigen doelpunt: de sticker brengt je naar Tegengoal, waar Daan
       // zegt wat er gebeurt.
-      expectLift(_face(tester, 'live-own-goal-hint').boxShadow, 2);
+      expectLift(_face(tester, 'live-own-goal-hint').boxShadow, 1);
       await _tap(tester, byKey('live-own-goal-hint'));
       expect(byKey('live-pick-own-goal'), findsOneWidget);
       expect(_daans(_sheet), 1);
@@ -527,7 +527,7 @@ void main() {
       await _tap(tester, byKey('live-pick-scorer'));
       final list = byKey('live-player-list');
       expect(inside(list, find.byType(AppCard)), findsNWidgets(2));
-      expectLift(cardShadow(tester, list), 4);
+      expectLift(cardShadow(tester, list), 3);
       expectCond(tester.widget<Text>(find.text('OP HET VELD')).style);
       expect(inside(list, find.byType(ListTile)), findsNothing);
       expectNoForbiddenColors(tester, _sheet);
@@ -552,7 +552,7 @@ void main() {
       expect(card.boxShadow, isEmpty);
       final moment = _face(tester, 'live-kind-woodwork');
       expect(moment.color, Colors.white);
-      expectLift(moment.boxShadow, 2);
+      expectLift(moment.boxShadow, 1);
       expect(
         tester.getSize(byKey('live-kind-woodwork')).height,
         greaterThanOrEqualTo(44),

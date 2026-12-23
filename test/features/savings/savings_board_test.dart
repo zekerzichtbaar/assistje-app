@@ -175,7 +175,7 @@ void main() {
       expect(first.left, 18);
       expect(first.right, moreOrLessEquals(width - 18));
       expect(second.top - first.bottom, moreOrLessEquals(14));
-      expectLift(cardShadow(tester, byKey('savings-pot-3')), 4);
+      expectLift(cardShadow(tester, byKey('savings-pot-3')), 3);
       _expectCardInk(tester, byKey('savings-pot-3'));
       // Het bedrag in Archivo Black.
       final saved = tester.widget<Text>(byKey('savings-pot-3-saved'));
@@ -215,7 +215,7 @@ void main() {
       final paid = _cell(tester, 'savings-cell-p17-2026-09');
       expect(paid.color, AssistjeDesign.grass);
       expectInkBorder(paid.border);
-      expectLift(paid.boxShadow, 2);
+      expectLift(paid.boxShadow, 1);
       final owed = _cell(tester, 'savings-cell-u4-2026-10');
       expect(owed.color, AssistjeDesign.chosenAbsent);
       // Tikvlak minstens 44.

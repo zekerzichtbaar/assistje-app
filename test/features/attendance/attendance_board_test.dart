@@ -366,7 +366,7 @@ void main() {
       final face = box.decoration! as BoxDecoration;
       expect(face.color, AssistjeDesign.sun);
       expect(face.borderRadius, BorderRadius.circular(12));
-      _expectLift(face.boxShadow, 2);
+      _expectLift(face.boxShadow, 1);
       _expectInk((box.foregroundDecoration! as BoxDecoration).border);
       expect(
         box.margin,
@@ -486,7 +486,7 @@ void main() {
 
       final option = _face(tester, _key('guest-option-89'));
       _expectInk(option.border);
-      _expectLift(option.boxShadow, 3);
+      _expectLift(option.boxShadow, 2);
 
       expect(tester.getSize(_key('guest-submit')).height, 52);
       expect(_in(sheet, find.byType(DaanBubble)), findsNothing);

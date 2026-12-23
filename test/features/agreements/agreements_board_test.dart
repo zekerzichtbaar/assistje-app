@@ -168,7 +168,7 @@ void main() {
       await _open(tester, trainer: true);
       expectLift(
         cardShadow(tester, byKey('agreements-group-card-training')),
-        4,
+        3,
       );
       expect(cardShadow(tester, byKey('agreements-intro')), isEmpty);
       expect(
@@ -269,7 +269,7 @@ void main() {
       expect(chosen.boxShadow ?? const [], isEmpty);
       final other = _chip(tester, 'agreement-form-category-money');
       expect(other.color, Colors.white);
-      expectLift(other.boxShadow, 2);
+      expectLift(other.boxShadow, 1);
       expect(
         tester.getSize(byKey('agreement-form-category-money')).height,
         greaterThanOrEqualTo(44),

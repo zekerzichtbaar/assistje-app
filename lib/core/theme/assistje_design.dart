@@ -90,7 +90,7 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const double buttonRadius = 14;
 
   /// De harde schaduw recht naar beneden, zonder blur, zoals op de site:
-  /// 4 onder een kaart, 3 onder een knop, 2 onder een rondje.
+  /// 3 onder een kaart, 2 onder een knop, 1 onder een rondje.
   List<BoxShadow> shadow(StickerLift lift) => [
     BoxShadow(color: ink, offset: Offset(0, lift.depth)),
   ];
@@ -140,9 +140,9 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
 
 /// Hoe hoog een sticker boven de grond ligt: de diepte van zijn schaduw.
 enum StickerLift {
-  card(4),
-  button(3),
-  dot(2);
+  card(3),
+  button(2),
+  dot(1);
 
   const StickerLift(this.depth);
 

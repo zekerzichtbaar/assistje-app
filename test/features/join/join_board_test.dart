@@ -140,10 +140,10 @@ void _expectInkBorder(BoxDecoration decoration) {
 }
 
 const _cardShadow = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
 ];
 const _buttonShadow = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
 ];
 
 /// De grond (`DoorFieldPainter`), de kaart en het lichte thema van de deur
@@ -350,7 +350,7 @@ void main() {
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(face);
       expect((pressed.decoration! as BoxDecoration).boxShadow, isNull);
-      expect(pressed.transform, Matrix4.translationValues(0, 3, 0));
+      expect(pressed.transform, Matrix4.translationValues(0, 2, 0));
       await gesture.up();
       await tester.pumpAndSettle();
 

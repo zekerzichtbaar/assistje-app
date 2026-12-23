@@ -87,7 +87,7 @@ void main() {
     expect(side.color, AssistjeDesign.ink);
     expect(side.width, AssistjeDesign.stickerBorder);
     expect(face.boxShadow, const [
-      BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
+      BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
     ]);
     // De pil onder de actieve tab: grijs vlak zonder rand.
     final pill = pillOf(tester);

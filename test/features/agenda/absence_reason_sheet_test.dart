@@ -157,7 +157,7 @@ void main() {
       expect(results, isEmpty, reason: 'kiezen verstuurt nog niets');
       expect(_face(tester, 'Blessure').color, AssistjeDesign.chosenAbsent);
       expect(_face(tester, 'Blessure').boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
       ]);
       expect(_face(tester, 'Werk').color, Colors.white);
       expect(_face(tester, 'Werk').boxShadow, isEmpty);

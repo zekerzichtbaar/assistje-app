@@ -331,10 +331,10 @@ void main() {
       final kees = _face(tester, _key('training-player-37'));
       expect(kees.color, Colors.white);
       _expectInk(kees.border);
-      _expectLift(kees.boxShadow, 2);
+      _expectLift(kees.boxShadow, 1);
       expect(tester.getSize(_key('training-player-37')).height, 44);
       final tim = _face(tester, _key('training-player-52'));
-      _expectLift(tim.boxShadow, 2);
+      _expectLift(tim.boxShadow, 1);
       // Op de bank zo smal als de naam.
       expect(
         tester.getSize(_key('training-player-52')).width,
@@ -356,8 +356,8 @@ void main() {
       final header = _face(tester, _key('training-side-header-b'));
       expect(header.color, Colors.white);
       _expectInk(header.border);
-      _expectLift(header.boxShadow, 2);
-      _expectLift(_face(tester, _key('training-bench-header')).boxShadow, 2);
+      _expectLift(header.boxShadow, 1);
+      _expectLift(_face(tester, _key('training-bench-header')).boxShadow, 1);
     });
 
     testWidgets('uitslag: snelknoppen in de ploegkleur met schaduw, stip met '
@@ -368,7 +368,7 @@ void main() {
       final won = _face(tester, _key('training-won-a'));
       expect(won.color, AssistjeDesign.ice);
       _expectInk(won.border);
-      _expectLift(won.boxShadow, 3);
+      _expectLift(won.boxShadow, 2);
       expect(_face(tester, _key('training-won-b')).color, AssistjeDesign.peach);
       expect(_face(tester, _key('training-won-draw')).color, Colors.white);
 
@@ -379,7 +379,7 @@ void main() {
 
       final up = _face(tester, _key('training-score-a-up'));
       expect(up.color, Colors.white);
-      _expectLift(up.boxShadow, 2);
+      _expectLift(up.boxShadow, 1);
       expect(tester.getSize(_key('training-score-a-up')), const Size(44, 44));
       // Team 2 staat op 0: omlaag kan niet, dus plat.
       _expectFlat(_face(tester, _key('training-score-b-down')).boxShadow);
@@ -433,7 +433,7 @@ void main() {
         _in(_key('training-teams-screen'), find.byType(IconButton)),
         findsNothing,
       );
-      _expectLift(_face(tester, _key('training-include-60')).boxShadow, 2);
+      _expectLift(_face(tester, _key('training-include-60')).boxShadow, 1);
       final points = tester.widget<Text>(_key('training-scoring-37-points'));
       expect(points.style!.fontFamily, 'ArchivoNarrow');
       _expectCond(tester, 'TELT NIET MEE', 12);
@@ -477,7 +477,7 @@ void main() {
 
       final two = _face(tester, _key('training-setup-count-2'));
       expect(two.color, AssistjeDesign.sun);
-      _expectLift(two.boxShadow, 2);
+      _expectLift(two.boxShadow, 1);
       final three = _face(tester, _key('training-setup-count-3'));
       expect(three.color, Colors.white);
       _expectInk(three.border);
@@ -495,7 +495,7 @@ void main() {
         _in(_key('training-basis-strength'), _key('training-basis-check')),
         findsOneWidget,
       );
-      _expectLift(_face(tester, _key('training-basis-random')).boxShadow, 2);
+      _expectLift(_face(tester, _key('training-basis-random')).boxShadow, 1);
 
       expect(tester.getSize(_key('training-setup-draw')).height, 52);
       expect(find.byType(DaanBubble), findsNothing);
@@ -524,7 +524,7 @@ void main() {
 
       final four = _face(tester, _key('training-strength-37-4'));
       expect(four.color, AssistjeDesign.sun);
-      _expectLift(four.boxShadow, 2);
+      _expectLift(four.boxShadow, 1);
       final one = _face(tester, _key('training-strength-37-1'));
       expect(one.color, Colors.white);
       _expectInk(one.border);
