@@ -48,7 +48,7 @@ void main() {
       expect(side.color, AssistjeDesign.ink);
       expect(side.width, AssistjeDesign.stickerBorder);
       expect(box.color, t.surface);
-      expect(box.boxShadow!.single.offset, const Offset(2, 2));
+      expect(box.boxShadow!.single.offset, const Offset(0, 2));
     });
 
     testBothThemes('gekozen: clubkleur en plat, met inkrand', (

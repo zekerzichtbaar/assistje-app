@@ -49,18 +49,21 @@ class LoginCodeFormatter extends TextInputFormatter {
 ///   plakken met spaties of tekst eromheen ([LoginCodeFormatter]);
 /// - na het zesde cijfer meteen inwisselen;
 /// - een foute of verlopen code: veld leeg, focus terug, Daan zegt wat er is;
-/// - "Open je mail" (iOS/Android) en "Stuur een nieuwe code" met een
-///   zichtbare wachttijd.
+/// - "Open je mail" (iOS/Android) als witte knop onder de hoofdknop;
+/// - één link "Geen mail gekregen?" met daarachter Daans uitleg ([helpText]),
+///   "Stuur een nieuwe code" met een zichtbare wachttijd en eventuele extra
+///   links van het scherm ([helpLinks]). Zo staat er onder de knop niet een
+///   rij losse links.
 class LoginCodeCard extends ConsumerStatefulWidget {
   const LoginCodeCard({
     required this.intro,
     required this.onSubmit,
     required this.onResend,
-    this.onOtherEmail,
     this.submitLabel,
     this.initialCooldown = loginCodeResendCooldown,
-    this.helpLink,
-    this.footer = const [],
+    this.helpText,
+    this.helpError = false,
+    this.helpLinks = const [],
     super.key,
   });
 
@@ -74,9 +77,6 @@ class LoginCodeCard extends ConsumerStatefulWidget {
   /// Vraagt een nieuwe mail met code aan; gooit een `ApiException`.
   final Future<void> Function() onResend;
 
-  /// "Ander e-mailadres": terug naar het begin. `null` = geen link.
-  final VoidCallback? onOtherEmail;
-
   /// Tekst op de knop; standaard "Inloggen".
   final String? submitLabel;
 
@@ -84,13 +84,15 @@ class LoginCodeCard extends ConsumerStatefulWidget {
   /// meestal net verstuurd.
   final Duration initialCooldown;
 
-  /// Een extra link naast "Ander e-mailadres" (op dezelfde regel, zodat de
-  /// kaart niet hoger wordt). Maak hem met `centered: false`.
-  final Widget? helpLink;
+  /// Wat Daan zegt achter "Geen mail gekregen?"; standaard de spamtip.
+  final String? helpText;
 
-  /// Wat er onder de links staat (bij inloggen: hulp voor wie geen mail
-  /// krijgt omdat hij nog geen account heeft).
-  final List<Widget> footer;
+  /// [helpText] is een fout (rode letters).
+  final bool helpError;
+
+  /// Extra links onder "Stuur een nieuwe code" (bij inloggen: teamlink en
+  /// zelf een team maken).
+  final List<Widget> helpLinks;
 
   @override
   ConsumerState<LoginCodeCard> createState() => _LoginCodeCardState();
@@ -102,6 +104,9 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
   Animation<double>? _routeAnimation;
   bool _busy = false;
   bool _resending = false;
+
+  /// "Geen mail gekregen?" is opengeklapt.
+  bool _help = false;
   String? _error;
 
   /// Seconden tot "Stuur een nieuwe code" weer kan. Telt af met een timer
@@ -184,7 +189,12 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
       // Leeg en meteen weer klaar voor de volgende poging: het toetsenbord
       // blijft open (het veld is tijdens het versturen alleen-lezen, niet
       // uitgeschakeld, zodat het zijn focus houdt).
-      setState(() => _error = exchangeErrorText(l10n, error));
+      // Fout of verlopen: dan wil je een nieuwe code, en die zit achter
+      // "Geen mail gekregen?"; klap hem meteen open.
+      setState(() {
+        _error = exchangeErrorText(l10n, error);
+        _help = true;
+      });
       _code.clear();
       _codeFocus.requestFocus();
     } finally {
@@ -280,45 +290,38 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
           busy: _busy,
           onPressed: _submit,
         ),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canOpenMail)
+        if (canOpenMail)
+          DoorBoardButton(
+            key: const Key('login-code-open-mail'),
+            label: l10n.loginCodeOpenMail,
+            secondary: true,
+            onPressed: _openMail,
+          ),
+        if (_help) ...[
+          DoorBoardNote(
+            key: const Key('login-code-help-note'),
+            text: widget.helpText ?? l10n.loginCodeSpam,
+            error: widget.helpError,
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               DoorBoardLink(
-                key: const Key('login-code-open-mail'),
-                label: l10n.loginCodeOpenMail,
-                onPressed: _openMail,
+                key: const Key('login-code-resend'),
+                label: _cooldown > 0
+                    ? l10n.loginCodeResendIn(_cooldown)
+                    : l10n.loginCodeResend,
+                onPressed: _resending || _cooldown > 0 ? null : _resend,
               ),
-            DoorBoardLink(
-              key: const Key('login-code-resend'),
-              label: _cooldown > 0
-                  ? l10n.loginCodeResendIn(_cooldown)
-                  : l10n.loginCodeResend,
-              onPressed: _resending || _cooldown > 0 ? null : _resend,
-            ),
-            if (widget.onOtherEmail case final onOtherEmail?)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: DoorBoardLink(
-                      key: const Key('login-code-other-email'),
-                      label: l10n.loginCodeOtherEmail,
-                      onPressed: onOtherEmail,
-                      centered: false,
-                    ),
-                  ),
-                  if (widget.helpLink case final help?) ...[
-                    const SizedBox(width: 8),
-                    Flexible(child: help),
-                  ],
-                ],
-              )
-            else
-              ?widget.helpLink,
-          ],
-        ),
-        ...widget.footer,
+              ...widget.helpLinks,
+            ],
+          ),
+        ] else
+          DoorBoardLink(
+            key: const Key('login-code-help'),
+            label: l10n.loginCodeHelp,
+            onPressed: () => setState(() => _help = true),
+          ),
       ],
     );
   }

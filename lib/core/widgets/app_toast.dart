@@ -57,10 +57,7 @@ class DaanToast extends StatelessWidget {
         color: AssistjeDesign.ink,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(
-            color: accent,
-            offset: Offset(StickerLift.card.depth, StickerLift.card.depth),
-          ),
+          BoxShadow(color: accent, offset: Offset(0, StickerLift.card.depth)),
         ],
       ),
       child: Row(

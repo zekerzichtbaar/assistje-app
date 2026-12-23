@@ -140,10 +140,10 @@ void _expectInkBorder(BoxDecoration decoration) {
 }
 
 const _cardShadow = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
 ];
 const _buttonShadow = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(3, 3)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
 ];
 
 /// De grond (`DoorFieldPainter`), de kaart en het lichte thema van de deur
@@ -182,8 +182,8 @@ void _expectInkButton(WidgetTester tester, Finder button) {
     matching: find.byKey(const Key('door-button-face')),
   );
   final deco = _animated(tester, face);
-  expect(deco.color, AssistjeDesign.ink);
-  expect(deco.borderRadius, BorderRadius.circular(14));
+  expect(deco.color, AssistjeDesign.sun);
+  expect(deco.borderRadius, BorderRadius.circular(27));
   expect(deco.boxShadow, _buttonShadow);
   expect(tester.getSize(face).height, greaterThanOrEqualTo(54));
 }
@@ -303,7 +303,7 @@ void main() {
       _expectDaanNote(tester, 'Hoi, ik ben Daan. Welkom bij Vogels 3!');
       _expectInkButton(tester, find.byKey(const Key('join-role-player')));
       final playerText = tester.widget<Text>(find.text('Ik speel mee'));
-      expect(playerText.style!.color, AssistjeDesign.grass);
+      expect(playerText.style!.color, AssistjeDesign.ink);
       _expectLink(tester, find.byKey(const Key('join-role-spectator')));
     });
 
@@ -350,7 +350,7 @@ void main() {
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(face);
       expect((pressed.decoration! as BoxDecoration).boxShadow, isNull);
-      expect(pressed.transform, Matrix4.translationValues(3, 3, 0));
+      expect(pressed.transform, Matrix4.translationValues(0, 3, 0));
       await gesture.up();
       await tester.pumpAndSettle();
 
@@ -624,13 +624,14 @@ void main() {
           until: find.byKey(const Key('terms-gate')),
         );
         _expectDoor(tester);
-        // De volle held: Daan 136, de merknaam en de tagline.
+        // De volle held: het logo van 136 op de middenstip, zonder merknaam
+        // en tagline.
         expect(
           tester.getSize(find.byKey(const Key('door-logo'))),
           const Size(136, 136),
         );
-        expect(find.byKey(const Key('door-brand')), findsOneWidget);
-        expect(find.byKey(const Key('door-tagline')), findsOneWidget);
+        expect(find.byKey(const Key('door-brand')), findsNothing);
+        expect(find.byKey(const Key('door-tagline')), findsNothing);
 
         final heading = tester.widget<Text>(
           find.text('Voorwaarden en privacy'),
@@ -704,7 +705,7 @@ void main() {
           until: find.byKey(const Key('no-team-signup')),
         );
         _expectDoor(tester);
-        expect(find.byKey(const Key('door-brand')), findsOneWidget);
+        expect(find.byKey(const Key('door-logo')), findsOneWidget);
         final heading = tester.widget<Text>(find.text('Nog geen team'));
         expect(heading.style!.fontFamily, 'ArchivoBlack');
         expect(

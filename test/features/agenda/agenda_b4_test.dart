@@ -101,7 +101,7 @@ void main() {
     // Spelers plus gasten, en nog niet gereageerd: bij de wedstrijd en de
     // training het groene labeltje "8 ER".
     expect(find.text('8 aanwezig'), findsNothing);
-    expect(find.text('8 ER'), findsNWidgets(2));
+    expect(find.text('8 ERBIJ'), findsNWidgets(2));
     // Geen regel tekst meer: het balkje, en de knoppen in een geel vakje.
     expect(find.text('Jij moet nog reageren'), findsNothing);
     expect(find.byType(B4RespondedLine), findsNWidgets(2));
@@ -136,7 +136,7 @@ void main() {
     await tester.tap(_inRow(find.byKey(const ValueKey('b4-rsvp-present'))));
     await tester.pumpAndSettle();
 
-    expect(find.text('9 ER'), findsOneWidget);
+    expect(find.text('9 ERBIJ'), findsOneWidget);
     expect(find.text('Jij moet nog reageren'), findsNothing);
     expect(find.text('4 open'), findsOneWidget);
 
@@ -462,7 +462,7 @@ void main() {
         expect(deco.color, Colors.white);
         expect(deco.borderRadius, BorderRadius.circular(18));
         expect(deco.boxShadow, const [
-          BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
         ]);
         final border =
             (sticker.foregroundDecoration! as BoxDecoration).border! as Border;
@@ -496,7 +496,7 @@ void main() {
         // "8 aanwezig", niet "8 ER".
         final chip = find.byKey(const ValueKey('b4-there'));
         expect(
-          find.descendant(of: chip, matching: find.text('8 ER')),
+          find.descendant(of: chip, matching: find.text('8 ERBIJ')),
           findsOneWidget,
         );
         final chipDeco =
@@ -515,7 +515,7 @@ void main() {
         final handle = tester.ensureSemantics();
         // Het label valt samen met dat van de rij (één knop).
         expect(find.bySemanticsLabel(RegExp('8 aanwezig')), findsOneWidget);
-        expect(find.bySemanticsLabel(RegExp('8 ER')), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('8 ERBIJ')), findsNothing);
         handle.dispose();
 
         // Wat de app meer weet blijft: het balkje met "5 open", in de
@@ -582,7 +582,7 @@ void main() {
       );
 
       const dotShadow = [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(2, 2)),
+        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
       ];
       void expectChosen(AttendanceStatus chosen, Color color) {
         for (final o in options) {
@@ -875,7 +875,7 @@ void main() {
       // De chip in dezelfde regel, veldgroen met inkrand.
       final chip = find.byKey(const ValueKey('b4-there'));
       expect(
-        find.descendant(of: chip, matching: find.text('8 ER')),
+        find.descendant(of: chip, matching: find.text('8 ERBIJ')),
         findsOneWidget,
       );
       final chipDeco =
@@ -986,7 +986,7 @@ void main() {
           AssistjeDesign.stickerBorder,
         );
         expect(deco.boxShadow, const [
-          BoxShadow(color: AssistjeDesign.ink, offset: Offset(3, 3)),
+          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
         ]);
         expect(
           tester.widget<Text>(find.text(score)).style!.fontFamily,
@@ -1032,7 +1032,7 @@ void main() {
       expect(border.top.color, AssistjeDesign.ink);
       expect(border.top.width, AssistjeDesign.stickerBorder);
       expect(deco.boxShadow, const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(3, 3)),
+        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
       ]);
       // 36 hoog; bij grote tekst groeit hij mee (het testfont is breed).
       expect(tester.widget<Container>(button).constraints!.minHeight, 36);
@@ -1057,7 +1057,7 @@ void main() {
       expect(deco.color, Colors.white);
       expect(deco.borderRadius, BorderRadius.circular(18));
       expect(deco.boxShadow, const [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
       ]);
       final border =
           (card.foregroundDecoration! as BoxDecoration).border! as Border;

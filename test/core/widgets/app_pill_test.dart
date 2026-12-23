@@ -116,7 +116,7 @@ void main() {
     final t = AssistjeTokens.of(tester.element(indicator));
     expect(sticker.color, t.primary);
     expect(sticker.border!.top.color, AssistjeDesign.ink);
-    expect(sticker.boxShadow!.single.offset, const Offset(2, 2));
+    expect(sticker.boxShadow!.single.offset, const Offset(0, 2));
     expect(sticker.borderRadius, BorderRadius.circular(11));
     expect(tester.getSize(indicator).height, 40);
   });

@@ -711,8 +711,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       ],
       onSubmit: _submitCode,
       onResend: _resendCode,
-      // "Ander e-mailadres" = terug naar de adresstap, met alles erin.
-      onOtherEmail: _back,
+      // "Ander e-mailadres" = terug naar de adresstap, met alles erin. Achter
+      // "Geen mail gekregen?": een verkeerd getypt adres is de vaakste reden.
+      helpLinks: [
+        DoorBoardLink(
+          key: const Key('login-code-other-email'),
+          label: l10n.loginCodeOtherEmail,
+          onPressed: _back,
+        ),
+      ],
     );
   }
 }

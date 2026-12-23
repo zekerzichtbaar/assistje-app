@@ -397,7 +397,7 @@ void main() {
 
       final link = _key('settings-open-seasons');
       expect(_shadow(tester, link), [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
       ]);
       expect(tester.getSize(link).height, greaterThanOrEqualTo(54));
       expect(
@@ -435,7 +435,7 @@ void main() {
       await _open(tester);
       await _tab(tester, 'Diensten');
       expect(_shadow(tester, _key('settings-duty-list')), [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
       ]);
       final row = _key('settings-duty-12');
       final glyph =
@@ -508,7 +508,7 @@ void main() {
       );
       expect(other.color, Colors.white);
       expect(other.boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(2, 2)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 2)),
       ]);
       expect(
         tester.getSize(_key('settings-duty-icon-Car')),

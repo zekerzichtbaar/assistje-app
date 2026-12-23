@@ -9,16 +9,21 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/presentation/widgets/event_match_field.dart';
 import '../../application/agenda_items.dart';
 
 /// De winterstop in de agenda: een stickerkaart met een ijsblauw, besneeuwd
 /// veld en het aantal vrije dagen.
+///
+/// Staat de terugblik "Jouw winterstop" klaar ([onWrapped]), dan zit de knop
+/// ernaar in deze tegel, in plaats van een losse kaart boven de agenda.
 class WinterBreakCard extends StatelessWidget {
-  const WinterBreakCard({super.key, required this.item});
+  const WinterBreakCard({super.key, required this.item, this.onWrapped});
 
   final AgendaBreakItem item;
+  final VoidCallback? onWrapped;
 
   @override
   Widget build(BuildContext context) {
@@ -51,20 +56,37 @@ class WinterBreakCard extends StatelessWidget {
       ),
     );
 
-    return Semantics(
+    final onWrapped = this.onWrapped;
+    return MatchStickerCard(
       key: const ValueKey('agenda-winter-break'),
-      container: true,
-      label: '${l10n.agendaBreakLabel}, $days. $until',
-      child: ExcludeSemantics(
-        child: MatchStickerCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SnowField(days: item.days),
-              footer,
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            container: true,
+            label: '${l10n.agendaBreakLabel}, $days. $until',
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SnowField(days: item.days),
+                  footer,
+                ],
+              ),
+            ),
           ),
-        ),
+          if (onWrapped != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SecondaryButton(
+                key: const ValueKey('agenda-winter-break-wrapped'),
+                label: l10n.agendaBreakWrapped,
+                icon: const Icon(PhosphorIconsBold.snowflake),
+                expand: true,
+                onPressed: onWrapped,
+              ),
+            ),
+        ],
       ),
     );
   }

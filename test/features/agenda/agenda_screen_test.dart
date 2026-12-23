@@ -71,7 +71,7 @@ void main() {
       (9, 2, 0, 5),
     );
     // "N ER": spelers plus gasten.
-    expect(_in(412, find.text('8 ER')), findsOneWidget);
+    expect(_in(412, find.text('8 ERBIJ')), findsOneWidget);
     expect(_selected(tester), AttendanceStatus.pending);
     expect(_tappable(tester, 'present'), isTrue);
   });
@@ -170,7 +170,7 @@ void main() {
     await _tapRsvp(tester, 'present');
 
     expect(_selected(tester), AttendanceStatus.present);
-    expect(_in(412, find.text('9 ER')), findsOneWidget);
+    expect(_in(412, find.text('9 ERBIJ')), findsOneWidget);
     expect(_counts(tester).pending, 4);
   });
 
@@ -200,7 +200,7 @@ void main() {
       {'status': 'pending'},
     ]);
     expect(_selected(tester), AttendanceStatus.pending);
-    expect(_in(412, find.text('8 ER')), findsOneWidget);
+    expect(_in(412, find.text('8 ERBIJ')), findsOneWidget);
   });
 
   testWidgets('RSVP mislukt: terugdraaien en een toast', (tester) async {
@@ -215,7 +215,7 @@ void main() {
     await _tapRsvp(tester, 'present');
 
     expect(_selected(tester), AttendanceStatus.pending);
-    expect(_in(412, find.text('8 ER')), findsOneWidget);
+    expect(_in(412, find.text('8 ERBIJ')), findsOneWidget);
     expect(find.text('Opslaan mislukt. Probeer opnieuw.'), findsOneWidget);
     // Toast laten verlopen.
     await tester.pump(const Duration(seconds: 5));
@@ -297,7 +297,7 @@ void main() {
     expect(api.requestsTo(_rsvpRoute), isEmpty);
 
     // Wegvegen = niets versturen.
-    await tester.tapAt(const Offset(20, 20));
+    await tester.tapAt(const Offset(0, 20));
     await tester.pumpAndSettle();
     expect(api.requestsTo(_rsvpRoute), isEmpty);
     expect(_selected(tester), AttendanceStatus.pending);

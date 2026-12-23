@@ -130,7 +130,7 @@ void main() {
       expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
       expect((box.border! as Border).top.color, AssistjeDesign.ink);
       expect(box.borderRadius, BorderRadius.circular(12));
-      expect(box.boxShadow!.single.offset, const Offset(2, 2));
+      expect(box.boxShadow!.single.offset, const Offset(0, 2));
       expect(tester.getSize(chip).height, 40);
       expect(tester.getSize(_key('stats-window')).height, 44);
 

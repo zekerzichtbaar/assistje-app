@@ -54,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SingleChildScrollView), findsOneWidget);
 
-    await tester.tapAt(const Offset(20, 20));
+    await tester.tapAt(const Offset(0, 20));
     await tester.pumpAndSettle();
     expect(find.text('Inhoud'), findsNothing);
   });

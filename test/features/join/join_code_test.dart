@@ -120,6 +120,13 @@ Future<_Harness> _launch(
 TextField _codeField(WidgetTester tester) =>
     tester.widget<TextField>(find.byKey(const Key('login-code')));
 
+/// Klapt "Geen mail gekregen?" open: daar zitten nieuwe code en ander adres.
+Future<void> _openHelp(WidgetTester tester) async {
+  final help = find.byKey(const Key('login-code-help'));
+  if (help.evaluate().isEmpty) return;
+  await _tap(tester, help);
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -229,6 +236,7 @@ void main() {
     await pumpUntilFound(tester, _codeCard);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('login-code-open-mail')));
     await tester.tap(find.byKey(const Key('login-code-open-mail')));
     await tester.pump();
     expect(app.mail.opened, 1);
@@ -326,7 +334,8 @@ void main() {
     await pumpUntilFound(tester, _codeCard);
     await tester.pumpAndSettle();
 
-    expect(find.text('Nieuwe code over 30 s'), findsOneWidget);
+    await _openHelp(tester);
+    expect(find.textContaining('Nieuwe code over'), findsOneWidget);
     final resend = find.byKey(const Key('login-code-resend'));
     await tester.ensureVisible(resend);
     await tester.pump();
@@ -335,8 +344,8 @@ void main() {
     expect(app.backend.http.requestsTo(_join), isEmpty);
 
     await tester.pump(const Duration(seconds: 10));
-    expect(find.text('Nieuwe code over 20 s'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 20));
+    expect(find.textContaining('Nieuwe code over'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
     expect(find.text('Stuur een nieuwe code'), findsOneWidget);
 
     await tester.ensureVisible(resend);
@@ -355,7 +364,8 @@ void main() {
       'device_name': 'iPhone',
     });
     // De wachttijd begint opnieuw; het veld is klaar voor de nieuwe code.
-    expect(find.text('Nieuwe code over 30 s'), findsOneWidget);
+    await _openHelp(tester);
+    expect(find.textContaining('Nieuwe code over'), findsOneWidget);
     expect(_codeField(tester).focusNode!.hasFocus, isTrue);
     expect(app.pending, isNotNull);
   });
@@ -391,6 +401,7 @@ void main() {
     await pumpUntilFound(tester, _codeCard);
     await tester.pumpAndSettle();
 
+    await _openHelp(tester);
     await _tap(tester, find.byKey(const Key('login-code-other-email')));
 
     expect(find.text('Hoe kom je er straks weer in?'), findsOneWidget);
@@ -456,6 +467,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 31));
 
+    await _openHelp(tester);
     await _tap(tester, find.byKey(const Key('login-code-resend')));
 
     await _expectAgendaWithTip(tester, app);

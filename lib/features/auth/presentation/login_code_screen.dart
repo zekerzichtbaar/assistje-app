@@ -31,9 +31,6 @@ class LoginCodeScreen extends ConsumerStatefulWidget {
 class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
   bool _teamLinkMissing = false;
 
-  /// "Geen code gekregen?" is opengeklapt.
-  bool _help = false;
-
   Future<void> _pasteTeamLink() async {
     final token = await teamLinkFromClipboard();
     if (!mounted) return;
@@ -43,30 +40,6 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
     }
     context.go(AppRoutes.joinLink(token));
   }
-
-  Widget _helpBlock(AppLocalizations l10n) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DoorBoardNote(
-        key: const Key('login-code-no-account'),
-        text: _teamLinkMissing
-            ? l10n.loginTeamLinkMissing
-            : l10n.loginCodeNoAccount,
-        error: _teamLinkMissing,
-      ),
-      const SizedBox(height: DoorBoardCard.gap),
-      DoorBoardLink(
-        key: const Key('login-code-teamlink'),
-        label: l10n.loginTeamLink,
-        onPressed: _pasteTeamLink,
-      ),
-      DoorBoardLink(
-        key: const Key('login-code-signup'),
-        label: l10n.loginCodeCreateTeam,
-        onPressed: () => context.go(AppRoutes.signup),
-      ),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -95,18 +68,22 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
         ],
         onSubmit: (code) => auth.signInWithCode(email: email, code: code),
         onResend: () => auth.requestCode(email),
-        onOtherEmail: () => context.goNamed(AppRoutes.loginName),
-        // De link past naast "Ander e-mailadres", dus dicht is de kaart
-        // even hoog als de andere codeschermen; de uitleg komt na een tik.
-        helpLink: _help
-            ? null
-            : DoorBoardLink(
-                key: const Key('login-code-help'),
-                label: l10n.loginCodeHelp,
-                onPressed: () => setState(() => _help = true),
-                centered: false,
-              ),
-        footer: [if (_help) _helpBlock(l10n)],
+        helpText: _teamLinkMissing
+            ? l10n.loginTeamLinkMissing
+            : l10n.loginCodeNoAccount,
+        helpError: _teamLinkMissing,
+        helpLinks: [
+          DoorBoardLink(
+            key: const Key('login-code-teamlink'),
+            label: l10n.loginTeamLink,
+            onPressed: _pasteTeamLink,
+          ),
+          DoorBoardLink(
+            key: const Key('login-code-signup'),
+            label: l10n.loginCodeCreateTeam,
+            onPressed: () => context.go(AppRoutes.signup),
+          ),
+        ],
       ),
     );
   }

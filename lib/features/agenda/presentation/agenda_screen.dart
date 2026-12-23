@@ -458,7 +458,18 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     // staan. Verdwijnt vanzelf zodra er een wedstrijd is.
     // "Jouw seizoen staat klaar": bovenaan, zolang de speler hem niet opende.
     final wrapped = data.wrapped;
-    if (_tab == AgendaTab.upcoming && wrapped != null) {
+    // "Jouw winterstop" zit in de winterstoptegel zelf als die in beeld is;
+    // alleen anders (of bij "Jouw seizoen") een losse kaart bovenaan.
+    void openWrapped() {
+      ref.read(wrappedCardTappedProvider.notifier).tap();
+      context.push(AppRoutes.wrapped);
+    }
+
+    final wrappedInBreak =
+        _tab == AgendaTab.upcoming &&
+        (wrapped?.isWinter ?? false) &&
+        items.any((item) => item is AgendaBreakItem);
+    if (_tab == AgendaTab.upcoming && wrapped != null && !wrappedInBreak) {
       slivers.add(
         SliverToBoxAdapter(
           child: WrappedAgendaCard(
@@ -519,7 +530,14 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         itemBuilder: (context, index) {
           final item = items[index];
           final day = dayOf(item);
-          final newDay = index == 0 || dayOf(items[index - 1]) != day;
+          // De winterstop staat op zichzelf, zonder dagkop erboven; wat erna
+          // komt krijgt weer een kop.
+          final isBreak = item is AgendaBreakItem;
+          final newDay =
+              !isBreak &&
+              (index == 0 ||
+                  items[index - 1] is AgendaBreakItem ||
+                  dayOf(items[index - 1]) != day);
           final team = membership.team;
           final body = switch (item) {
             AgendaEventItem(:final event, :final dutyChips) => B4EventRow(
@@ -550,6 +568,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             AgendaBreakItem() => WinterBreakCard(
               key: ValueKey(item.key),
               item: item,
+              onWrapped: wrappedInBreak ? openWrapped : null,
             ),
           };
           final header = AgendaDayHeader(
@@ -558,6 +577,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             first: index == 0,
           );
           final tipped = item is AgendaEventItem && item.event.id == tipEventId;
+          if (isBreak) {
+            return Padding(
+              padding: EdgeInsets.only(top: index == 0 ? 0 : 16),
+              child: body,
+            );
+          }
           return _lightItem(
             newDay: newDay,
             header: header,

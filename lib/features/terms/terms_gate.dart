@@ -61,7 +61,7 @@ class _TermsGateState extends ConsumerState<TermsGate> {
     final error = _error;
     return DoorBoardScaffold(
       key: const Key('terms-gate'),
-      hero: DoorBoardHero(tagline: l10n.loginTagline),
+      hero: const DoorBoardHero(),
       card: DoorBoardCard(
         children: [
           DoorBoardHeading(title: l10n.termsTitle),

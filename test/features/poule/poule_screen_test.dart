@@ -276,7 +276,7 @@ void main() {
         expect(own.color, AssistjeDesign.sun);
         expect(own.borderRadius, BorderRadius.circular(12));
         expect((own.border! as Border).top.color, AssistjeDesign.ink);
-        expect(own.boxShadow!.single.offset, const Offset(2, 2));
+        expect(own.boxShadow!.single.offset, const Offset(0, 2));
         // 50 binnen de rand, plus de marge van 2 boven en onder.
         expect(
           tester.getSize(_key('poule-standing-1')).height,
@@ -405,7 +405,7 @@ void main() {
       expect(ours, findsOneWidget);
       final lift =
           tester.widget<DecoratedBox>(ours).decoration as BoxDecoration;
-      expect(lift.boxShadow!.single.offset, const Offset(2, 2));
+      expect(lift.boxShadow!.single.offset, const Offset(0, 2));
       expect(
         tester
             .widget<Material>(

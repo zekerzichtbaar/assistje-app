@@ -93,7 +93,7 @@ void main() {
             as BoxDecoration;
     expect(box.color, AssistjeDesign.ink);
     expect(box.borderRadius, BorderRadius.circular(16));
-    expect(box.boxShadow!.single.offset, const Offset(4, 4));
+    expect(box.boxShadow!.single.offset, const Offset(0, 4));
     expect(box.boxShadow!.single.color, AssistjeDesign.grass);
     expect(box.boxShadow!.single.blurRadius, 0);
     // 32×40 met padding 5/3: 42×46.

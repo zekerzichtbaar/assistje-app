@@ -165,7 +165,7 @@ void _expectInkBorder(BoxDecoration decoration) {
 }
 
 List<BoxShadow> _shadow(double depth) => [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(depth, depth)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, depth)),
 ];
 
 /// De grond (`DoorFieldPainter`), de kaart en het lichte thema van de deur
@@ -228,8 +228,8 @@ Finder _buttonFace(Finder button) => find.descendant(
 void _expectInkButton(WidgetTester tester, Finder button) {
   final face = _buttonFace(button);
   final deco = _animated(tester, face);
-  expect(deco.color, AssistjeDesign.ink);
-  expect(deco.borderRadius, BorderRadius.circular(14));
+  expect(deco.color, AssistjeDesign.sun);
+  expect(deco.borderRadius, BorderRadius.circular(27));
   expect(deco.boxShadow, _shadow(3));
   expect(tester.getSize(face).height, greaterThanOrEqualTo(54));
 }
@@ -278,7 +278,7 @@ void _expectSticker(
   expect(tester.getSize(face).height, greaterThanOrEqualTo(44));
 }
 
-/// Ingedrukt schuift [face] [depth] naar rechtsonder in zijn schaduw;
+/// Ingedrukt schuift [face] [depth] recht naar beneden in zijn schaduw;
 /// daarna laat hij los (en doet de tik zijn werk).
 Future<void> _expectPressSlides(
   WidgetTester tester,
@@ -289,7 +289,7 @@ Future<void> _expectPressSlides(
   await tester.pumpAndSettle();
   final pressed = tester.widget<AnimatedContainer>(face);
   expect((pressed.decoration! as BoxDecoration).boxShadow, isNull);
-  expect(pressed.transform, Matrix4.translationValues(depth, depth, 0));
+  expect(pressed.transform, Matrix4.translationValues(0, depth, 0));
   await gesture.up();
   await tester.pumpAndSettle();
 }
@@ -511,7 +511,7 @@ void main() {
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(_stickerFace(start));
       expect((pressed.decoration! as BoxDecoration).boxShadow, isNull);
-      expect(pressed.transform, Matrix4.translationValues(3, 3, 0));
+      expect(pressed.transform, Matrix4.translationValues(0, 3, 0));
       await pressStart.cancel();
       await tester.pumpAndSettle();
 
@@ -813,6 +813,7 @@ void main() {
         await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        await _tap(tester, find.byKey(const Key('login-code-help')));
         await tester.ensureVisible(find.byKey(const Key('login-code-resend')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

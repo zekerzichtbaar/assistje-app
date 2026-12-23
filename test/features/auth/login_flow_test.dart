@@ -112,13 +112,10 @@ void main() {
     await tester.tap(find.text('Stuur mij een code'));
     await pumpUntilFound(tester, find.text('Vul je code in'));
 
-    // Dicht: alleen de link, naast "Ander e-mailadres".
-    expect(find.byKey(const Key('login-code-no-account')), findsNothing);
+    // Dicht: alleen de link "Geen mail gekregen?" onder de knoppen.
+    expect(find.byKey(const Key('login-code-help-note')), findsNothing);
+    expect(find.byKey(const Key('login-code-other-email')), findsNothing);
     final help = find.byKey(const Key('login-code-help'));
-    expect(
-      tester.getCenter(help).dy,
-      tester.getCenter(find.byKey(const Key('login-code-other-email'))).dy,
-    );
 
     await tester.ensureVisible(help);
     await tester.tap(help);
@@ -126,6 +123,7 @@ void main() {
     expect(find.byKey(const Key('login-code-help')), findsNothing);
     expect(find.textContaining('Zit je nog niet in een team?'), findsOneWidget);
     expect(find.byKey(const Key('login-code-teamlink')), findsOneWidget);
+    expect(find.byKey(const Key('login-code-resend')), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('login-code-signup')));
     await tester.tap(find.byKey(const Key('login-code-signup')));

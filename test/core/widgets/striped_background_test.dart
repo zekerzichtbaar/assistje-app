@@ -93,19 +93,19 @@ void main() {
   });
 
   group('stickermaten uit één bron', () {
-    test('rand 1,5, ronding 18/14, schaduw 4/3/2 naar rechtsonder', () {
+    test('rand 1,5, ronding 18/14, schaduw 4/3/2 recht naar beneden', () {
       const light = AssistjeDesign(dark: false);
       expect(AssistjeDesign.stickerBorder, 1.5);
       expect(AssistjeDesign.cardRadius, 18);
       expect(AssistjeDesign.buttonRadius, 14);
-      expect(light.shadow(StickerLift.card).single.offset, const Offset(4, 4));
+      expect(light.shadow(StickerLift.card).single.offset, const Offset(0, 4));
       expect(
         light.shadow(StickerLift.button).single.offset,
-        const Offset(3, 3),
+        const Offset(0, 3),
       );
-      expect(light.shadow(StickerLift.dot).single.offset, const Offset(2, 2));
+      expect(light.shadow(StickerLift.dot).single.offset, const Offset(0, 2));
       expect(light.shadow(StickerLift.card).single.blurRadius, 0);
-      expect(light.pressedOffset(StickerLift.button), const Offset(3, 3));
+      expect(light.pressedOffset(StickerLift.button), const Offset(0, 3));
     });
 
     test('donker: dezelfde schaduw en dezelfde afstand', () {
@@ -216,7 +216,7 @@ void main() {
         return (box.decoration! as BoxDecoration).boxShadow!;
       }
 
-      expect(shadowOf('tik').single.offset, const Offset(4, 4));
+      expect(shadowOf('tik').single.offset, const Offset(0, 4));
       expect(shadowOf('info'), isEmpty);
       final material = tester.widget<Material>(
         find

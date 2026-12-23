@@ -5,7 +5,7 @@ import '../theme/assistje_tokens.dart';
 import 'daylight.dart';
 
 /// Een kaart als sticker (stickervel, regel 2): een inkrand van 2,5 en ronding
-/// 18, met de harde schaduw van 4 naar rechtsonder. Een kaart die alleen
+/// 18, met de harde schaduw van 4 recht naar beneden. Een kaart die alleen
 /// informeert ([lifted] uit) houdt de rand maar krijgt geen schaduw. Een
 /// kaart-in-een-kaart ([color] gezet) blijft plat en zonder rand; een sticker
 /// in een andere kleur (jouw kaart in zon-geel) krijgt [tint].

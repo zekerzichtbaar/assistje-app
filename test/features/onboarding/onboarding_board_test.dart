@@ -118,7 +118,7 @@ void _expectInkBorder(BoxDecoration box) {
 }
 
 const _cardShadowOf4 = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
 ];
 
 void main() {

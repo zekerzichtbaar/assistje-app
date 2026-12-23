@@ -157,11 +157,11 @@ List<BoxShadow> cardShadow(WidgetTester tester, Finder of) {
   return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
-/// Een harde inktschaduw van [depth] naar rechtsonder, zonder blur.
+/// Een harde inktschaduw van [depth] recht naar beneden, zonder blur.
 void expectLift(List<BoxShadow>? shadow, double depth) {
   expect(shadow, hasLength(1));
   expect(shadow!.single.color, AssistjeDesign.ink);
-  expect(shadow.single.offset, Offset(depth, depth));
+  expect(shadow.single.offset, Offset(0, depth));
   expect(shadow.single.blurRadius, 0);
 }
 

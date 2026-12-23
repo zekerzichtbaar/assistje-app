@@ -294,7 +294,7 @@ class _AppButtonBaseState extends State<AppButtonBase> {
   }
 
   /// De stickerknop (stickervel): ronding 14, inkrand 2,5 en een harde
-  /// schaduw van 3 naar rechtsonder; ingedrukt schuift de knop erin.
+  /// schaduw van 3 recht naar beneden; ingedrukt schuift de knop erin.
   /// Ghost is geen sticker: kaal, krimpt
   /// bij indrukken (`active:scale-95`).
   Widget _sticker(

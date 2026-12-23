@@ -22,7 +22,7 @@ class SplashScreen extends ConsumerWidget {
 
     if (me.hasError && !me.isLoading) {
       return DoorBoardScaffold(
-        hero: DoorBoardHero(tagline: l10n.loginTagline),
+        hero: const DoorBoardHero(),
         card: DoorBoardCard(
           children: [
             DoorBoardHeading(title: l10n.splashLoadError),

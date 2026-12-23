@@ -110,7 +110,7 @@ List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) {
 void _expectLift(List<BoxShadow>? shadow, double depth) {
   expect(shadow, hasLength(1));
   expect(shadow!.single.color, AssistjeDesign.ink);
-  expect(shadow.single.offset, Offset(depth, depth));
+  expect(shadow.single.offset, Offset(0, depth));
   expect(shadow.single.blurRadius, 0);
 }
 
@@ -765,7 +765,7 @@ void main() {
 
       await _openAdd(tester);
       await audit();
-      await tester.tapAt(const Offset(10, 10));
+      await tester.tapAt(const Offset(0, 10));
       await tester.pumpAndSettle();
 
       await _tap(tester, _key('pm-player-12'));

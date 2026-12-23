@@ -193,9 +193,9 @@
       }
     }
   },
-  "agendaB4There": "{count} er",
+  "agendaB4There": "{count} erbij",
   "@agendaB4There": {
-    "description": "Bord Agenda: het groene labeltje achter de tijd (\"11 er\"); VoiceOver leest agendaB4Present",
+    "description": "Bord Agenda: het groene labeltje achter de tijd (\"11 erbij\"); VoiceOver leest agendaB4Present",
     "placeholders": {
       "count": {
         "type": "int"
@@ -384,5 +384,9 @@
     }
   },
   "agendaRsvpTipBody": "Ben je erbij? Tik op het vinkje. Kun je niet? Tik op het kruisje. Zo weet je trainer op tijd wie er komt.",
-  "agendaRsvpTipDismiss": "Begrepen"
+  "agendaRsvpTipDismiss": "Begrepen",
+  "agendaBreakWrapped": "Bekijk jouw winterstop",
+  "@agendaBreakWrapped": {
+    "description": "Knop in de winterstoptegel naar de terugblik op de eerste seizoenshelft"
+  }
 }

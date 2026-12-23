@@ -508,14 +508,14 @@ void main() {
         planFace.borderRadius,
         BorderRadius.circular(AssistjeDesign.buttonRadius),
       );
-      expect(planFace.boxShadow!.single.offset, const Offset(3, 3));
+      expect(planFace.boxShadow!.single.offset, const Offset(0, 3));
       expect(find.bySemanticsLabel(RegExp('^Nieuwe beurt\$')), findsOneWidget);
       // Eerlijk verdelen: wit, ook met schaduw.
       final auto = _key('duties-auto-assign');
       expect(_faceDecoration(tester, auto).color, Colors.white);
       expect(
         _faceDecoration(tester, auto).boxShadow!.single.offset,
-        const Offset(3, 3),
+        const Offset(0, 3),
       );
 
       // De uitleg staat buiten de kaart: 10 onder de kop, 14 boven de
@@ -666,7 +666,7 @@ void main() {
         final button = action(120, what);
         final face = _faceDecoration(tester, button);
         expect(face.borderRadius, BorderRadius.circular(12));
-        expect(face.boxShadow!.single.offset, const Offset(2, 2));
+        expect(face.boxShadow!.single.offset, const Offset(0, 2));
         expect(tester.getSize(_face(button)).height, 40);
         // Het tikvlak groeit, niet de sticker.
         expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
@@ -761,7 +761,7 @@ void main() {
       expect(tester.getSize(down), const Size.square(44));
       expect(
         _faceDecoration(tester, down).boxShadow!.single.offset,
-        const Offset(2, 2),
+        const Offset(0, 2),
       );
       expect(tester.widget<DutiesStickerButton>(up).onTap, isNull);
       expect(_faceDecoration(tester, up).boxShadow, isEmpty);

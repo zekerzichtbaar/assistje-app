@@ -451,7 +451,7 @@ void main() {
         expect(appCard.radius, AssistjeDesign.buttonRadius, reason: key);
         expect(
           _shadow(tester, card).single.offset,
-          const Offset(4, 4),
+          const Offset(0, 4),
           reason: key,
         );
         expect(tester.getSize(card).height, greaterThanOrEqualTo(44));

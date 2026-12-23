@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/assistje_design.dart';
@@ -148,8 +147,9 @@ class DoorBoardScaffold extends StatelessWidget {
   /// Optionele knop linksboven (bv. terug), vast boven de inhoud.
   final Widget? leading;
 
-  /// Bovenkant van de held op het bord.
-  static const double boardHeroTop = 96;
+  /// Bovenkant van de held op het bord: het grote rondje op de middenstip.
+  static const double boardHeroTop =
+      DoorFieldPainter.centerY - DoorBoardHero.badgeSize / 2;
   static const double cardInset = 18;
   static const double cardBottom = 44;
 
@@ -250,15 +250,15 @@ class DoorBoardScaffold extends StatelessWidget {
   }
 }
 
-/// De held van het bord: het logo in een wit rondje (−4°), "Assistje" en de
-/// tagline als gele pil (+2°). [compact]: alleen een kleiner rondje.
+/// De held van het bord: het logo in een wit rondje (−4°), op de middenstip.
+/// Bewust zonder merknaam en tagline eronder: rustiger, en het logo zegt het
+/// al. [compact]: een kleiner rondje, voor de schermen met een terugknop.
 class DoorBoardHero extends StatelessWidget {
-  const DoorBoardHero({this.tagline, this.compact = false, super.key});
+  const DoorBoardHero({this.compact = false, super.key});
 
-  final String? tagline;
   final bool compact;
 
-  /// De merknaam: geen vertaling.
+  /// De merknaam: geen vertaling. Voorgelezen bij het logo.
   static const String brand = 'Assistje';
 
   /// De maat van het rondje zonder [compact] en met.
@@ -267,39 +267,11 @@ class DoorBoardHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logo = _LogoBadge(size: compact ? compactBadgeSize : badgeSize);
-    final tagline = this.tagline;
-    if (compact) return logo;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        logo,
-        // Gap 14 plus de 8 marge boven de kop.
-        const SizedBox(height: 22),
-        Semantics(
-          header: true,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              brand,
-              key: const Key('door-brand'),
-              // Al 46: groeit niet verder mee met grote tekst.
-              textScaler: MediaQuery.textScalerOf(
-                context,
-              ).clamp(maxScaleFactor: 1),
-              // De gewone letter van de app, zonder rand of schaduw.
-              style: const TextStyle(
-                fontSize: 46,
-                height: 1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.02 * 46,
-                color: AssistjeDesign.ink,
-              ),
-            ),
-          ),
-        ),
-        if (tagline != null) ...[const SizedBox(height: 14), _Tagline(tagline)],
-      ],
+    return Semantics(
+      header: !compact,
+      label: brand,
+      image: true,
+      child: _LogoBadge(size: compact ? compactBadgeSize : badgeSize),
     );
   }
 }
@@ -336,42 +308,6 @@ class _LogoBadge extends StatelessWidget {
             Presenter.assistje.asset,
             width: (66 * scale).roundToDouble(),
             height: (84 * scale).roundToDouble(),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// De tagline als zon-gele pil, 2° naar rechts.
-class _Tagline extends StatelessWidget {
-  const _Tagline(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: 2 * math.pi / 180,
-      child: Container(
-        key: const Key('door-tagline'),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(
-          color: AssistjeDesign.sun,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
-        ),
-        child: Text(
-          text.toUpperCase(),
-          semanticsLabel: text,
-          textAlign: TextAlign.center,
-          style: DesignType.cond(
-            fontSize: 14,
-            color: AssistjeDesign.ink,
-            letterSpacing: 14 * 0.06,
           ),
         ),
       ),
@@ -530,21 +466,25 @@ InputDecoration doorBoardInputDecoration({String? hint, TextStyle? hintStyle}) {
   );
 }
 
-/// De hoofdknop van het bord: inkt met veldgroene letters en een pijl,
-/// knopschaduw; ingedrukt schuift hij in zijn schaduw. [busy]: een spinner
-/// in veldgroen.
+/// De hoofdknop van het bord, als de knop op de site ("Maak je team aan"):
+/// een zon-gele pil met inkrand en Archivo Black, de knopschaduw recht
+/// eronder; ingedrukt zakt hij in zijn schaduw. [busy]: een spinner in inkt.
 class DoorBoardButton extends StatefulWidget {
   const DoorBoardButton({
     required this.label,
     required this.onPressed,
     this.busy = false,
-    this.icon = PhosphorIconsBold.arrowRight,
+    this.icon,
+    this.secondary = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
+
+  /// Wit in plaats van zon-geel: een tweede actie onder de hoofdknop.
+  final bool secondary;
 
   /// Achter de tekst; `null` = geen icoon.
   final IconData? icon;
@@ -580,19 +520,16 @@ class _DoorBoardButtonState extends State<DoorBoardButton> {
           ? Matrix4.translationValues(offset.dx, offset.dy, 0)
           : Matrix4.identity(),
       decoration: BoxDecoration(
-        color: AssistjeDesign.ink,
-        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-        border: Border.all(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
-        ),
+        color: widget.secondary ? Colors.white : AssistjeDesign.sun,
+        borderRadius: BorderRadius.circular(DoorBoardButton.height / 2),
+        border: Border.all(color: AssistjeDesign.ink, width: 2),
         boxShadow: pressed ? const [] : _light.shadow(StickerLift.button),
       ),
       child: widget.busy
           ? const AppSpinner(
               size: 22,
               strokeWidth: 2.5,
-              color: AssistjeDesign.grass,
+              color: AssistjeDesign.ink,
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -601,17 +538,16 @@ class _DoorBoardButtonState extends State<DoorBoardButton> {
                   child: Text(
                     widget.label,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: DesignType.wide(
                       fontSize: 17,
                       height: 1.2,
-                      fontWeight: FontWeight.w800,
-                      color: AssistjeDesign.grass,
+                      color: AssistjeDesign.ink,
                     ),
                   ),
                 ),
                 if (icon != null) ...[
                   const SizedBox(width: 8),
-                  Icon(icon, size: 18, color: AssistjeDesign.grass),
+                  Icon(icon, size: 18, color: AssistjeDesign.ink),
                 ],
               ],
             ),
@@ -646,16 +582,11 @@ class DoorBoardLink extends StatelessWidget {
   const DoorBoardLink({
     required this.label,
     required this.onPressed,
-    this.centered = true,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
-
-  /// `false`: zo breed als de tekst, om naast een andere link te staan
-  /// (in een [Wrap]).
-  final bool centered;
 
   static const TextStyle _style = TextStyle(
     fontSize: 15,
@@ -692,7 +623,7 @@ class DoorBoardLink extends StatelessWidget {
         ),
       ),
     );
-    return centered ? Center(child: link) : link;
+    return Center(child: link);
   }
 }
 

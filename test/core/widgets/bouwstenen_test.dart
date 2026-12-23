@@ -75,7 +75,7 @@ void main() {
       expect(deco.border!.top.color, AssistjeDesign.ink);
       expect(deco.border!.top.width, AssistjeDesign.stickerBorder);
       expect(deco.borderRadius, BorderRadius.circular(14));
-      expect(deco.boxShadow!.single.offset, const Offset(3, 3));
+      expect(deco.boxShadow!.single.offset, const Offset(0, 3));
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const ValueKey('ib'))),

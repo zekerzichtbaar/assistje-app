@@ -148,7 +148,7 @@ void _expectInk(BoxBorder? border) {
 void _expectLift(List<BoxShadow>? shadow, double depth) {
   expect(shadow, hasLength(1));
   expect(shadow!.single.color, AssistjeDesign.ink);
-  expect(shadow.single.offset, Offset(depth, depth));
+  expect(shadow.single.offset, Offset(0, depth));
   expect(shadow.single.blurRadius, 0);
 }
 

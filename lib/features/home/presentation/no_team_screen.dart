@@ -49,7 +49,7 @@ class _NoTeamScreenState extends ConsumerState<NoTeamScreen> {
     final l10n = AppLocalizations.of(context);
     return DoorBoardScaffold(
       key: const Key('no-team-screen'),
-      hero: DoorBoardHero(tagline: l10n.loginTagline),
+      hero: const DoorBoardHero(),
       card: DoorBoardCard(
         children: [
           DoorBoardHeading(title: l10n.noTeamTitle),

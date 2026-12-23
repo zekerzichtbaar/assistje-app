@@ -89,14 +89,14 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   static const double cardRadius = 18;
   static const double buttonRadius = 14;
 
-  /// De harde schaduw naar rechtsonder, zonder blur: 4 onder een kaart,
-  /// 3 onder een knop, 2 onder een rondje.
+  /// De harde schaduw recht naar beneden, zonder blur, zoals op de site:
+  /// 4 onder een kaart, 3 onder een knop, 2 onder een rondje.
   List<BoxShadow> shadow(StickerLift lift) => [
-    BoxShadow(color: ink, offset: Offset(lift.depth, lift.depth)),
+    BoxShadow(color: ink, offset: Offset(0, lift.depth)),
   ];
 
   /// Ingedrukt schuift de sticker in zijn schaduw.
-  Offset pressedOffset(StickerLift lift) => Offset(lift.depth, lift.depth);
+  Offset pressedOffset(StickerLift lift) => Offset(0, lift.depth);
 
   /// Groene, rode en waarschuwende letters direct op een vlak van het thema.
   /// Op een gekleurde sticker de vaste kleuren ([gainInk], [owedInk],

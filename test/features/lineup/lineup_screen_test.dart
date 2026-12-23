@@ -64,7 +64,7 @@ Future<void> _drag(WidgetTester tester, Finder from, Finder to) async {
   final gesture = await tester.startGesture(tester.getCenter(from));
   await tester.pump(const Duration(milliseconds: 300));
   final target = tester.getCenter(to);
-  await gesture.moveTo(target - const Offset(4, 4));
+  await gesture.moveTo(target - const Offset(0, 4));
   await tester.pump();
   await gesture.moveTo(target);
   await tester.pump();
@@ -482,7 +482,7 @@ void main() {
       expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
       expect((box.border! as Border).top.color, AssistjeDesign.ink);
       expect(box.borderRadius, BorderRadius.circular(18));
-      expect(box.boxShadow!.single.offset, const Offset(4, 4));
+      expect(box.boxShadow!.single.offset, const Offset(0, 4));
       expect(box.boxShadow!.single.blurRadius, 0);
       final rect = tester.getRect(sticker);
       expect(rect.height, moreOrLessEquals(rect.width * 350 / 354));
@@ -507,7 +507,7 @@ void main() {
       await _open(tester);
       final player = _key('lineup-player-37');
       final dot = dotOf(tester, player);
-      expect(dot.boxShadow!.single.offset, const Offset(2, 2));
+      expect(dot.boxShadow!.single.offset, const Offset(0, 2));
       expect((dot.border! as Border).top.color, AssistjeDesign.ink);
       final initials = tester.widget<Text>(
         find.descendant(of: player, matching: find.text('SS')),
@@ -610,7 +610,7 @@ void main() {
       expect(card.lifted, isTrue);
       // Bankspeler: hetzelfde rondje met schaduw 2.
       final dot = dotOf(tester, _key('lineup-bench-player-60'));
-      expect(dot.boxShadow!.single.offset, const Offset(2, 2));
+      expect(dot.boxShadow!.single.offset, const Offset(0, 2));
       expect(
         find.descendant(
           of: _key('lineup-bench-player-60'),

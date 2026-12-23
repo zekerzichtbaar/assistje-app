@@ -149,7 +149,7 @@ void main() {
     await _tap(tester, _key('hof-title-now-iron_man'));
     expect(_key('hof-holders-sheet'), findsOneWidget);
     expect(_key('hof-holder-22'), findsOneWidget);
-    await tester.tapAt(const Offset(10, 10));
+    await tester.tapAt(const Offset(0, 10));
     await tester.pumpAndSettle();
 
     // Periode kiezen: ?period= en een periodekop; erelijst en "nu" weg.

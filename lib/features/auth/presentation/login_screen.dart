@@ -110,7 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final l10n = AppLocalizations.of(context);
     final error = _error;
     return DoorBoardScaffold(
-      hero: DoorBoardHero(tagline: l10n.loginTagline),
+      hero: const DoorBoardHero(),
       card: AutofillGroup(
         child: DoorBoardCard(
           children: [

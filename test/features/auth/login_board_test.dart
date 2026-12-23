@@ -126,7 +126,7 @@ void _expectBoard(WidgetTester tester) {
   expect(logoDeco.shape, BoxShape.circle);
   _expectInkBorder(logoDeco);
   expect(logoDeco.boxShadow, [
-    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
   ]);
   expect(_degrees(tester, logo), closeTo(-4, 0.01));
   final image = tester.widget<SvgPicture>(
@@ -137,29 +137,11 @@ void _expectBoard(WidgetTester tester) {
     Presenter.assistje.asset,
   );
   expect((image.width, image.height), (66.0, 84.0));
-  // Bovenkant zoals op het bord: 96 van de bovenkant van het scherm (vóór
-  // het draaien).
-  expect(tester.getRect(_turn(logo)).top, 96);
-
-  // "Assistje" in de gewone letter van de app, zonder witte rand.
-  final brand = tester.widget<Text>(find.byKey(const Key('door-brand')));
-  expect(brand.data, 'Assistje');
-  expect(brand.style!.fontFamily, isNull);
-  expect(brand.style!.fontSize, 46);
-  expect(brand.style!.height, 1);
-  expect(brand.style!.shadows, isNull);
-
-  // Tagline als zon-gele pil, +2°, cond 14.
-  final tagline = find.byKey(const Key('door-tagline'));
-  final taglineDeco = _decoration(tester, tagline);
-  expect(taglineDeco.color, AssistjeDesign.sun);
-  _expectInkBorder(taglineDeco);
-  expect(_degrees(tester, tagline), closeTo(2, 0.01));
-  final taglineText = tester.widget<Text>(
-    find.text('DE TEAMAPP VOOR AMATEURTEAMS'),
-  );
-  expect(taglineText.style!.fontFamily, 'ArchivoNarrow');
-  expect(taglineText.style!.fontSize, 14);
+  // Op de middenstip, zonder merknaam en tagline eronder (rustiger).
+  expect(tester.getRect(_turn(logo)).center.dy, DoorFieldPainter.centerY);
+  expect(find.byKey(const Key('door-brand')), findsNothing);
+  expect(find.byKey(const Key('door-tagline')), findsNothing);
+  expect(find.bySemanticsLabel('Assistje'), findsOneWidget);
 
   // Kaart: wit, inkrand, ronding 24, kaartschaduw; 18 van de zijkanten en
   // 44 van onder.
@@ -169,7 +151,7 @@ void _expectBoard(WidgetTester tester) {
   _expectInkBorder(cardDeco);
   expect(cardDeco.borderRadius, BorderRadius.circular(24));
   expect(cardDeco.boxShadow, [
-    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(4, 4)),
+    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 4)),
   ]);
   final cardRect = tester.getRect(card);
   expect(cardRect.left, 18);
@@ -211,24 +193,23 @@ void _expectBoard(WidgetTester tester) {
   expect(border.borderRadius, BorderRadius.circular(14));
   expect(tester.getSize(field).height, 52);
 
-  // Knop: inkt met veldgroene tekst en een pijl, knopschaduw, 54 hoog.
+  // Knop zoals op de site: een zon-gele pil met inkrand 2, Archivo Black,
+  // knopschaduw recht eronder, 54 hoog, zonder pijl.
   final face = find.byKey(const Key('door-button-face'));
   final faceDeco =
       tester.widget<AnimatedContainer>(face).decoration! as BoxDecoration;
-  expect(faceDeco.color, AssistjeDesign.ink);
-  expect(faceDeco.borderRadius, BorderRadius.circular(14));
+  expect(faceDeco.color, AssistjeDesign.sun);
+  expect(faceDeco.borderRadius, BorderRadius.circular(27));
+  expect((faceDeco.border! as Border).top.width, 2);
   expect(faceDeco.boxShadow, [
-    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(3, 3)),
+    const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
   ]);
   expect(tester.getSize(face).height, 54);
   final buttonText = tester.widget<Text>(find.text('Stuur mij een code'));
-  expect(buttonText.style!.color, AssistjeDesign.grass);
-  expect(buttonText.style!.fontWeight, FontWeight.w800);
+  expect(buttonText.style!.color, AssistjeDesign.ink);
+  expect(buttonText.style!.fontFamily, 'ArchivoBlack');
   expect(buttonText.style!.fontSize, 17);
-  expect(
-    find.descendant(of: face, matching: find.byType(Icon)),
-    findsOneWidget,
-  );
+  expect(find.descendant(of: face, matching: find.byType(Icon)), findsNothing);
 
   // Twee links onder elkaar, gecentreerd, tikvlak ≥ 44.
   final signup = find.byKey(const Key('login-signup'));
@@ -269,7 +250,7 @@ void main() {
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(face);
       expect((pressed.decoration! as BoxDecoration).boxShadow, isEmpty);
-      expect(pressed.transform, Matrix4.translationValues(3, 3, 0));
+      expect(pressed.transform, Matrix4.translationValues(0, 3, 0));
       await gesture.up();
       await tester.pumpAndSettle();
       final released =
@@ -497,19 +478,26 @@ void main() {
       expect(backFace.color, Colors.white);
       _expectInkBorder(backFace);
       expect(backFace.boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(3, 3)),
+        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
       ]);
 
-      // Dezelfde knop en links.
-      final faceDeco =
-          tester
-                  .widget<AnimatedContainer>(
-                    find.byKey(const Key('door-button-face')),
-                  )
-                  .decoration!
+      // Dezelfde gele knop; "Open je mail" eronder is een witte.
+      final faces = find.byKey(const Key('door-button-face'));
+      BoxDecoration faceAt(int i) =>
+          tester.widget<AnimatedContainer>(faces.at(i)).decoration!
               as BoxDecoration;
-      expect(faceDeco.color, AssistjeDesign.ink);
-      for (final key in ['login-code-resend', 'login-code-other-email']) {
+      final faceDeco = faceAt(0);
+      if (faces.evaluate().length > 1) {
+        expect(faceAt(1).color, Colors.white);
+      }
+      expect(faceDeco.color, AssistjeDesign.sun);
+      // Onder de knop één link; daarachter de nieuwe code en de hulp.
+      expect(find.byKey(const Key('login-code-other-email')), findsNothing);
+      expect(find.byKey(const Key('login-code-resend')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('login-code-help')));
+      await tester.tap(find.byKey(const Key('login-code-help')));
+      await tester.pumpAndSettle();
+      for (final key in ['login-code-resend', 'login-code-teamlink']) {
         final rect = tester.getRect(
           find.descendant(
             of: find.byKey(Key(key)),

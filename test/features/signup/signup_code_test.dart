@@ -312,7 +312,12 @@ void main() {
     );
     await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
 
+    // De nieuwe code zit achter "Geen mail gekregen?".
+    await tester.ensureVisible(find.byKey(const Key('login-code-help')));
+    await tester.tap(find.byKey(const Key('login-code-help')));
+    await tester.pumpAndSettle();
     expect(find.text('Nieuwe code over 30 s'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('login-code-resend')));
     await tester.tap(find.byKey(const Key('login-code-resend')));
     await tester.pump();
     expect(app.backend.http.requestsTo('POST /auth/request'), isEmpty);
