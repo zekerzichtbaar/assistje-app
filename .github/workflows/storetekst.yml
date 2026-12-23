@@ -1,4 +1,4 @@
-# Storetekst: zet naam, ondertitel en trefwoorden uit ios/fastlane/metadata/nl-NL
+# Storetekst: zet naam, ondertitel, trefwoorden en beschrijving uit ios/fastlane/metadata/nl-NL
 # bij de pubspec-versie in App Store Connect (fastlane-lane `tekst`). Maakt die
 # versie aan als hij er nog niet is; bouwt niet en dient niet in. Naam en
 # trefwoorden gaan pas live met de volgende ingediende versie.
