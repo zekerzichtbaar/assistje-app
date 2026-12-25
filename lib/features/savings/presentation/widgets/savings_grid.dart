@@ -509,7 +509,6 @@ class _SavingsGridState extends State<SavingsGrid> {
 
     return AppCard(
       key: const ValueKey('savings-grid'),
-      lifted: false,
       padding: EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(
@@ -578,7 +577,6 @@ class SavingsOneOffList extends StatelessWidget {
     // erin zijn de stickers.
     return AppCard(
       key: const ValueKey('savings-oneoff'),
-      lifted: false,
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

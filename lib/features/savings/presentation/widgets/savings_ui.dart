@@ -177,7 +177,7 @@ class SavingsKindBadge extends StatelessWidget {
 
 /// De kop van een gepusht spaarpotscherm, zoals op het bord Boetepot: links de
 /// terugknop als sticker (44), de titel in Archivo Black en rechts de acties
-/// als stickerknoppen. Doorzichtig, zodat de maaibanen eronder doorlopen.
+/// als stickerknoppen. Doorzichtig, zodat de grond eronder doorloopt.
 class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
   const SavingsBoardBar({
     super.key,

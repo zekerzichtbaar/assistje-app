@@ -251,7 +251,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         padding: EdgeInsets.zero,
         // De kaart informeert; wat erin tikbaar is (de knop, een gedane
         // stap) zegt dat zelf.
-        lifted: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

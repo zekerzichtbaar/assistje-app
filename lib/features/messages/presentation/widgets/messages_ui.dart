@@ -56,8 +56,7 @@ String formatMessageTime(DateTime time) =>
 
 /// Kaart met een kop in kleine hoofdletters (`CardTitle` in de PWA).
 ///
-/// Het label boven een kaart die alleen schaduw heeft als [lifted] (de rijen
-/// zijn tikbaar); [boardPadding] binnenin.
+/// Het label boven een kaart; [boardPadding] binnenin.
 class MessagesSection extends StatelessWidget {
   const MessagesSection({
     super.key,
@@ -65,7 +64,6 @@ class MessagesSection extends StatelessWidget {
     required this.child,
     this.icon,
     this.glyph,
-    this.lifted = false,
     this.boardPadding = const EdgeInsets.all(16),
   });
 
@@ -76,9 +74,6 @@ class MessagesSection extends StatelessWidget {
   final GlyphName? glyph;
   final Widget child;
 
-  /// Schaduw onder de kaart (alleen als er iets in te tikken valt).
-  final bool lifted;
-
   /// De ruimte binnen de kaart.
   final EdgeInsetsGeometry boardPadding;
 
@@ -88,7 +83,7 @@ class MessagesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionLabel(title, glyph: glyph, icon: icon),
-        AppCard(padding: boardPadding, lifted: lifted, child: child),
+        AppCard(padding: boardPadding, child: child),
       ],
     );
   }

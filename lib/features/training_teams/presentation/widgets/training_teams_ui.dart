@@ -263,7 +263,6 @@ class TrainingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       padding: EdgeInsets.zero,
-      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -146,17 +146,6 @@ Future<void> walkScreen(
   }
 }
 
-/// De schaduw van de (eerste) [AppCard] in of op [of]; licht: leeg = plat.
-List<BoxShadow> cardShadow(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final lift = tester.widget<AnimatedContainer>(
-    inside(card, find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
-}
-
 /// Een harde inktschaduw van [depth] recht naar beneden, zonder blur.
 void expectLift(List<BoxShadow>? shadow, double depth) {
   expect(shadow, hasLength(1));

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -140,19 +141,6 @@ int _tilts(WidgetTester tester, Finder of) =>
       return sin > 1e-6 && sin < 0.2;
     }).length;
 
-/// De inkrand van de (eerste) [AppCard] in of op [of].
-void _expectCardInk(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final material = tester.widget<Material>(
-    inside(card, find.byType(Material)).first,
-  );
-  final side = (material.shape! as RoundedRectangleBorder).side;
-  expect(side.color, AssistjeDesign.ink);
-  expect(side.width, AssistjeDesign.stickerBorder);
-}
-
 void main() {
   setUpAll(loadBoardFonts);
 
@@ -193,8 +181,7 @@ void main() {
         'kaart, eigen tekst zon-geel', (tester) async {
       await _open(tester);
       final card = byKey('messages-auto-card');
-      expect(cardShadow(tester, card), isEmpty);
-      _expectCardInk(tester, card);
+      expectFlatCard(tester, card);
       expect(inside(card, byKey('messages-setting-birthday')), findsOneWidget);
       expect(
         tester.widget(byKey('messages-toggle-birthday')),
@@ -214,33 +201,31 @@ void main() {
       );
     });
 
-    testWidgets('geschiedenis: met een link tikbaar (schaduw 4), de '
+    testWidgets('geschiedenis: ook met een link plat met inkrand, de '
         'automatische pushes plat met een wit labeltje', (tester) async {
       await _open(tester);
-      expectLift(cardShadow(tester, byKey('messages-history-card')), 3);
-      _expectCardInk(tester, byKey('messages-history-card'));
+      expectFlatCard(tester, byKey('messages-history-card'));
       final auto = byKey('messages-auto-history-card');
-      expect(cardShadow(tester, auto), isEmpty);
-      _expectCardInk(tester, auto);
+      expectFlatCard(tester, auto);
       final tag = tester.widget<SettingsTag>(
         inside(byKey('messages-auto-history-0'), find.byType(SettingsTag)),
       );
       expect(tag.fill, Colors.white);
     });
 
-    testWidgets('geschiedenis zonder links: plat', (tester) async {
+    testWidgets('geschiedenis zonder links: plat met inkrand', (tester) async {
       await _open(
         tester,
         overview: _overview(messages: [MessagesFixtures.message(url: null)]),
       );
-      expect(cardShadow(tester, byKey('messages-history-card')), isEmpty);
+      expectFlatCard(tester, byKey('messages-history-card'));
     });
 
     testWidgets('leeg: lege regels, Daan blijft één', (tester) async {
       await _open(tester, overview: _overview(empty: true));
       expect(byKey('messages-history-empty'), findsOneWidget);
       expect(byKey('messages-auto-history-empty'), findsOneWidget);
-      expect(cardShadow(tester, byKey('messages-history-card')), isEmpty);
+      expectFlatCard(tester, byKey('messages-history-card'));
       expect(_daans(_screen), 1);
       await walkScreen(
         tester,

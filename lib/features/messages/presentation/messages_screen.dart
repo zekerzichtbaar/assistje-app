@@ -285,8 +285,6 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
         child: MessagesSection(
           key: const ValueKey('messages-history-card'),
           title: l10n.messagesHistoryTitle,
-          // Tikbaar (en dus met schaduw) zodra er een link in staat.
-          lifted: messages.any((message) => message.link != null),
           boardPadding: EdgeInsets.zero,
           child: messages.isEmpty
               ? _EmptyLine(

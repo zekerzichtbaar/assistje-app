@@ -38,7 +38,8 @@ class WrappedAgendaCard extends ConsumerWidget {
   final AgendaWrapped card;
   final VoidCallback onOpen;
 
-  /// Een tikbare sticker (rand 1,5, schaduw 4) in de kleur van de soort: ijs
+  /// Een tikbare uitgelichte kaart (rand 1,5, schaduw 3, zoals de
+  /// wedstrijdkaart en de winterstop) in de kleur van de soort: ijs
   /// voor de winterstop (kijken), zon voor "jouw seizoen" (jij). Tekst in inkt;
   /// de knop is een witte stickerknop.
   Widget _board(
@@ -168,7 +169,7 @@ class _OpenedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    // Een witte, tikbare stickerkaart (rand 1,5, schaduw 4).
+    // Een witte, tikbare kaart met inkrand.
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: AppCard(

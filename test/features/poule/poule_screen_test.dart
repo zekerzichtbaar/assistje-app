@@ -260,7 +260,6 @@ void main() {
         );
 
         final card = tester.widget<AppCard>(_key('poule-standing'));
-        expect(card.lifted, isTrue);
         expect(card.padding, const EdgeInsets.fromLTRB(0, 4, 0, 6));
         // Geen streep boven of onder onze rij (die heeft een rand), wel
         // tussen de andere ploegen.

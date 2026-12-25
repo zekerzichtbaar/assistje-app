@@ -30,10 +30,9 @@ AttendanceStatus? _selected(WidgetTester tester, {int id = 412}) =>
 bool _tappable(WidgetTester tester, String status, {int id = 412}) =>
     tester.widget<GestureDetector>(_dot(status, id: id)).onTap != null;
 
-/// De stand in het balkje onder "N ER".
-AttendanceCounts _counts(WidgetTester tester, {int id = 412}) => tester
-    .widget<B4RespondedLine>(_in(id, find.byType(B4RespondedLine)))
-    .counts;
+/// De stand in de opkomstbalk.
+AttendanceCounts _counts(WidgetTester tester, {int id = 412}) =>
+    tester.widget<B4TurnoutBar>(_in(id, find.byType(B4TurnoutBar))).counts;
 
 Future<void> _tapRsvp(
   WidgetTester tester,

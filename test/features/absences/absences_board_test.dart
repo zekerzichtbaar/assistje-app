@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../profile/profile_fixtures.dart';
@@ -149,7 +150,9 @@ void main() {
 
   group('vakanties (licht)', () {
     testWidgets('18 van de kant; Daan legt het uit (één keer); de periodes '
-        'in één platte kaart met een stippellijn ertussen', (tester) async {
+        'in één platte kaart met inkrand en een stippellijn ertussen', (
+      tester,
+    ) async {
       await _vacations(tester);
       final list = byKey('vacations-list');
       expect(tester.getRect(list).left, 18);
@@ -167,7 +170,7 @@ void main() {
         moreOrLessEquals(14),
       );
 
-      expect(cardShadow(tester, list), isEmpty);
+      expectFlatCard(tester, list);
       expect(inside(list, find.byType(StickerDivider)), findsOneWidget);
       expect(inside(list, byKey('vacation-5')), findsOneWidget);
       expect(inside(list, byKey('vacation-6')), findsOneWidget);
@@ -291,7 +294,7 @@ void main() {
       final faces = inside(form, byKey('vacation-date-face'));
       expect(faces, findsNWidgets(2));
       final face = tester.widget<Material>(faces.first);
-      expect(face.color, const Color(0xFFFFFDF4));
+      expect(face.color, const Color(0xFFFFFEFA));
       final shape = face.shape! as RoundedRectangleBorder;
       expect(shape.side.color, AssistjeDesign.ink);
       expect(shape.side.width, AssistjeDesign.stickerBorder);
@@ -430,13 +433,13 @@ void main() {
 
   group('vaste afwezigheid (licht)', () {
     testWidgets('18 van de kant, Daan legt het uit, een platte kaart met '
-        'schakelaars; de dag die aan staat is roze', (tester) async {
+        'inkrand en schakelaars; de dag die aan staat is roze', (tester) async {
       await _standing(tester);
       final card = byKey('standing-card');
       expect(tester.getRect(card).left, 18);
       expect(byKey('absences-intro'), findsOneWidget);
       expect(find.byType(DaanBubble), findsOneWidget);
-      expect(cardShadow(tester, card), isEmpty);
+      expectFlatCard(tester, card);
       expect(inside(card, find.byType(StickerDivider)), findsOneWidget);
 
       final on = tester.widget<ListTile>(byKey('standing-day-2'));

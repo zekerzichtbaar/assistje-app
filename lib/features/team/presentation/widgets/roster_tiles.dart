@@ -251,17 +251,9 @@ class RosterSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Column(
     key: ValueKey('roster-loading'),
     children: [
-      AppCard(
-        padding: EdgeInsets.all(12),
-        lifted: false,
-        child: SkeletonList(count: 2),
-      ),
+      AppCard(padding: EdgeInsets.all(12), child: SkeletonList(count: 2)),
       SizedBox(height: 14),
-      AppCard(
-        padding: EdgeInsets.all(12),
-        lifted: false,
-        child: SkeletonList(),
-      ),
+      AppCard(padding: EdgeInsets.all(12), child: SkeletonList()),
     ],
   );
 }

@@ -156,7 +156,6 @@ class _RosterViewState extends ConsumerState<RosterView> {
         RosterSectionCard(
           key: ValueKey(key),
           title: title,
-          lifted: true,
           stickerRows: {
             for (final (index, p) in list.indexed)
               if (meId != null && p.id == meId) index,

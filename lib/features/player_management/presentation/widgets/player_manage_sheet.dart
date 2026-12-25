@@ -358,7 +358,6 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
     Widget card(Key key, List<Widget> rows) => AppCard(
       key: key,
       padding: EdgeInsets.zero,
-      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

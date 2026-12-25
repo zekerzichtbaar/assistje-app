@@ -126,7 +126,6 @@ void main() {
       final card = tester.widget<AppCard>(skeleton);
       // De kaartronding van het thema (18 in licht).
       expect(card.radius, isNull);
-      expect(card.lifted, isFalse);
       expect(tester.getRect(skeleton).left, 18);
     });
   });

@@ -156,7 +156,6 @@ class _ResultsCard extends StatelessWidget {
     );
     return AppCard(
       key: const ValueKey('player-results'),
-      lifted: false,
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
@@ -330,7 +329,6 @@ class _StatRows extends StatelessWidget {
     return AppCard(
       key: const ValueKey('player-stat-rows'),
       padding: EdgeInsets.zero,
-      lifted: false,
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[

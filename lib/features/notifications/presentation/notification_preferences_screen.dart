@@ -142,7 +142,6 @@ class NotificationPreferencesScreen extends ConsumerWidget {
           child: AppCard(
             key: ValueKey('notification-preferences-skeleton'),
             padding: EdgeInsets.zero,
-            lifted: false,
             child: SkeletonList(count: 6),
           ),
         ),

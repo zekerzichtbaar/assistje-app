@@ -7,7 +7,6 @@ import 'package:assistje/core/widgets/app_card.dart';
 import 'package:assistje/core/widgets/date_tile.dart';
 import 'package:assistje/core/widgets/glyph.dart';
 import 'package:assistje/core/widgets/network_logo.dart';
-import 'package:assistje/core/widgets/sticker_progress_bar.dart';
 import 'package:assistje/core/widgets/sticker_tag.dart';
 import 'package:assistje/core/widgets/tilted_tile.dart';
 import 'package:assistje/features/agenda/application/agenda_items.dart';
@@ -61,6 +60,33 @@ Future<void> _pumpRow(
   await tester.pumpAndSettle();
 }
 
+/// De opkomststicker ([B4TurnoutBar]): inkrand óver de vlakken, links
+/// veldgroen [erbij], rechts [open] op wit, zonder schaduw.
+void expectTurnout(
+  WidgetTester tester, {
+  required String erbij,
+  required String open,
+}) {
+  final bar = find.byType(B4TurnoutBar);
+  expect(bar, findsOneWidget);
+  final left = find.byKey(const ValueKey('b4-there'));
+  expect(find.descendant(of: left, matching: find.text(erbij)), findsOneWidget);
+  expect(tester.widget<Container>(left).color, AssistjeDesign.grass);
+  expect(find.descendant(of: bar, matching: find.text(open)), findsOneWidget);
+  final outline = tester
+      .widgetList<Container>(
+        find.descendant(of: bar, matching: find.byType(Container)),
+      )
+      .map((c) => c.foregroundDecoration)
+      .whereType<BoxDecoration>()
+      .single;
+  final edge = (outline.border! as Border).top;
+  expect(edge.color, AssistjeDesign.ink);
+  expect(edge.width, AssistjeDesign.stickerBorder);
+  expect(outline.borderRadius, BorderRadius.circular(7));
+  expect(outline.boxShadow, isNull);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('nl'));
 
@@ -99,18 +125,15 @@ void main() {
     expect(find.text(_local('2099-10-11T14:30:00+02:00')), findsOneWidget);
     expect(find.text('ARNHEMIA 2'), findsOneWidget);
     // Spelers plus gasten, en nog niet gereageerd: bij de wedstrijd en de
-    // training het groene labeltje "8 ER".
+    // training "8 ERBIJ" in de opkomstbalk.
     expect(find.text('8 aanwezig'), findsNothing);
     expect(find.text('8 ERBIJ'), findsNWidgets(2));
-    // Geen regel tekst meer: het balkje, en de knoppen in een geel vakje.
+    // Geen regel tekst meer: de opkomstbalk, en de knoppen in een geel vakje.
     expect(find.text('Jij moet nog reageren'), findsNothing);
-    expect(find.byType(B4RespondedLine), findsNWidgets(2));
+    expect(find.byType(B4TurnoutBar), findsNWidgets(2));
     // De training: titel, en de tijd in de smalle regel eronder.
     expect(find.text('Training'), findsOneWidget);
-    expect(
-      find.text('${_local('2099-10-11T20:00:00+02:00')} ·'),
-      findsOneWidget,
-    );
+    expect(find.text(_local('2099-10-11T20:00:00+02:00')), findsOneWidget);
     expect(
       _inRow(find.byKey(const ValueKey('b4-rsvp-present'))),
       findsNWidgets(2),
@@ -138,7 +161,7 @@ void main() {
 
     expect(find.text('9 ERBIJ'), findsOneWidget);
     expect(find.text('Jij moet nog reageren'), findsNothing);
-    expect(find.text('4 open'), findsOneWidget);
+    expect(find.text('4 OPEN'), findsOneWidget);
 
     // De presentator zegt kort iets: jij bent nummer 9, bij een wedstrijd.
     expect(find.byKey(const Key('presenter-note')), findsOneWidget);
@@ -276,7 +299,7 @@ void main() {
 
     // Verzamelen en rijders staan in de regels onder het veld.
     expect(
-      find.text('VERZAMELEN ${_local('2099-10-11T13:45:00+02:00')} ·'),
+      find.text('VERZAMELEN ${_local('2099-10-11T13:45:00+02:00')}'),
       findsOneWidget,
     );
     expect(find.text('3 rijden'), findsOneWidget);
@@ -461,9 +484,8 @@ void main() {
         final deco = sticker.decoration! as BoxDecoration;
         expect(deco.color, Colors.white);
         expect(deco.borderRadius, BorderRadius.circular(18));
-        expect(deco.boxShadow, const [
-          BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
-        ]);
+        // Een gewone kaart: inkrand, geen schaduw (die is voor knoppen).
+        expect(deco.boxShadow, isNull);
         final border =
             (sticker.foregroundDecoration! as BoxDecoration).border! as Border;
         expect(border.top.color, AssistjeDesign.ink);
@@ -487,50 +509,30 @@ void main() {
         expect(title.fontFamily, 'ArchivoBlack');
         expect(title.fontSize, 17);
         final time = tester
-            .widget<Text>(find.text('${_local('2099-10-11T20:00:00+02:00')} ·'))
+            .widget<Text>(find.text(_local('2099-10-11T20:00:00+02:00')))
             .style!;
         expect(time.fontFamily, 'ArchivoNarrow');
         expect(time.fontSize, 13);
 
-        // De chip: veldgroen, inkrand 1,5, ronding 6; VoiceOver leest
-        // "8 aanwezig", niet "8 ER".
-        final chip = find.byKey(const ValueKey('b4-there'));
-        expect(
-          find.descendant(of: chip, matching: find.text('8 ERBIJ')),
-          findsOneWidget,
-        );
-        final chipDeco =
-            tester
-                    .widget<Container>(
-                      find.descendant(
-                        of: chip,
-                        matching: find.byType(Container),
-                      ),
-                    )
-                    .decoration!
-                as BoxDecoration;
-        expect(chipDeco.color, AssistjeDesign.grass);
-        expect(chipDeco.borderRadius, BorderRadius.circular(6));
-        expect((chipDeco.border! as Border).top.width, 1.5);
+        // De opkomst: één sticker met inkrand, links veldgroen "8 ERBIJ",
+        // rechts "5 OPEN", met de stand onderin. VoiceOver leest "8 aanwezig",
+        // niet "8 ERBIJ".
+        expectTurnout(tester, erbij: '8 ERBIJ', open: '5 OPEN');
         final handle = tester.ensureSemantics();
         // Het label valt samen met dat van de rij (één knop).
         expect(find.bySemanticsLabel(RegExp('8 aanwezig')), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('8 ERBIJ')), findsNothing);
         handle.dispose();
 
-        // Wat de app meer weet blijft: het balkje met "5 open", in de
-        // soortkleuren (afwezig roze, nooit rood).
-        expect(find.text('5 open'), findsOneWidget);
+        // Onder de tijd, links uitgelijnd met de titel.
+        final turnout = find.byKey(const ValueKey('b4-there'));
         expect(
-          tester
-              .widget<StickerBar>(find.byType(StickerBar))
-              .parts
-              .map((p) => p.$2),
-          [
-            AssistjeDesign.grass,
-            AssistjeDesign.chosenAbsent,
-            AssistjeDesign.ice,
-          ],
+          tester.getTopLeft(turnout).dy,
+          greaterThan(
+            tester
+                .getBottomLeft(find.text(_local('2099-10-11T20:00:00+02:00')))
+                .dy,
+          ),
         );
 
         // De hele rij tikt nog door.
@@ -588,13 +590,18 @@ void main() {
         for (final o in options) {
           final d = dotDecoration(tester, o);
           final border = d.border! as Border;
-          expect(border.top.color, AssistjeDesign.ink);
           expect(border.top.width, AssistjeDesign.stickerBorder);
           if (o == chosen) {
             expect(d.color, color);
+            expect(border.top.color, AssistjeDesign.ink);
             expect(d.boxShadow, dotShadow);
           } else {
+            // Ongekozen rustig: wit met een zachte rand.
             expect(d.color, Colors.white);
+            expect(
+              border.top.color,
+              const AssistjeDesign(dark: false).softEdge,
+            );
             expect(d.boxShadow, isEmpty);
           }
         }
@@ -648,7 +655,6 @@ void main() {
 
       final dutyCard = cardAround(tester, find.text('Kantinedienst'));
       expect(dutyCard.tint, AssistjeDesign.peach);
-      expect(dutyCard.lifted, isFalse);
       final dutyTitle = tester.widget<Text>(find.text('Kantinedienst')).style!;
       expect(dutyTitle.fontFamily, 'ArchivoBlack');
       expect(dutyTitle.fontSize, 16);
@@ -660,7 +666,6 @@ void main() {
 
       final birthdayCard = cardAround(tester, find.text('Joris'));
       expect(birthdayCard.tint, AssistjeDesign.sun);
-      expect(birthdayCard.lifted, isFalse);
       expect(
         tester.widget<Text>(find.text('Joris')).style!.fontFamily,
         'ArchivoBlack',
@@ -676,7 +681,6 @@ void main() {
       await _pumpRow(tester, DutyCard(duty: duty, onTap: () => tapped = true));
       final card = cardAround(tester, find.text('Kantinedienst'));
       expect(card.tint, AssistjeDesign.peach);
-      expect(card.lifted, isTrue);
       expect(find.byType(DateTile), findsNothing);
       await tester.tap(find.text('Kantinedienst'));
       expect(tapped, isTrue);
@@ -867,33 +871,21 @@ void main() {
         'rondjes 10 uit elkaar', (tester) async {
       await _pumpRow(tester, row(away));
 
-      final meet = 'VERZAMELEN ${_local('2099-10-11T13:45:00+02:00')} ·';
+      final meet = 'VERZAMELEN ${_local('2099-10-11T13:45:00+02:00')}';
       final meetStyle = tester.widget<Text>(find.text(meet)).style!;
       expect(meetStyle.fontFamily, 'ArchivoNarrow');
       expect(meetStyle.fontSize, 13);
       expect(meetStyle.letterSpacing, closeTo(13 * 0.03, 0.001));
-      // De chip in dezelfde regel, veldgroen met inkrand.
+      // De opkomst direct eronder, links gelijk met het verzamelen.
+      expectTurnout(tester, erbij: '8 ERBIJ', open: '5 OPEN');
       final chip = find.byKey(const ValueKey('b4-there'));
       expect(
-        find.descendant(of: chip, matching: find.text('8 ERBIJ')),
-        findsOneWidget,
-      );
-      final chipDeco =
-          tester
-                  .widget<Container>(
-                    find.descendant(of: chip, matching: find.byType(Container)),
-                  )
-                  .decoration!
-              as BoxDecoration;
-      expect(chipDeco.color, AssistjeDesign.grass);
-      expect((chipDeco.border! as Border).top.width, 1.5);
-      expect(
-        tester.getCenter(chip).dy,
-        closeTo(tester.getCenter(find.text(meet)).dy, 1),
+        tester.getTopLeft(chip).dy,
+        greaterThan(tester.getBottomLeft(find.text(meet)).dy),
       );
       expect(
         tester.getTopLeft(chip).dx,
-        greaterThan(tester.getTopRight(find.text(meet)).dx),
+        closeTo(tester.getTopLeft(find.text(meet)).dx, 2),
       );
       // `padding-left: 14px`.
       final card = find.byKey(const ValueKey('b4-match-sticker'));
@@ -914,7 +906,7 @@ void main() {
       );
       expect(
         tester.getTopLeft(carpool).dy,
-        greaterThan(tester.getBottomLeft(find.text(meet)).dy),
+        greaterThan(tester.getBottomLeft(chip).dy),
       );
 
       // Rondjes van 40, 10 uit elkaar; 12 van de rechterrand.

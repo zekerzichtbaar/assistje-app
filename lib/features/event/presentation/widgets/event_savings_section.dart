@@ -51,7 +51,6 @@ class EventSavingsSection extends StatelessWidget {
         key: const ValueKey('event-savings'),
         title: l10n.eventSavingsTitle,
         // De knop is de sticker; de kaart informeert.
-        lifted: false,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Wrap(

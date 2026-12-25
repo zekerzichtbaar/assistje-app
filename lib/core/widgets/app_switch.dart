@@ -24,7 +24,7 @@ Widget appSwitch(
 
 /// De schakelaar (`.sw`/`.kn` op het bord Profiel): een baan van 54×32 met een
 /// inkrand van 1,5 (het bord zegt 2,5) en een wit bolletje van 23 met dezelfde
-/// rand; aan = clubkleur, uit = crème (`#e9e4d2`).
+/// rand; aan = clubkleur, uit = warm grijs (`#e5e1d8`).
 class StickerSwitch extends StatelessWidget {
   const StickerSwitch({
     super.key,
@@ -38,7 +38,7 @@ class StickerSwitch extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   /// De uit-baan van het bord.
-  static const Color offTrack = Color(0xFFE9E4D2);
+  static const Color offTrack = Color(0xFFE5E1D8);
 
   @override
   Widget build(BuildContext context) {

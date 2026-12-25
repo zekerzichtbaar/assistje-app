@@ -1,5 +1,6 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/wrapped/presentation/wrapped_agenda_card.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
@@ -8,11 +9,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/flat_card.dart';
 import '../team/board_test_helpers.dart';
 
 // De Wrapped-kaart bovenaan de agenda in licht als sticker (rand 1,5,
-// schaduw 4, ijs voor de winterstop, zon voor jouw seizoen). Donker blijft
-// zoals het was. Het scherm zelf staat in `wrapped_screen_test.dart`.
+// schaduw 4, ijs voor de winterstop, zon voor jouw seizoen; geopend een
+// platte witte kaart). Donker blijft zoals het was. Het scherm zelf staat in `wrapped_screen_test.dart`.
 
 Future<void> _pump(
   WidgetTester tester,
@@ -78,14 +80,16 @@ void main() {
       expect(_face(tester).color, AssistjeDesign.ice);
     });
 
-    testWidgets('geopend: een witte tikbare sticker (schaduw 4)', (
+    testWidgets('geopend: een witte tikbare sticker, plat met inkrand', (
       tester,
     ) async {
       await _pump(
         tester,
         const AgendaWrapped(title: 'Jouw seizoen', opened: true),
       );
-      expectLift(cardShadow(tester, byKey('agenda-wrapped-card')), 3);
+      final card = byKey('agenda-wrapped-card');
+      expectFlatCard(tester, card);
+      expect(tester.widget<AppCard>(card).onTap, isNotNull);
       expectNoForbiddenColors(tester, byKey('agenda-wrapped-card'));
     });
   });

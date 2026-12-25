@@ -32,7 +32,6 @@ class PlayerHeaderCard extends StatelessWidget {
     final fromTeam = p.fromTeam;
     return AppCard(
       key: const ValueKey('player-header'),
-      lifted: false,
       child: Row(
         children: [
           SizedBox(

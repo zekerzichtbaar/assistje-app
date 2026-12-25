@@ -399,7 +399,6 @@ void main() {
       await _open(tester, membership: _player);
 
       final card = tester.widget<AppCard>(_key('fines-summary'));
-      expect(card.lifted, isTrue);
       expect(card.padding, EdgeInsets.zero);
       expect(find.byType(MatchStickerCard), findsNothing);
 
@@ -501,7 +500,6 @@ void main() {
       );
 
       final people = tester.widget<AppCard>(_key('fines-people'));
-      expect(people.lifted, isTrue);
       expect(people.padding, EdgeInsets.zero);
       // Eén kaart, geen losse kaart per persoon.
       expect(
@@ -619,7 +617,6 @@ void main() {
       await _open(tester, membership: _player);
 
       final pot = tester.widget<AppCard>(_key('fines-pot'));
-      expect(pot.lifted, isFalse);
       expect(pot.padding, EdgeInsets.zero);
       expect(
         find.descendant(
@@ -683,7 +680,6 @@ void main() {
             tester.getRect(_key('fines-summary')).bottom,
         moreOrLessEquals(14),
       );
-      expect(tester.widget<AppCard>(_key('fines-pot')).lifted, isTrue);
       expect(_key('fines-close-period'), findsOneWidget);
     });
   });

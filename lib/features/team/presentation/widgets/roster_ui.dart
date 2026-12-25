@@ -71,9 +71,8 @@ class RosterBadge extends StatelessWidget {
 /// Een kaart met een kopregel (`CardTitle` in de PWA) en rijen eronder.
 ///
 /// Het label in de smalle hoofdletter boven een stickerkaart met stippellijnen
-/// tussen de rijen. De kaart heeft alleen een schaduw als er iets in te tikken
-/// is ([lifted]); een rij uit [stickerRows] is zelf een sticker en krijgt geen
-/// stippellijn erboven of eronder.
+/// tussen de rijen. Een rij uit [stickerRows] is zelf een sticker en krijgt
+/// geen stippellijn erboven of eronder.
 class RosterSectionCard extends StatelessWidget {
   const RosterSectionCard({
     super.key,
@@ -83,7 +82,6 @@ class RosterSectionCard extends StatelessWidget {
     this.iconColor,
     this.glyph,
     this.trailing,
-    this.lifted = false,
     this.stickerRows = const {},
   });
 
@@ -96,9 +94,6 @@ class RosterSectionCard extends StatelessWidget {
   /// `CardTitle`), in plaats van [icon].
   final GlyphName? glyph;
   final Widget? trailing;
-
-  /// Schaduw onder de kaart: alleen als de rijen tikbaar zijn.
-  final bool lifted;
 
   /// De indexen van rijen die zelf een sticker zijn (jouw rij, licht).
   final Set<int> stickerRows;
@@ -121,7 +116,7 @@ class RosterSectionCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionLabel(title, trailing: trailing, glyph: glyph, icon: icon),
-        AppCard(padding: EdgeInsets.zero, lifted: lifted, child: rows),
+        AppCard(padding: EdgeInsets.zero, child: rows),
       ],
     );
   }

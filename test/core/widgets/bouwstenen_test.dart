@@ -263,7 +263,7 @@ void main() {
       final border =
           theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
       if (!dark) {
-        expect(theme.inputDecorationTheme.fillColor, const Color(0xFFFFFDF4));
+        expect(theme.inputDecorationTheme.fillColor, const Color(0xFFFFFEFA));
       }
       expect(border.borderSide.color, AssistjeDesign.ink);
       expect(border.borderSide.width, AssistjeDesign.stickerBorder);

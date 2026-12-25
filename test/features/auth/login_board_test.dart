@@ -186,7 +186,7 @@ void _expectBoard(WidgetTester tester) {
   final decoration = tester.widget<TextField>(field).decoration!;
   expect(decoration.labelText, isNull);
   expect(decoration.hintText, 'naam@voorbeeld.nl');
-  expect(decoration.fillColor, const Color(0xFFFFFDF4));
+  expect(decoration.fillColor, const Color(0xFFFFFEFA));
   final border = decoration.enabledBorder! as OutlineInputBorder;
   expect(border.borderSide.color, AssistjeDesign.ink);
   expect(border.borderSide.width, AssistjeDesign.stickerBorder);
@@ -297,7 +297,7 @@ void main() {
           matching: find.byKey(const Key('door-note-bubble')),
         ),
       );
-      expect(expiredBubble.color, const Color(0xFFFFFDF4));
+      expect(expiredBubble.color, const Color(0xFFFFFEFA));
       expect(expiredBubble.boxShadow, isNull);
       _expectInkBorder(expiredBubble);
 
@@ -317,7 +317,7 @@ void main() {
           matching: find.byKey(const Key('door-note-bubble')),
         ),
       );
-      expect(errorBubble.color, const Color(0xFFFFFDF4));
+      expect(errorBubble.color, const Color(0xFFFFFEFA));
       _expectInkBorder(errorBubble);
       // Tussen het veld en de knop.
       final errorRect = tester.getRect(error);
@@ -454,7 +454,7 @@ void main() {
       final code = tester.widget<TextField>(
         find.byKey(const Key('login-code')),
       );
-      expect(code.decoration!.fillColor, const Color(0xFFFFFDF4));
+      expect(code.decoration!.fillColor, const Color(0xFFFFFEFA));
       expect(code.decoration!.labelText, isNull);
       expect(find.text('INLOGCODE'), findsOneWidget);
       expect(

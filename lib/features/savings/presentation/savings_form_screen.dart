@@ -96,7 +96,7 @@ class SavingsFormScreen extends ConsumerWidget {
     final title = potId == null
         ? l10n.savingsFormNewTitle
         : l10n.savingsFormEditTitle;
-    // De stickerkop, doorzichtig zodat de maaibanen doorlopen.
+    // De stickerkop, doorzichtig zodat de grond doorloopt.
     return Scaffold(
       key: const ValueKey('savings-form-screen'),
       appBar: SavingsBoardBar(title: title),
@@ -420,7 +420,6 @@ class _SavingsFormState extends State<_SavingsForm> {
           ),
         // Een kaart met velden heeft geen schaduw.
         AppCard(
-          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -540,7 +539,6 @@ class _SavingsFormState extends State<_SavingsForm> {
         ),
         SizedBox(height: gap),
         AppCard(
-          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

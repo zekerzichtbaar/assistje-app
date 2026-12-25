@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -148,19 +149,6 @@ BoxDecoration _cell(WidgetTester tester, String key) =>
             .decoration!
         as BoxDecoration;
 
-/// De inkrand van de (eerste) [AppCard] in of op [of].
-void _expectCardInk(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final material = tester.widget<Material>(
-    inside(card, find.byType(Material)).first,
-  );
-  final side = (material.shape! as RoundedRectangleBorder).side;
-  expect(side.color, AssistjeDesign.ink);
-  expect(side.width, AssistjeDesign.stickerBorder);
-}
-
 void main() {
   setUpAll(loadBoardFonts);
 
@@ -175,8 +163,7 @@ void main() {
       expect(first.left, 18);
       expect(first.right, moreOrLessEquals(width - 18));
       expect(second.top - first.bottom, moreOrLessEquals(14));
-      expectLift(cardShadow(tester, byKey('savings-pot-3')), 3);
-      _expectCardInk(tester, byKey('savings-pot-3'));
+      expectFlatCard(tester, byKey('savings-pot-3'), tappable: true);
       // Het bedrag in Archivo Black.
       final saved = tester.widget<Text>(byKey('savings-pot-3-saved'));
       expect(saved.style?.fontFamily, 'ArchivoBlack');
@@ -197,9 +184,8 @@ void main() {
       expect(grid.top - card.bottom, moreOrLessEquals(14));
 
       // Regel 2: pas en raster plat met inkrand; de kop-knoppen tikbaar.
-      expect(cardShadow(tester, byKey('savings-card')), isEmpty);
-      _expectCardInk(tester, byKey('savings-card'));
-      expect(cardShadow(tester, byKey('savings-grid')), isEmpty);
+      expectFlatCard(tester, byKey('savings-card'), tappable: false);
+      expectFlatCard(tester, byKey('savings-grid'), tappable: false);
       expect(tester.widget(byKey('savings-edit')), isA<StickerIconButton>());
       expect(find.byType(SavingsBoardBar), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
@@ -242,13 +228,12 @@ void main() {
       await _openPot(tester, 7);
       await tester.ensureVisible(byKey('savings-settle'));
       await tester.pumpAndSettle();
-      expect(cardShadow(tester, byKey('savings-settle')), isEmpty);
-      _expectCardInk(tester, byKey('savings-settle'));
+      expectFlatCard(tester, byKey('savings-settle'), tappable: false);
       final icon = tester.widget<Container>(byKey('savings-settle-icon'));
       final face = icon.decoration! as BoxDecoration;
       expect(face.color, AssistjeDesign.peach);
       expectInkBorder(face.border);
-      expect(cardShadow(tester, byKey('savings-oneoff')), isEmpty);
+      expectFlatCard(tester, byKey('savings-oneoff'), tappable: false);
       expect(
         tester.getSize(byKey('savings-remind')).height,
         greaterThanOrEqualTo(52),
@@ -319,11 +304,6 @@ void main() {
       expect(daan.bottom, lessThan(firstCard.top));
       expect(firstCard.left, 18);
 
-      for (final card in tester.widgetList<AppCard>(
-        inside(form, find.byType(AppCard)),
-      )) {
-        expect(card.lifted, isFalse);
-      }
       expect(
         find.ancestor(
           of: byKey('savings-form-without-amount'),

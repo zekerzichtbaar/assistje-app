@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -200,13 +201,7 @@ void main() {
       for (final key in ['wheel-card', 'wheel-participants', 'wheel-recent']) {
         await tester.ensureVisible(byKey(key));
         await tester.pumpAndSettle();
-        expect(cardShadow(tester, byKey(key)), isEmpty, reason: key);
-        final material = tester.widget<Material>(
-          inside(byKey(key), find.byType(Material)).first,
-        );
-        final side = (material.shape! as RoundedRectangleBorder).side;
-        expect(side.color, AssistjeDesign.ink, reason: key);
-        expect(side.width, AssistjeDesign.stickerBorder, reason: key);
+        expectFlatCard(tester, byKey(key), reason: key);
       }
 
       // Tikbaar: draaiknop (52), vulknoppen, koppelen, verwijderen.

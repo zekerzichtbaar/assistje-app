@@ -432,18 +432,14 @@ class _LineupViewState extends ConsumerState<LineupView> {
                 )
               : null,
           picker: picker,
-          field: _StickerField(
-            lifted: canEdit,
-            status: fieldStatus,
-            child: field,
-          ),
+          field: _StickerField(status: fieldStatus, child: field),
           bench: benchWidget,
         ),
       ),
     );
   }
 
-  /// Bord opstelling: alles 18 van de kant, 14 ertussen, op de maaibanen. Het
+  /// Bord opstelling: alles 18 van de kant, 14 ertussen, op de grond. Het
   /// veld heeft de verhouding van het bord (350 hoog bij 354 breed) en krimpt
   /// als de bank er anders niet onder past; de ruimte die overblijft valt onder
   /// de bank. Lager dan [_minFieldHeight] wordt het niet: dan schuift de pagina
@@ -512,24 +508,17 @@ class _LineupViewState extends ConsumerState<LineupView> {
   static const double _minFieldHeight = 230;
 }
 
-/// Het veld als eigen sticker (bord Opstelling, licht): inkrand, ronding 18
-/// en, voor wie kan opstellen, de harde schaduw van 4. Rechtsboven, 16 van
-/// boven en 14 van de kant, het statuslabel.
+/// Het veld als eigen sticker (bord Opstelling, licht): inkrand en ronding
+/// 18, zonder schaduw. Rechtsboven, 16 van boven en 14 van de kant, het
+/// statuslabel.
 class _StickerField extends StatelessWidget {
-  const _StickerField({
-    required this.lifted,
-    required this.status,
-    required this.child,
-  });
+  const _StickerField({required this.status, required this.child});
 
-  /// Tikbaar (bewerken): met schaduw; kijkers zien een rand zonder schaduw.
-  final bool lifted;
   final Widget status;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
     return Container(
       key: const ValueKey('lineup-field-sticker'),
       decoration: BoxDecoration(
@@ -538,7 +527,6 @@ class _StickerField extends StatelessWidget {
           color: AssistjeDesign.ink,
           width: AssistjeDesign.stickerBorder,
         ),
-        boxShadow: lifted ? design.shadow(StickerLift.card) : const [],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(

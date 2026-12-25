@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../profile/profile_fixtures.dart';
@@ -118,14 +119,27 @@ void main() {
       );
     });
 
-    testWidgets('spelers zijn tikbaar (schaduw 4), coaches tonen alleen '
-        '(plat); labels in de smalle hoofdletter in inkt; stippellijnen '
-        'in plaats van haarlijnen', (tester) async {
+    testWidgets('alle groepen plat met inkrand: spelers zijn tikbaar, '
+        'coaches tonen alleen; labels in de smalle hoofdletter in inkt; '
+        'stippellijnen in plaats van haarlijnen', (tester) async {
       await _open(tester, roster: _fullRoster());
-      expectLift(cardShadow(tester, byKey('roster-section-mid')), 3);
-      expectLift(cardShadow(tester, byKey('roster-section-def')), 3);
-      expectLift(cardShadow(tester, byKey('roster-section-guests')), 3);
-      expect(cardShadow(tester, byKey('roster-section-coaches')), isEmpty);
+      for (final key in [
+        'roster-section-mid',
+        'roster-section-def',
+        'roster-section-guests',
+        'roster-section-coaches',
+      ]) {
+        expectFlatCard(tester, byKey(key), reason: key);
+      }
+      // Spelersrijen tikken door naar het detail, coaches niet.
+      expect(
+        tester.widget<InkWell>(byKey('roster-player-14')).onTap,
+        isNotNull,
+      );
+      expect(
+        inside(byKey('roster-section-coaches'), find.byType(InkWell)),
+        findsNothing,
+      );
 
       final label = tester.widget<Text>(
         inside(byKey('roster-section-coaches'), find.byType(Text)).first,
@@ -257,10 +271,14 @@ void main() {
       expect(byKey('roster-vacation-31'), findsOneWidget);
     });
 
-    testWidgets('teamafspraken: tikbare kaart met schaduw 4, crème vak van 40 '
-        'met inkrand, titel 700 16', (tester) async {
+    testWidgets('teamafspraken: tikbare kaart, plat met inkrand, crème vak '
+        'van 40 met inkrand, titel 700 16', (tester) async {
       await _open(tester, roster: _fullRoster());
-      expectLift(cardShadow(tester, byKey('roster-agreements')), 3);
+      expectFlatCard(tester, byKey('roster-agreements'));
+      expect(
+        tester.widget<AppCard>(byKey('roster-agreements')).onTap,
+        isNotNull,
+      );
       final tile = byKey('roster-agreements-tile');
       expect(tester.getSize(tile), const Size(40, 40));
       final box = tester.widget<Container>(tile).decoration! as BoxDecoration;

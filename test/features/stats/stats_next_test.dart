@@ -148,7 +148,6 @@ void main() {
 
       final joris = tester.widget<AppCard>(_key('stats-row-22'));
       expect(joris.tint, isNull);
-      expect(joris.lifted, isTrue);
       expect(joris.onTap, isNotNull);
       expect(
         joris.padding,

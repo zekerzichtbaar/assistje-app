@@ -50,7 +50,6 @@ class EventMotmSection extends StatelessWidget {
       glyph: GlyphName.trophy,
       // De kandidaten zijn zelf stickers; de kaart (en de uitslag) ligt
       // plat.
-      lifted: false,
       trailing: motm.isOpen && closes != null
           ? Text(
               l10n.eventDetailMotmCloses(

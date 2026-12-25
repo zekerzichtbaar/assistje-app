@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
@@ -91,14 +92,6 @@ Future<ProviderContainer> _open(
   return container;
 }
 
-/// De schaduw van [card] (de [AppCard] zelf; licht: leeg = plat).
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder card) {
-  final lift = tester.widget<AnimatedContainer>(
-    find.descendant(of: card, matching: find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
-}
-
 /// Het vlak van een [AppCard] (de [Material] met de vorm).
 RoundedRectangleBorder _cardShape(WidgetTester tester, Finder card) =>
     tester
@@ -116,10 +109,6 @@ void _expectInkBorder(BoxDecoration box) {
   expect(border.top.color, AssistjeDesign.ink);
   expect(border.top.width, AssistjeDesign.stickerBorder);
 }
-
-const _cardShadowOf4 = [
-  BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
-];
 
 void main() {
   setUpAll(_loadFonts);
@@ -181,7 +170,7 @@ void main() {
       final side = _cardShape(tester, steps).side;
       expect(side.color, AssistjeDesign.ink);
       expect(side.width, AssistjeDesign.stickerBorder);
-      expect(_cardShadow(tester, steps), isEmpty);
+      expectFlatCard(tester, steps);
 
       // Tussen de drie stappen twee stippellijnen, geen haarlijnen.
       expect(
@@ -205,7 +194,7 @@ void main() {
       await _open(tester);
 
       final tile = _box(tester, _key('onboarding-step-attendance-tile'));
-      expect(tile.color, const Color(0xFFFFFDF4));
+      expect(tile.color, const Color(0xFFFFFEFA));
       expect(tile.borderRadius, BorderRadius.circular(12));
       _expectInkBorder(tile);
       expect(
@@ -256,14 +245,13 @@ void main() {
       );
     });
 
-    testWidgets('eerste wedstrijd: tikbare sticker, ronding 18, schaduw 4', (
-      tester,
-    ) async {
+    testWidgets('eerste wedstrijd: tikbare sticker, ronding 18, plat met '
+        'inkrand', (tester) async {
       await _open(tester);
       final match = _key('onboarding-next-match');
       expect(tester.widget<AppCard>(match).radius, AssistjeDesign.cardRadius);
       expect(tester.widget<AppCard>(match).onTap, isNotNull);
-      expect(_cardShadow(tester, match), _cardShadowOf4);
+      expectFlatCard(tester, match);
       final title = tester.widget<Text>(find.text('Vogels 3 - Arnhemia 2'));
       expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.fontSize, 16);
@@ -315,7 +303,7 @@ void main() {
       );
     });
 
-    testWidgets('voortgangskaart op de agenda: tikbaar met schaduw 4, '
+    testWidgets('voortgangskaart op de agenda: tikbaar, plat met inkrand, '
         'tegel met inkrand, titel 700 16 en een inkt-pijltje', (tester) async {
       await pumpSignedIn(
         tester,
@@ -325,10 +313,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final card = _key('onboarding-progress-card');
-      expect(_cardShadow(tester, card), _cardShadowOf4);
+      expectFlatCard(tester, card, tappable: true);
       final tile = _box(tester, _key('onboarding-progress-tile'));
       _expectInkBorder(tile);
-      expect(tile.color, const Color(0xFFFFFDF4));
+      expect(tile.color, const Color(0xFFFFFEFA));
       final title = tester.widget<Text>(_key('onboarding-progress-title'));
       expect(title.style!.fontWeight, FontWeight.w700);
       expect(title.style!.fontSize, 16);

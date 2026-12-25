@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -203,9 +204,6 @@ void main() {
       );
       expect(_tilts(tester, _form), 0);
 
-      for (final card in tester.widgetList<AppCard>(cards)) {
-        expect(card.lifted, isFalse);
-      }
       expect(inside(_form, find.byType(StickerDivider)), findsWidgets);
       expectCond(tester.widget<Text>(find.text('DATUM')).style);
       expectCond(tester.widget<Text>(find.text('LOCATIE')).style);
@@ -282,7 +280,7 @@ void main() {
         'klapt open onder een stippellijn', (tester) async {
       await _open(tester);
       final card = byKey('schedule-recur-card');
-      expect(cardShadow(tester, card), isEmpty);
+      expectFlatCard(tester, card);
       expect(inside(card, find.byType(SettingsToggleRow)), findsOneWidget);
       expect(inside(card, find.byType(StickerDivider)), findsNothing);
       await _tap(tester, 'schedule-recurring');

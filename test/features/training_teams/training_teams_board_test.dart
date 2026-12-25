@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'training_teams_fixtures.dart';
@@ -111,17 +112,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Future<void> _closeSheet(WidgetTester tester, Finder inside) async {
   Navigator.of(tester.element(inside)).pop();
   await tester.pumpAndSettle();
-}
-
-/// De schaduw van de [AppCard] in (of op) [of]; licht: leeg = plat.
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final lift = tester.widget<AnimatedContainer>(
-    _in(card, find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
 /// Het vlak van een [EventChoiceSticker] onder [of].
@@ -286,8 +276,8 @@ void main() {
   setUpAll(_loadFonts);
 
   group('partijvorm (licht)', () {
-    testWidgets('18 van de kant, 14 tussen de kaarten; kaarten plat met de '
-        'kop in cond 14', (tester) async {
+    testWidgets('18 van de kant, 14 tussen de kaarten; kaarten plat met '
+        'inkrand en de kop in cond 14', (tester) async {
       await _open(tester);
       final board = tester.getRect(_key('training-board'));
       final result = tester.getRect(_key('training-result'));
@@ -295,7 +285,7 @@ void main() {
       expect(result.left, 18);
       expect(result.top - board.bottom, moreOrLessEquals(14));
       for (final key in ['training-board', 'training-result']) {
-        expect(_cardShadow(tester, _key(key)), isEmpty, reason: key);
+        expectFlatCard(tester, _key(key), reason: key);
       }
       _expectCond(tester, 'INDELING', 14);
       _expectCond(tester, 'UITSLAG', 14);
@@ -306,7 +296,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.getRect(_key('training-scoring')).left, 18);
-      expect(_cardShadow(tester, _key('training-scoring')), isEmpty);
+      expectFlatCard(tester, _key('training-scoring'));
       _expectCond(tester, 'PUNTEN', 14);
     });
 

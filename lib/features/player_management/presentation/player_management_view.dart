@@ -328,14 +328,13 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         state: data.teamLinkState,
         onTap: _openTeamLink,
       ),
-      // Licht (stickervel, regel 2): een kaart met tikbare spelersrijen
-      // heeft schaduw; een kaart met alleen eigen knoppen (trainers zonder
-      // spelersprofiel, toeschouwers) ligt plat.
+      // Licht (stickervel, regel 2): elke kaart ligt plat met inkrand; de
+      // spelersrijen zijn tikbaar, trainers zonder spelersprofiel en
+      // toeschouwers hebben alleen eigen knoppen.
       if (sections.hasTrainers)
         EventSectionCard(
           key: const ValueKey('pm-section-trainers'),
           title: l10n.pmSectionTrainers,
-          lifted: sections.trainerPlayers.isNotEmpty,
           child: rows([
             for (final p in sections.trainerPlayers) (playerTile(p), isSelf(p)),
             for (final trainer in sections.coaches)
@@ -370,7 +369,6 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
           key: const ValueKey('pm-section-spectators'),
           title: l10n.pmSectionSpectators,
           count: data.spectators.length,
-          lifted: false,
           child: rows([
             for (final spectator in data.spectators)
               (

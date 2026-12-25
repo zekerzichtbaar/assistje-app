@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -160,7 +161,7 @@ void main() {
           200,
           scrollable: _scrollable,
         );
-        expect(cardShadow(tester, byKey(key)), isEmpty, reason: key);
+        expectFlatCard(tester, byKey(key), reason: key);
       }
       // De stippellijnen tussen de rijen, nergens een haarlijn.
       expect(
@@ -255,7 +256,7 @@ void main() {
       expectCond(tester.widget<Text>(find.text('TRAINING')).style);
     });
 
-    testWidgets('trainer, geblesseerd: roze kaart zonder schaduw met de '
+    testWidgets('trainer, geblesseerd: roze kaart, plat met inkrand, met de '
         'getekende blessure en de stickerschakelaar', (tester) async {
       await _open(tester, detail: _managed(), trainer: true);
       await tester.scrollUntilVisible(
@@ -263,7 +264,7 @@ void main() {
         200,
         scrollable: _scrollable,
       );
-      expect(cardShadow(tester, byKey('player-injury')), isEmpty);
+      expectFlatCard(tester, byKey('player-injury'));
       expect(_cardFill(tester, 'player-injury'), AssistjeDesign.chosenAbsent);
       expect(
         tester.widget<Glyph>(byKey('player-injury-glyph')).name,
@@ -298,8 +299,10 @@ void main() {
       expect(find.text('Geblesseerd'), findsOneWidget);
     });
 
-    testWidgets('trainer: beheer, vakanties en vaste dagen liggen plat; de '
-        'afwezige dag is roze, de andere wit, geen schaduw', (tester) async {
+    testWidgets('trainer: beheer, vakanties en vaste dagen liggen plat met '
+        'inkrand; de afwezige dag is roze, de andere wit, geen schaduw', (
+      tester,
+    ) async {
       await _open(tester, detail: _managed(), trainer: true);
       for (final key in [
         'player-manage',
@@ -311,7 +314,7 @@ void main() {
           200,
           scrollable: _scrollable,
         );
-        expect(cardShadow(tester, byKey(key)), isEmpty, reason: key);
+        expectFlatCard(tester, byKey(key), reason: key);
       }
       final absent = _box(tester, 'player-absence-day-2');
       expect(absent.color, AssistjeDesign.chosenAbsent);

@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'lineup_fixtures.dart';
@@ -465,7 +466,7 @@ void main() {
           (d) => d.shape == BoxShape.circle && d.color == Colors.white,
         );
 
-    testWidgets('maaibanen zichtbaar: Scaffold doorzichtig', (tester) async {
+    testWidgets('de grond schijnt door: Scaffold doorzichtig', (tester) async {
       await _open(tester);
       expect(
         tester.widget<Scaffold>(_key('lineup-screen')).backgroundColor,
@@ -473,7 +474,7 @@ void main() {
       );
     });
 
-    testWidgets('veld als sticker: rand 1,5, ronding 18, schaduw 4, '
+    testWidgets('veld als sticker: rand 1,5, ronding 18, zonder schaduw, '
         'verhouding van het bord', (tester) async {
       await _open(tester);
       final sticker = _key('lineup-field-sticker');
@@ -482,8 +483,7 @@ void main() {
       expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
       expect((box.border! as Border).top.color, AssistjeDesign.ink);
       expect(box.borderRadius, BorderRadius.circular(18));
-      expect(box.boxShadow!.single.offset, const Offset(0, 3));
-      expect(box.boxShadow!.single.blurRadius, 0);
+      expect(box.boxShadow ?? const <BoxShadow>[], isEmpty);
       final rect = tester.getRect(sticker);
       expect(rect.height, moreOrLessEquals(rect.width * 350 / 354));
 
@@ -605,9 +605,8 @@ void main() {
       // Zonder opgepakte speler geen uitleg in de kop.
       expect(_key('lineup-hint'), findsNothing);
 
-      // Witte sticker met schaduw (er valt iets aan te tikken).
-      final card = tester.widget<AppCard>(_key('lineup-bench-card'));
-      expect(card.lifted, isTrue);
+      // Witte sticker, plat met inkrand (alleen knoppen hebben schaduw).
+      expectFlatCard(tester, _key('lineup-bench-card'));
       // Bankspeler: hetzelfde rondje met schaduw 2.
       final dot = dotOf(tester, _key('lineup-bench-player-60'));
       expect(dot.boxShadow!.single.offset, const Offset(0, 1));
@@ -629,7 +628,7 @@ void main() {
       expect(plank, isEmpty);
     });
 
-    testWidgets('kijkstand: veld en bank zonder schaduw', (tester) async {
+    testWidgets('kijkstand: veld en bank plat met inkrand', (tester) async {
       await _open(
         tester,
         editor: false,
@@ -641,8 +640,10 @@ void main() {
       final box =
           tester.widget<Container>(_key('lineup-field-sticker')).decoration!
               as BoxDecoration;
-      expect(box.boxShadow, isEmpty);
-      expect(tester.widget<AppCard>(_key('lineup-bench-card')).lifted, isFalse);
+      expect(box.boxShadow ?? const <BoxShadow>[], isEmpty);
+      expect((box.border! as Border).top.color, AssistjeDesign.ink);
+      expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
+      expectFlatCard(tester, _key('lineup-bench-card'));
     });
   });
 

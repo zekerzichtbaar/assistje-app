@@ -27,13 +27,8 @@ class EventResponsesCard extends StatelessWidget {
     this.guestsPresent = 0,
     this.staffPresent = 0,
     this.footer,
-    this.lifted = true,
     this.kindColors = false,
   });
-
-  /// Schaduw onder de kaart. Het wedstrijddetail zet hem uit: de opkomst
-  /// informeert alleen (regel 2 van het stickervel).
-  final bool lifted;
 
   /// De balk en de stippen in de soortkleuren van de agenda (aanwezig
   /// veldgroen, afwezig roze, kijken ijs; nooit rood), zoals het reactiebalkje
@@ -86,7 +81,6 @@ class EventResponsesCard extends StatelessWidget {
     return EventSectionCard(
       key: const ValueKey('event-responses'),
       title: l10n.eventDetailResponsesTitle,
-      lifted: lifted,
       // "12/16 gereageerd" met het aantal vet; voorgelezen als
       // "12 van 16 gereageerd".
       trailing: Semantics(

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'settings_fixtures.dart';
@@ -60,20 +61,6 @@ Future<void> _tab(WidgetTester tester, String label) async {
   await _tap(tester, _key('settings-tab-option-${_tabs[label]}'));
 }
 
-/// De schaduw van [card] (een [AppCard]; licht: leeg = plat).
-List<BoxShadow> _shadow(WidgetTester tester, Finder card) {
-  final lift = tester.widget<AnimatedContainer>(
-    find.descendant(of: card, matching: find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
-}
-
-/// De schaduw van de [AppCard] in [of].
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) => _shadow(
-  tester,
-  find.descendant(of: of, matching: find.byType(AppCard)).first,
-);
-
 BoxDecoration _faceOf(WidgetTester tester, Finder tile, String faceKey) =>
     tester
             .widget<AnimatedContainer>(
@@ -119,8 +106,8 @@ void main() {
         find.descendant(of: card, matching: find.byType(SectionCard)),
         findsNothing,
       );
-      expect(_cardShadow(tester, card), isEmpty);
-      expect(_cardShadow(tester, _key('settings-ical-card')), isEmpty);
+      expectFlatCard(tester, card);
+      expectFlatCard(tester, _key('settings-ical-card'));
       // Wel de inkrand van een sticker.
       final face = tester.widget<Material>(
         find
@@ -200,7 +187,7 @@ void main() {
       );
       final box = tester.widget<Container>(inset).decoration! as BoxDecoration;
       expect(box.color, AssistjeTokens.of(tester.element(inset)).raised);
-      expect(box.color, const Color(0xFFFFFDF4));
+      expect(box.color, const Color(0xFFFFFEFA));
       _expectInkBorder(box);
       expect(box.boxShadow, isNull);
       final title = tester.widget<Text>(find.text('Logo tot de rand'));
@@ -259,7 +246,7 @@ void main() {
         ),
       );
       expect(detail.style!.fontSize, 13);
-      expect(_cardShadow(tester, geld), isEmpty);
+      expectFlatCard(tester, geld);
       expect(
         find.descendant(of: geld, matching: find.byType(StickerSwitch)),
         findsNWidgets(3),
@@ -270,7 +257,7 @@ void main() {
       );
       final box = tester.widget<Container>(inset).decoration! as BoxDecoration;
       _expectInkBorder(box);
-      expect(box.color, const Color(0xFFFFFDF4));
+      expect(box.color, const Color(0xFFFFFEFA));
       // Gastspelers: rijen gescheiden door een stippellijn.
       expect(
         find.descendant(
@@ -300,7 +287,7 @@ void main() {
       final box =
           tester.widget<Container>(_key('settings-clean-sheet')).decoration!
               as BoxDecoration;
-      expect(box.color, const Color(0xFFFFFDF4));
+      expect(box.color, const Color(0xFFFFFEFA));
       _expectInkBorder(box);
       expect(box.boxShadow, isNull);
     });
@@ -335,11 +322,11 @@ void main() {
         findsOneWidget,
       );
       expect(tester.getSize(_key('settings-rsvp-save')).height, 52);
-      expect(_cardShadow(tester, _key('settings-rsvp-match')), isEmpty);
+      expectFlatCard(tester, _key('settings-rsvp-match'));
     });
 
     testWidgets('Seizoen: rijen als op Profiel, afgesloten als labeltje, '
-        'de link naar /seasons tikbaar met schaduw', (tester) async {
+        'de link naar /seasons tikbaar, plat met inkrand', (tester) async {
       await _open(
         tester,
         settings: SettingsFixtures.settings(
@@ -396,9 +383,7 @@ void main() {
       expect(find.text('AFGESLOTEN'), findsOneWidget);
 
       final link = _key('settings-open-seasons');
-      expect(_shadow(tester, link), [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
-      ]);
+      expectFlatCard(tester, link, tappable: true);
       expect(tester.getSize(link).height, greaterThanOrEqualTo(54));
       expect(
         find.descendant(of: link, matching: find.byType(Glyph)),
@@ -420,29 +405,31 @@ void main() {
         ),
       );
       final box = panel.decoration! as BoxDecoration;
-      expect(box.color, const Color(0xFFFFFDF4));
+      expect(box.color, const Color(0xFFFFFEFA));
       _expectInkBorder(box);
       expect(box.boxShadow, isNull);
       expect(find.byType(DaanBubble), findsNothing);
 
-      // De diensttypes liggen plat: je kunt ze niet wijzigen.
+      // De diensttypes liggen plat en zijn niet tikbaar: je kunt ze niet
+      // wijzigen.
       await _tab(tester, 'Diensten');
-      expect(_shadow(tester, _key('settings-duty-list')), isEmpty);
+      expectFlatCard(tester, _key('settings-duty-list'));
+      expect(tester.widget<InkWell>(_key('settings-duty-12')).onTap, isNull);
     });
 
-    testWidgets('Diensten: lijst tikbaar met schaduw, tekening in een crème '
+    testWidgets('Diensten: lijst plat met inkrand, tekening in een crème '
         'vak, soorten als labeltjes, prullenbak in dangerText', (tester) async {
       await _open(tester);
       await _tab(tester, 'Diensten');
-      expect(_shadow(tester, _key('settings-duty-list')), [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
-      ]);
+      // De kaart ligt plat; de rijen zelf zijn tikbaar (wijzigen).
+      expectFlatCard(tester, _key('settings-duty-list'));
       final row = _key('settings-duty-12');
+      expect(tester.widget<InkWell>(row).onTap, isNotNull);
       final glyph =
           tester.widget<Container>(_key('settings-duty-glyph-12')).decoration!
               as BoxDecoration;
       _expectInkBorder(glyph);
-      expect(glyph.color, const Color(0xFFFFFDF4));
+      expect(glyph.color, const Color(0xFFFFFEFA));
       final name = tester.widget<Text>(
         find.descendant(of: row, matching: find.text('Wassen')),
       );

@@ -109,7 +109,6 @@ class EventCarpoolSection extends StatelessWidget {
       icon: PhosphorIconsDuotone.car,
       glyph: GlyphName.car,
       // De lijst informeert; de knop eronder is de sticker.
-      lifted: false,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

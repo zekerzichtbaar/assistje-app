@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'pm_fixtures.dart';
@@ -23,7 +24,7 @@ import 'pm_fixtures.dart';
 // was; de QR staat in beide op wit.
 
 const _link = 'GET /teams/3/teamlink';
-const _cream = Color(0xFFFFFDF4);
+const _cream = Color(0xFFFFFEFA);
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
@@ -81,17 +82,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
-}
-
-/// De schaduw van de [AppCard] in (of op) [of]; licht: leeg = plat.
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final lift = tester.widget<AnimatedContainer>(
-    _in(card, find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
 /// Het vlak van een stickerknop ([AppButtonBase]) onder [button].
@@ -241,7 +231,7 @@ void main() {
     testWidgets('de link: platte kaart, de url crème met inkrand, delen 52 '
         'in de clubkleur, de rest witte stickers met schaduw', (tester) async {
       await _open(tester);
-      expect(_cardShadow(tester, _key('tl-active')), isEmpty);
+      expectFlatCard(tester, _key('tl-active'));
       final url = _box(tester, _key('tl-url-box'));
       expect(url.color, _cream);
       _expectInk(url.border);
@@ -277,7 +267,7 @@ void main() {
       await _open(tester);
       expect(tester.widget(_key('tl-joined')), isA<SettingsSection>());
       expect(find.text('VIA DE LINK BINNENGEKOMEN'), findsOneWidget);
-      expect(_cardShadow(tester, _key('tl-joined')), isEmpty);
+      expectFlatCard(tester, _key('tl-joined'));
       expect(
         _in(_key('tl-joined'), find.byType(StickerDivider)),
         findsOneWidget,
@@ -310,7 +300,7 @@ void main() {
         findsOneWidget,
       );
       final card = _key('tl-revoked');
-      expect(_cardShadow(tester, card), isEmpty);
+      expectFlatCard(tester, card);
       final disc = _box(tester, _key('tl-state-disc'));
       expect(disc.color, AssistjeDesign.chosenAbsent);
       _expectInk(disc.border);

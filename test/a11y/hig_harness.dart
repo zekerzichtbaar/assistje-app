@@ -7,7 +7,6 @@ import 'dart:ui' as ui;
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
-import 'package:assistje/core/widgets/striped_background.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -249,11 +248,6 @@ void registerAudit(List<AuditScreen> screens) {
               tester.view.reset();
               tester.platformDispatcher.clearTextScaleFactorTestValue();
             });
-
-            // Effen grond in de donkerste maaibaan: de contrastmeting kent maar
-            // één achtergrondkleur en zou anders de twee banen verwarren.
-            StripedBackground.debugSolidGround = true;
-            addTearDown(() => StripedBackground.debugSolidGround = false);
 
             // Layoutfouten verzamelen in plaats van meteen te falen.
             final layoutErrors = <String>[];

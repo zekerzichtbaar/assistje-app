@@ -34,8 +34,8 @@ abstract final class DoorBoardColors {
   /// Placeholder in een veld (`muted`).
   static const Color muted = Color(0xFF4A544C);
 
-  /// De crème-witte invoer van de app (`raised`).
-  static const Color input = Color(0xFFFFFDF4);
+  /// De warm-witte invoer van de app (`raised`).
+  static const Color input = Color(0xFFFFFEFA);
 }
 
 /// Het lichte stickerontwerp, los van het thema: de deur is altijd licht.

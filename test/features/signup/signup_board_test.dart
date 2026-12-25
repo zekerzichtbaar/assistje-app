@@ -304,7 +304,7 @@ void _expectDaanNote(WidgetTester tester, String text, {bool error = false}) {
     matching: find.byKey(const Key('door-note-bubble')),
   );
   final deco = _decoration(tester, bubble);
-  expect(deco.color, const Color(0xFFFFFDF4));
+  expect(deco.color, const Color(0xFFFFFEFA));
   expect(deco.boxShadow, isNull);
   _expectInkBorder(deco);
   final note = find.ancestor(of: bubble, matching: find.byType(DoorBoardNote));
@@ -332,7 +332,7 @@ void _expectField(WidgetTester tester, Key key, String label, {String? hint}) {
   final decoration = tester.widget<TextField>(field).decoration!;
   expect(decoration.labelText, isNull);
   expect(decoration.errorText, isNull);
-  expect(decoration.fillColor, const Color(0xFFFFFDF4));
+  expect(decoration.fillColor, const Color(0xFFFFFEFA));
   final border = decoration.enabledBorder! as OutlineInputBorder;
   expect(border.borderSide.color, AssistjeDesign.ink);
   expect(border.borderSide.width, AssistjeDesign.stickerBorder);
@@ -521,7 +521,7 @@ void main() {
         find.byKey(const ValueKey('signup-venue-2')),
       );
       expect(venue.decoration!.labelText, isNull);
-      expect(venue.decoration!.fillColor, const Color(0xFFFFFDF4));
+      expect(venue.decoration!.fillColor, const Color(0xFFFFFEFA));
 
       _expectInkButton(
         tester,
@@ -660,7 +660,7 @@ void main() {
         tester,
         _panelFace(find.byKey(const Key('signup-code-email'))),
       );
-      expect(email.color, const Color(0xFFFFFDF4));
+      expect(email.color, const Color(0xFFFFFEFA));
       expect(email.boxShadow, isNull);
       _expectInkBorder(email);
       _expectInkButton(

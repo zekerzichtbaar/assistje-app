@@ -342,7 +342,6 @@ class FinesInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    lifted: false,
     padding: EdgeInsets.zero,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -320,7 +320,6 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
         ),
       EventResponsesCard(
         // De opkomst informeert (plat) in de soortkleuren.
-        lifted: false,
         kindColors: true,
         counts: attendance.counts,
         playerCounts: attendance.playerCounts,
@@ -348,7 +347,6 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
         AppCard(
           key: const ValueKey('attendance-list'),
           padding: EdgeInsets.zero,
-          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

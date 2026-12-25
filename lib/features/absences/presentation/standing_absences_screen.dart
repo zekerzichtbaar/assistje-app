@@ -162,7 +162,6 @@ class _StandingAbsencesScreenState
         child: AppCard(
           key: const ValueKey('standing-card'),
           padding: EdgeInsets.zero,
-          lifted: false,
           child: Column(
             children: [
               for (final (index, weekday) in choices.indexed) ...[

@@ -211,7 +211,7 @@ typedef LiveOption = ({
 });
 
 /// Een groep keuzes in een sheet (veld, bank, alle spelers): een witte
-/// sticker met schaduw 4 (elke rij is tikbaar) en stippellijnen ertussen;
+/// kaart met inkrand (elke rij is tikbaar) en stippellijnen ertussen;
 /// de gekozen rij zon-geel met een vink. [title] als smalle kop erboven.
 class LiveOptionGroup extends StatelessWidget {
   const LiveOptionGroup({super.key, required this.options, this.title});

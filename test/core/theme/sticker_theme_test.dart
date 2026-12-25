@@ -1,7 +1,6 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
-import 'package:assistje/core/widgets/striped_background.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +26,7 @@ void main() {
     expect(dark.colorScheme.primary, const Color(0xFF13EC86));
     expect(dark.colorScheme.onPrimary, const Color(0xFF000000));
     expect(t.surface, const Color(0xFF2E3F35));
-    expect(t.sunken, StripedBackground.groundDark);
+    expect(t.sunken, const Color(0xFF1D2B23));
     expect(t.ink, AssistjeDesign.paper);
   });
 

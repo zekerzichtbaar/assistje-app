@@ -13,7 +13,6 @@ import '../../../../core/widgets/day_header.dart';
 import '../../../../core/widgets/glyph.dart';
 import '../../../../core/widgets/network_logo.dart';
 import '../../../../core/widgets/sticker_divider.dart';
-import '../../../../core/widgets/sticker_progress_bar.dart';
 import '../../../../core/widgets/sticker_tag.dart';
 import '../../../../core/widgets/team_name_line.dart';
 import '../../../../core/widgets/tilted_tile.dart';
@@ -210,12 +209,13 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
       final Color fg;
       final Border border;
       var shadow = const <BoxShadow>[];
-      // Bord Agenda (`.dot`): wit met inkrand; gekozen in de kleur van
-      // het antwoord met de schaduw van een rondje. Nooit rood.
+      // Bord Agenda (`.dot`): wit met een zachte rand; gekozen in de kleur
+      // van het antwoord, met inkrand en de schaduw van een rondje. Nooit
+      // rood.
       bg = chosen ? b4RsvpKindColor(option) : design.chip;
       fg = AssistjeDesign.inkOn(bg);
       border = Border.all(
-        color: AssistjeDesign.ink,
+        color: chosen ? AssistjeDesign.ink : design.softEdge,
         width: AssistjeDesign.stickerBorder,
       );
       if (chosen) shadow = design.shadow(StickerLift.dot);
@@ -385,72 +385,124 @@ class B4StatusLine extends StatelessWidget {
   }
 }
 
-/// De reacties als klein statusbalkje onder "12 aanwezig": groen aanwezig,
-/// rood afwezig, blauw kijken, grijs nog open — met een inktrandje.
-/// Daarachter alleen wat ontbreekt ("5 open"), of "compleet".
-class B4RespondedLine extends StatelessWidget {
-  const B4RespondedLine({super.key, required this.counts});
+/// De opkomst als één sticker: links veldgroen "7 ERBIJ", rechts wit
+/// "11 OPEN" (of "COMPLEET"), met een inklijntje ertussen. Kijkers tellen
+/// niet als erbij en niet als open. Afwezig en kijken staan op de
+/// eventpagina.
+///
+/// Past hij niet (grote tekst, smalle kaart), dan schaalt hij als geheel
+/// mee. Kwam jij er net bij ([bump] > 0), dan wipt hij één keer
+/// (`count-bump`). VoiceOver leest de tellingen.
+class B4TurnoutBar extends StatelessWidget {
+  const B4TurnoutBar({
+    super.key,
+    required this.counts,
+    required this.coming,
+    required this.comingText,
+    this.bump = 0,
+  });
 
   final AttendanceCounts counts;
 
+  /// Het getal links: koppen, met gasten (en bij een activiteit staf).
+  final int coming;
+
+  /// "11 aanwezig", voor VoiceOver.
+  final String comingText;
+  final int bump;
+
+  static const double _radius = 7;
+
   @override
   Widget build(BuildContext context) {
-    final design = AssistjeDesign.of(context);
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final dark = AssistjeDesign.of(context).dark;
-    final total = counts.total;
-    // De soortkleuren van het bord (afwezig roze, nooit rood) op een witte
-    // baan.
-    final parts = <(int, Color)>[
-      (counts.present, b4RsvpKindColor(AttendanceStatus.present)),
-      (counts.absent, b4RsvpKindColor(AttendanceStatus.absent)),
-      (counts.nonplay, b4RsvpKindColor(AttendanceStatus.nonplay)),
-    ];
+    final design = AssistjeDesign.of(context);
+    final complete = counts.pending == 0;
+    final still = MediaQuery.disableAnimationsOf(context);
 
-    final bar = SizedBox(
-      width: 44,
-      child: StickerBar(
-        height: 8,
-        track: design.barTrack,
-        parts: [
-          if (total > 0)
-            for (final (n, color) in parts) (n / total, color),
-        ],
+    TextStyle cond(Color color) => DesignType.cond(
+      fontSize: 13,
+      color: color,
+      height: 1,
+      letterSpacing: 13 * 0.04,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    // 1,5 extra rondom: de rand ligt óver de vlakken.
+    const half = EdgeInsets.fromLTRB(8, 5, 8, 5);
+    const edge = BorderSide(
+      color: AssistjeDesign.ink,
+      width: AssistjeDesign.stickerBorder,
+    );
+
+    final left = Container(
+      key: const ValueKey('b4-there'),
+      color: coming > 0 ? AssistjeDesign.grass : design.chip,
+      padding: half,
+      child: Text(
+        l10n.agendaB4There(coming).toUpperCase(),
+        maxLines: 1,
+        style: cond(coming > 0 ? AssistjeDesign.ink : t.ink),
+      ),
+    );
+    final right = Container(
+      color: design.chip,
+      padding: half,
+      child: Text(
+        (complete ? l10n.agendaB4Complete : l10n.agendaB4Open(counts.pending))
+            .toUpperCase(),
+        maxLines: 1,
+        style: cond(complete ? design.gain : t.muted),
       ),
     );
 
-    return Semantics(
-      label: l10n.agendaB4ResponsesLabel(
-        counts.present,
-        counts.absent,
-        counts.nonplay,
-        counts.pending,
+    // De rand ligt óver de vlakken (foregroundDecoration), en de vlakken
+    // zijn binnen de rand afgerond: zo lopen de hoeken netjes rond.
+    Widget sticker = Container(
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(_radius),
+        border: const Border.fromBorderSide(edge),
       ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_radius),
+        child: IntrinsicHeight(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              left,
+              Container(width: AssistjeDesign.stickerBorder, color: edge.color),
+              right,
+            ],
+          ),
+        ),
+      ),
+    );
+    sticker = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: sticker,
+    );
+    if (bump > 0 && !still) {
+      sticker = TweenAnimationBuilder<double>(
+        key: ValueKey('b4-there-bump-$bump'),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 500),
+        builder: (context, v, child) => Transform.scale(
+          scale: 1 + 0.08 * math.sin(math.pi * v),
+          alignment: Alignment.centerLeft,
+          child: child,
+        ),
+        child: sticker,
+      );
+    }
+
+    return Semantics(
+      label:
+          '$comingText. ${l10n.agendaB4ResponsesLabel(counts.present, counts.absent, counts.nonplay, counts.pending)}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Row(
-          children: [
-            bar,
-            const SizedBox(width: 6),
-            Text(
-              counts.pending > 0
-                  ? l10n.agendaB4Open(counts.pending)
-                  : l10n.agendaB4Complete,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: counts.pending > 0
-                    ? t.muted
-                    : (dark
-                          ? AssistjeDesign.of(context).gain
-                          : const Color(0xFF138A54)),
-              ),
-            ),
-          ],
-        ),
+        child: Align(alignment: Alignment.centerLeft, child: sticker),
       ),
     );
   }
@@ -911,6 +963,14 @@ class _B4EventRowState extends State<B4EventRow> {
     final autoAbsent = !isPast && canRsvp && (injuredOut || e.inVacation);
     final myStatus = e.myStatus;
 
+    Widget turnout() => B4TurnoutBar(
+      key: const ValueKey('b4-turnout'),
+      counts: counts,
+      coming: coming,
+      comingText: comingText,
+      bump: _bump,
+    );
+
     final Widget? status;
     if (e.isCancelled) {
       status = B4StatusLine(tone: B4LineTone.alert, text: l10n.agendaCancelled);
@@ -929,12 +989,13 @@ class _B4EventRowState extends State<B4EventRow> {
               : l10n.agendaB4SpectatorsWelcome,
         );
       } else {
-        status = !isPast && total > 0 ? B4RespondedLine(counts: counts) : null;
+        status = !isPast && total > 0 ? turnout() : null;
       }
     } else if (!isPast && total > 0) {
-      // Ook als jij nog moet reageren: het balkje. Dat jij nog moet kiezen
-      // zie je aan het gele vakje om de knoppen ([B4RsvpDots.waiting]).
-      status = B4RespondedLine(counts: counts);
+      // Ook als jij nog moet reageren: de opkomstbalk. Dat jij nog moet
+      // kiezen zie je aan het gele vakje om de knoppen
+      // ([B4RsvpDots.waiting]).
+      status = turnout();
     } else {
       status = null;
     }
@@ -1122,8 +1183,8 @@ class _B4EventRowState extends State<B4EventRow> {
   /// eruit springt (keuze gebruiker; op het bord was de hele training lila).
   /// Een training houdt zijn lila in het rondje om de klok. Links de tekening
   /// (de dag staat in de dagkop), dan de titel in Archivo Black 17 met
-  /// daaronder "20:00 · [11 ER]", en wat de app meer weet (afgelast, het
-  /// reactiebalkje); rechts de rondjes.
+  /// daaronder "20:00 · [11 ER]", of de tijd met de opkomstbalk eronder, en
+  /// wat de app meer weet (afgelast); rechts de rondjes.
   Widget _sticker(
     BuildContext context, {
     required String title,
@@ -1151,15 +1212,15 @@ class _B4EventRowState extends State<B4EventRow> {
     // om hun 40, dus met rondjes 2 minder rondom.
     final edge = dots == null ? 12.0 : 10.0;
 
-    return AnimatedContainer(
+    // Een gewone kaart: rand zonder schaduw, ingedrukt krimpt hij een tikje.
+    // Alleen de wedstrijdkaart ligt als hoofdmoment op een schaduw.
+    final sticker = AnimatedContainer(
       key: const ValueKey('b4-event-sticker'),
       duration: const Duration(milliseconds: 120),
       padding: EdgeInsets.fromLTRB(14, edge, edge, edge),
-      transform: AppCard.pressedTransform(context, pressed: _pressed),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
-        boxShadow: AppCard.shadow(context, pressed: _pressed),
       ),
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
@@ -1202,22 +1263,27 @@ class _B4EventRowState extends State<B4EventRow> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 4,
-                  runSpacing: 2,
-                  children: [
-                    Text('$time ·', style: cond),
-                    _ThereChip(
-                      key: const ValueKey('b4-there'),
-                      text: l10n.agendaB4There(coming).toUpperCase(),
-                      semanticLabel: comingText,
-                      filled: coming > 0,
-                      bump: _bump,
-                      style: cond,
-                    ),
-                  ],
-                ),
+                // Met de opkomstbalk staat het aantal daarin; anders het
+                // labeltje achter de tijd.
+                if (status is B4TurnoutBar)
+                  Text(time, style: cond)
+                else
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    runSpacing: 2,
+                    children: [
+                      Text('$time ·', style: cond),
+                      _ThereChip(
+                        key: const ValueKey('b4-there'),
+                        text: l10n.agendaB4There(coming).toUpperCase(),
+                        semanticLabel: comingText,
+                        filled: coming > 0,
+                        bump: _bump,
+                        style: cond,
+                      ),
+                    ],
+                  ),
                 ?status,
               ],
             ),
@@ -1225,6 +1291,12 @@ class _B4EventRowState extends State<B4EventRow> {
           if (dots != null) ...[const SizedBox(width: 10), dots],
         ],
       ),
+    );
+    return AnimatedScale(
+      scale: _pressed ? AppCard.pressedScale : 1,
+      duration: Duration(milliseconds: _pressed ? 90 : 160),
+      curve: Curves.easeOut,
+      child: sticker,
     );
   }
 
@@ -1265,6 +1337,8 @@ class _B4EventRowState extends State<B4EventRow> {
     // `padding: 10px 12px 10px 14px; gap: 10px`; de rondjes hebben een
     // tikvlak van 44 om hun 40, dus daar 2 minder.
     final edge = trailing is B4RsvpDots ? 2.0 : 0.0;
+    // Met de opkomstbalk staat het aantal daarin.
+    final turnout = status is B4TurnoutBar;
 
     final lines = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1277,20 +1351,25 @@ class _B4EventRowState extends State<B4EventRow> {
           children: [
             if (meetAt != null)
               Text(
-                '${l10n.agendaB4MeetAtLabel(meetAt).toUpperCase()} ·',
+                '${l10n.agendaB4MeetAtLabel(meetAt).toUpperCase()}'
+                '${turnout ? '' : ' ·'}',
                 semanticsLabel: l10n.agendaB4MeetAtLabel(meetAt),
                 style: cond,
               ),
-            _ThereChip(
-              key: const ValueKey('b4-there'),
-              text: l10n.agendaB4There(coming).toUpperCase(),
-              semanticLabel: comingText,
-              filled: coming > 0,
-              bump: _bump,
-              style: cond,
-            ),
+            if (!turnout)
+              _ThereChip(
+                key: const ValueKey('b4-there'),
+                text: l10n.agendaB4There(coming).toUpperCase(),
+                semanticLabel: comingText,
+                filled: coming > 0,
+                bump: _bump,
+                style: cond,
+              ),
           ],
         ),
+        // De opkomst direct onder het verzamelen, zoals onder de tijd van een
+        // training; een andere regel (afgelast, kijkers) onderaan.
+        if (turnout) status,
         if (carpool != null) ...[
           const SizedBox(height: 3),
           Text(
@@ -1299,7 +1378,7 @@ class _B4EventRowState extends State<B4EventRow> {
             style: TextStyle(fontSize: 13, height: 1.3, color: t.muted),
           ),
         ],
-        ?status,
+        if (!turnout) ?status,
       ],
     );
 
@@ -1355,8 +1434,9 @@ class _B4EventRowState extends State<B4EventRow> {
   }
 }
 
-/// Het labeltje "11 ER" achter de tijd (bord Agenda): veldgroen met inkrand
-/// (regel 3: aanwezig), wit als er nog niemand komt. Kwam jij er net bij
+/// Het labeltje "11 ER" achter de tijd (bord Agenda): veldgroen (regel 3:
+/// aanwezig), grijs als er nog niemand komt. Zonder rand: de kaart heeft er
+/// al een. Kwam jij er net bij
 /// ([bump] > 0), dan wipt het één keer (`count-bump`). VoiceOver leest
 /// "11 aanwezig".
 class _ThereChip extends StatelessWidget {
@@ -1378,15 +1458,11 @@ class _ThereChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget chip = Container(
-      // `border: 1.5px; border-radius: 6px; padding: 0 5px`.
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      // `border-radius: 6px; padding: 1px 6px`.
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
-        color: filled ? AssistjeDesign.grass : AssistjeDesign.of(context).chip,
+        color: filled ? AssistjeDesign.grass : AssistjeTokens.of(context).track,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
-        ),
       ),
       child: Text(
         text,
@@ -1589,7 +1665,6 @@ class B4DutySticker extends StatelessWidget {
 
     return AppCard(
       tint: AssistjeDesign.peach,
-      lifted: onTap != null,
       onTap: onTap,
       // `padding: 10px 12px 10px 14px; gap: 12px`.
       padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
@@ -1691,7 +1766,6 @@ class B4BirthdayRow extends StatelessWidget {
     return AppCard(
       key: const ValueKey('b4-birthday-sticker'),
       tint: AssistjeDesign.sun,
-      lifted: false,
       padding: EdgeInsets.zero,
       child: Stack(
         children: [

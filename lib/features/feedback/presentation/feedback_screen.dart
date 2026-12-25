@@ -182,7 +182,6 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         AppCard(
           key: const ValueKey('feedback-list-card'),
           padding: EdgeInsets.zero,
-          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: tiles,

@@ -416,7 +416,6 @@ class ScheduleToggleCard extends StatelessWidget {
             },
     );
     return AppCard(
-      lifted: false,
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

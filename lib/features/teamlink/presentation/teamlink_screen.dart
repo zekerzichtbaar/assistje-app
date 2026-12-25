@@ -266,7 +266,6 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
     if (link == null) {
       linkCard = AppCard(
         key: ValueKey('tl-${revoked ? 'revoked' : 'expired'}'),
-        lifted: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -331,7 +330,6 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
       linkCard = AppCard(
         key: const ValueKey('tl-active'),
         // Alleen informatie; de knoppen erin zijn de stickers.
-        lifted: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

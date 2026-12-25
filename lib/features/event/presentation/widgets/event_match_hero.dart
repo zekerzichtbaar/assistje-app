@@ -188,7 +188,6 @@ class _EventMatchHeroState extends State<EventMatchHero> {
     final card = AppCard(
       key: const ValueKey('event-match-hero'),
       padding: EdgeInsets.zero,
-      lifted: open != null,
       onTap: open,
       child: content,
     );

@@ -558,7 +558,6 @@ void main() {
       // Geen rijen in één kaart meer: elke beurt is een eigen sticker.
       for (final id in [120, 121]) {
         final card = tester.widget<AppCard>(_key('duties-assignment-$id'));
-        expect(card.lifted, isTrue);
         // De kaartronding van het thema (18 in licht).
         expect(card.radius, isNull);
       }

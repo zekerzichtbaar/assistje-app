@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'fines_fixtures.dart';
@@ -77,14 +78,6 @@ TextStyle _style(WidgetTester tester, Finder finder) {
       ? finder
       : find.descendant(of: finder, matching: find.byType(Text)).first;
   return tester.widget<Text>(text).style!;
-}
-
-/// De harde schaduw onder een [AppCard] (leeg = geen schaduw).
-List<BoxShadow> _shadow(WidgetTester tester, Finder card) {
-  final box = tester.widget<AnimatedContainer>(
-    find.descendant(of: card, matching: find.byType(AnimatedContainer)).first,
-  );
-  return (box.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
 /// Het vlak van een [StickerChoicePill].
@@ -175,7 +168,9 @@ void main() {
     });
 
     testWidgets('persoon (penningmeester): kop met avatar en roze open-pil, '
-        'boetes in één tikbare kaart met schaduw', (tester) async {
+        'boetes in één kaart met tikbare rijen, plat met inkrand', (
+      tester,
+    ) async {
       await _open(
         tester,
         setup: (http) =>
@@ -217,10 +212,10 @@ void main() {
       expect(openText.color, finesOwedInk);
       expect(openText.fontFamily, 'ArchivoNarrow');
 
-      // De boetes: één kaart, tikbaar (penningmeester) en dus met schaduw.
+      // De boetes: één kaart, plat met inkrand; de rijen zijn tikbaar
+      // (penningmeester).
       final list = _key('person-fines-list');
-      expect(tester.widget<AppCard>(list).lifted, isTrue);
-      expect(_shadow(tester, list), isNotEmpty);
+      expectFlatCard(tester, list);
       expect(
         find.descendant(of: list, matching: _key('fine-501')),
         findsOneWidget,
@@ -255,8 +250,8 @@ void main() {
       expect(amount, findsOneWidget);
     });
 
-    testWidgets('persoon (speler): de kaart informeert alleen, dus zonder '
-        'schaduw en niet tikbaar', (tester) async {
+    testWidgets('persoon (speler): de kaart informeert alleen, dus plat '
+        'met inkrand en niet tikbaar', (tester) async {
       await _open(
         tester,
         membership: _player,
@@ -265,8 +260,7 @@ void main() {
       await _tap(tester, _key('fines-row-p17'));
 
       final list = _key('person-fines-list');
-      expect(tester.widget<AppCard>(list).lifted, isFalse);
-      expect(_shadow(tester, list), isEmpty);
+      expectFlatCard(tester, list, tappable: false);
       expect(
         find.descendant(of: list, matching: find.byType(InkWell)),
         findsNothing,
@@ -395,8 +389,7 @@ void main() {
           of: card,
           matching: find.byType(AppCard),
         );
-        expect(tester.widget<AppCard>(appCard).lifted, isFalse);
-        expect(_shadow(tester, appCard), isEmpty);
+        expectFlatCard(tester, appCard);
       }
       expect(
         find.ancestor(
@@ -431,55 +424,58 @@ void main() {
       );
     });
 
-    testWidgets('Beheer: tikbare stickerrijen met schaduw, tekening links, '
-        'Figtree 700 en een tikvlak van minstens 44', (tester) async {
-      await _open(tester);
-      await _manage(tester);
+    testWidgets(
+      'Beheer: tikbare stickerrijen plat met inkrand, tekening links, '
+      'Figtree 700 en een tikvlak van minstens 44',
+      (tester) async {
+        await _open(tester);
+        await _manage(tester);
 
-      for (final key in [
-        'fines-manage-types',
-        'fines-manage-rename',
-        'fines-manage-new-period',
-      ]) {
-        final card = find.descendant(
-          of: _key(key),
-          matching: find.byType(AppCard),
-        );
-        final appCard = tester.widget<AppCard>(card);
-        expect(appCard.onTap, isNotNull, reason: key);
-        expect(appCard.lifted, isTrue, reason: key);
-        expect(appCard.radius, AssistjeDesign.buttonRadius, reason: key);
-        expect(
-          _shadow(tester, card).single.offset,
-          const Offset(0, 3),
-          reason: key,
-        );
-        expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
-      }
-      final label = _style(tester, find.text('Boetes beheren'));
-      expect(label.fontSize, 16);
-      expect(label.fontWeight, FontWeight.w700);
+        for (final key in [
+          'fines-manage-types',
+          'fines-manage-rename',
+          'fines-manage-new-period',
+        ]) {
+          final card = find.descendant(
+            of: _key(key),
+            matching: find.byType(AppCard),
+          );
+          final appCard = tester.widget<AppCard>(card);
+          expect(appCard.onTap, isNotNull, reason: key);
+          expect(appCard.radius, AssistjeDesign.buttonRadius, reason: key);
+          expectFlatCard(
+            tester,
+            card,
+            tappable: true,
+            radius: AssistjeDesign.buttonRadius,
+          );
+          expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
+        }
+        final label = _style(tester, find.text('Boetes beheren'));
+        expect(label.fontSize, 16);
+        expect(label.fontWeight, FontWeight.w700);
 
-      // De tekening staat links van het label.
-      final coins = find.descendant(
-        of: _key('fines-manage-types'),
-        matching: find.byWidgetPredicate(
-          (w) => w is Glyph && w.name == GlyphName.coins,
-        ),
-      );
-      expect(
-        tester.getRect(coins).right,
-        lessThan(tester.getRect(find.text('Boetes beheren')).left),
-      );
-      expect(
-        find.descendant(
-          of: _key('fines-manage-new-period'),
+        // De tekening staat links van het label.
+        final coins = find.descendant(
+          of: _key('fines-manage-types'),
           matching: find.byWidgetPredicate(
-            (w) => w is Glyph && w.name == GlyphName.calendarPlus,
+            (w) => w is Glyph && w.name == GlyphName.coins,
           ),
-        ),
-        findsOneWidget,
-      );
-    });
+        );
+        expect(
+          tester.getRect(coins).right,
+          lessThan(tester.getRect(find.text('Boetes beheren')).left),
+        );
+        expect(
+          find.descendant(
+            of: _key('fines-manage-new-period'),
+            matching: find.byWidgetPredicate(
+              (w) => w is Glyph && w.name == GlyphName.calendarPlus,
+            ),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

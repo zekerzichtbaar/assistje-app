@@ -475,7 +475,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         ),
       EventResponsesCard(
         // De opkomst informeert (plat) in de soortkleuren.
-        lifted: false,
         kindColors: true,
         counts: event.counts,
         playerCounts: event.playerCounts,

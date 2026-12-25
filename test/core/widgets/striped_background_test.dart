@@ -25,27 +25,29 @@ Widget _app({required bool dark}) => MaterialApp(
 );
 
 void main() {
-  group('maaibanen', () {
-    testWidgets('licht: crème grond, Scaffold doorzichtig, banen onder de '
-        'pagina', (tester) async {
+  group('grond', () {
+    testWidgets('licht: effen warm grijs, Scaffold doorzichtig, grond onder '
+        'de pagina', (tester) async {
       await tester.pumpWidget(_app(dark: false));
 
       final theme = AppTheme.light(_hex);
       expect(theme.scaffoldBackgroundColor, Colors.transparent);
       expect(
         theme.extension<AssistjeTokens>()!.sunken,
-        const Color(0xFFF6F1E1),
+        const Color(0xFFF1EEE7),
       );
       final stripes = find.byKey(const ValueKey('striped-background'));
       expect(stripes, findsOneWidget);
-      // De lijst ligt óp de banen.
+      // Effen, zonder maaibanen.
+      expect(tester.widget<ColoredBox>(stripes).color, const Color(0xFFF1EEE7));
+      // De lijst ligt óp de grond.
       expect(
         find.descendant(of: stripes, matching: find.byKey(const Key('list'))),
         findsOneWidget,
       );
     });
 
-    testWidgets('scrollen schuift de banen niet mee', (tester) async {
+    testWidgets('scrollen schuift de grond niet mee', (tester) async {
       await tester.pumpWidget(_app(dark: false));
       final stripes = find.byKey(const ValueKey('striped-background'));
       final before = tester.getRect(stripes);
@@ -63,7 +65,7 @@ void main() {
       );
     });
 
-    testWidgets('donker: dezelfde banen in donkergroen', (tester) async {
+    testWidgets('donker: dezelfde grond in donkergroen', (tester) async {
       await tester.pumpWidget(_app(dark: true));
       await tester.pumpAndSettle();
 
@@ -71,7 +73,7 @@ void main() {
       expect(AppTheme.dark(_hex).scaffoldBackgroundColor, Colors.transparent);
     });
 
-    testWidgets('een gepusht scherm krijgt ook de banen', (tester) async {
+    testWidgets('een gepusht scherm krijgt ook de grond', (tester) async {
       await tester.pumpWidget(_app(dark: false));
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
       // ignore: unawaited_futures
@@ -156,8 +158,21 @@ void main() {
                   as BorderRadius?;
           final card = BorderRadius.circular(AssistjeDesign.cardRadius);
           final button = BorderRadius.circular(AssistjeDesign.buttonRadius);
-          expect(of('Kaart'), card);
-          expect(of('Eigen ronding'), BorderRadius.circular(10));
+          BorderRadiusGeometry shapeOf(String text) =>
+              (tester
+                          .widget<Material>(
+                            find
+                                .ancestor(
+                                  of: find.text(text),
+                                  matching: find.byType(Material),
+                                )
+                                .first,
+                          )
+                          .shape!
+                      as RoundedRectangleBorder)
+                  .borderRadius;
+          expect(shapeOf('Kaart'), card);
+          expect(shapeOf('Eigen ronding'), BorderRadius.circular(10));
           expect(of('Opslaan'), button);
           expect(of('Terug'), button);
           // Ook het vlak zelf en de kaart van een groep rijen.
@@ -189,7 +204,7 @@ void main() {
       );
     }
 
-    testWidgets('AppCard: inkrand en schaduw; informerend zonder schaduw', (
+    testWidgets('AppCard: inkrand zonder schaduw, ook als hij tikbaar is', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -198,26 +213,28 @@ void main() {
           home: const Scaffold(
             body: Column(
               children: [
-                AppCard(key: Key('tik'), child: Text('Tik')),
-                AppCard(key: Key('info'), lifted: false, child: Text('Info')),
+                AppCard(key: Key('tik'), onTap: _noop, child: Text('Tik')),
+                AppCard(key: Key('info'), child: Text('Info')),
               ],
             ),
           ),
         ),
       );
 
-      List<BoxShadow> shadowOf(String key) {
-        final box = tester.widget<AnimatedContainer>(
-          find.descendant(
-            of: find.byKey(Key(key)),
-            matching: find.byType(AnimatedContainer),
-          ),
-        );
-        return (box.decoration! as BoxDecoration).boxShadow!;
+      // Nergens een schaduw: die is voor knoppen.
+      for (final key in ['tik', 'info']) {
+        final shadows = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byKey(Key(key)),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .expand((d) => d.boxShadow ?? const <BoxShadow>[]);
+        expect(shadows, isEmpty, reason: key);
       }
-
-      expect(shadowOf('tik').single.offset, const Offset(0, 3));
-      expect(shadowOf('info'), isEmpty);
       final material = tester.widget<Material>(
         find
             .descendant(
@@ -232,3 +249,5 @@ void main() {
     });
   });
 }
+
+void _noop() {}

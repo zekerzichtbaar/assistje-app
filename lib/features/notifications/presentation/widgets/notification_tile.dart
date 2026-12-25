@@ -36,9 +36,8 @@ GlyphName notificationTypeGlyph(String type) {
 
 /// Eén melding in de inbox: icoon, titel, tekst en relatieve tijd.
 ///
-/// Bord meldingen: ongelezen = witte sticker met schaduw en een groen stipje
-/// rechtsboven; gelezen = halfdoorzichtig wit met een zachte rand, zonder
-/// schaduw.
+/// Bord meldingen: ongelezen = witte kaart met inkrand en een groen stipje
+/// rechtsboven; gelezen = halfdoorzichtig wit met een zachte rand.
 class NotificationTile extends StatelessWidget {
   const NotificationTile({
     super.key,
@@ -153,8 +152,7 @@ class NotificationTile extends StatelessWidget {
       ),
     );
 
-    // Ongelezen: een gewone stickerkaart (rand, schaduw 4, zakt bij
-    // indrukken).
+    // Ongelezen: een gewone kaart (inkrand, krimpt bij indrukken).
     if (unread) {
       return AppCard(padding: EdgeInsets.zero, onTap: onTap, child: content);
     }

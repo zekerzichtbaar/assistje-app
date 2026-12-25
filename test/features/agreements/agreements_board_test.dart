@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -109,19 +110,6 @@ int _tilts(WidgetTester tester, Finder of) =>
       return sin > 1e-6 && sin < 0.2;
     }).length;
 
-/// De inkrand van de (eerste) [AppCard] in of op [of].
-void _expectCardInk(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final material = tester.widget<Material>(
-    inside(card, find.byType(Material)).first,
-  );
-  final side = (material.shape! as RoundedRectangleBorder).side;
-  expect(side.color, AssistjeDesign.ink);
-  expect(side.width, AssistjeDesign.stickerBorder);
-}
-
 /// Het vlak van een keuzesticker.
 BoxDecoration _chip(WidgetTester tester, String key) =>
     tester
@@ -147,12 +135,14 @@ void main() {
       expect(training.top - intro.bottom, moreOrLessEquals(14));
       expect(money.top - training.bottom, moreOrLessEquals(14));
 
-      // Regel 2: niets tikbaar, dus geen schaduw.
-      expect(cardShadow(tester, byKey('agreements-intro')), isEmpty);
-      _expectCardInk(tester, byKey('agreements-intro'));
+      // Regel 2: kaarten zonder schaduw; voor een lid is niets tikbaar.
+      expectFlatCard(tester, byKey('agreements-intro'));
       final card = byKey('agreements-group-card-training');
-      expect(cardShadow(tester, card), isEmpty);
-      _expectCardInk(tester, card);
+      expectFlatCard(tester, card);
+      expect(
+        tester.widget<InkWell>(inside(card, find.byType(InkWell)).first).onTap,
+        isNull,
+      );
       expect(inside(card, find.byType(StickerDivider)), findsOneWidget);
       expect(inside(card, find.byType(Divider)), findsNothing);
       expect(byKey('agreements-intro-edit'), findsNothing);
@@ -163,14 +153,16 @@ void main() {
       expectNoForbiddenColors(tester, _screen);
     });
 
-    testWidgets('trainer: rijen tikbaar (schaduw 4), intro wijzigen als '
-        'stickerknop', (tester) async {
+    testWidgets('trainer: rijen tikbaar, de kaarten plat met inkrand, intro '
+        'wijzigen als stickerknop', (tester) async {
       await _open(tester, trainer: true);
-      expectLift(
-        cardShadow(tester, byKey('agreements-group-card-training')),
-        3,
+      final card = byKey('agreements-group-card-training');
+      expectFlatCard(tester, card);
+      expect(
+        tester.widget<InkWell>(inside(card, find.byType(InkWell)).first).onTap,
+        isNotNull,
       );
-      expect(cardShadow(tester, byKey('agreements-intro')), isEmpty);
+      expectFlatCard(tester, byKey('agreements-intro'));
       expect(
         tester.widget(
           find.ancestor(

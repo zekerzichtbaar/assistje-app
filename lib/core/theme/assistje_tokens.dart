@@ -44,20 +44,19 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
       primary: primary,
       primaryContrast: primaryContrast,
       surface: const Color(0xFFFFFFFF),
-      // Het stickervel (stijl-kern, regel 1): een veld, geen grijs. Crème
-      // grond met maaibanen (`StripedBackground`), inkt in plaats van zwart-
-      // blauw, en lijnen in een donkerder crème.
-      sunken: const Color(0xFFF6F1E1),
-      // Crème-wit: invoervelden en een kaart in een kaart.
-      raised: const Color(0xFFFFFDF4),
+      // Het stickervel (stijl-kern, regel 1): effen warm grijs, inkt in plaats
+      // van zwartblauw, en lijnen in een donkerder warm grijs.
+      sunken: const Color(0xFFF1EEE7),
+      // Warm wit: invoervelden en een kaart in een kaart.
+      raised: const Color(0xFFFFFEFA),
       ink: const Color(0xFF0C120D),
       inkSoft: const Color(0xFF2A332C),
-      // Bijschriften op de borden (`#4a544c`): 7:1 op crème, 8:1 op wit.
+      // Bijschriften op de borden (`#4a544c`): 7:1 op de grond, 8:1 op wit.
       muted: const Color(0xFF4A544C),
-      line: const Color(0xFFE3DCC6),
-      lineSoft: const Color(0xFFEEE8D5),
+      line: const Color(0xFFDDD9D0),
+      lineSoft: const Color(0xFFE9E6DF),
       control: const Color(0xFFFFFFFF),
-      track: const Color(0xFFE9E2CC),
+      track: const Color(0xFFE5E1D8),
       glassFill: const Color.fromRGBO(255, 255, 255, 0.6),
       glassSheenTop: const Color.fromRGBO(255, 255, 255, 0.55),
       glassSheenBottom: const Color.fromRGBO(255, 255, 255, 0.25),

@@ -243,7 +243,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
 
     final canManage = detail?.canManage ?? false;
     // De kop van het bord Boetepot (terug, titel, acties als stickerknoppen),
-    // doorzichtig zodat de maaibanen doorlopen.
+    // doorzichtig zodat de grond doorloopt.
     return Scaffold(
       key: const ValueKey('savings-pot-screen'),
       appBar: SavingsBoardBar(
@@ -336,7 +336,6 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
         SizedBox(height: gap),
         AppCard(
           key: const ValueKey('savings-cancelled'),
-          lifted: false,
           tint: AssistjeDesign.chosenAbsent,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
@@ -621,7 +620,6 @@ class _BoardBankCard extends StatelessWidget {
     final when = whenValue;
     return AppCard(
       key: const ValueKey('savings-card'),
-      lifted: false,
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -854,7 +852,6 @@ class _SettleSection extends StatelessWidget {
 
     return AppCard(
       key: const ValueKey('savings-settle'),
-      lifted: false,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

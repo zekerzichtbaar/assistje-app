@@ -346,7 +346,6 @@ class _ScoreCard extends StatelessWidget {
 
     return AppCard(
       key: const ValueKey('report-score-card'),
-      lifted: false,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -513,7 +512,6 @@ class _FlagSection extends ConsumerWidget {
         padding: EdgeInsets.only(top: gap),
         child: AppCard(
           key: const ValueKey('report-flag-error'),
-          lifted: false,
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,7 +538,6 @@ class _FlagSection extends ConsumerWidget {
       padding: EdgeInsets.only(top: gap),
       child: AppCard(
         key: const ValueKey('report-flag-card'),
-        lifted: false,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

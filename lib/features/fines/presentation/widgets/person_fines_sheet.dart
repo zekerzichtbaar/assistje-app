@@ -171,7 +171,6 @@ class PersonFinesView extends ConsumerWidget {
             AppCard(
               key: const ValueKey('person-fines-list'),
               padding: EdgeInsets.zero,
-              lifted: canManage,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

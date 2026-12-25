@@ -17,7 +17,6 @@ class EventDetailSkeleton extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppCard(
-          lifted: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -40,7 +39,7 @@ class EventDetailSkeleton extends StatelessWidget {
           ),
         ),
         SizedBox(height: 12),
-        AppCard(lifted: false, child: Skeleton(height: 8, radius: 9999)),
+        AppCard(child: Skeleton(height: 8, radius: 9999)),
         SizedBox(height: 12),
         AppCard(padding: EdgeInsets.zero, child: SkeletonList(count: 4)),
       ],

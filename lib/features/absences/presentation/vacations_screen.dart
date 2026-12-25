@@ -205,7 +205,6 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
           child: AppCard(
             key: const ValueKey('vacations-list'),
             padding: EdgeInsets.zero,
-            lifted: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

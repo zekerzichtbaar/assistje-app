@@ -145,7 +145,6 @@ class AbsencesSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const AppCard(
       padding: EdgeInsets.all(12),
-      lifted: false,
       child: SkeletonList(count: 3),
     );
   }

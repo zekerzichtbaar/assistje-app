@@ -398,8 +398,6 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
         const SizedBox(height: 14),
         AppCard(
           padding: EdgeInsets.zero,
-          // Zonder groepen valt er niets aan te raken: rand zonder schaduw.
-          lifted: groups.isNotEmpty,
           child: groups.isEmpty
               ? _quiet(l10n.dutiesGroupsEmpty, 'duties-groups-empty')
               : Column(
@@ -501,7 +499,6 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
             padding: const EdgeInsets.only(top: 14),
             child: AppCard(
               padding: EdgeInsets.zero,
-              lifted: false,
               child: _quiet(
                 people
                     ? l10n.dutiesAssignmentsEmptyIndividual

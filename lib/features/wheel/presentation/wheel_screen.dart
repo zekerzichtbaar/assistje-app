@@ -293,7 +293,6 @@ class _WheelScreenState extends ConsumerState<WheelScreen> {
             padding: const EdgeInsets.all(20),
             // Alleen de knop is tikbaar; het rad heeft zijn eigen harde schaduw
             // (stickervel, regel 2).
-            lifted: false,
             child: Column(
               children: [
                 ConstrainedBox(
@@ -573,7 +572,6 @@ class _ParticipantsCard extends StatelessWidget {
     final card = AppCard(
       key: const ValueKey('wheel-participants'),
       padding: const EdgeInsets.all(12),
-      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -701,7 +699,6 @@ class _RecentSpinsCard extends StatelessWidget {
     final card = AppCard(
       key: const ValueKey('wheel-recent'),
       padding: const EdgeInsets.symmetric(vertical: 6),
-      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

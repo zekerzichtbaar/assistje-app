@@ -17,7 +17,7 @@ import '../../helpers/shell.dart';
 import 'seasons_fixtures.dart';
 
 const _index = 'GET /teams/3/seasons';
-const _cream = Color(0xFFFFFDF4);
+const _cream = Color(0xFFFFFEFA);
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 

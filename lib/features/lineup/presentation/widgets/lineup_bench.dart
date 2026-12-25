@@ -227,8 +227,6 @@ class LineupBench extends StatelessWidget {
       (over) => AppCard(
         key: const ValueKey('lineup-bench-card'),
         padding: EdgeInsets.zero,
-        // Kijkers tikken hier niets aan: rand zonder schaduw.
-        lifted: canEdit,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           color: over ? AssistjeDesign.sun : Colors.transparent,

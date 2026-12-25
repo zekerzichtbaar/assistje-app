@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
 import 'report_fixtures.dart';
@@ -85,19 +86,6 @@ Future<void> _closeSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// De inkrand van de (eerste) [AppCard] in of op [of].
-void _expectCardInk(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final material = tester.widget<Material>(
-    inside(card, find.byType(Material)).first,
-  );
-  final side = (material.shape! as RoundedRectangleBorder).side;
-  expect(side.color, AssistjeDesign.ink);
-  expect(side.width, AssistjeDesign.stickerBorder);
-}
-
 /// Het vlak van de eerste knop (`AnimatedContainer` met schaduw) in [of].
 BoxDecoration _buttonFace(WidgetTester tester, Finder of) => tester
     .widgetList<AnimatedContainer>(inside(of, find.byType(AnimatedContainer)))
@@ -160,8 +148,8 @@ void main() {
   setUpAll(loadBoardFonts);
 
   group('verslag (licht)', () {
-    testWidgets('18 van de kant, 14 ertussen; informatie plat, het blad '
-        '(tikbare rijen) met schaduw 4, knoppen schaduw 3', (tester) async {
+    testWidgets('18 van de kant, 14 ertussen; informatie en het blad '
+        '(tikbare rijen) plat met inkrand, knoppen schaduw 3', (tester) async {
       await _open(tester, flag: ReportFixtures.flag());
       final width = tester.getSize(_screen).width;
       final score = tester.getRect(byKey('report-score-card'));
@@ -178,14 +166,19 @@ void main() {
       expect(stats.top - head.bottom, moreOrLessEquals(10));
       expect(stats.left, 18);
 
-      // Regel 2: uitslag en vlaggers informeren (rand, geen schaduw); het
-      // blad opent per rij een sheet (schaduw).
-      expect(cardShadow(tester, byKey('report-score-card')), isEmpty);
-      _expectCardInk(tester, byKey('report-score-card'));
-      expect(cardShadow(tester, byKey('report-flag-card')), isEmpty);
-      _expectCardInk(tester, byKey('report-flag-card'));
-      expectLift(cardShadow(tester, byKey('report-stats-card')), 3);
-      _expectCardInk(tester, byKey('report-stats-card'));
+      // Regel 2: kaarten hebben een rand en geen schaduw. Uitslag en
+      // vlaggers informeren; het blad opent per rij een sheet.
+      expectFlatCard(tester, byKey('report-score-card'));
+      expectFlatCard(tester, byKey('report-flag-card'));
+      expectFlatCard(tester, byKey('report-stats-card'));
+      expect(
+        tester
+            .widget<InkWell>(
+              inside(byKey('report-stats-card'), find.byType(InkWell)).first,
+            )
+            .onTap,
+        isNotNull,
+      );
 
       for (final key in [
         'report-edit-score',

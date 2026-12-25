@@ -13,7 +13,7 @@ import '../../../agenda/data/models/agenda_models.dart';
 Color eventStickerInk(BuildContext context) => AssistjeDesign.ink;
 
 /// De balkkleur per antwoord, dezelfde als het balkje onder "N aanwezig" in
-/// de agenda ([B4RespondedLine]).
+/// de agenda ([B4TurnoutBar]).
 Color eventStickerBarColor(AttendanceStatus status) => switch (status) {
   AttendanceStatus.present => const Color(0xFF1FBF75),
   AttendanceStatus.absent => const Color(0xFFFF6B5E),

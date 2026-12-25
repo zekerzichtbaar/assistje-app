@@ -221,7 +221,6 @@ class _BoardType extends StatelessWidget {
           // Niets om aan te raken: een rand zonder schaduw.
           AppCard(
             key: ValueKey('duty-overview-type-${type.id}-empty'),
-            lifted: false,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Text(
               l10n.dutyOverviewNothingPlanned,
@@ -366,7 +365,6 @@ class _DutySticker extends StatelessWidget {
     final card = AppCard(
       key: ValueKey('duty-overview-$keyPrefix-${row.dutyId}'),
       tint: showType ? AssistjeDesign.sun : null,
-      lifted: eventId != null,
       onTap: eventId == null
           ? null
           : () => context.push(AppRoutes.event(eventId)),
@@ -469,7 +467,6 @@ class _BoardGroups extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    lifted: false,
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

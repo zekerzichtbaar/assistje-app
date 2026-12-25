@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'attendance_fixtures.dart';
@@ -156,17 +157,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
-}
-
-/// De schaduw van de [AppCard] in (of op) [of]; licht: leeg = plat.
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final lift = tester.widget<AnimatedContainer>(
-    _in(card, find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
 /// Het vlak van een [EventChoiceSticker] onder [of].
@@ -319,9 +309,8 @@ void main() {
   setUpAll(_loadFonts);
 
   group('aanwezigheid (licht)', () {
-    testWidgets('18 van de kant; opkomst en lijst plat, 14 ertussen', (
-      tester,
-    ) async {
+    testWidgets('18 van de kant; opkomst en lijst plat met inkrand, 14 '
+        'ertussen', (tester) async {
       await _open(tester);
       final responses = tester.getRect(_key('event-responses'));
       final list = tester.getRect(_key('attendance-list'));
@@ -330,8 +319,8 @@ void main() {
       expect(list.right, moreOrLessEquals(responses.right));
       expect(list.top - responses.bottom, moreOrLessEquals(14));
       // Informeert alleen: rand zonder schaduw (regel 2).
-      expect(_cardShadow(tester, _key('event-responses')), isEmpty);
-      expect(_cardShadow(tester, _key('attendance-list')), isEmpty);
+      expectFlatCard(tester, _key('event-responses'));
+      expectFlatCard(tester, _key('attendance-list'));
     });
 
     testWidgets('de opkomst plat in de soortkleuren van de agenda', (

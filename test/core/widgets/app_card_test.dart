@@ -29,18 +29,18 @@ void main() {
     expect(taps, 1);
   });
 
-  Matrix4 transform(WidgetTester tester) => tester
-      .widget<AnimatedContainer>(
+  double scale(WidgetTester tester) => tester
+      .widget<AnimatedScale>(
         find
             .descendant(
               of: find.byType(AppCard),
-              matching: find.byType(AnimatedContainer),
+              matching: find.byType(AnimatedScale),
             )
             .first,
       )
-      .transform!;
+      .scale;
 
-  testWidgets('licht: schuift ingedrukt in zijn schaduw, ook op iOS', (
+  testWidgets('licht: krimpt ingedrukt een tikje, zonder schaduw, ook op iOS', (
     tester,
   ) async {
     await pumpThemed(
@@ -49,17 +49,15 @@ void main() {
       dark: false,
       platform: TargetPlatform.iOS,
     );
-    expect(transform(tester).getTranslation().x, 0);
+    expect(scale(tester), 1);
 
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Kaart')),
     );
     await tester.pump(const Duration(milliseconds: 50));
-    expect(transform(tester).getTranslation().x, 0);
-    expect(transform(tester).getTranslation().y, 3);
-
+    expect(scale(tester), AppCard.pressedScale);
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(transform(tester).getTranslation().x, 0);
+    expect(scale(tester), 1);
   });
 }

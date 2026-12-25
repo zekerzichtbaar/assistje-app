@@ -115,6 +115,12 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   /// kaart eronder (`raised`).
   Color get chip => dark ? const Color(0xFF3C5044) : Colors.white;
 
+  /// Een zachte rand in plaats van inkt: een ongekozen keuze (de
+  /// RSVP-rondjes) die niet om aandacht vraagt. De tekening erin draagt het
+  /// contrast; pas gekozen krijgt hij inkt en kleur.
+  Color get softEdge =>
+      dark ? const Color(0x66F3F6EE) : const Color(0xFFBFBAAE);
+
   /// De stippellijn op een vlak van het thema.
   Color get dashes => dark ? const Color(0x4DF3F6EE) : dashedLine;
 

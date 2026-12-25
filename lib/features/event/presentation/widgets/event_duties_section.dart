@@ -65,8 +65,6 @@ class EventDutiesSection extends StatelessWidget {
     return EventSectionCard(
       key: const ValueKey('event-duties'),
       title: l10n.dutiesEventTitle,
-      // Wie iets mag indelen tikt een regel aan; voor de rest informeert hij.
-      lifted: canAssign || (flag != null && onFlag != null),
       child: Column(
         children: [
           for (final (index, row) in rows.indexed) ...[

@@ -15,7 +15,7 @@ void main() {
     expect(tokens.surface, const Color(0xFFFFFFFF));
     // Het stickervel: crème grond en inkt; de Scaffold is doorzichtig
     // zodat de maaibanen eronder zichtbaar zijn.
-    expect(tokens.sunken, const Color(0xFFF6F1E1));
+    expect(tokens.sunken, const Color(0xFFF1EEE7));
     expect(tokens.ink, const Color(0xFF0C120D));
     expect(theme.scaffoldBackgroundColor, Colors.transparent);
   });

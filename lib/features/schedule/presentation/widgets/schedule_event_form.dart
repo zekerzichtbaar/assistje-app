@@ -346,7 +346,6 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   /// Een platte kaart met velden (stickervel, regel 2).
   Widget _card(List<Widget> children) => AppCard(
-    lifted: false,
     padding: const EdgeInsets.all(14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

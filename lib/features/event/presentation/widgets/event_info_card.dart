@@ -106,7 +106,6 @@ class EventInfoCard extends StatelessWidget {
 
     return AppCard(
       key: const ValueKey('event-info'),
-      lifted: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

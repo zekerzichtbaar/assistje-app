@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../event/event_fixtures.dart';
@@ -275,13 +276,13 @@ void main() {
       });
     }
 
-    testWidgets('de nemer kiezen: één kaart met schaduw 4, gekozen zon-geel', (
-      tester,
-    ) async {
+    testWidgets('de nemer kiezen: één kaart, plat met inkrand, gekozen '
+        'zon-geel', (tester) async {
       final (container, _) = await _open(tester, live: _shootout());
       await _tap(tester, byKey('live-shooter'));
       final list = byKey('live-shooter-list');
-      expectLift(cardShadow(tester, list), 3);
+      expect(inside(list, find.byType(AppCard)), findsOneWidget);
+      expectFlatCard(tester, list);
       expect(inside(list, find.byType(StickerDivider)), findsNWidgets(2));
       Color? fill(String key) => tester
           .widget<Material>(inside(byKey(key), find.byType(Material)).first)
@@ -548,9 +549,8 @@ void main() {
       await _close(tester, container);
     });
 
-    testWidgets('spelers: veld en bank elk een kaart met een smalle kop', (
-      tester,
-    ) async {
+    testWidgets('spelers: veld en bank elk een kaart met een smalle kop, '
+        'plat met inkrand', (tester) async {
       final (container, _) = await _open(
         tester,
         live: LiveFixtures.response(canManage: true),
@@ -558,8 +558,10 @@ void main() {
       await _tap(tester, byKey('live-add'));
       await _tap(tester, byKey('live-pick-scorer'));
       final list = byKey('live-player-list');
-      expect(inside(list, find.byType(AppCard)), findsNWidgets(2));
-      expectLift(cardShadow(tester, list), 3);
+      final cards = inside(list, find.byType(AppCard));
+      expect(cards, findsNWidgets(2));
+      expectFlatCard(tester, cards.at(0), reason: 'veld');
+      expectFlatCard(tester, cards.at(1), reason: 'bank');
       expectCond(tester.widget<Text>(find.text('OP HET VELD')).style);
       expect(inside(list, find.byType(ListTile)), findsNothing);
       expectNoForbiddenColors(tester, _sheet);

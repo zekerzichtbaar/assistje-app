@@ -392,7 +392,6 @@ class PlayerDetailSkeleton extends StatelessWidget {
       key: ValueKey('player-loading'),
       children: [
         AppCard(
-          lifted: false,
           child: Row(
             children: [
               Skeleton.circle(size: 64),
@@ -415,11 +414,7 @@ class PlayerDetailSkeleton extends StatelessWidget {
         gap,
         Skeleton(height: 96, radius: AssistjeDesign.cardRadius),
         gap,
-        AppCard(
-          padding: EdgeInsets.all(12),
-          lifted: false,
-          child: SkeletonList(count: 4),
-        ),
+        AppCard(padding: EdgeInsets.all(12), child: SkeletonList(count: 4)),
       ],
     );
   }
@@ -449,7 +444,6 @@ class PlayerInjuryCard extends StatelessWidget {
     final injured = player.isInjured;
     return AppCard(
       key: const ValueKey('player-injury'),
-      lifted: false,
       tint: injured ? AssistjeDesign.chosenAbsent : null,
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       child: MergeSemantics(

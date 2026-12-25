@@ -7,6 +7,7 @@ import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/player_management/data/csv_file_picker.dart';
+import 'package:assistje/features/player_management/presentation/widgets/person_tiles.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'pm_fixtures.dart';
@@ -25,7 +27,7 @@ import 'pm_fixtures.dart';
 // was.
 
 const _index = 'GET /teams/3/players';
-const _cream = Color(0xFFFFFDF4);
+const _cream = Color(0xFFFFFEFA);
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
@@ -94,17 +96,6 @@ Future<void> _openAdd(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('shell-actions')));
   await tester.pumpAndSettle();
   expect(_key('pm-add-tabs'), findsOneWidget);
-}
-
-/// De schaduw van de [AppCard] in (of op) [of]; licht: leeg = plat.
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final lift = tester.widget<AnimatedContainer>(
-    _in(card, find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
 void _expectLift(List<BoxShadow>? shadow, double depth) {
@@ -265,11 +256,11 @@ void main() {
       expect(guests.top - other.bottom, moreOrLessEquals(14));
     });
 
-    testWidgets('teamlink-kaart: tikbare sticker met schaduw 4, veldgroen '
+    testWidgets('teamlink-kaart: tikbare sticker, plat met inkrand, veldgroen '
         'rondje met inkrand, inkt-pijltje', (tester) async {
       await _open(tester);
       final card = _key('pm-teamlink-card');
-      _expectLift(_cardShadow(tester, card), 3);
+      expectFlatCard(tester, card, tappable: true);
       final disc = _box(tester, _key('pm-teamlink-disc'));
       expect(disc.color, AssistjeDesign.grass);
       _expectInk(disc.border);
@@ -286,16 +277,36 @@ void main() {
       expect(disc.color, AssistjeDesign.chosenAbsent);
     });
 
-    testWidgets('kaarten met tikbare spelers hebben schaduw, kaarten met '
-        'alleen eigen knoppen liggen plat; knoppen zijn stickers van 44', (
+    testWidgets('alle kaarten plat met inkrand; spelers tikbaar, trainers '
+        'en toeschouwers met eigen knoppen; knoppen zijn stickers van 44', (
       tester,
     ) async {
       await _open(tester);
-      _expectLift(_cardShadow(tester, _key('pm-section-other')), 3);
-      _expectLift(_cardShadow(tester, _key('pm-section-guests')), 3);
-      // Alleen trainers zonder spelersprofiel en toeschouwers: plat.
-      expect(_cardShadow(tester, _key('pm-section-trainers')), isEmpty);
-      expect(_cardShadow(tester, _key('pm-section-spectators')), isEmpty);
+      for (final key in [
+        'pm-section-other',
+        'pm-section-guests',
+        'pm-section-trainers',
+        'pm-section-spectators',
+      ]) {
+        expectFlatCard(tester, _key(key));
+      }
+      // Linies en gasten: tikbare spelersrijen (een [ManagedPlayerTile] heeft
+      // altijd een tikactie).
+      for (final key in ['pm-section-other', 'pm-section-guests']) {
+        expect(
+          _in(_key(key), find.byType(ManagedPlayerTile)),
+          findsWidgets,
+          reason: key,
+        );
+      }
+      // Trainers zonder spelersprofiel en toeschouwers: alleen eigen knoppen.
+      for (final key in ['pm-section-trainers', 'pm-section-spectators']) {
+        expect(
+          _in(_key(key), find.byType(ManagedPlayerTile)),
+          findsNothing,
+          reason: key,
+        );
+      }
 
       for (final key in [
         'pm-trainer-remove-60',
@@ -456,8 +467,12 @@ void main() {
       _expectInk(panel.border);
       expect(panel.boxShadow, isNull);
       expect(_key('pm-trainer-remove-60'), findsNothing);
-      // Toeschouwers en trainers liggen plat; de linies blijven tikbaar.
-      _expectLift(_cardShadow(tester, _key('pm-section-other')), 3);
+      // De linies liggen plat; de spelers erin blijven tikbaar.
+      expectFlatCard(tester, _key('pm-section-other'));
+      expect(
+        _in(_key('pm-section-other'), find.byType(ManagedPlayerTile)),
+        findsWidgets,
+      );
     });
 
     testWidgets('lege lijst: Daan in de lege staat, de enige Daan', (
@@ -502,7 +517,7 @@ void main() {
       );
 
       final roles = _key('pm-manage-roles');
-      expect(_cardShadow(tester, roles), isEmpty);
+      expectFlatCard(tester, roles);
       expect(
         _in(_key('pm-toggle-captain'), find.byType(SettingsToggleRow)),
         findsOneWidget,
@@ -511,7 +526,7 @@ void main() {
       final abilities = _key('pm-manage-abilities');
       expect(tester.widget<SettingsSection>(abilities).title, 'Mag ook');
       expect(find.text('MAG OOK'), findsOneWidget);
-      expect(_cardShadow(tester, _key('pm-manage-abilities-card')), isEmpty);
+      expectFlatCard(tester, _key('pm-manage-abilities-card'));
       expect(
         _in(_key('pm-manage-abilities-card'), find.byType(StickerDivider)),
         findsNWidgets(2),
@@ -560,7 +575,7 @@ void main() {
 
       final link = _key('pm-add-open-teamlink');
       expect(tester.widget(link), isA<AppCard>());
-      _expectLift(_cardShadow(tester, link), 3);
+      expectFlatCard(tester, link, tappable: true);
 
       _expectCondLabel(tester, 'NAAM');
       _expectCondLabel(tester, 'RUGNUMMER');

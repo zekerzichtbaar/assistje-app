@@ -249,7 +249,6 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
     final t = AssistjeTokens.of(context);
     return AppCard(
       key: const ValueKey('agreements-intro'),
-      lifted: false,
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +307,6 @@ class _GroupCard extends StatelessWidget {
         AppCard(
           key: ValueKey('agreements-group-card-${group.key}'),
           padding: EdgeInsets.zero,
-          lifted: onEdit != null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

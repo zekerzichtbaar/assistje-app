@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/shell.dart';
 import 'notification_fixtures.dart';
 
@@ -373,19 +374,15 @@ void main() {
       return container;
     }
 
-    testWidgets('ongelezen: sticker met schaduw en groen stipje; '
-        'gelezen: plat, halfdoorzichtig, zachte rand', (tester) async {
+    testWidgets('ongelezen: tikbare sticker, plat met inkrand, en groen '
+        'stipje; gelezen: plat, halfdoorzichtig, zachte rand', (tester) async {
       await openTwo(tester);
 
-      // Ongelezen: een stickerkaart met schaduw 4.
+      // Ongelezen: een tikbare stickerkaart met inkrand, zonder schaduw.
       final card = inTile(_id, find.byType(AppCard));
       expect(card, findsOneWidget);
-      final lift = tester.widget<AnimatedContainer>(
-        find.descendant(of: card, matching: find.byType(AnimatedContainer)),
-      );
-      expect((lift.decoration! as BoxDecoration).boxShadow, [
-        const BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 3)),
-      ]);
+      expectFlatCard(tester, card);
+      expect(tester.widget<AppCard>(card).onTap, isNotNull);
       final dot = tester.widget<Container>(
         find.byKey(const ValueKey('notification-unread-$_id')),
       );

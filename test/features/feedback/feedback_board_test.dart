@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../team/board_test_helpers.dart';
@@ -147,19 +148,6 @@ int _tilts(WidgetTester tester, Finder of) =>
       return sin > 1e-6 && sin < 0.2;
     }).length;
 
-/// De inkrand van de (eerste) [AppCard] in of op [of].
-void _expectCardInk(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final material = tester.widget<Material>(
-    inside(card, find.byType(Material)).first,
-  );
-  final side = (material.shape! as RoundedRectangleBorder).side;
-  expect(side.color, AssistjeDesign.ink);
-  expect(side.width, AssistjeDesign.stickerBorder);
-}
-
 BoxDecoration _box(WidgetTester tester, Finder finder) {
   final widget = tester.widget(finder);
   return switch (widget) {
@@ -176,7 +164,9 @@ void main() {
 
   group('scherm (licht)', () {
     testWidgets('18 van de kant, 14 ertussen; Daan één keer bovenaan, de '
-        'hoofdknop 52, de lijst plat met stippellijnen', (tester) async {
+        'hoofdknop 52, de lijst plat met inkrand en stippellijnen', (
+      tester,
+    ) async {
       await _open(tester);
       final width = tester.getSize(_screen).width;
       final intro = tester.getRect(byKey('feedback-intro-card'));
@@ -198,8 +188,7 @@ void main() {
       expect(tester.getSize(byKey('feedback-create')).height, 52);
 
       final card = byKey('feedback-list-card');
-      expect(cardShadow(tester, card), isEmpty);
-      _expectCardInk(tester, card);
+      expectFlatCard(tester, card);
       expect(inside(card, find.byType(StickerDivider)), findsNWidgets(3));
       expect(inside(card, find.byType(Divider)), findsNothing);
       expect(_tilts(tester, _screen), 0);

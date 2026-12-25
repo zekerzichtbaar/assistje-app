@@ -750,7 +750,6 @@ class _PotCard extends StatelessWidget {
     return AppCard(
       key: const ValueKey('fines-pot'),
       padding: EdgeInsets.zero,
-      lifted: onEdit != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

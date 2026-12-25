@@ -124,7 +124,7 @@ class SettingsSection extends StatelessWidget {
             ],
           ),
         ),
-        AppCard(padding: EdgeInsets.zero, lifted: false, child: child),
+        AppCard(padding: EdgeInsets.zero, child: child),
       ],
     );
   }

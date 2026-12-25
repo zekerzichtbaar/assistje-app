@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'event_fixtures.dart';
@@ -109,17 +110,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
-}
-
-/// De schaduw van de [AppCard] in (of op) [of]; licht: leeg = plat.
-List<BoxShadow> _cardShadow(WidgetTester tester, Finder of) {
-  final card = find
-      .descendant(of: of, matching: find.byType(AppCard), matchRoot: true)
-      .first;
-  final lift = tester.widget<AnimatedContainer>(
-    _in(card, find.byType(AnimatedContainer)).first,
-  );
-  return (lift.decoration! as BoxDecoration).boxShadow ?? const [];
 }
 
 /// Het vlak van een [EventChoiceSticker] onder [of].
@@ -317,11 +307,11 @@ void main() {
 
       expect(tester.getRect(_key('event-match-hero')).left, 18);
       expect(tester.getRect(_key('event-info')).left, 18);
-      expect(_cardShadow(tester, _key('event-info')), isEmpty);
+      expectFlatCard(tester, _key('event-info'));
 
       await _scrollTo(tester, _key('event-responses-bar'));
       expect(tester.getRect(_key('event-responses')).left, 18);
-      expect(_cardShadow(tester, _key('event-responses')), isEmpty);
+      expectFlatCard(tester, _key('event-responses'));
       final bar = tester.widget<StickerBar>(
         _in(_key('event-responses-bar'), find.byType(StickerBar)),
       );
@@ -338,7 +328,7 @@ void main() {
 
       expect(find.byType(MatchStickerCard), findsNothing);
       // Niet tikbaar (nog niets te volgen): rand zonder schaduw.
-      expect(_cardShadow(tester, _key('event-match-hero')), isEmpty);
+      expectFlatCard(tester, _key('event-match-hero'), tappable: false);
 
       final field =
           tester.widget<Container>(_key('match-field')).decoration!
@@ -382,7 +372,7 @@ void main() {
     });
 
     testWidgets('na afloop: onze tegel zon-geel, label met inkrand, de kaart '
-        'tikbaar met schaduw', (tester) async {
+        'tikbaar en plat met inkrand', (tester) async {
       await _open(tester, detail: _played());
 
       expect(
@@ -398,10 +388,7 @@ void main() {
           tester.widget<Container>(_key('match-field-label')).decoration!
               as BoxDecoration;
       _expectInk(label.border);
-      _expectLift(
-        _cardShadow(tester, _key('event-match-hero')),
-        StickerLift.card.depth,
-      );
+      expectFlatCard(tester, _key('event-match-hero'), tappable: true);
     });
 
     testWidgets('RSVP: elke keuze een sticker met schaduw, de gekozen plat '
@@ -550,7 +537,7 @@ void main() {
       expect(other.color, Colors.white);
       _expectInk(other.border);
       _expectLift(other.boxShadow, StickerLift.button.depth);
-      expect(_cardShadow(tester, _key('event-motm')), isEmpty);
+      expectFlatCard(tester, _key('event-motm'));
       // VoiceOver kan stemmen: elke kandidaat is een knop met een tikactie.
       for (final id in [37, 44]) {
         expect(
@@ -567,7 +554,7 @@ void main() {
         detail: EventFixtures.eventDetail({'starts_at': _future}),
       );
       await _scrollTo(tester, _key('carpool-open'));
-      expect(_cardShadow(tester, _key('event-carpool')), isEmpty);
+      expectFlatCard(tester, _key('event-carpool'));
 
       await _tap(tester, _key('carpool-open'));
       final club = _face(tester, _key('carpool-mode-fromClub'));
@@ -594,7 +581,7 @@ void main() {
       );
       final duties = _key('event-duties');
       await _scrollTo(tester, duties);
-      expect(_cardShadow(tester, duties), isEmpty);
+      expectFlatCard(tester, duties);
       final jij = tester.widget<EventStickerTag>(
         find.ancestor(
           of: _in(duties, find.text('JIJ')),
@@ -610,7 +597,7 @@ void main() {
       expect(absent.style!.color, const Color(0xFF8F1010));
     });
 
-    testWidgets('diensten (trainer): met schaduw; in de sheet het groene '
+    testWidgets('diensten (trainer): plat met inkrand; in de sheet het groene '
         'vinkje met inkrand', (tester) async {
       final detail = EventFixtures.eventDetail({
         'starts_at': _future,
@@ -648,7 +635,7 @@ void main() {
       );
       final duties = _key('event-duties');
       await _scrollTo(tester, duties);
-      _expectLift(_cardShadow(tester, duties), StickerLift.card.depth);
+      expectFlatCard(tester, duties);
 
       await _tap(tester, _key('event-duty-3'));
       final check =
@@ -677,11 +664,8 @@ void main() {
       );
       final pot = _key('event-savings-pot');
       await _scrollTo(tester, pot);
-      // Tikbaar: de kaart met schaduw.
-      _expectLift(
-        _cardShadow(tester, _key('event-savings')),
-        StickerLift.card.depth,
-      );
+      // De knop is de sticker; de kaart ligt plat met inkrand.
+      expectFlatCard(tester, _key('event-savings'));
       expect(
         _colors(tester, pot),
         containsAll(<Color>[AssistjeDesign.grass, AssistjeDesign.ink]),

@@ -46,12 +46,11 @@ class SettingsDutyTypesTab extends StatelessWidget {
               ),
       );
     }
-    // De rijen zijn tikbaar (wijzigen), dus de kaart heeft schaduw;
-    // alleen-lezen ligt hij plat.
+    // Een platte kaart met inkrand; de rijen zijn tikbaar (wijzigen),
+    // alleen-lezen niet.
     return AppCard(
       key: const ValueKey('settings-duty-list'),
       padding: EdgeInsets.zero,
-      lifted: !readOnly,
       child: Column(
         children: [
           for (var i = 0; i < types.length; i++) ...[

@@ -283,7 +283,6 @@ void main() {
       // Jouw beurt: zon-geel, tikbaar (wedstrijd), dus met schaduw.
       final mine = card(tester, 'duty-overview-mine-120');
       expect(mine.tint, AssistjeDesign.sun);
-      expect(mine.lifted, isTrue);
       expect(mine.onTap, isNotNull);
       final band = tester.widget<Container>(
         inside('duty-overview-mine-120', key('duties-date-block-band')),
@@ -300,7 +299,6 @@ void main() {
       // Bij een dienst: wit, met het scheve "Jij" als jij erbij bent.
       final row = card(tester, 'duty-overview-type-3-120');
       expect(row.tint, isNull);
-      expect(row.lifted, isTrue);
       final you = tester.widget<YouTag>(
         inside('duty-overview-type-3-120', find.byType(YouTag)),
       );
@@ -310,7 +308,6 @@ void main() {
       // Zonder wedstrijd valt er niets te tikken: rand zonder schaduw.
       await tester.ensureVisible(key('duty-overview-type-4-140'));
       final quiet = card(tester, 'duty-overview-type-4-140');
-      expect(quiet.lifted, isFalse);
       expect(quiet.onTap, isNull);
       final done = tester.widget<Container>(
         inside('duty-overview-type-4-140', key('duty-overview-done')),
@@ -347,7 +344,6 @@ void main() {
         of: mineGroup,
         matching: find.byType(AppCard),
       );
-      expect(tester.widget<AppCard>(groups.first).lifted, isFalse);
       final decoration =
           tester.widget<Container>(mineGroup).decoration! as BoxDecoration;
       expect(decoration.color, AssistjeDesign.sun);
@@ -431,8 +427,7 @@ void main() {
           ),
         ),
       );
-      final empty = card(tester, 'duty-overview-type-9-empty');
-      expect(empty.lifted, isFalse);
+      expect(key('duty-overview-type-9-empty'), findsOneWidget);
       expect(find.text('Nog niets gepland.'), findsOneWidget);
       expect(key('duty-overview-type-9-more'), findsNothing);
     });

@@ -222,7 +222,7 @@ void _expectDaanNote(WidgetTester tester, String text, {bool error = false}) {
     matching: find.byKey(const Key('door-note-bubble')),
   );
   final deco = _decoration(tester, bubble);
-  expect(deco.color, const Color(0xFFFFFDF4));
+  expect(deco.color, const Color(0xFFFFFEFA));
   expect(deco.boxShadow, isNull);
   _expectInkBorder(deco);
   final note = find.ancestor(of: bubble, matching: find.byType(DoorBoardNote));
@@ -378,7 +378,7 @@ void main() {
       expect(tester.getRect(field).top - tester.getRect(label).bottom, 6);
       final decoration = tester.widget<TextField>(field).decoration!;
       expect(decoration.labelText, isNull);
-      expect(decoration.fillColor, const Color(0xFFFFFDF4));
+      expect(decoration.fillColor, const Color(0xFFFFFEFA));
       final border = decoration.enabledBorder! as OutlineInputBorder;
       expect(border.borderSide.color, AssistjeDesign.ink);
       expect(border.borderSide.width, AssistjeDesign.stickerBorder);
@@ -476,7 +476,7 @@ void main() {
         matching: find.byKey(const Key('join-panel-face')),
       );
       final deco = _animated(tester, face);
-      expect(deco.color, const Color(0xFFFFFDF4));
+      expect(deco.color, const Color(0xFFFFFEFA));
       expect(deco.boxShadow, isNull);
       _expectInkBorder(deco);
       expect(find.byKey(const Key('join-code-login')), findsNothing);

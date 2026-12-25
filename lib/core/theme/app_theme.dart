@@ -65,8 +65,8 @@ abstract final class AppTheme {
           outlineVariant: t.lineSoft,
         );
 
-    // De Scaffolds zijn doorzichtig, zodat de maaibanen onder elke pagina
-    // ([StripedPageTransitionsBuilder]) zichtbaar zijn.
+    // De Scaffolds zijn doorzichtig, zodat de grond onder elke pagina
+    // ([StripedPageTransitionsBuilder]) zichtbaar is.
     const scaffold = Colors.transparent;
 
     final base = ThemeData(
@@ -107,7 +107,7 @@ abstract final class AppTheme {
       // zonder eigen rand terug op het Android-streepje.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        // Crème-wit (`#fffdf4`) op de witte kaart.
+        // Warm wit (`#fffefa`) op de witte kaart.
         fillColor: t.raised,
         hintStyle: TextStyle(color: t.muted),
         contentPadding: const EdgeInsets.symmetric(

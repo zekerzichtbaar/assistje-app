@@ -408,7 +408,9 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/events/412/live',
     label: 'strafschoppen-kijker',
-    contrastFalsePositives: ['🔥 4'],
+    // "Tijdlijn" valt in deze opname half onder de zwevende tabbalk: de
+    // meting pakt dan de balk en de grond, niet de letters.
+    contrastFalsePositives: ['🔥 4', 'Tijdlijn'],
     setup: (h) {
       _me(h, LiveFixtures.membership());
       h.on(
