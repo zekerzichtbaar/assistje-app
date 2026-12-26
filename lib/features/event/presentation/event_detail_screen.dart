@@ -28,6 +28,7 @@ import '../../savings/data/models/savings_models.dart';
 import '../../savings/data/savings_repository.dart';
 import '../../savings/presentation/savings_form_screen.dart';
 import '../../savings/presentation/savings_pot_screen.dart';
+import '../../team/application/sport_info.dart';
 import '../application/event_detail_controller.dart';
 import '../application/match_recap.dart';
 import '../data/models/event_detail_models.dart';
@@ -426,6 +427,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           teamName: membership.team.name,
           logoUrl: membership.team.logoUrl,
           logoFills: membership.team.logoFills,
+          kickoffWord: SportInfo(membership.sport).term('kickoff'),
           onOpenLive: canOpenLive
               ? () => context.push('${AppRoutes.event(event.id)}/live')
               : null,

@@ -17,6 +17,7 @@ import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../onboarding/presentation/widgets/onboarding_progress_card.dart';
 import '../../profile/presentation/widgets/milestone_watcher.dart';
 import '../../profile/presentation/widgets/shirt_number_ask_card.dart';
+import '../../team/application/sport_info.dart';
 import '../../wrapped/presentation/wrapped_agenda_card.dart';
 import '../application/agenda_controller.dart';
 import '../application/agenda_items.dart';
@@ -544,6 +545,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               key: ValueKey(item.key),
               event: event,
               ownTeamName: team.name,
+              kickoffWord: SportInfo(membership.sport).term('kickoff'),
               ownLogoUrl: team.logoUrl,
               ownLogoFills: team.logoFills,
               showRsvp: _tab == AgendaTab.upcoming,

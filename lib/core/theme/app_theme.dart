@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../widgets/striped_background.dart';
 import 'assistje_design.dart';
 import 'assistje_tokens.dart';
+import 'sport_ground.dart';
 import 'team_color.dart';
 
 /// Bouwt de licht- en donker-[ThemeData] uit een teamkleur.
@@ -16,7 +17,9 @@ import 'team_color.dart';
 abstract final class AppTheme {
   static const String fontFamily = 'Figtree';
 
-  static ThemeData light(String? teamColorHex) {
+  /// [fieldVariant]: `field_variant` uit het sportprofiel, voor de
+  /// ondergrond van het wedstrijdveld ([SportGround]).
+  static ThemeData light(String? teamColorHex, {Object? fieldVariant}) {
     final palette = TeamPalette.fromHex(teamColorHex);
     return _build(
       Brightness.light,
@@ -24,11 +27,11 @@ abstract final class AppTheme {
         primary: palette.light,
         primaryContrast: palette.lightContrast,
       ),
-      const AssistjeDesign(dark: false),
+      AssistjeDesign(dark: false, sport: SportGround.of(fieldVariant)),
     );
   }
 
-  static ThemeData dark(String? teamColorHex) {
+  static ThemeData dark(String? teamColorHex, {Object? fieldVariant}) {
     final palette = TeamPalette.fromHex(teamColorHex);
     final tokens = AssistjeTokens.dark(
       primary: palette.dark,
@@ -37,7 +40,11 @@ abstract final class AppTheme {
     return _build(
       Brightness.dark,
       tokens,
-      AssistjeDesign(dark: true, daylight: light(teamColorHex)),
+      AssistjeDesign(
+        dark: true,
+        daylight: light(teamColorHex, fieldVariant: fieldVariant),
+        sport: SportGround.of(fieldVariant),
+      ),
     );
   }
 

@@ -27,6 +27,9 @@ void main() {
         'sporticoon per sport.key',
     // De getekende bal per `sport.key` (`sportGlyph`), `null` als terugval.
     'lib/core/widgets/glyph.dart': 'getekende bal per sport.key',
+    // De ondergrond van het wedstrijdveld per `field_variant`, met gras als
+    // terugval.
+    'lib/core/theme/sport_ground.dart': 'veldondergrond per field_variant',
   };
 
   // Bewust zonder "soccer": `SoccerBall` is een Phosphor-icoonnaam (ook

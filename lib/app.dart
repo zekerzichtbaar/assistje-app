@@ -33,14 +33,18 @@ class AssistjeApp extends ConsumerWidget {
     // Rollen, teams en functies van dit moment, niet van de laatste herstart.
     ref.watch(meResumeSyncProvider);
     final teamColor = ref.watch(teamColorProvider);
+    // De ondergrond van het wedstrijdveld volgt de sport van het team.
+    final fieldVariant = ref.watch(
+      currentMembershipProvider.select((m) => m?.sport['field_variant']),
+    );
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(teamColor),
-      darkTheme: AppTheme.dark(teamColor),
+      theme: AppTheme.light(teamColor, fieldVariant: fieldVariant),
+      darkTheme: AppTheme.dark(teamColor, fieldVariant: fieldVariant),
       themeMode: themeMode,
       scrollBehavior: const AppScrollBehavior(),
       locale: const Locale('nl'),

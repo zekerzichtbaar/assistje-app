@@ -76,6 +76,7 @@ class EventMatchField extends StatelessWidget {
     this.ownLogoFills = false,
     this.opponentLogo,
     this.onCenterTap,
+    this.kickoffWord,
   });
 
   final String homeTeam;
@@ -95,6 +96,10 @@ class EventMatchField extends StatelessWidget {
 
   /// Onder het bordje, bijvoorbeeld "na verlenging".
   final String? below;
+
+  /// Het woord boven de aanvangstijd uit het sportprofiel (`terms.kickoff`:
+  /// "Aftrap", "Aanvang"); zonder: "Aftrap".
+  final String? kickoffWord;
   final String? ownLogoUrl;
   final bool ownLogoFills;
 
@@ -109,7 +114,8 @@ class EventMatchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final design = AssistjeDesign.of(context);
     final s = score;
-    final aboveText = above ?? (s == null ? l10n.agendaB4Kickoff : null);
+    final aboveText =
+        above ?? (s == null ? kickoffWord ?? l10n.agendaB4Kickoff : null);
     return _board(context, design, aboveText);
   }
 
@@ -265,7 +271,7 @@ class EventMatchField extends StatelessWidget {
     return Container(
       key: const ValueKey('match-field'),
       decoration: BoxDecoration(
-        color: design.field,
+        color: design.pitch,
         border: const Border(
           bottom: BorderSide(
             color: AssistjeDesign.ink,
@@ -274,7 +280,7 @@ class EventMatchField extends StatelessWidget {
         ),
       ),
       child: CustomPaint(
-        painter: FieldMowPainter(stripe: design.fieldStripe),
+        painter: design.pitchPattern,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
           child: LayoutBuilder(

@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/theme/sport_ground.dart';
 import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/day_header.dart';
@@ -534,10 +535,17 @@ class _TeamMark extends StatelessWidget {
     this.logoUrl,
     this.logoFills = false,
     this.otherLogo,
+    this.withName = true,
   });
 
   final String name;
   final bool own;
+
+  /// De naam onder het rondje; uit als de ouder hem zelf plaatst.
+  final bool withName;
+
+  /// De doorsnede van het rondje.
+  static const double size = 46;
   final String? logoUrl;
   final bool logoFills;
 
@@ -583,8 +591,8 @@ class _TeamMark extends StatelessWidget {
       children: [
         Container(
           key: ValueKey(own ? 'b4-own-mark' : 'b4-opponent-mark'),
-          width: 46,
-          height: 46,
+          width: size,
+          height: size,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -614,40 +622,23 @@ class _TeamMark extends StatelessWidget {
                 )
               : initials,
         ),
-        const SizedBox(height: 6),
-        TeamNameLine(name),
+        if (withName) ...[const SizedBox(height: 6), TeamNameLine(name)],
       ],
     );
   }
 }
 
-/// De maaibanen van het veld: elke tweede baan van 32 px iets donkerder.
-class _MowPainter extends CustomPainter {
-  const _MowPainter({required this.stripe});
-
-  final Color stripe;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = stripe;
-    for (double x = 32; x < size.width; x += 64) {
-      canvas.drawRect(Rect.fromLTWH(x, 0, 32, size.height), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MowPainter oldDelegate) => oldDelegate.stripe != stripe;
-}
-
-/// Het veld bovenin de wedstrijdkaart: gestreept assistje-groen, zonder
-/// zestienmeters (rustiger). In het midden een scorebordje: twee witte
+/// Het veld bovenin de wedstrijdkaart, op de ondergrond van de sport
+/// ([AssistjeDesign.pitch]). In het midden een scorebordje: twee witte
 /// vlakjes met de stand, of vóór de aftrap één vlakje met de tijd.
-/// Daarboven alleen de speeltijd ("45+2'") of "Eindstand".
+/// Daarboven het woord voor de aanvang ([kickoffWord]), de speeltijd
+/// ("45+2'") of "Eindstand".
 ///
-/// Licht volgt het bord Agenda: linksboven een wit label ("COMPETITIE ·
-/// UIT"), de ploegen als rondjes van 46 in kolommen van 84, de aftrap als
-/// schuine tegel en de uitslag als twee stickertegels die samen scheef
-/// staan; onderaan een inkrand.
+/// De clublogo's en het bordje staan op de middellijn van het veld, net als
+/// het patroon van de ondergrond (middencirkel, cirkels, korven, net). Het
+/// label ("COMPETITIE · UIT") staat er klein linksboven los op; de naam onder
+/// een logo en het woord boven het bordje worden aan de andere kant
+/// gespiegeld door een even hoge lege regel.
 class B4MatchField extends StatelessWidget {
   const B4MatchField({
     super.key,
@@ -659,6 +650,7 @@ class B4MatchField extends StatelessWidget {
     this.label,
     this.above,
     this.below,
+    this.kickoffWord,
     this.ownLogoUrl,
     this.ownLogoFills = false,
     this.opponentLogo,
@@ -676,6 +668,10 @@ class B4MatchField extends StatelessWidget {
   final String? label;
   final String? above;
   final String? below;
+
+  /// Het woord boven de tijd uit het sportprofiel (`terms.kickoff`:
+  /// "Aftrap", "Aanvang"); zonder: "Aftrap".
+  final String? kickoffWord;
   final String? ownLogoUrl;
   final bool ownLogoFills;
 
@@ -683,27 +679,21 @@ class B4MatchField extends StatelessWidget {
   /// initialen.
   final String? opponentLogo;
 
-  _TeamMark _mark(String name, String side) => _TeamMark(
-    name: name,
-    own: ownSide == side,
-    logoUrl: ownLogoUrl,
-    logoFills: ownLogoFills,
-    otherLogo: ownSide != null && ownSide != side ? opponentLogo : null,
-  );
+  /// De ruimte boven en onder de inhoud: gelijk, zodat het midden van de
+  /// logo's en het bordje op de middellijn van het veld valt.
+  static const double _inset = 16;
+
+  /// Tussen een rondje of het bordje en de regel ernaast.
+  static const double _gap = 6;
 
   @override
   Widget build(BuildContext context) {
     final design = AssistjeDesign.of(context);
-    return _board(context, design);
-  }
-
-  /// Licht (bord Agenda): `padding: 12px 14px 14px`, het label op 12/10,
-  /// de ploegen 26 lager (`padding-top: 26px`), `border-bottom` in inkt.
-  Widget _board(BuildContext context, AssistjeDesign design) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final s = score;
-    final aboveText = above ?? (s == null ? l10n.agendaB4Kickoff : null);
+    final aboveText =
+        above ?? (s == null ? kickoffWord ?? l10n.agendaB4Kickoff : null);
     final cond11 = DesignType.cond(
       fontSize: 11,
       color: AssistjeDesign.ink,
@@ -739,40 +729,94 @@ class B4MatchField extends StatelessWidget {
             ),
           );
 
-    // `gap: 5px; padding-bottom: 16px`: de tegel staat hoger dan de namen.
+    // Het woord boven en de regel onder het bordje hangen erbuiten, net
+    // als de namen onder de rondjes: alleen de rondjes en het bordje
+    // bepalen het midden. De ruimte ervoor zit in de marge van het veld.
+    Widget hang(Widget line, {required bool up}) => Positioned(
+      left: -60,
+      right: -60,
+      top: up ? 0 : null,
+      bottom: up ? null : 0,
+      child: FractionalTranslation(
+        translation: Offset(0, up ? -1 : 1),
+        child: Padding(
+          padding: EdgeInsets.only(top: up ? 0 : _gap, bottom: up ? _gap : 0),
+          child: Center(child: line),
+        ),
+      ),
+    );
+
     final middle = Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          if (aboveText != null) ...[
-            Text(aboveText.toUpperCase(), style: cond11),
-            const SizedBox(height: 5),
-          ],
           board,
+          if (aboveText != null)
+            hang(Text(aboveText.toUpperCase(), style: cond11), up: true),
           if (below != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
+            hang(
+              Text(
                 below!.toUpperCase(),
                 style: cond11.copyWith(color: t.inkSoft),
               ),
+              up: false,
             ),
         ],
       ),
     );
 
-    // Kolommen aan de randen, het bordje in het midden. Het bord heeft 84;
-    // 108 laat "VALLEIVOGELS 3" op één regel passen. Is er minder ruimte,
-    // dan krimpen de kolommen (en de namen), nooit het bordje.
-    Widget column(String name, String side) =>
-        Flexible(child: SizedBox(width: 108, child: _mark(name, side)));
+    // Kolommen aan de randen, het bordje in het midden. 108 laat
+    // "VALLEIVOGELS 3" op één regel passen. Is er minder ruimte, dan krimpen
+    // de kolommen (en de namen), nooit het bordje.
+    final ring = design.sport.markRing;
+    Widget column(String name, String side) => Flexible(
+      child: SizedBox(
+        width: 108,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            // De kring van de sport (korf) precies om het rondje.
+            if (ring != null)
+              CustomPaint(
+                size: const Size.square(_TeamMark.size),
+                painter: SportMarkRing(
+                  radius: ring,
+                  color: design.sport.line(dark: design.dark),
+                ),
+              ),
+            _TeamMark(
+              name: name,
+              own: ownSide == side,
+              logoUrl: ownLogoUrl,
+              logoFills: ownLogoFills,
+              otherLogo: ownSide != null && ownSide != side
+                  ? opponentLogo
+                  : null,
+              withName: false,
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _TeamMark.size + _gap,
+              child: TeamNameLine(name),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Boven en onder evenveel ruimte: de marge plus een regel met lucht,
+    // voor het woord boven het bordje en de namen eronder.
+    final line = MediaQuery.textScalerOf(context).scale(12) * 1.2;
+    final room = _inset + line + _gap;
 
     final label = this.label;
     return Container(
       key: const ValueKey('b4-match-field'),
       decoration: BoxDecoration(
-        color: design.field,
+        color: design.pitch,
         border: const Border(
           bottom: BorderSide(
             color: AssistjeDesign.ink,
@@ -781,19 +825,29 @@ class B4MatchField extends StatelessWidget {
         ),
       ),
       child: CustomPaint(
-        // `.match-field`: banen van 32 px, om en om.
-        painter: _MowPainter(stripe: design.fieldStripe),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(12, label == null ? 12 : 10, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (label != null) ...[
-                Container(
+        painter: design.sport.pattern(dark: design.dark, marks: false),
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, room, 12, room),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  column(homeTeam, 'home'),
+                  middle,
+                  column(awayTeam, 'away'),
+                ],
+              ),
+            ),
+            if (label != null)
+              Positioned(
+                left: 10,
+                top: 9,
+                child: Container(
                   key: const ValueKey('b4-field-label'),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+                    horizontal: 6,
+                    vertical: 1.5,
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -806,25 +860,14 @@ class B4MatchField extends StatelessWidget {
                   child: Text(
                     label.toUpperCase(),
                     semanticsLabel: label.replaceAll(' · ', ', '),
-                    style: cond11,
+                    style: cond11.copyWith(
+                      fontSize: 9.5,
+                      letterSpacing: 9.5 * 0.06,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-              ],
-              Padding(
-                padding: const EdgeInsets.only(left: 2),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    column(homeTeam, 'home'),
-                    middle,
-                    column(awayTeam, 'away'),
-                  ],
-                ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -842,6 +885,7 @@ class B4EventRow extends StatefulWidget {
     required this.onTap,
     required this.onRsvp,
     required this.ownTeamName,
+    this.kickoffWord,
     this.ownLogoUrl,
     this.ownLogoFills = false,
     this.showRsvp = true,
@@ -866,6 +910,10 @@ class B4EventRow extends StatefulWidget {
   /// Opent de routeplanner naar [AgendaEvent.venue] (zie [b4MapsUrl]).
   final ValueChanged<String>? onRoute;
   final String ownTeamName;
+
+  /// Het woord boven de aanvangstijd uit het sportprofiel; zie
+  /// [B4MatchField.kickoffWord].
+  final String? kickoffWord;
   final String? ownLogoUrl;
   final bool ownLogoFills;
 
@@ -1097,6 +1145,7 @@ class _B4EventRowState extends State<B4EventRow> {
             ? l10n.agendaB4Final
             : null,
         below: !isLive && hasScore ? live?.resultSuffix : null,
+        kickoffWord: widget.kickoffWord,
       );
 
       final meetAt = e.meetAt == null

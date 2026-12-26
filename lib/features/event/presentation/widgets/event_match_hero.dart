@@ -49,6 +49,7 @@ class EventMatchHero extends StatefulWidget {
     this.logoFills = false,
     this.onOpenLive,
     this.recap,
+    this.kickoffWord,
   });
 
   final EventDetail event;
@@ -62,6 +63,10 @@ class EventMatchHero extends StatefulWidget {
   /// Na de wedstrijd: Daans nabeschouwing onder het veld, op de plek van de
   /// datumregel (de stand staat er al, de datum zie je in de agenda).
   final Widget? recap;
+
+  /// Het woord boven de aanvangstijd uit het sportprofiel (`terms.kickoff`:
+  /// "Aftrap", "Aanvang"); zonder: "Aftrap".
+  final String? kickoffWord;
 
   @override
   State<EventMatchHero> createState() => _EventMatchHeroState();
@@ -170,6 +175,7 @@ class _EventMatchHeroState extends State<EventMatchHero> {
           score: hasScore ? (e.homeScore ?? 0, e.awayScore ?? 0) : null,
           kickoff: time.format(e.startsAt.toLocal()),
           above: above,
+          kickoffWord: widget.kickoffWord,
           below: !isLive && hasScore
               ? matchFieldBelow(l10n, live?.resultSuffix)
               : null,

@@ -14,6 +14,7 @@ import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../team/application/sport_info.dart';
 import '../application/live_controller.dart';
 import '../application/live_share.dart';
 import '../data/models/live_feed.dart';
@@ -414,6 +415,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
           teamName: membership.team.name,
           logoUrl: membership.team.logoUrl,
           logoFills: membership.team.logoFills,
+          kickoffWord: SportInfo(membership.sport).term('kickoff'),
           footer: [
             // Strafschoppen: iedereen kijkt mee, wie bijhoudt legt vast.
             if (match.clock.shootout != null)

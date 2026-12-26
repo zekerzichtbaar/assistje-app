@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'sport_ground.dart';
+
 /// De stickertokens als [ThemeExtension], naast `AssistjeTokens`.
 ///
 /// Licht en donker hebben dezelfde vorm: dezelfde stickers met een inkrand en
@@ -12,7 +14,11 @@ import 'package:flutter/material.dart';
 /// `resources/css/app.css` in vogels3.
 @immutable
 class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
-  const AssistjeDesign({required this.dark, this.daylight});
+  const AssistjeDesign({
+    required this.dark,
+    this.daylight,
+    this.sport = SportGround.football,
+  });
 
   /// Donker thema. Alleen voor kleuren: de indeling en de maten zijn in beide
   /// thema's gelijk.
@@ -21,6 +27,9 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   /// Het lichte thema, voor een gekleurde sticker in het donker (zie
   /// `Daylight`); `null` in het lichte thema zelf.
   final ThemeData? daylight;
+
+  /// De ondergrond van het wedstrijdveld bij de sport van het actieve team.
+  final SportGround sport;
 
   /// De lichte letter op een donker vlak (`ink` van de donkere tokens).
   static const Color paper = Color(0xFFF3F6EE);
@@ -126,6 +135,11 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
 
   Color get field => dark ? grassDark : grass;
   Color get fieldStripe => dark ? grassDarkStripe : grassStripe;
+
+  /// Het wedstrijdveld van de sport ([sport]): vlak en patroon.
+  Color get pitch => sport.ground(dark: dark);
+  CustomPainter get pitchPattern => sport.pattern(dark: dark);
+
   Color get iceField => dark ? iceDark : ice;
   Color get iceFieldStripe => dark ? iceDarkStripe : iceStripe;
 
@@ -134,9 +148,14 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
       const AssistjeDesign(dark: false);
 
   @override
-  AssistjeDesign copyWith({bool? dark, ThemeData? daylight}) => AssistjeDesign(
+  AssistjeDesign copyWith({
+    bool? dark,
+    ThemeData? daylight,
+    SportGround? sport,
+  }) => AssistjeDesign(
     dark: dark ?? this.dark,
     daylight: daylight ?? this.daylight,
+    sport: sport ?? this.sport,
   );
 
   @override

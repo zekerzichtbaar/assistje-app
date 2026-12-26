@@ -31,6 +31,7 @@ class LiveScoreboard extends StatelessWidget {
     this.teamName,
     this.logoUrl,
     this.logoFills = false,
+    this.kickoffWord,
   });
 
   final LiveMatch match;
@@ -45,6 +46,10 @@ class LiveScoreboard extends StatelessWidget {
   final String? teamName;
   final String? logoUrl;
   final bool logoFills;
+
+  /// Het woord boven de aanvangstijd uit het sportprofiel (`terms.kickoff`:
+  /// "Aftrap", "Aanvang"); zonder: "Aftrap".
+  final String? kickoffWord;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +98,7 @@ class LiveScoreboard extends StatelessWidget {
               ? clock.mmssAt(now)
               : hasScore
               ? l10n.agendaB4Final
-              : l10n.agendaB4Kickoff,
+              : kickoffWord ?? l10n.agendaB4Kickoff,
           below: below,
           sets: [
             for (final set in event.sets) '${set.homePoints}-${set.awayPoints}',
@@ -349,7 +354,7 @@ class LiveField extends StatelessWidget {
       key: const ValueKey('match-field'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: design.field,
+        color: design.pitch,
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
         boxShadow: design.shadow(StickerLift.card),
       ),
@@ -363,11 +368,7 @@ class LiveField extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: FieldMowPainter(stripe: design.fieldStripe),
-            ),
-          ),
+          Positioned.fill(child: CustomPaint(painter: design.pitchPattern)),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
             child: Column(

@@ -109,7 +109,8 @@ abstract final class SportProfiles {
       "assists": "Assists",
       "keeper": "Keeper",
       "period": "Helft",
-      "periods": "Helften"
+      "periods": "Helften",
+      "kickoff": "Aftrap"
     },
     "card_types": [
       {
@@ -231,7 +232,8 @@ abstract final class SportProfiles {
       "assists": "Assists",
       "keeper": "Keeper",
       "period": "Kwart",
-      "periods": "Kwarten"
+      "periods": "Kwarten",
+      "kickoff": "Aanvang"
     },
     "card_types": [
       {
@@ -346,7 +348,8 @@ abstract final class SportProfiles {
       "assists": "Set-ups",
       "keeper": "Libero",
       "period": "Set",
-      "periods": "Sets"
+      "periods": "Sets",
+      "kickoff": "Aanvang"
     },
     "card_types": [],
     "tracks_penalties": false,
@@ -429,7 +432,8 @@ abstract final class SportProfiles {
       "assist": "Assist",
       "assists": "Assists",
       "period": "Helft",
-      "periods": "Helften"
+      "periods": "Helften",
+      "kickoff": "Aanvang"
     },
     "card_types": [
       {

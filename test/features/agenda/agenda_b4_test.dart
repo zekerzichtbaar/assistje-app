@@ -724,7 +724,7 @@ void main() {
     );
     const label = ValueKey('b4-field-label');
 
-    testWidgets('veld: wit label met inkrand linksboven, banen, rand '
+    testWidgets('veld: klein wit label met inkrand linksboven, rand '
         'onderaan 1,5, schuine aftrap', (tester) async {
       await _pumpRow(tester, row(away));
 
@@ -743,21 +743,23 @@ void main() {
           .widget<Text>(find.text('COMPETITIE · UIT'))
           .style!;
       expect(tagStyle.fontFamily, 'ArchivoNarrow');
-      expect(tagStyle.fontSize, 11);
-      // `left: 12px; top: 10px`.
+      expect(tagStyle.fontSize, 9.5);
+      // Los linksboven op het veld.
       final field = find.byKey(const ValueKey('b4-match-field'));
       expect(
         tester.getTopLeft(tag) - tester.getTopLeft(field),
-        const Offset(12, 10),
+        const Offset(10, 9),
       );
-      // Het label staat vrij boven de ploegen.
+      // Het label staat vrij boven de rondjes.
       expect(
         tester.getBottomLeft(tag).dy,
-        lessThan(tester.getTopLeft(find.text('AFTRAP')).dy),
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('b4-own-mark'))).dy,
+        ),
       );
 
       final fieldDeco = decorationOf(tester, field);
-      expect(fieldDeco.color, AssistjeDesign.of(tester.element(field)).field);
+      expect(fieldDeco.color, AssistjeDesign.of(tester.element(field)).pitch);
       final edge = fieldDeco.border! as Border;
       expect(edge.top, BorderSide.none);
       expect(edge.bottom.color, AssistjeDesign.ink);
@@ -787,6 +789,76 @@ void main() {
         row(match({'home_team': 'Arnhemia 2', 'away_team': 'Rietvink 2'})),
       );
       expect(find.byKey(label), findsNothing);
+    });
+
+    testWidgets('rondjes en bordje op de middellijn van het veld, ook met '
+        'een uitslag en een regel eronder', (tester) async {
+      Future<void> expectCentered() async {
+        final field = find.byKey(const ValueKey('b4-match-field'));
+        // De inkrand onderaan (1,5) hoort niet bij het vlak.
+        final middle =
+            tester.getTopLeft(field).dy +
+            (tester.getSize(field).height - AssistjeDesign.stickerBorder) / 2;
+        for (final key in ['b4-own-mark', 'b4-opponent-mark']) {
+          expect(
+            tester.getCenter(find.byKey(ValueKey(key))).dy,
+            moreOrLessEquals(middle, epsilon: 0.5),
+            reason: key,
+          );
+        }
+        final board =
+            find.byKey(const ValueKey('b4-kickoff')).evaluate().isEmpty
+            ? find.byKey(const ValueKey('b4-score-home'))
+            : find.byKey(const ValueKey('b4-kickoff'));
+        expect(
+          tester.getCenter(board).dy,
+          moreOrLessEquals(middle, epsilon: 1.5),
+        );
+      }
+
+      await _pumpRow(tester, row(away));
+      await expectCentered();
+
+      await _pumpRow(
+        tester,
+        const B4MatchField(
+          homeTeam: 'Vogels 3',
+          awayTeam: 'Arnhemia 2',
+          ownSide: 'home',
+          kickoff: '14:30',
+          score: (2, 1),
+          above: 'Eindstand',
+          below: 'Na verlenging',
+        ),
+      );
+      await expectCentered();
+      // Het woord boven en de regel onder het bordje staan er los omheen.
+      final score = tester.getRect(find.byKey(const ValueKey('b4-score-home')));
+      expect(
+        tester.getBottomLeft(find.text('EINDSTAND')).dy,
+        lessThan(score.top),
+      );
+      expect(
+        tester.getTopLeft(find.text('NA VERLENGING')).dy,
+        greaterThan(score.bottom),
+      );
+    });
+
+    testWidgets('het woord boven de tijd komt uit het sportprofiel', (
+      tester,
+    ) async {
+      await _pumpRow(
+        tester,
+        const B4MatchField(
+          homeTeam: 'Vogels 3',
+          awayTeam: 'Arnhemia 2',
+          ownSide: 'home',
+          kickoff: '14:30',
+          kickoffWord: 'Aanvang',
+        ),
+      );
+      expect(find.text('AANVANG'), findsOneWidget);
+      expect(find.text('AFTRAP'), findsNothing);
     });
 
     testWidgets('ploegen: rondjes 46 met inkrand 1,5, wij in de clubkleur, '
