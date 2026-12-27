@@ -437,7 +437,7 @@ class DutiesCheckList extends StatelessWidget {
 /// Archivo Black 20 en de maand (12) eronder. Grote tekst krimpt binnen het
 /// blok. VoiceOver leest de datum als "zo 8 nov".
 ///
-/// Op `/duties` met een zon-gele band, op `/duties/overview` met perzik.
+/// Met een perzik band.
 class DutiesDateBlock extends StatelessWidget {
   const DutiesDateBlock({super.key, required this.date});
 

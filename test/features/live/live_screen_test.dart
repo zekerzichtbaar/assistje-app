@@ -743,6 +743,7 @@ void main() {
     );
     expect(find.text('SHOOT-OUTS'), findsOneWidget);
     expect(find.text('Strafbal gemist'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Strafbal gemist')), findsWidgets);
     // Wie er schoot, als dat is vastgelegd.
     expect(_text(tester, 'live-shootout-takers'), '1 Sem');
     await _close(tester, container);

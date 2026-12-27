@@ -676,5 +676,3 @@ class _FormationPicker extends StatelessWidget {
     );
   }
 }
-
-/// Inhoud van de deel-bevestiging.

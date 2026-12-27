@@ -277,7 +277,9 @@ class _LightRowState extends State<_LightRow> {
     if (onOpen != null) {
       body = Semantics(
         button: true,
-        label: l10n.liveItemReact(liveFeedLabel(l10n, item)),
+        label: l10n.liveItemReact(
+          liveFeedLabel(l10n, item, sport: widget.sport),
+        ),
         child: TapArea(
           key: ValueKey('live-row-${item.itemKey}'),
           behavior: HitTestBehavior.opaque,

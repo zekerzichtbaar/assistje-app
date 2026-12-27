@@ -963,7 +963,7 @@ class _PersonRow extends StatelessWidget {
   static const double _padH = 14;
   static const double _padV = 10;
 
-  /// Jouw rij: de marge rond de gele sticker (6 opzij, 2 boven en onder).
+  /// Jouw rij: de marge rond de gele sticker (6 rondom).
   static const double _marginH = 6;
   static const double _marginV = 6;
 

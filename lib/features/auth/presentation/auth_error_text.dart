@@ -18,7 +18,7 @@ String requestErrorText(AppLocalizations l10n, Object error) {
 /// als bij een foute code. Bij elke andere 429 helpt alleen wachten.
 String exchangeErrorText(AppLocalizations l10n, Object error) {
   return switch (error) {
-    // ponytail: the server only tells the two apart in its message. If that
+    // Known limit: the server only tells the two apart in its message. If that
     // text changes we fall back to waiting, which always works.
     ThrottledException()
         when error.fieldError('code')?.contains('nieuwe inlogmail') ?? false =>

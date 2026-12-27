@@ -27,8 +27,8 @@ class AppSelectOption<T> {
 
 /// Een formulierveld met één keuze, native per platform: op iOS een wieltje
 /// onderin met Annuleren/Gereed (zoals de datumkiezer), elders (en bij
-/// keuzes met kopjes) een [OptionCard] in een sheet. Ziet eruit als de tekstvelden
-/// (zelfde [InputDecoration]) met een pijltje rechts. Vervangt het
+/// keuzes met kopjes) een [OptionCard] in een sheet. Ziet eruit als [AppPickerField],
+/// met een pijltje rechts. Vervangt het
 /// Android-uitklapmenu van `DropdownButtonFormField`.
 ///
 /// [onChanged] `null` = uitgeschakeld.

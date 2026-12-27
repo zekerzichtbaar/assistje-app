@@ -394,8 +394,6 @@ class _SavingsFormState extends State<_SavingsForm> {
     // In de kaart: 16 tussen velden, 14.
     const fieldGap = 14.0;
 
-    /// Het label boven een veld: licht smalle hoofdletters in inkt.
-
     Widget fieldError(String field) {
       final message = savingsFieldError(error, field);
       if (message == null) return const SizedBox.shrink();

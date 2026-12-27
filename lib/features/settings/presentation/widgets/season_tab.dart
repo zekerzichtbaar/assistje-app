@@ -173,7 +173,7 @@ class _PeriodTile extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final range = row.endsOn == null
         ? l10n.settingsPeriodFrom(formatSeasonDate(row.startsOn))
-        : '${formatSeasonDate(row.startsOn)} – '
+        : '${formatSeasonDate(row.startsOn)} t/m '
               '${formatSeasonDate(row.endsOn)}';
     final played = row.targetMatches == null
         ? l10n.settingsPeriodPlayed(row.playedMatches)

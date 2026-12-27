@@ -144,7 +144,7 @@ class JoinFlow {
     return null;
   }
 
-  /// "Ja, dat ben ik": log in as the person who was already in the team.
+  /// "Ja, dat klopt": log in as the person who was already in the team.
   Future<void> enterAsMember(JoinTokenResult member, int teamId) =>
       _signIn(member.token, teamId: teamId);
 

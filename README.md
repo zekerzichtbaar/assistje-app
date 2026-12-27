@@ -108,7 +108,8 @@ inloggen (`login`), aan-/afmelden (`rsvp`), beker met verlenging +
 strafschoppen (`cup_shootout`), meerdere mensen op één dienst (`duty_multi`),
 afvinklijst-spaarpot (`savings_checklist`), teambericht zonder toeschouwers
 (`team_message`), toeschouwer → Diensten (`spectator_duties`), meedoen via de
-teamlink (`join`), nieuw team aanmelden (`signup`).
+teamlink (`join`), een tweede kind in een ander team (`join_second_child`),
+nieuw team aanmelden (`signup`), openen zonder internet (`offline_start`).
 
 Afspraken: elke test start uitgelogd (`startApp` leegt Keychain en
 SharedPreferences) en logt via het echte inlogscherm in. Geen `pumpAndSettle`

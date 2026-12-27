@@ -402,7 +402,7 @@ class LiveController extends AsyncNotifier<LiveMatch> {
 
   /// Who opens the screen just before the match waits for the clock to start:
   /// without this nothing moves until they leave the screen and come back.
-  /// ponytail: opened earlier than half an hour ahead it still does not
+  /// Known limit: opened earlier than half an hour ahead it still does not
   /// follow; that needs a timer of its own.
   static bool _aboutToStart(LiveMatch match) {
     final startsAt = match.event.startsAt;
