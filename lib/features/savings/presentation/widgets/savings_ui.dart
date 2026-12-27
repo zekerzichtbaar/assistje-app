@@ -138,9 +138,11 @@ class SavingsFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: SettingsDaan(text: message, inSheet: inSheet),
+    return ScrollIntoView(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: inSheet),
+      ),
     );
   }
 }
@@ -176,7 +178,7 @@ class SavingsKindBadge extends StatelessWidget {
 }
 
 /// De kop van een gepusht spaarpotscherm, zoals op het bord Boetepot: links de
-/// terugknop als sticker (44), de titel in Archivo Black en rechts de acties
+/// terugknop als sticker (44), de titel zoals in de topbar en rechts de acties
 /// als stickerknoppen. Doorzichtig, zodat de grond eronder doorloopt.
 class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
   const SavingsBoardBar({
@@ -227,21 +229,22 @@ class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
               ],
               Expanded(
                 child: Semantics(
+                  container: true,
                   header: true,
-                  // Eén regel; bij heel grote tekst groeit hij tot 1,4× mee,
-                  // zodat hij in de balk past.
-                  child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.4,
-                    child: Text(
-                      title,
-                      key: titleKey,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DesignType.wide(
-                        fontSize: 22,
-                        color: t.ink,
-                        height: 1.15,
-                      ),
+                  // Zoals [ShellBarTitle]: één regel tussen twee knoppen, die
+                  // een beetje meegroeit.
+                  child: Text(
+                    title,
+                    key: titleKey,
+                    maxLines: 1,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.25),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
                     ),
                   ),
                 ),
@@ -256,47 +259,6 @@ class SavingsBoardBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
-}
-
-/// Een pilletje met inkrand en een tekst in smalle hoofdletters, zoals "€ 2,50
-/// OPEN" op het bord Boetepot. Alleen informatie, dus geen schaduw. De
-/// [textKey] zit op de [Text], zodat tests de tekst lezen.
-class SavingsPill extends StatelessWidget {
-  const SavingsPill({
-    super.key,
-    required this.label,
-    this.textKey,
-    this.fill = Colors.white,
-    this.ink = AssistjeDesign.ink,
-  });
-
-  final String label;
-  final Key? textKey;
-  final Color fill;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-    decoration: BoxDecoration(
-      color: fill,
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(
-        color: AssistjeDesign.ink,
-        width: AssistjeDesign.stickerBorder,
-      ),
-    ),
-    child: Text(
-      label.toUpperCase(),
-      key: textKey,
-      style: DesignType.cond(
-        fontSize: 11,
-        color: ink,
-        height: 1.2,
-        letterSpacing: 11 * 0.06,
-      ),
-    ),
-  );
 }
 
 /// Een bijschrift: cond 12 in hoofdletters ([color] standaard `muted`), zoals

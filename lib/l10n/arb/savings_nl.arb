@@ -108,6 +108,14 @@
   "savingsRefunded": "Terugbetaald",
   "savingsMarkRefunded": "Terugbetaald",
   "savingsRefundUndo": "Ongedaan maken",
+  "savingsFormerTitle": "Niet meer in het team",
+  "savingsOutTitle": "Doet niet meer mee",
+  "savingsFormerPaid": "{amount} betaald, krijgt terug",
+  "@savingsFormerPaid": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
   "savingsOneOffFooter": "{paid} van {total} betaald · {open} open",
   "@savingsOneOffFooter": {
     "placeholders": {
@@ -166,10 +174,18 @@
   "savingsSaveFailed": "Opslaan mislukt",
   "savingsEdit": "Pot bewerken",
   "savingsArchive": "Pot archiveren",
-  "savingsArchiveConfirm": "\"{name}\" archiveren? De betaalhistorie blijft bewaard.",
+  "savingsArchiveConfirm": "\"{name}\" archiveren? De pot verdwijnt uit de app en je kunt hem niet meer openen. De betalingen blijven wel bewaard.",
   "@savingsArchiveConfirm": {
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsArchiveMoneyLeft": "Er zit nog {amount} in die niet is afgerekend.",
+  "@savingsArchiveMoneyLeft": {
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }
@@ -203,17 +219,27 @@
       }
     }
   },
-  "savingsSettleFromPot": "uit de teampot",
-  "savingsSettleToPot": "naar de teampot",
-  "savingsSettleCancelledFines": "Kosten die je niet terugkrijgt, zoals een aanbetaling? Vul ze in; ze gaan uit de teampot.",
+  "savingsMineDone": "Jij bent helemaal bij.",
+  "savingsMineUnchecked": "Jij bent nog niet afgevinkt.",
+  "savingsMineOpen": "Jij moet nog {amount} betalen.",
+  "@savingsMineOpen": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "savingsMineOpenMonths": "Jij moet nog {amount} betalen (t/m deze maand).",
+  "@savingsMineOpenMonths": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "savingsSettleFromPot": "uit de boetepot",
+  "savingsSettleToPot": "naar de boetepot",
+  "savingsSettleCancelledFines": "Kosten die je niet terugkrijgt, zoals een aanbetaling? Vul ze in; ze gaan uit de boetepot.",
   "savingsSettleCancelledNoFines": "Kosten die je niet terugkrijgt, zoals een aanbetaling? Vul ze in; dan zie je het tekort.",
-  "savingsSettleHintFines": "Vul na afloop de werkelijke kosten in; het verschil gaat naar de teampot.",
+  "savingsSettleHintFines": "Vul na afloop de werkelijke kosten in; het verschil gaat naar de boetepot.",
   "savingsSettleHintNoFines": "Vul na afloop de werkelijke kosten in; dan zie je het verschil.",
   "savingsSettleEnter": "Kosten invullen",
-  "savingsSettleChange": "Kosten wijzigen",
+  "savingsSettleChange": "Kosten bewerken",
   "savingsSettleUndo": "Ongedaan maken",
   "savingsSettleUndoTitle": "Afrekening ongedaan maken",
-  "savingsSettleUndoMessage": "De regel verdwijnt weer uit de teampot.",
+  "savingsSettleUndoMessage": "De regel verdwijnt weer uit de boetepot.",
   "savingsSettlePaid": "Betaald: {amount}",
   "@savingsSettlePaid": {
     "placeholders": {
@@ -240,8 +266,8 @@
       }
     }
   },
-  "savingsSettleDiffFromPot": "Gaat uit de teampot.",
-  "savingsSettleDiffToPot": "Gaat naar de teampot.",
+  "savingsSettleDiffFromPot": "Gaat uit de boetepot.",
+  "savingsSettleDiffToPot": "Gaat naar de boetepot.",
   "savingsSettleSubmit": "Afrekenen",
   "savingsSettled": "Afgerekend",
   "savingsUnsettled": "Afrekening ongedaan gemaakt",
@@ -295,7 +321,7 @@
   "savingsScopeCustom": "Zelf kiezen",
   "savingsScopeEvent": "Aangemeld",
   "savingsFormStaff": "Staf",
-  "savingsFormEventInfo": "Iedereen die bij {title} \"Ik ben er\" zegt doet mee. Afmelden haalt iemand eraf; wie al betaalde blijft staan met \"krijgt terug\".",
+  "savingsFormEventInfo": "Iedereen die bij {title} \"Aanwezig\" zegt doet mee. Afmelden haalt iemand eraf; wie al betaalde blijft staan met \"krijgt terug\".",
   "@savingsFormEventInfo": {
     "placeholders": {
       "title": {
@@ -306,7 +332,7 @@
   "savingsFormEventFallback": "de activiteit",
   "savingsFormAllInfo": "Alle spelers doen mee. Nieuwe spelers komen er automatisch bij.",
   "savingsFormAllStaffInfo": "Alle spelers én staf doen mee. Nieuwe spelers/staf komen er automatisch bij.",
-  "savingsFormEventInfoWithoutAmount": "Iedereen die bij {title} \"Ik ben er\" zegt doet mee. Afmelden haalt iemand eraf.",
+  "savingsFormEventInfoWithoutAmount": "Iedereen die bij {title} \"Aanwezig\" zegt doet mee. Afmelden haalt iemand eraf.",
   "@savingsFormEventInfoWithoutAmount": {
     "placeholders": {
       "title": {
@@ -320,9 +346,26 @@
   "savingsFormGuestsInfo": "Gastspelers doen dan ook mee. Een gast die al betaalde blijft altijd staan.",
   "savingsFormCreate": "Pot aanmaken",
   "savingsFormSave": "Opslaan",
+  "savingsFormLocked": "Er is al betaald, dus het bedrag en de maanden staan vast. Klopt er iets niet? Haal dan eerst de vinkjes weg.",
+  "savingsFormLockedChecklist": "Er is al afgevinkt, dus de maanden staan vast. Klopt er iets niet? Haal dan eerst de vinkjes weg.",
+  "savingsFormPaidTitle": "Er is al betaald of afgevinkt",
+  "savingsFormPaidMessage": "Wat er al staat, verandert niet mee. Pas je het bedrag, de maanden of de deelnemers aan, dan kan de telling niet meer kloppen en kan iemand die betaald heeft uit de lijst verdwijnen. Zet je het terug, dan staat alles er weer.",
+  "savingsFormPaidConfirm": "Toch opslaan",
   "savingsFormLoadError": "Formulier laden mislukt",
   "savingsCreated": "Pot aangemaakt",
   "savingsUpdated": "Pot opgeslagen",
+  "savingsRemindNobody": "Geen herinnering verstuurd",
+  "savingsRemindUnreachable": "{count, plural, =1{{names} moet nog betalen, maar heeft geen account in de app. Zeg het even zelf.} other{Deze {count} moeten nog betalen, maar hebben geen account in de app: {names}. Zeg het even zelf.}}",
+  "@savingsRemindUnreachable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "savingsRemindSent": "{count, plural, =0{Niemand hoefde een herinnering} =1{Herinnering verstuurd naar 1 persoon} other{Herinnering verstuurd naar {count} personen}}",
   "@savingsRemindSent": {
     "placeholders": {
@@ -417,7 +460,7 @@
   "savingsTapHintChecklist": "Tik een vakje om iemand af te vinken.",
   "savingsRemindHintChecklist": "Pushmelding via de app naar iedereen die nog niet afgevinkt is.",
   "savingsRemindConfirmChecklist": "Een pushmelding sturen via de app naar iedereen die nog niet afgevinkt is?",
-  "savingsArchiveConfirmChecklist": "\"{name}\" archiveren? Wat er afgevinkt is blijft bewaard.",
+  "savingsArchiveConfirmChecklist": "\"{name}\" archiveren? De lijst verdwijnt uit de app en je kunt hem niet meer openen. Wat er afgevinkt is, blijft wel bewaard.",
   "@savingsArchiveConfirmChecklist": {
     "placeholders": {
       "name": {

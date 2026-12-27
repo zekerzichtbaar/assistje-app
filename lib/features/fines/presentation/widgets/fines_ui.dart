@@ -9,6 +9,7 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/money.dart';
 import '../../data/models/fines_models.dart';
 import 'fine_form_sheet.dart';
@@ -136,47 +137,8 @@ class FineStatusBadge extends StatelessWidget {
     // De pil van de boetepot ("€ 2,50 OPEN"): cond 11 met een inkrand,
     // in de tint van de status ([fineStatusColors]).
     final (bg, fg) = fineStatusColors(status);
-    return FinesPill(label: fineStatusLabel(l10n, status), fill: bg, ink: fg);
+    return SettingsTag(fineStatusLabel(l10n, status), fill: bg, ink: fg);
   }
-}
-
-/// Een pilletje als op het bord Boetepot ("€ 2,50 OPEN"): cond 11 in
-/// hoofdletters, inkrand 1,5, `1px 7px`. Alleen licht; standaard roze met
-/// rode letters (wat open staat).
-class FinesPill extends StatelessWidget {
-  const FinesPill({
-    super.key,
-    required this.label,
-    this.fill = AssistjeDesign.chosenAbsent,
-    this.ink = finesOwedInk,
-  });
-
-  final String label;
-  final Color fill;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-    decoration: BoxDecoration(
-      color: fill,
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(
-        color: AssistjeDesign.ink,
-        width: AssistjeDesign.stickerBorder,
-      ),
-    ),
-    child: Text(
-      label.toUpperCase(),
-      maxLines: 1,
-      style: DesignType.cond(
-        fontSize: 11,
-        color: ink,
-        height: 1.2,
-        letterSpacing: 11 * 0.06,
-      ),
-    ),
-  );
 }
 
 /// Een kop boven een blok (`Per persoon`, `Pot`).
@@ -204,15 +166,11 @@ class FinesSectionTitle extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
         child: Semantics(
+          container: true,
           header: true,
           child: Text(
             text.toUpperCase(),
-            style: DesignType.cond(
-              fontSize: 14,
-              color: color ?? t.ink,
-              height: 1.2,
-              letterSpacing: 14 * 0.06,
-            ),
+            style: SectionLabel.style(color ?? t.ink),
           ),
         ),
       );
@@ -232,9 +190,11 @@ class FinesFormError extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: FinesDaan(message),
+  Widget build(BuildContext context) => ScrollIntoView(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: FinesDaan(message),
+    ),
   );
 }
 
@@ -263,17 +223,18 @@ class FinesDaan extends StatelessWidget {
 /// Een veldlabel in een boetesheet. Cond 12 in hoofdletters, inkt (zoals
 /// VAN/TOT in de vakantiesheet).
 class FinesFieldLabel extends StatelessWidget {
-  const FinesFieldLabel(this.text, {super.key});
+  const FinesFieldLabel(this.text, {super.key, this.field});
 
   final String text;
 
-  /// De ruimte tussen label en invoerveld.
-  static double gapOf(BuildContext context) => 6;
+  /// The field this label belongs to: it comes right below, and a screen reader
+  /// hears [text] there ([NamedField]). `null` = a loose heading.
+  final Widget? field;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    return Text(
+    final title = Text(
       text.toUpperCase(),
       style: DesignType.cond(
         fontSize: 12,
@@ -281,6 +242,13 @@ class FinesFieldLabel extends StatelessWidget {
         height: 1,
         letterSpacing: 12 * 0.06,
       ),
+    );
+    final field = this.field;
+    if (field == null) return title;
+    return NamedField(
+      name: text,
+      title: Padding(padding: const EdgeInsets.only(bottom: 6), child: title),
+      field: field,
     );
   }
 }

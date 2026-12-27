@@ -157,6 +157,36 @@ abstract final class SavingsFixtures {
     },
   };
 
+  /// [detail] met Lars erbij: hij betaalde [payments] en ging uit het team, of
+  /// met [inTeam] alleen uit de pot.
+  static Map<String, dynamic> withFormer(
+    Map<String, dynamic> detail, {
+    required List<Map<String, dynamic>> payments,
+    bool refunded = false,
+    bool inTeam = false,
+  }) {
+    final data = detail['data'] as Map<String, dynamic>;
+    return {
+      'data': {
+        ...data,
+        'participants': [
+          ...data['participants'] as List,
+          {
+            'key': 'p33',
+            'name': 'Lars Vermeulen-van den Berg',
+            'kind': 'player',
+            'shirt_number': 11,
+            'refund': true,
+            'refund_reason': null,
+            'refunded': refunded,
+            inTeam ? 'removed' : 'former': true,
+          },
+        ],
+        'payments': [...data['payments'] as List, if (!refunded) ...payments],
+      },
+    };
+  }
+
   /// `GET /teams/{team}/savings/create`.
   static Map<String, dynamic> createOptions({int? presetEventId}) => {
     'data': {

@@ -43,11 +43,12 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
     }
   }
 
-  Future<void> _openPot(int teamId, int potId) async {
+  Future<void> _openPot(int teamId, SavingsPotSummary pot) async {
     unawaited(Haptics.light());
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
-        builder: (_) => SavingsPotScreen(teamId: teamId, potId: potId),
+        builder: (_) =>
+            SavingsPotScreen(teamId: teamId, potId: pot.id, name: pot.name),
       ),
     );
   }
@@ -65,13 +66,26 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
             pot = result.pot;
             return result.error;
           },
+          // Straight on to the new pot: closing the form first would show
+          // two pages sliding at once.
+          onSaved: (context) {
+            showSavingsSuccess(
+              context,
+              AppLocalizations.of(context).savingsCreated,
+            );
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(
+                builder: (_) => SavingsPotScreen(
+                  teamId: teamId,
+                  potId: pot!.id,
+                  name: pot!.name,
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
-    final created = pot;
-    if (created == null || !mounted) return;
-    showSavingsSuccess(context, AppLocalizations.of(context).savingsCreated);
-    await _openPot(teamId, created.id);
   }
 
   @override
@@ -174,7 +188,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
           final pot = overview.pots[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: _PotTile(pot: pot, onTap: () => _openPot(teamId, pot.id)),
+            child: _PotTile(pot: pot, onTap: () => _openPot(teamId, pot)),
           );
         },
       ),
@@ -247,7 +261,7 @@ class _PotTile extends StatelessWidget {
                     children: [
                       Text(
                         pot.name,
-                        maxLines: 2,
+                        maxLines: fitLines(context, 2),
                         overflow: TextOverflow.ellipsis,
                         style: DesignType.wide(
                           fontSize: 16,
@@ -275,7 +289,7 @@ class _PotTile extends StatelessWidget {
                             child: Text(
                               '${pot.memberCount} · ${_meta(l10n)}',
                               key: ValueKey('savings-pot-${pot.id}-meta'),
-                              maxLines: 2,
+                              maxLines: fitLines(context, 2),
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
@@ -326,7 +340,7 @@ class _PotTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Flexible(
+                    Expanded(
                       child: Text(
                         _goalLine(l10n),
                         key: ValueKey('savings-pot-${pot.id}-goal'),

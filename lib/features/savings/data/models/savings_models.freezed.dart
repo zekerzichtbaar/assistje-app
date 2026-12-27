@@ -1174,7 +1174,11 @@ mixin _$SavingsParticipant {
 
 /// `p<player_id>` of `u<user_id>`.
  String get key; String get name;@JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) SavingsParticipantKind get kind; int? get shirtNumber;/// Betaalde, maar doet niet (meer) mee: krijgt zijn inleg terug.
- bool get refund;@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) SavingsRefundReason? get refundReason; bool get refunded;
+ bool get refund;@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) SavingsRefundReason? get refundReason; bool get refunded;/// Paid and then left the team. Always a [refund]; older servers leave
+/// these people out altogether.
+ bool get former;/// Paid and was then taken out of the pot, but is still in the team.
+/// Always a [refund], like [former].
+ bool get removed;
 /// Create a copy of SavingsParticipant
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1187,16 +1191,16 @@ $SavingsParticipantCopyWith<SavingsParticipant> get copyWith => _$SavingsPartici
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavingsParticipant&&(identical(other.key, key) || other.key == key)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.refund, refund) || other.refund == refund)&&(identical(other.refundReason, refundReason) || other.refundReason == refundReason)&&(identical(other.refunded, refunded) || other.refunded == refunded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavingsParticipant&&(identical(other.key, key) || other.key == key)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.refund, refund) || other.refund == refund)&&(identical(other.refundReason, refundReason) || other.refundReason == refundReason)&&(identical(other.refunded, refunded) || other.refunded == refunded)&&(identical(other.former, former) || other.former == former)&&(identical(other.removed, removed) || other.removed == removed));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,name,kind,shirtNumber,refund,refundReason,refunded);
+int get hashCode => Object.hash(runtimeType,key,name,kind,shirtNumber,refund,refundReason,refunded,former,removed);
 
 @override
 String toString() {
-  return 'SavingsParticipant(key: $key, name: $name, kind: $kind, shirtNumber: $shirtNumber, refund: $refund, refundReason: $refundReason, refunded: $refunded)';
+  return 'SavingsParticipant(key: $key, name: $name, kind: $kind, shirtNumber: $shirtNumber, refund: $refund, refundReason: $refundReason, refunded: $refunded, former: $former, removed: $removed)';
 }
 
 
@@ -1207,7 +1211,7 @@ abstract mixin class $SavingsParticipantCopyWith<$Res>  {
   factory $SavingsParticipantCopyWith(SavingsParticipant value, $Res Function(SavingsParticipant) _then) = _$SavingsParticipantCopyWithImpl;
 @useResult
 $Res call({
- String key, String name,@JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) SavingsParticipantKind kind, int? shirtNumber, bool refund,@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) SavingsRefundReason? refundReason, bool refunded
+ String key, String name,@JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) SavingsParticipantKind kind, int? shirtNumber, bool refund,@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) SavingsRefundReason? refundReason, bool refunded, bool former, bool removed
 });
 
 
@@ -1224,7 +1228,7 @@ class _$SavingsParticipantCopyWithImpl<$Res>
 
 /// Create a copy of SavingsParticipant
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? name = null,Object? kind = null,Object? shirtNumber = freezed,Object? refund = null,Object? refundReason = freezed,Object? refunded = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? name = null,Object? kind = null,Object? shirtNumber = freezed,Object? refund = null,Object? refundReason = freezed,Object? refunded = null,Object? former = null,Object? removed = null,}) {
   return _then(_self.copyWith(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -1233,6 +1237,8 @@ as SavingsParticipantKind,shirtNumber: freezed == shirtNumber ? _self.shirtNumbe
 as int?,refund: null == refund ? _self.refund : refund // ignore: cast_nullable_to_non_nullable
 as bool,refundReason: freezed == refundReason ? _self.refundReason : refundReason // ignore: cast_nullable_to_non_nullable
 as SavingsRefundReason?,refunded: null == refunded ? _self.refunded : refunded // ignore: cast_nullable_to_non_nullable
+as bool,former: null == former ? _self.former : former // ignore: cast_nullable_to_non_nullable
+as bool,removed: null == removed ? _self.removed : removed // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -1318,10 +1324,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  String name, @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown)  SavingsParticipantKind kind,  int? shirtNumber,  bool refund, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)  SavingsRefundReason? refundReason,  bool refunded)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  String name, @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown)  SavingsParticipantKind kind,  int? shirtNumber,  bool refund, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)  SavingsRefundReason? refundReason,  bool refunded,  bool former,  bool removed)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavingsParticipant() when $default != null:
-return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_that.refundReason,_that.refunded);case _:
+return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_that.refundReason,_that.refunded,_that.former,_that.removed);case _:
   return orElse();
 
 }
@@ -1339,10 +1345,10 @@ return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  String name, @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown)  SavingsParticipantKind kind,  int? shirtNumber,  bool refund, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)  SavingsRefundReason? refundReason,  bool refunded)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  String name, @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown)  SavingsParticipantKind kind,  int? shirtNumber,  bool refund, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)  SavingsRefundReason? refundReason,  bool refunded,  bool former,  bool removed)  $default,) {final _that = this;
 switch (_that) {
 case _SavingsParticipant():
-return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_that.refundReason,_that.refunded);case _:
+return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_that.refundReason,_that.refunded,_that.former,_that.removed);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1359,10 +1365,10 @@ return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  String name, @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown)  SavingsParticipantKind kind,  int? shirtNumber,  bool refund, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)  SavingsRefundReason? refundReason,  bool refunded)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  String name, @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown)  SavingsParticipantKind kind,  int? shirtNumber,  bool refund, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)  SavingsRefundReason? refundReason,  bool refunded,  bool former,  bool removed)?  $default,) {final _that = this;
 switch (_that) {
 case _SavingsParticipant() when $default != null:
-return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_that.refundReason,_that.refunded);case _:
+return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_that.refundReason,_that.refunded,_that.former,_that.removed);case _:
   return null;
 
 }
@@ -1374,7 +1380,7 @@ return $default(_that.key,_that.name,_that.kind,_that.shirtNumber,_that.refund,_
 @JsonSerializable()
 
 class _SavingsParticipant extends SavingsParticipant {
-  const _SavingsParticipant({required this.key, this.name = '', @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) this.kind = SavingsParticipantKind.player, this.shirtNumber, this.refund = false, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown) this.refundReason, this.refunded = false}): super._();
+  const _SavingsParticipant({required this.key, this.name = '', @JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) this.kind = SavingsParticipantKind.player, this.shirtNumber, this.refund = false, @JsonKey(unknownEnumValue: SavingsRefundReason.unknown) this.refundReason, this.refunded = false, this.former = false, this.removed = false}): super._();
   factory _SavingsParticipant.fromJson(Map<String, dynamic> json) => _$SavingsParticipantFromJson(json);
 
 /// `p<player_id>` of `u<user_id>`.
@@ -1386,6 +1392,12 @@ class _SavingsParticipant extends SavingsParticipant {
 @override@JsonKey() final  bool refund;
 @override@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) final  SavingsRefundReason? refundReason;
 @override@JsonKey() final  bool refunded;
+/// Paid and then left the team. Always a [refund]; older servers leave
+/// these people out altogether.
+@override@JsonKey() final  bool former;
+/// Paid and was then taken out of the pot, but is still in the team.
+/// Always a [refund], like [former].
+@override@JsonKey() final  bool removed;
 
 /// Create a copy of SavingsParticipant
 /// with the given fields replaced by the non-null parameter values.
@@ -1400,16 +1412,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavingsParticipant&&(identical(other.key, key) || other.key == key)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.refund, refund) || other.refund == refund)&&(identical(other.refundReason, refundReason) || other.refundReason == refundReason)&&(identical(other.refunded, refunded) || other.refunded == refunded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavingsParticipant&&(identical(other.key, key) || other.key == key)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.refund, refund) || other.refund == refund)&&(identical(other.refundReason, refundReason) || other.refundReason == refundReason)&&(identical(other.refunded, refunded) || other.refunded == refunded)&&(identical(other.former, former) || other.former == former)&&(identical(other.removed, removed) || other.removed == removed));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,name,kind,shirtNumber,refund,refundReason,refunded);
+int get hashCode => Object.hash(runtimeType,key,name,kind,shirtNumber,refund,refundReason,refunded,former,removed);
 
 @override
 String toString() {
-  return 'SavingsParticipant(key: $key, name: $name, kind: $kind, shirtNumber: $shirtNumber, refund: $refund, refundReason: $refundReason, refunded: $refunded)';
+  return 'SavingsParticipant(key: $key, name: $name, kind: $kind, shirtNumber: $shirtNumber, refund: $refund, refundReason: $refundReason, refunded: $refunded, former: $former, removed: $removed)';
 }
 
 
@@ -1420,7 +1432,7 @@ abstract mixin class _$SavingsParticipantCopyWith<$Res> implements $SavingsParti
   factory _$SavingsParticipantCopyWith(_SavingsParticipant value, $Res Function(_SavingsParticipant) _then) = __$SavingsParticipantCopyWithImpl;
 @override @useResult
 $Res call({
- String key, String name,@JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) SavingsParticipantKind kind, int? shirtNumber, bool refund,@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) SavingsRefundReason? refundReason, bool refunded
+ String key, String name,@JsonKey(unknownEnumValue: SavingsParticipantKind.unknown) SavingsParticipantKind kind, int? shirtNumber, bool refund,@JsonKey(unknownEnumValue: SavingsRefundReason.unknown) SavingsRefundReason? refundReason, bool refunded, bool former, bool removed
 });
 
 
@@ -1437,7 +1449,7 @@ class __$SavingsParticipantCopyWithImpl<$Res>
 
 /// Create a copy of SavingsParticipant
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? name = null,Object? kind = null,Object? shirtNumber = freezed,Object? refund = null,Object? refundReason = freezed,Object? refunded = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? name = null,Object? kind = null,Object? shirtNumber = freezed,Object? refund = null,Object? refundReason = freezed,Object? refunded = null,Object? former = null,Object? removed = null,}) {
   return _then(_SavingsParticipant(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -1446,6 +1458,8 @@ as SavingsParticipantKind,shirtNumber: freezed == shirtNumber ? _self.shirtNumbe
 as int?,refund: null == refund ? _self.refund : refund // ignore: cast_nullable_to_non_nullable
 as bool,refundReason: freezed == refundReason ? _self.refundReason : refundReason // ignore: cast_nullable_to_non_nullable
 as SavingsRefundReason?,refunded: null == refunded ? _self.refunded : refunded // ignore: cast_nullable_to_non_nullable
+as bool,former: null == former ? _self.former : former // ignore: cast_nullable_to_non_nullable
+as bool,removed: null == removed ? _self.removed : removed // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -1726,7 +1740,9 @@ as int,
 /// @nodoc
 mixin _$SavingsPotDetail {
 
- SavingsPot get pot; bool get finesEnabled; List<String> get periods; List<SavingsParticipant> get participants; List<SavingsPayment> get payments; bool get canManage;
+ SavingsPot get pot; bool get finesEnabled; List<String> get periods; List<SavingsParticipant> get participants; List<SavingsPayment> get payments;/// The [SavingsParticipant.key] of who is looking; older servers leave it
+/// out.
+ String? get myKey; bool get canManage;
 /// Create a copy of SavingsPotDetail
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1739,16 +1755,16 @@ $SavingsPotDetailCopyWith<SavingsPotDetail> get copyWith => _$SavingsPotDetailCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavingsPotDetail&&(identical(other.pot, pot) || other.pot == pot)&&(identical(other.finesEnabled, finesEnabled) || other.finesEnabled == finesEnabled)&&const DeepCollectionEquality().equals(other.periods, periods)&&const DeepCollectionEquality().equals(other.participants, participants)&&const DeepCollectionEquality().equals(other.payments, payments)&&(identical(other.canManage, canManage) || other.canManage == canManage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavingsPotDetail&&(identical(other.pot, pot) || other.pot == pot)&&(identical(other.finesEnabled, finesEnabled) || other.finesEnabled == finesEnabled)&&const DeepCollectionEquality().equals(other.periods, periods)&&const DeepCollectionEquality().equals(other.participants, participants)&&const DeepCollectionEquality().equals(other.payments, payments)&&(identical(other.myKey, myKey) || other.myKey == myKey)&&(identical(other.canManage, canManage) || other.canManage == canManage));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,pot,finesEnabled,const DeepCollectionEquality().hash(periods),const DeepCollectionEquality().hash(participants),const DeepCollectionEquality().hash(payments),canManage);
+int get hashCode => Object.hash(runtimeType,pot,finesEnabled,const DeepCollectionEquality().hash(periods),const DeepCollectionEquality().hash(participants),const DeepCollectionEquality().hash(payments),myKey,canManage);
 
 @override
 String toString() {
-  return 'SavingsPotDetail(pot: $pot, finesEnabled: $finesEnabled, periods: $periods, participants: $participants, payments: $payments, canManage: $canManage)';
+  return 'SavingsPotDetail(pot: $pot, finesEnabled: $finesEnabled, periods: $periods, participants: $participants, payments: $payments, myKey: $myKey, canManage: $canManage)';
 }
 
 
@@ -1759,7 +1775,7 @@ abstract mixin class $SavingsPotDetailCopyWith<$Res>  {
   factory $SavingsPotDetailCopyWith(SavingsPotDetail value, $Res Function(SavingsPotDetail) _then) = _$SavingsPotDetailCopyWithImpl;
 @useResult
 $Res call({
- SavingsPot pot, bool finesEnabled, List<String> periods, List<SavingsParticipant> participants, List<SavingsPayment> payments, bool canManage
+ SavingsPot pot, bool finesEnabled, List<String> periods, List<SavingsParticipant> participants, List<SavingsPayment> payments, String? myKey, bool canManage
 });
 
 
@@ -1776,14 +1792,15 @@ class _$SavingsPotDetailCopyWithImpl<$Res>
 
 /// Create a copy of SavingsPotDetail
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? pot = null,Object? finesEnabled = null,Object? periods = null,Object? participants = null,Object? payments = null,Object? canManage = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? pot = null,Object? finesEnabled = null,Object? periods = null,Object? participants = null,Object? payments = null,Object? myKey = freezed,Object? canManage = null,}) {
   return _then(_self.copyWith(
 pot: null == pot ? _self.pot : pot // ignore: cast_nullable_to_non_nullable
 as SavingsPot,finesEnabled: null == finesEnabled ? _self.finesEnabled : finesEnabled // ignore: cast_nullable_to_non_nullable
 as bool,periods: null == periods ? _self.periods : periods // ignore: cast_nullable_to_non_nullable
 as List<String>,participants: null == participants ? _self.participants : participants // ignore: cast_nullable_to_non_nullable
 as List<SavingsParticipant>,payments: null == payments ? _self.payments : payments // ignore: cast_nullable_to_non_nullable
-as List<SavingsPayment>,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
+as List<SavingsPayment>,myKey: freezed == myKey ? _self.myKey : myKey // ignore: cast_nullable_to_non_nullable
+as String?,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -1878,10 +1895,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SavingsPot pot,  bool finesEnabled,  List<String> periods,  List<SavingsParticipant> participants,  List<SavingsPayment> payments,  bool canManage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SavingsPot pot,  bool finesEnabled,  List<String> periods,  List<SavingsParticipant> participants,  List<SavingsPayment> payments,  String? myKey,  bool canManage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavingsPotDetail() when $default != null:
-return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_that.payments,_that.canManage);case _:
+return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_that.payments,_that.myKey,_that.canManage);case _:
   return orElse();
 
 }
@@ -1899,10 +1916,10 @@ return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SavingsPot pot,  bool finesEnabled,  List<String> periods,  List<SavingsParticipant> participants,  List<SavingsPayment> payments,  bool canManage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SavingsPot pot,  bool finesEnabled,  List<String> periods,  List<SavingsParticipant> participants,  List<SavingsPayment> payments,  String? myKey,  bool canManage)  $default,) {final _that = this;
 switch (_that) {
 case _SavingsPotDetail():
-return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_that.payments,_that.canManage);case _:
+return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_that.payments,_that.myKey,_that.canManage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1919,10 +1936,10 @@ return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SavingsPot pot,  bool finesEnabled,  List<String> periods,  List<SavingsParticipant> participants,  List<SavingsPayment> payments,  bool canManage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SavingsPot pot,  bool finesEnabled,  List<String> periods,  List<SavingsParticipant> participants,  List<SavingsPayment> payments,  String? myKey,  bool canManage)?  $default,) {final _that = this;
 switch (_that) {
 case _SavingsPotDetail() when $default != null:
-return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_that.payments,_that.canManage);case _:
+return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_that.payments,_that.myKey,_that.canManage);case _:
   return null;
 
 }
@@ -1934,7 +1951,7 @@ return $default(_that.pot,_that.finesEnabled,_that.periods,_that.participants,_t
 @JsonSerializable()
 
 class _SavingsPotDetail extends SavingsPotDetail {
-  const _SavingsPotDetail({required this.pot, this.finesEnabled = false, final  List<String> periods = const <String>[], final  List<SavingsParticipant> participants = const <SavingsParticipant>[], final  List<SavingsPayment> payments = const <SavingsPayment>[], this.canManage = false}): _periods = periods,_participants = participants,_payments = payments,super._();
+  const _SavingsPotDetail({required this.pot, this.finesEnabled = false, final  List<String> periods = const <String>[], final  List<SavingsParticipant> participants = const <SavingsParticipant>[], final  List<SavingsPayment> payments = const <SavingsPayment>[], this.myKey, this.canManage = false}): _periods = periods,_participants = participants,_payments = payments,super._();
   factory _SavingsPotDetail.fromJson(Map<String, dynamic> json) => _$SavingsPotDetailFromJson(json);
 
 @override final  SavingsPot pot;
@@ -1960,6 +1977,9 @@ class _SavingsPotDetail extends SavingsPotDetail {
   return EqualUnmodifiableListView(_payments);
 }
 
+/// The [SavingsParticipant.key] of who is looking; older servers leave it
+/// out.
+@override final  String? myKey;
 @override@JsonKey() final  bool canManage;
 
 /// Create a copy of SavingsPotDetail
@@ -1975,16 +1995,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavingsPotDetail&&(identical(other.pot, pot) || other.pot == pot)&&(identical(other.finesEnabled, finesEnabled) || other.finesEnabled == finesEnabled)&&const DeepCollectionEquality().equals(other._periods, _periods)&&const DeepCollectionEquality().equals(other._participants, _participants)&&const DeepCollectionEquality().equals(other._payments, _payments)&&(identical(other.canManage, canManage) || other.canManage == canManage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavingsPotDetail&&(identical(other.pot, pot) || other.pot == pot)&&(identical(other.finesEnabled, finesEnabled) || other.finesEnabled == finesEnabled)&&const DeepCollectionEquality().equals(other._periods, _periods)&&const DeepCollectionEquality().equals(other._participants, _participants)&&const DeepCollectionEquality().equals(other._payments, _payments)&&(identical(other.myKey, myKey) || other.myKey == myKey)&&(identical(other.canManage, canManage) || other.canManage == canManage));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,pot,finesEnabled,const DeepCollectionEquality().hash(_periods),const DeepCollectionEquality().hash(_participants),const DeepCollectionEquality().hash(_payments),canManage);
+int get hashCode => Object.hash(runtimeType,pot,finesEnabled,const DeepCollectionEquality().hash(_periods),const DeepCollectionEquality().hash(_participants),const DeepCollectionEquality().hash(_payments),myKey,canManage);
 
 @override
 String toString() {
-  return 'SavingsPotDetail(pot: $pot, finesEnabled: $finesEnabled, periods: $periods, participants: $participants, payments: $payments, canManage: $canManage)';
+  return 'SavingsPotDetail(pot: $pot, finesEnabled: $finesEnabled, periods: $periods, participants: $participants, payments: $payments, myKey: $myKey, canManage: $canManage)';
 }
 
 
@@ -1995,7 +2015,7 @@ abstract mixin class _$SavingsPotDetailCopyWith<$Res> implements $SavingsPotDeta
   factory _$SavingsPotDetailCopyWith(_SavingsPotDetail value, $Res Function(_SavingsPotDetail) _then) = __$SavingsPotDetailCopyWithImpl;
 @override @useResult
 $Res call({
- SavingsPot pot, bool finesEnabled, List<String> periods, List<SavingsParticipant> participants, List<SavingsPayment> payments, bool canManage
+ SavingsPot pot, bool finesEnabled, List<String> periods, List<SavingsParticipant> participants, List<SavingsPayment> payments, String? myKey, bool canManage
 });
 
 
@@ -2012,14 +2032,15 @@ class __$SavingsPotDetailCopyWithImpl<$Res>
 
 /// Create a copy of SavingsPotDetail
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? pot = null,Object? finesEnabled = null,Object? periods = null,Object? participants = null,Object? payments = null,Object? canManage = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? pot = null,Object? finesEnabled = null,Object? periods = null,Object? participants = null,Object? payments = null,Object? myKey = freezed,Object? canManage = null,}) {
   return _then(_SavingsPotDetail(
 pot: null == pot ? _self.pot : pot // ignore: cast_nullable_to_non_nullable
 as SavingsPot,finesEnabled: null == finesEnabled ? _self.finesEnabled : finesEnabled // ignore: cast_nullable_to_non_nullable
 as bool,periods: null == periods ? _self._periods : periods // ignore: cast_nullable_to_non_nullable
 as List<String>,participants: null == participants ? _self._participants : participants // ignore: cast_nullable_to_non_nullable
 as List<SavingsParticipant>,payments: null == payments ? _self._payments : payments // ignore: cast_nullable_to_non_nullable
-as List<SavingsPayment>,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
+as List<SavingsPayment>,myKey: freezed == myKey ? _self.myKey : myKey // ignore: cast_nullable_to_non_nullable
+as String?,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -2857,7 +2878,8 @@ as List<SavingsStaffOption>,
 mixin _$SavingsFormValues {
 
  int get id; String get name;@JsonKey(unknownEnumValue: SavingsScope.unknown) SavingsScope get scope; bool get includeGuests;/// Afvinklijst zonder geld; [amount] is dan `null`.
- bool get withoutAmount; num? get amount; num? get goal; String get startMonth; int get months; List<String> get members; int? get eventId;
+ bool get withoutAmount; num? get amount; num? get goal; String get startMonth; int get months; List<String> get members; int? get eventId;/// Someone already paid or ticked off: amount and months stay as they are.
+ bool get termsLocked;
 /// Create a copy of SavingsFormValues
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2870,16 +2892,16 @@ $SavingsFormValuesCopyWith<SavingsFormValues> get copyWith => _$SavingsFormValue
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavingsFormValues&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.includeGuests, includeGuests) || other.includeGuests == includeGuests)&&(identical(other.withoutAmount, withoutAmount) || other.withoutAmount == withoutAmount)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.goal, goal) || other.goal == goal)&&(identical(other.startMonth, startMonth) || other.startMonth == startMonth)&&(identical(other.months, months) || other.months == months)&&const DeepCollectionEquality().equals(other.members, members)&&(identical(other.eventId, eventId) || other.eventId == eventId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavingsFormValues&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.includeGuests, includeGuests) || other.includeGuests == includeGuests)&&(identical(other.withoutAmount, withoutAmount) || other.withoutAmount == withoutAmount)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.goal, goal) || other.goal == goal)&&(identical(other.startMonth, startMonth) || other.startMonth == startMonth)&&(identical(other.months, months) || other.months == months)&&const DeepCollectionEquality().equals(other.members, members)&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.termsLocked, termsLocked) || other.termsLocked == termsLocked));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,scope,includeGuests,withoutAmount,amount,goal,startMonth,months,const DeepCollectionEquality().hash(members),eventId);
+int get hashCode => Object.hash(runtimeType,id,name,scope,includeGuests,withoutAmount,amount,goal,startMonth,months,const DeepCollectionEquality().hash(members),eventId,termsLocked);
 
 @override
 String toString() {
-  return 'SavingsFormValues(id: $id, name: $name, scope: $scope, includeGuests: $includeGuests, withoutAmount: $withoutAmount, amount: $amount, goal: $goal, startMonth: $startMonth, months: $months, members: $members, eventId: $eventId)';
+  return 'SavingsFormValues(id: $id, name: $name, scope: $scope, includeGuests: $includeGuests, withoutAmount: $withoutAmount, amount: $amount, goal: $goal, startMonth: $startMonth, months: $months, members: $members, eventId: $eventId, termsLocked: $termsLocked)';
 }
 
 
@@ -2890,7 +2912,7 @@ abstract mixin class $SavingsFormValuesCopyWith<$Res>  {
   factory $SavingsFormValuesCopyWith(SavingsFormValues value, $Res Function(SavingsFormValues) _then) = _$SavingsFormValuesCopyWithImpl;
 @useResult
 $Res call({
- int id, String name,@JsonKey(unknownEnumValue: SavingsScope.unknown) SavingsScope scope, bool includeGuests, bool withoutAmount, num? amount, num? goal, String startMonth, int months, List<String> members, int? eventId
+ int id, String name,@JsonKey(unknownEnumValue: SavingsScope.unknown) SavingsScope scope, bool includeGuests, bool withoutAmount, num? amount, num? goal, String startMonth, int months, List<String> members, int? eventId, bool termsLocked
 });
 
 
@@ -2907,7 +2929,7 @@ class _$SavingsFormValuesCopyWithImpl<$Res>
 
 /// Create a copy of SavingsFormValues
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? scope = null,Object? includeGuests = null,Object? withoutAmount = null,Object? amount = freezed,Object? goal = freezed,Object? startMonth = null,Object? months = null,Object? members = null,Object? eventId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? scope = null,Object? includeGuests = null,Object? withoutAmount = null,Object? amount = freezed,Object? goal = freezed,Object? startMonth = null,Object? months = null,Object? members = null,Object? eventId = freezed,Object? termsLocked = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -2920,7 +2942,8 @@ as num?,startMonth: null == startMonth ? _self.startMonth : startMonth // ignore
 as String,months: null == months ? _self.months : months // ignore: cast_nullable_to_non_nullable
 as int,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
 as List<String>,eventId: freezed == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,termsLocked: null == termsLocked ? _self.termsLocked : termsLocked // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -3005,10 +3028,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(unknownEnumValue: SavingsScope.unknown)  SavingsScope scope,  bool includeGuests,  bool withoutAmount,  num? amount,  num? goal,  String startMonth,  int months,  List<String> members,  int? eventId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(unknownEnumValue: SavingsScope.unknown)  SavingsScope scope,  bool includeGuests,  bool withoutAmount,  num? amount,  num? goal,  String startMonth,  int months,  List<String> members,  int? eventId,  bool termsLocked)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavingsFormValues() when $default != null:
-return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withoutAmount,_that.amount,_that.goal,_that.startMonth,_that.months,_that.members,_that.eventId);case _:
+return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withoutAmount,_that.amount,_that.goal,_that.startMonth,_that.months,_that.members,_that.eventId,_that.termsLocked);case _:
   return orElse();
 
 }
@@ -3026,10 +3049,10 @@ return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withou
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(unknownEnumValue: SavingsScope.unknown)  SavingsScope scope,  bool includeGuests,  bool withoutAmount,  num? amount,  num? goal,  String startMonth,  int months,  List<String> members,  int? eventId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(unknownEnumValue: SavingsScope.unknown)  SavingsScope scope,  bool includeGuests,  bool withoutAmount,  num? amount,  num? goal,  String startMonth,  int months,  List<String> members,  int? eventId,  bool termsLocked)  $default,) {final _that = this;
 switch (_that) {
 case _SavingsFormValues():
-return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withoutAmount,_that.amount,_that.goal,_that.startMonth,_that.months,_that.members,_that.eventId);case _:
+return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withoutAmount,_that.amount,_that.goal,_that.startMonth,_that.months,_that.members,_that.eventId,_that.termsLocked);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3046,10 +3069,10 @@ return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withou
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name, @JsonKey(unknownEnumValue: SavingsScope.unknown)  SavingsScope scope,  bool includeGuests,  bool withoutAmount,  num? amount,  num? goal,  String startMonth,  int months,  List<String> members,  int? eventId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name, @JsonKey(unknownEnumValue: SavingsScope.unknown)  SavingsScope scope,  bool includeGuests,  bool withoutAmount,  num? amount,  num? goal,  String startMonth,  int months,  List<String> members,  int? eventId,  bool termsLocked)?  $default,) {final _that = this;
 switch (_that) {
 case _SavingsFormValues() when $default != null:
-return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withoutAmount,_that.amount,_that.goal,_that.startMonth,_that.months,_that.members,_that.eventId);case _:
+return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withoutAmount,_that.amount,_that.goal,_that.startMonth,_that.months,_that.members,_that.eventId,_that.termsLocked);case _:
   return null;
 
 }
@@ -3061,7 +3084,7 @@ return $default(_that.id,_that.name,_that.scope,_that.includeGuests,_that.withou
 @JsonSerializable()
 
 class _SavingsFormValues implements SavingsFormValues {
-  const _SavingsFormValues({required this.id, this.name = '', @JsonKey(unknownEnumValue: SavingsScope.unknown) this.scope = SavingsScope.all, this.includeGuests = false, this.withoutAmount = false, this.amount, this.goal, this.startMonth = '', this.months = 1, final  List<String> members = const <String>[], this.eventId}): _members = members;
+  const _SavingsFormValues({required this.id, this.name = '', @JsonKey(unknownEnumValue: SavingsScope.unknown) this.scope = SavingsScope.all, this.includeGuests = false, this.withoutAmount = false, this.amount, this.goal, this.startMonth = '', this.months = 1, final  List<String> members = const <String>[], this.eventId, this.termsLocked = false}): _members = members;
   factory _SavingsFormValues.fromJson(Map<String, dynamic> json) => _$SavingsFormValuesFromJson(json);
 
 @override final  int id;
@@ -3082,6 +3105,8 @@ class _SavingsFormValues implements SavingsFormValues {
 }
 
 @override final  int? eventId;
+/// Someone already paid or ticked off: amount and months stay as they are.
+@override@JsonKey() final  bool termsLocked;
 
 /// Create a copy of SavingsFormValues
 /// with the given fields replaced by the non-null parameter values.
@@ -3096,16 +3121,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavingsFormValues&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.includeGuests, includeGuests) || other.includeGuests == includeGuests)&&(identical(other.withoutAmount, withoutAmount) || other.withoutAmount == withoutAmount)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.goal, goal) || other.goal == goal)&&(identical(other.startMonth, startMonth) || other.startMonth == startMonth)&&(identical(other.months, months) || other.months == months)&&const DeepCollectionEquality().equals(other._members, _members)&&(identical(other.eventId, eventId) || other.eventId == eventId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavingsFormValues&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.includeGuests, includeGuests) || other.includeGuests == includeGuests)&&(identical(other.withoutAmount, withoutAmount) || other.withoutAmount == withoutAmount)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.goal, goal) || other.goal == goal)&&(identical(other.startMonth, startMonth) || other.startMonth == startMonth)&&(identical(other.months, months) || other.months == months)&&const DeepCollectionEquality().equals(other._members, _members)&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.termsLocked, termsLocked) || other.termsLocked == termsLocked));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,scope,includeGuests,withoutAmount,amount,goal,startMonth,months,const DeepCollectionEquality().hash(_members),eventId);
+int get hashCode => Object.hash(runtimeType,id,name,scope,includeGuests,withoutAmount,amount,goal,startMonth,months,const DeepCollectionEquality().hash(_members),eventId,termsLocked);
 
 @override
 String toString() {
-  return 'SavingsFormValues(id: $id, name: $name, scope: $scope, includeGuests: $includeGuests, withoutAmount: $withoutAmount, amount: $amount, goal: $goal, startMonth: $startMonth, months: $months, members: $members, eventId: $eventId)';
+  return 'SavingsFormValues(id: $id, name: $name, scope: $scope, includeGuests: $includeGuests, withoutAmount: $withoutAmount, amount: $amount, goal: $goal, startMonth: $startMonth, months: $months, members: $members, eventId: $eventId, termsLocked: $termsLocked)';
 }
 
 
@@ -3116,7 +3141,7 @@ abstract mixin class _$SavingsFormValuesCopyWith<$Res> implements $SavingsFormVa
   factory _$SavingsFormValuesCopyWith(_SavingsFormValues value, $Res Function(_SavingsFormValues) _then) = __$SavingsFormValuesCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name,@JsonKey(unknownEnumValue: SavingsScope.unknown) SavingsScope scope, bool includeGuests, bool withoutAmount, num? amount, num? goal, String startMonth, int months, List<String> members, int? eventId
+ int id, String name,@JsonKey(unknownEnumValue: SavingsScope.unknown) SavingsScope scope, bool includeGuests, bool withoutAmount, num? amount, num? goal, String startMonth, int months, List<String> members, int? eventId, bool termsLocked
 });
 
 
@@ -3133,7 +3158,7 @@ class __$SavingsFormValuesCopyWithImpl<$Res>
 
 /// Create a copy of SavingsFormValues
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? scope = null,Object? includeGuests = null,Object? withoutAmount = null,Object? amount = freezed,Object? goal = freezed,Object? startMonth = null,Object? months = null,Object? members = null,Object? eventId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? scope = null,Object? includeGuests = null,Object? withoutAmount = null,Object? amount = freezed,Object? goal = freezed,Object? startMonth = null,Object? months = null,Object? members = null,Object? eventId = freezed,Object? termsLocked = null,}) {
   return _then(_SavingsFormValues(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -3146,7 +3171,8 @@ as num?,startMonth: null == startMonth ? _self.startMonth : startMonth // ignore
 as String,months: null == months ? _self.months : months // ignore: cast_nullable_to_non_nullable
 as int,members: null == members ? _self._members : members // ignore: cast_nullable_to_non_nullable
 as List<String>,eventId: freezed == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,termsLocked: null == termsLocked ? _self.termsLocked : termsLocked // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

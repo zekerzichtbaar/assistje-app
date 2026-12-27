@@ -21,16 +21,20 @@ import 'fines_ui.dart';
 /// "Opslaan" (`PATCH fine-settings`). Sluit met `true` na opslaan.
 Future<bool?> showFineTypesSheet(BuildContext context, {required int teamId}) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: l10n.finesTypesTitle,
     scrollable: true,
-    builder: (context) => FineTypesManager(teamId: teamId),
+    builder: (context) => FineTypesManager(teamId: teamId, guard: guard),
   );
 }
 
 class FineTypesManager extends ConsumerStatefulWidget {
-  const FineTypesManager({super.key, required this.teamId});
+  const FineTypesManager({super.key, required this.teamId, this.guard});
+
+  final SheetGuard? guard;
 
   final int teamId;
 
@@ -47,6 +51,22 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
   bool _saving = false;
   bool _tried = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.guard?.unsaved = () {
+      final types = ref
+          .read(finesControllerProvider(widget.teamId))
+          .value
+          ?.overview
+          .fineTypes;
+      return (types ?? const []).any((type) {
+        final amount = _amounts[type.id]?.text;
+        return amount != null && parseEuroToCents(amount) != type.defaultCents;
+      });
+    };
+  }
 
   FinesController get _controller =>
       ref.read(finesControllerProvider(widget.teamId).notifier);
@@ -217,16 +237,9 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
     Widget groupTitle(String text, {bool first = false}) => Padding(
       padding: EdgeInsets.fromLTRB(4, first ? 2 : 18, 0, 8),
       child: Semantics(
+        container: true,
         header: true,
-        child: Text(
-          text.toUpperCase(),
-          style: DesignType.cond(
-            fontSize: 14,
-            color: t.ink,
-            height: 1.2,
-            letterSpacing: 14 * 0.06,
-          ),
-        ),
+        child: Text(text.toUpperCase(), style: SectionLabel.style(t.ink)),
       ),
     );
 
@@ -407,8 +420,6 @@ class _TypeRow extends StatelessWidget {
                   children: [
                     Text(
                       type.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -439,21 +450,25 @@ class _TypeRow extends StatelessWidget {
               const SizedBox(width: 4),
               SizedBox(
                 width: 84,
-                child: TextField(
-                  key: ValueKey('fine-type-amount-${type.id}'),
-                  controller: amount,
-                  enabled: !type.archived,
-                  textAlign: TextAlign.right,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (_) => onAmountChanged(),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    // Compact veld, maar een tikvlak van 44 pt.
-                    constraints: const BoxConstraints(minHeight: 44),
-                    errorText: hasError ? '' : null,
-                    errorStyle: const TextStyle(height: 0, fontSize: 0),
+                child: Semantics(
+                  label:
+                      '${type.label}, ${AppLocalizations.of(context).finesFormAmount}',
+                  child: TextField(
+                    key: ValueKey('fine-type-amount-${type.id}'),
+                    controller: amount,
+                    enabled: !type.archived,
+                    textAlign: TextAlign.right,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) => onAmountChanged(),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      // Compact veld, maar een tikvlak van 44 pt.
+                      constraints: const BoxConstraints(minHeight: 44),
+                      errorText: hasError ? '' : null,
+                      errorStyle: const TextStyle(height: 0, fontSize: 0),
+                    ),
                   ),
                 ),
               ),

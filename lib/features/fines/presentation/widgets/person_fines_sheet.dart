@@ -8,6 +8,7 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/fines_controller.dart';
 import '../../application/money.dart';
 import '../../data/models/fines_models.dart';
@@ -39,7 +40,7 @@ Future<void> showPersonFinesSheet(
 
 /// Totalen en de boetes van één speler of staflid. De penningmeester kan
 /// een boete bewerken of verwijderen, en deze persoon een boete geven.
-class PersonFinesView extends ConsumerWidget {
+class PersonFinesView extends ConsumerStatefulWidget {
   const PersonFinesView({
     super.key,
     required this.teamId,
@@ -51,19 +52,34 @@ class PersonFinesView extends ConsumerWidget {
   final FineRow row;
   final FinesOverview overview;
 
-  PersonFinesQuery get _query =>
-      personQueryFor(teamId, row, overview.period.id);
+  @override
+  ConsumerState<PersonFinesView> createState() => _PersonFinesViewState();
+}
 
-  FinesController _controller(WidgetRef ref) =>
-      ref.read(finesControllerProvider(teamId).notifier);
+class _PersonFinesViewState extends ConsumerState<PersonFinesView> {
+  FineRow get row => widget.row;
+  FinesOverview get overview => widget.overview;
 
-  Future<void> _edit(BuildContext context, WidgetRef ref, Fine fine) async {
+  /// The period on show: first the one of the screen, then whichever other
+  /// period with something open was tapped.
+  late int _periodId = overview.period.id;
+
+  PersonFinesQuery get _query => personQueryFor(widget.teamId, row, _periodId);
+
+  FinesController get _controller =>
+      ref.read(finesControllerProvider(widget.teamId).notifier);
+
+  /// The last data on show, so switching period does not flash a skeleton.
+  PersonFines? _shown;
+
+  Future<void> _edit(Fine fine) async {
     final l10n = AppLocalizations.of(context);
     var deleted = false;
     final done = await showFineEditSheet(
       context,
       fine: fine,
-      onSave: (edit) => _controller(ref).updateFine(
+      personName: row.name,
+      onSave: (edit) => _controller.updateFine(
         fine.id,
         amountCents: edit.amountCents,
         description: edit.description,
@@ -71,17 +87,17 @@ class PersonFinesView extends ConsumerWidget {
         status: edit.status,
       ),
       onDelete: () async {
-        final error = await _controller(ref).deleteFine(fine.id);
+        final error = await _controller.deleteFine(fine.id);
         deleted = error == null;
         return error;
       },
     );
-    if ((done ?? false) && context.mounted) {
+    if ((done ?? false) && mounted) {
       showFinesSuccess(context, deleted ? l10n.finesDeleted : l10n.finesSaved);
     }
   }
 
-  Future<void> _give(BuildContext context, WidgetRef ref) async {
+  Future<void> _give() async {
     var count = 0;
     FineDraft? given;
     final done = await showFineFormSheet(
@@ -91,27 +107,65 @@ class PersonFinesView extends ConsumerWidget {
       preselectedKey: row.key,
       onSubmit: (draft) async {
         given = draft;
-        final result = await _controller(ref).recordFines(
+        final result = await _controller.recordFines(
           targets: draft.targets,
           typeId: draft.typeId,
           amountCents: draft.amountCents,
           description: draft.description,
+          onceKey: draft.onceKey,
         );
         count = result.count;
         return result.error;
       },
     );
-    if ((done ?? false) && context.mounted) {
+    if ((done ?? false) && mounted) {
       showFineGivenNote(context, overview, given, count);
+    } else if (given != null && mounted) {
+      // It failed on screen, but may have been stored: show how it is.
+      ref.invalidate(personFinesProvider);
+      unawaited(_controller.refresh());
+    }
+  }
+
+  bool _paying = false;
+
+  /// Everything open in the period on show, after asking. [open] is what the
+  /// question was about: a fine added since then stays open.
+  Future<void> _payAll(PersonFines data, List<Fine> open) async {
+    final l10n = AppLocalizations.of(context);
+    final amount = formatCents(
+      open.fold(0, (sum, fine) => sum + fine.amountCents),
+    );
+    final ok = await confirmFinesAction(
+      context,
+      message: l10n.finesPayAllConfirm(
+        open.length,
+        row.name,
+        data.period.name,
+        amount,
+      ),
+      confirmLabel: l10n.finesPayAll,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _paying = true);
+    final error = await _controller.payFines(open);
+    if (!mounted) return;
+    setState(() => _paying = false);
+    if (error == null) {
+      showFinesSuccess(context, l10n.finesPayAllDone(amount));
+    } else {
+      showFinesError(context, l10n.finesSaveFailed, error);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     final async = ref.watch(personFinesProvider(_query));
-    final data = async.value;
+    final fresh = async.value;
+    if (fresh != null) _shown = fresh;
+    final data = fresh ?? (async.hasError ? null : _shown);
 
     if (data == null) {
       if (async.hasError) {
@@ -139,8 +193,18 @@ class PersonFinesView extends ConsumerWidget {
         row.counting &&
         overview.countingRows.any((r) => r.key == row.key);
 
+    final open = [
+      for (final fine in data.fines)
+        if (fine.status == FineStatus.open) fine,
+    ];
+
+    final others = [
+      for (final period in data.openPeriods)
+        if (period.id != data.period.id) period,
+    ];
+
     void Function()? editFor(Fine fine) =>
-        canManage ? () => unawaited(_edit(context, ref, fine)) : null;
+        canManage ? () => unawaited(_edit(fine)) : null;
 
     return Reveal(
       child: Column(
@@ -148,14 +212,51 @@ class PersonFinesView extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          LateProgress(active: fresh == null),
           _BoardHeader(data: data),
+          if (others.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            FinesFieldLabel(l10n.finesAlsoOpenIn),
+            const SizedBox(height: 6),
+            Wrap(
+              key: const ValueKey('person-fines-others'),
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final period in others)
+                  StickerChoicePill(
+                    key: ValueKey('person-fines-period-${period.id}'),
+                    label:
+                        '${period.name} · ${formatCents(period.openCents ?? 0)}',
+                    selected: false,
+                    onTap: () {
+                      unawaited(Haptics.selection());
+                      setState(() => _periodId = period.id);
+                    },
+                  ),
+              ],
+            ),
+          ],
           if (canGive) ...[
             const SizedBox(height: 14),
             PrimaryButton(
               key: const ValueKey('person-fines-give'),
               label: l10n.finesGiveFine,
               expand: true,
-              onPressed: () => unawaited(_give(context, ref)),
+              onPressed: () => unawaited(_give()),
+            ),
+          ],
+          if (data.canPayAll && open.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SecondaryButton(
+              key: const ValueKey('person-fines-pay-all'),
+              label: l10n.finesPayAll,
+              expand: true,
+              loading: _paying,
+              // Not while the next period is still loading.
+              onPressed: _paying || fresh == null
+                  ? null
+                  : () => unawaited(_payAll(data, open)),
             ),
           ],
           const SizedBox(height: 14),
@@ -215,7 +316,7 @@ class _BoardHeader extends StatelessWidget {
             children: [
               Text(
                 data.period.name.toUpperCase(),
-                maxLines: 1,
+                maxLines: fitLines(context),
                 overflow: TextOverflow.ellipsis,
                 style: DesignType.cond(
                   fontSize: 12,
@@ -241,11 +342,11 @@ class _BoardHeader extends StatelessWidget {
               ),
               if (data.totals.openCents > 0) ...[
                 const SizedBox(height: 4),
-                FinesPill(
+                SettingsTag(
+                  l10n.finesOpenAmount(formatCents(data.totals.openCents)),
                   key: const ValueKey('person-fines-open'),
-                  label: l10n.finesOpenAmount(
-                    formatCents(data.totals.openCents),
-                  ),
+                  fill: AssistjeDesign.chosenAbsent,
+                  ink: finesOwedInk,
                 ),
               ],
             ],
@@ -322,13 +423,15 @@ class _BoardFineRow extends StatelessWidget {
     );
     final key = ValueKey('fine-${fine.id}');
     if (onTap == null) return KeyedSubtree(key: key, child: content);
-    return InkWell(key: key, onTap: onTap, child: content);
+    return TapInk(key: key, onTap: onTap, child: content);
   }
 }
 
 /// `Training · 9 okt 2026 · Coach Ronald`: waar, wanneer en door wie.
 String _fineMeta(Fine fine) => [
-  if (fine.event != null) fine.event!.title,
+  // An automatic fine already names the match in its description.
+  if (!(fine.description ?? '').contains(fine.event?.title ?? ''))
+    fine.event!.title,
   if (fine.event?.startsAt ?? fine.createdAt case final date?) finesDate(date),
   if (fine.createdBy != null) fine.createdBy!,
 ].join(' · ');

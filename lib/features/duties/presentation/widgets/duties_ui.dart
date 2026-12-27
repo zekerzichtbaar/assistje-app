@@ -144,8 +144,8 @@ class DutiesCard extends StatelessWidget {
 }
 
 /// De kop van een blok op het bord Diensten: het label in smalle hoofdletters
-/// van 14, het aantal als zwart pilletje erachter en rechts de stickerknoppen,
-/// 8 uit elkaar. `SectionLabel` blijft voor de andere schermen zoals hij is.
+/// en het aantal gedempt erachter (zoals [SectionLabel]), en rechts de
+/// stickerknoppen, 8 uit elkaar.
 class DutiesSectionTitle extends StatelessWidget {
   const DutiesSectionTitle(
     this.title, {
@@ -158,16 +158,9 @@ class DutiesSectionTitle extends StatelessWidget {
   final int? count;
   final List<Widget> actions;
 
-  /// De letter van het label en het aantal.
-  static TextStyle style(Color color) => DesignType.cond(
-    fontSize: 14,
-    color: color,
-    height: 1.2,
-    letterSpacing: 14 * 0.06,
-  );
-
   @override
   Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
     final count = this.count;
     return Row(
       children: [
@@ -175,45 +168,20 @@ class DutiesSectionTitle extends StatelessWidget {
         Expanded(
           child: MergeSemantics(
             child: Semantics(
+              container: true,
               header: true,
-              // Het pilletje loopt mee in de tekst: bij grote letters staat
-              // het achter het laatste woord, niet rechts van het blok.
               child: Text.rich(
                 TextSpan(
                   text: title.toUpperCase(),
                   children: [
                     if (count != null)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: DecoratedBox(
-                            key: const ValueKey('duties-count'),
-                            decoration: BoxDecoration(
-                              color: AssistjeDesign.ink,
-                              borderRadius: BorderRadius.circular(
-                                AssistjeTokens.radiusFull,
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                              ),
-                              // `Text.rich` schaalt het pilletje al mee met
-                              // de tekst; de cijfers zelf niet nog eens.
-                              child: MediaQuery.withNoTextScaling(
-                                child: Text(
-                                  '$count',
-                                  style: style(Colors.white),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      TextSpan(
+                        text: '  $count',
+                        style: TextStyle(color: t.muted),
                       ),
                   ],
                 ),
-                style: style(AssistjeTokens.of(context).ink),
+                style: SectionLabel.style(t.ink),
               ),
             ),
           ),
@@ -321,7 +289,7 @@ class _DutiesStickerButtonState extends State<DutiesStickerButton> {
       label: widget.label,
       onTap: widget.onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,
@@ -354,9 +322,13 @@ class _DutiesStickerButtonState extends State<DutiesStickerButton> {
 /// Klein label boven een formulierveld. Smalle hoofdletters van 12 in inkt, 6
 /// boven het veld (zoals VAN/TOT in de vakantiesheet).
 class DutiesFieldLabel extends StatelessWidget {
-  const DutiesFieldLabel(this.text, {super.key});
+  const DutiesFieldLabel(this.text, {super.key, this.field});
 
   final String text;
+
+  /// The field this label belongs to: it comes right below, and a screen reader
+  /// hears [text] there ([NamedField]). `null` = a loose heading.
+  final Widget? field;
 
   /// De letter van het label.
   static TextStyle boardStyle(BuildContext context) => DesignType.cond(
@@ -368,10 +340,13 @@ class DutiesFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final title = Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(text.toUpperCase(), style: boardStyle(context)),
     );
+    final field = this.field;
+    if (field == null) return title;
+    return NamedField(name: text, title: title, field: field);
   }
 }
 
@@ -398,7 +373,7 @@ class DutiesErrorText extends StatelessWidget {
                 color: AssistjeDesign.of(context).danger,
               ),
             )
-          : DutiesDaan(message),
+          : ScrollIntoView(child: DutiesDaan(message)),
     );
   }
 }
@@ -464,14 +439,9 @@ class DutiesCheckList extends StatelessWidget {
 ///
 /// Op `/duties` met een zon-gele band, op `/duties/overview` met perzik.
 class DutiesDateBlock extends StatelessWidget {
-  const DutiesDateBlock({
-    super.key,
-    required this.date,
-    this.band = AssistjeDesign.sun,
-  });
+  const DutiesDateBlock({super.key, required this.date});
 
   final DateTime date;
-  final Color band;
 
   @override
   Widget build(BuildContext context) {
@@ -502,9 +472,9 @@ class DutiesDateBlock extends StatelessWidget {
             Container(
               key: const ValueKey('duties-date-block-band'),
               padding: const EdgeInsets.symmetric(vertical: 1),
-              decoration: BoxDecoration(
-                color: band,
-                border: const Border(
+              decoration: const BoxDecoration(
+                color: AssistjeDesign.peach,
+                border: Border(
                   bottom: BorderSide(
                     color: AssistjeDesign.ink,
                     width: AssistjeDesign.stickerBorder,

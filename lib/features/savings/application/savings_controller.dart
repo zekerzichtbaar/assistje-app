@@ -44,6 +44,8 @@ class SavingsListController extends AsyncNotifier<SavingsOverview> {
   Future<SavingsOverview> build() {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een vers overzicht.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     return ref.watch(savingsRepositoryProvider).fetchOverview(teamId);
   }
 
@@ -72,8 +74,8 @@ class SavingsListController extends AsyncNotifier<SavingsOverview> {
 
 /// Het overzicht per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final savingsListControllerProvider =
-    AsyncNotifierProvider.family<SavingsListController, SavingsOverview, int>(
+final savingsListControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<SavingsListController, SavingsOverview, int>(
       SavingsListController.new,
       retry: (retryCount, error) => null,
     );
@@ -159,6 +161,7 @@ class SavingsPotController extends AsyncNotifier<SavingsPotState> {
         arg.potId,
         key: key,
         ym: ym,
+        paid: !current.detail.isPaid(key, ym),
       );
       final latest = state.value;
       if (latest != null) {
@@ -204,13 +207,15 @@ class SavingsPotController extends AsyncNotifier<SavingsPotState> {
     return error;
   }
 
-  /// Herinnering sturen; geeft het aantal ontvangers of de fout.
-  Future<({int sent, Object? error})> remind() async {
+  /// Herinnering sturen; geeft het aantal ontvangers en wie geen account
+  /// heeft, of de fout.
+  Future<({int sent, List<String>? unreachable, Object? error})>
+  remind() async {
     try {
-      final sent = await _repository.remind(arg.teamId, arg.potId);
-      return (sent: sent, error: null);
+      final result = await _repository.remind(arg.teamId, arg.potId);
+      return (sent: result.sent, unreachable: result.unreachable, error: null);
     } on Object catch (error) {
-      return (sent: 0, error: error);
+      return (sent: 0, unreachable: null, error: error);
     }
   }
 

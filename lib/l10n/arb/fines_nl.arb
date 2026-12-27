@@ -25,8 +25,26 @@
     }
   },
   "finesGiveFine": "Boete uitdelen",
-  "finesAddPotEntry": "Potboeking",
+  "finesAddPotEntry": "Geld erin of eruit",
+  "finesOtherPeriods": "Nog {amount} open in andere periodes",
+  "@finesOtherPeriods": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "finesRowOtherPeriods": "{amount} open in andere periode",
+  "@finesRowOtherPeriods": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "finesAlsoOpenIn": "Ook nog open",
   "finesPeopleTitle": "Per persoon",
+  "finesFormerTitle": "Niet meer in het team",
   "finesPotTitle": "Pot",
   "finesEmptyTitle": "Nog niemand in de boetepot",
   "finesEmptyDescription": "Zodra er boetes zijn uitgedeeld, zie je ze hier.",
@@ -61,6 +79,32 @@
   "finesStatusPaid": "Betaald",
   "finesStatusWaived": "Kwijtgescholden",
   "finesStatusUnknown": "Onbekend",
+  "finesPayAll": "Alles betaald",
+  "finesPayAllConfirm": "{count, plural, =1{1 open boete van {name} in {period}, {amount}. Op betaald zetten?} other{{count} open boetes van {name} in {period}, samen {amount}. Op betaald zetten?}}",
+  "@finesPayAllConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "finesPayAllDone": "{amount} op betaald gezet",
+  "@finesPayAllDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "finesPersonEmpty": "Geen boetes in deze periode.",
   "finesPersonLoadError": "Boetes laden mislukt",
   "finesFormTitle": "Boete uitdelen",
@@ -75,8 +119,19 @@
   "finesFormNoType": "Kies een soort boete.",
   "finesFormAmountInvalid": "Vul een bedrag in tussen € 0 en € 1.000.",
   "finesFormCurrentPeriodNote": "Nieuwe boetes komen altijd in de lopende periode.",
-  "finesNoTypes": "Er zijn nog geen boetesoorten. Maak ze aan via Beheer → Boetes beheren.",
+  "finesNoTypes": "Er zijn nog geen boetesoorten. Maak ze aan via Beheer → Boetesoorten.",
   "finesEditTitle": "Boete bewerken",
+  "finesEditFor": "{type} van {name}",
+  "@finesEditFor": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "finesEditStatus": "Status",
   "finesSave": "Opslaan",
   "finesDelete": "Verwijderen",
@@ -94,7 +149,7 @@
     }
   },
   "finesSaveFailed": "Opslaan mislukt",
-  "finesPotFormTitleNew": "Potboeking",
+  "finesPotFormTitleNew": "Geld erin of eruit",
   "finesPotFormTitleEdit": "Boeking bewerken",
   "finesPotIn": "Erin",
   "finesPotOut": "Eruit",
@@ -104,13 +159,21 @@
   "finesPotDate": "Datum",
   "finesPeriodSwitchFailed": "Periode laden mislukt",
   "finesManage": "Beheer",
-  "finesManageTypes": "Boetes beheren",
+  "finesManageTypes": "Boetesoorten",
   "finesRenamePeriod": "Periode hernoemen",
   "finesNewPeriod": "Nieuwe periode",
   "finesClosePeriod": "Afsluiten",
   "finesPeriodClosedBadge": "Afgesloten",
   "finesPeriodRunningSince": "loopt sinds {date}",
   "@finesPeriodRunningSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "finesPeriodStarts": "vanaf {date}",
+  "@finesPeriodStarts": {
     "placeholders": {
       "date": {
         "type": "String"
@@ -128,7 +191,7 @@
       }
     }
   },
-  "finesClosePeriodConfirm": "Periode \"{name}\" afsluiten? Daarna begint iedereen weer bij nul. Wat nog open staat blijft in deze periode staan. Vul eerst de uitslagen en afmeldingen in die er nog bij horen: een boete komt in de periode die open is op het moment dat hij wordt uitgeschreven.",
+  "finesClosePeriodConfirm": "Periode \"{name}\" afsluiten? Daarna begint iedereen weer bij nul. Wat nog open staat blijft in deze periode staan. Vul eerst de uitslagen en afmeldingen in die er nog bij horen: een boete komt in de periode die open is op het moment dat hij wordt uitgeschreven. Een afgesloten periode kun je niet meer openen.",
   "@finesClosePeriodConfirm": {
     "placeholders": {
       "name": {
@@ -139,13 +202,13 @@
   "finesPeriodClosedToast": "Periode afgesloten",
   "finesPeriodCreated": "Nieuwe periode gestart",
   "finesPeriodNameLabel": "Naam van deze periode",
-  "finesPeriodNameHint": "bijv. Voorjaar 2026",
+  "finesPeriodNameHint": "Bijv. Voorjaar 2026",
   "finesRenameNote": "De boetes blijven staan waar ze staan; alleen de naam verandert.",
   "finesNewPeriodLabel": "Naam nieuwe periode",
-  "finesNewPeriodNote": "De lopende periode wordt afgesloten; de nieuwe begint vandaag.",
+  "finesNewPeriodNote": "De lopende periode wordt afgesloten; de nieuwe begint vandaag. Dat kun je niet terugdraaien.",
   "finesNewPeriodSubmit": "Aanmaken (sluit huidige af)",
   "finesNameRequired": "Vul een naam in.",
-  "finesTypesTitle": "Boetes",
+  "finesTypesTitle": "Boetesoorten",
   "finesTypesAutomatic": "Automatisch",
   "finesTypesNoteInjured": "Geblesseerde spelers krijgen deze boetes nooit.",
   "finesTypesNoteGuestsOn": "Gasten doen mee, want die staan in je boetepot.",
@@ -153,13 +216,13 @@
   "finesTypesNoteStaffOn": "Staf doet mee; een trainer zonder spelersprofiel krijgt alleen de boete voor niet reageren.",
   "finesTypesNoteStaffOff": "Staf krijgt geen boetes; dat zet je aan bij Instellingen.",
   "finesTypesManual": "Zelf uitdelen",
-  "finesTypesManualEmpty": "Nog geen eigen boetes.",
-  "finesTypesAdd": "Boete toevoegen",
+  "finesTypesManualEmpty": "Nog geen eigen boetesoorten.",
+  "finesTypesAdd": "Boetesoort toevoegen",
   "finesTypesAmountsInvalid": "Controleer de bedragen: tussen € 0 en € 1.000.",
   "finesTypeNameLabel": "Naam",
-  "finesTypeNameHint": "bijv. Douchen overgeslagen",
+  "finesTypeNameHint": "Bijv. Douchen overgeslagen",
   "finesTypeAddSubmit": "Toevoegen",
-  "finesTypeAdded": "Boete toegevoegd",
+  "finesTypeAdded": "Boetesoort toegevoegd",
   "finesTypeEditTitle": "Boetesoort bewerken",
   "finesTypeEditLabel": "{label} bewerken",
   "@finesTypeEditLabel": {

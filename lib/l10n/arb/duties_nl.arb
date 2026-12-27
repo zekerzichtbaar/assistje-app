@@ -1,6 +1,6 @@
 {
   "@@locale": "nl",
-  "dutiesLoadError": "Diensten konden niet geladen worden",
+  "dutiesLoadError": "Diensten laden mislukt",
   "dutiesForbiddenTitle": "Alleen voor de trainer",
   "dutiesForbidden": "De diensten worden door de trainer beheerd.",
   "dutiesNotFoundTitle": "Nog geen diensten",
@@ -17,10 +17,11 @@
   "@dutiesDone": {
     "description": "Achter een afgevinkte beurt"
   },
+  "dutiesCheckOff": "Afvinken",
   "dutiesMarkDone": "Afvinken als gedaan",
   "dutiesMarkUndone": "Toch niet gedaan",
   "dutiesGroupsTitle": "Groepen",
-  "dutiesGroupsEmpty": "Nog geen groepen.",
+  "dutiesGroupsEmpty": "Maak eerst een groep. Daarna plan je de datums.",
   "dutiesGroupAdd": "Nieuwe groep",
   "dutiesGroupNoMembers": "Geen leden",
   "dutiesGroupMoveUp": "Omhoog",
@@ -31,14 +32,29 @@
   "dutiesGroupFormNameHint": "Groep 1",
   "dutiesGroupFormNameRequired": "Geef de groep een naam.",
   "dutiesGroupFormMembers": "Leden",
-  "dutiesGroupDeleteConfirm": "Verwijder groep {name}?",
+  "dutiesGroupDeleteConfirm": "{count, plural, =0{Verwijder groep {name}?} =1{Verwijder groep {name}? De beurt van deze groep gaat ook weg.} other{Verwijder groep {name}? De {count} beurten van deze groep gaan ook weg, gedaan of niet.}}",
   "@dutiesGroupDeleteConfirm": {
     "placeholders": {
+      "count": {
+        "type": "int"
+      },
       "name": {
         "type": "String"
       }
     }
   },
+  "dutiesGroupDeletePlanned": "{planned, plural, =0{Verwijder groep {name}?} =1{Verwijder groep {name}? De geplande beurt gaat ook weg.} other{Verwijder groep {name}? De {planned} geplande beurten gaan ook weg.}}",
+  "@dutiesGroupDeletePlanned": {
+    "placeholders": {
+      "planned": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dutiesGroupDeleteKept": "Wat al geweest of afgevinkt is, blijft bewaard.",
   "dutiesNoPeople": "Niemand in de pool van deze dienst.",
   "dutiesPlannedMatches": "Geplande wedstrijden",
   "dutiesPlannedDates": "Geplande datums",
@@ -66,7 +82,7 @@
     }
   },
   "dutiesAssignmentFormTitleNew": "Beurt toewijzen",
-  "dutiesAssignmentFormTitleEdit": "Beurt wijzigen",
+  "dutiesAssignmentFormTitleEdit": "Beurt bewerken",
   "dutiesPlanFormTitleMatches": "Wedstrijden inplannen",
   "dutiesPlanFormTitleDates": "Datums inplannen",
   "dutiesFormWho": "Wie",
@@ -87,6 +103,7 @@
   "dutiesFormDateRequired": "Kies een datum.",
   "dutiesFormFrom": "Van (optioneel)",
   "dutiesFormTo": "Tot (optioneel)",
+  "dutiesFormEndBeforeStart": "De eindtijd moet na de begintijd liggen.",
   "dutiesFormClear": "Wissen",
   "dutiesFormNotes": "Notitie (optioneel)",
   "dutiesFormAddDateRow": "Nog een datum",

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/duties_repository.dart';
 import '../data/models/duty_overview_models.dart';
@@ -15,6 +16,8 @@ class DutyOverviewController extends AsyncNotifier<DutyOverview> {
   Future<DutyOverview> build() {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een vers overzicht.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     return ref.watch(dutiesRepositoryProvider).fetchOverview(teamId);
   }
 
@@ -44,8 +47,8 @@ class DutyOverviewController extends AsyncNotifier<DutyOverview> {
 
 /// Het dienstenoverzicht per team-id. Geen automatische retry: het scherm
 /// toont een fout met "Opnieuw proberen".
-final dutyOverviewControllerProvider =
-    AsyncNotifierProvider.family<DutyOverviewController, DutyOverview, int>(
+final dutyOverviewControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<DutyOverviewController, DutyOverview, int>(
       DutyOverviewController.new,
       retry: (retryCount, error) => null,
     );

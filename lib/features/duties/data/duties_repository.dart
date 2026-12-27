@@ -69,7 +69,7 @@ class DutyAssignmentDraft {
 }
 
 /// Het antwoord op beurten inplannen: de melding van de server
-/// (`"Toewijzing aangemaakt."`, `"3 mensen ingedeeld."`) plus álle beurten
+/// (`"Beurt ingepland."`, `"3 mensen ingedeeld."`) plus álle beurten
 /// van het type.
 typedef DutyStoreResult = ({String? message, List<DutyAssignment> assignments});
 

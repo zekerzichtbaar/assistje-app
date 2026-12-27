@@ -138,6 +138,8 @@ _SavingsParticipant _$SavingsParticipantFromJson(Map<String, dynamic> json) =>
         unknownValue: SavingsRefundReason.unknown,
       ),
       refunded: json['refunded'] as bool? ?? false,
+      former: json['former'] as bool? ?? false,
+      removed: json['removed'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$SavingsParticipantToJson(_SavingsParticipant instance) =>
@@ -149,6 +151,8 @@ Map<String, dynamic> _$SavingsParticipantToJson(_SavingsParticipant instance) =>
       'refund': instance.refund,
       'refund_reason': _$SavingsRefundReasonEnumMap[instance.refundReason],
       'refunded': instance.refunded,
+      'former': instance.former,
+      'removed': instance.removed,
     };
 
 const _$SavingsParticipantKindEnumMap = {
@@ -197,6 +201,7 @@ _SavingsPotDetail _$SavingsPotDetailFromJson(
           ?.map((e) => SavingsPayment.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <SavingsPayment>[],
+  myKey: json['my_key'] as String?,
   canManage: json['can_manage'] as bool? ?? false,
 );
 
@@ -207,6 +212,7 @@ Map<String, dynamic> _$SavingsPotDetailToJson(_SavingsPotDetail instance) =>
       'periods': instance.periods,
       'participants': instance.participants.map((e) => e.toJson()).toList(),
       'payments': instance.payments.map((e) => e.toJson()).toList(),
+      'my_key': instance.myKey,
       'can_manage': instance.canManage,
     };
 
@@ -280,6 +286,7 @@ _SavingsFormValues _$SavingsFormValuesFromJson(Map<String, dynamic> json) =>
               .toList() ??
           const <String>[],
       eventId: (json['event_id'] as num?)?.toInt(),
+      termsLocked: json['terms_locked'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$SavingsFormValuesToJson(_SavingsFormValues instance) =>
@@ -295,6 +302,7 @@ Map<String, dynamic> _$SavingsFormValuesToJson(_SavingsFormValues instance) =>
       'months': instance.months,
       'members': instance.members,
       'event_id': instance.eventId,
+      'terms_locked': instance.termsLocked,
     };
 
 _SavingsFormOptions _$SavingsFormOptionsFromJson(Map<String, dynamic> json) =>

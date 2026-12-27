@@ -205,6 +205,7 @@ class _BoardType extends StatelessWidget {
               child: DutyIcon(
                 key: ValueKey('duty-overview-type-${type.id}-glyph'),
                 icon: type.icon,
+                dutyType: type.upcoming.firstOrNull?.dutyType,
                 size: 20,
               ),
             ),
@@ -288,6 +289,7 @@ class _BoardSubHeading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.only(start: 4),
     child: Semantics(
+      container: true,
       header: true,
       child: Text(
         text.toUpperCase(),
@@ -372,7 +374,7 @@ class _DutySticker extends StatelessWidget {
       child: Row(
         children: [
           if (date != null) ...[
-            DutiesDateBlock(date: date, band: AssistjeDesign.peach),
+            DutiesDateBlock(date: date),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -412,7 +414,7 @@ class _DutySticker extends StatelessWidget {
         ],
       ),
     );
-    return eventId == null ? card : Semantics(button: true, child: card);
+    return card;
   }
 }
 
@@ -490,7 +492,7 @@ class _BoardGroupRow extends StatelessWidget {
   static const double _inset = 14;
   static const double _padV = 10;
   static const double _marginH = 6;
-  static const double _marginV = 2;
+  static const double _marginV = 6;
 
   @override
   Widget build(BuildContext context) {

@@ -404,4 +404,133 @@ void main() {
       });
     }
   });
+
+  group('niet meer in het team', () {
+    const paidTwice = [
+      {'key': 'p33', 'ym': '2026-09', 'cents': 4000},
+      {'key': 'p33', 'ym': '2026-10', 'cents': 4000},
+    ];
+    Map<String, dynamic> monthly({bool refunded = false}) =>
+        SavingsFixtures.withFormer(
+          SavingsFixtures.monthlyDetail(canManage: true),
+          payments: paidTwice,
+          refunded: refunded,
+        );
+    String text(WidgetTester tester, String key) {
+      final widget = tester.widget<Text>(byKey(key));
+      return (widget.data ?? widget.textSpan!.toPlainText()).replaceAll(
+        '\u00a0',
+        ' ',
+      );
+    }
+
+    testWidgets('maandpot: apart met bedrag; raster en lijst zijn samen '
+        'gelijk aan Gespaard', (tester) async {
+      final (_, http) = await _open(tester);
+      http
+        ..on(_pot3, 200, monthly())
+        ..on('POST /teams/3/savings/3/payments/refund', 200, {
+          'data': {'key': 'p33', 'refunded': true},
+        });
+      await _openPot(tester, 3);
+
+      // 40 + 35 + 40 of the team, 80 of Lars.
+      expect(text(tester, 'savings-card-saved'), '€ 195,00');
+      expect(text(tester, 'savings-grid-total'), '€ 115,00');
+      expect(text(tester, 'savings-col-total-2026-09'), '€ 80,00');
+      expect(
+        text(tester, 'savings-former-paid-p33'),
+        '€ 80,00 betaald, krijgt terug',
+      );
+      expect(find.text('NIET MEER IN HET TEAM'), findsOneWidget);
+      // Not a participant any more: 3 of 2 × 3 cells, and nothing to uncheck.
+      expect(text(tester, 'savings-card-line'), contains('3 van 6 betaald'));
+      expect(byKey('savings-cell-p33-2026-09'), findsNothing);
+
+      http.on(_pot3, 200, monthly(refunded: true));
+      await _tap(tester, byKey('savings-refund-p33'));
+      expect(
+        http.requestsTo('POST /teams/3/savings/3/payments/refund').single.body,
+        {'key': 'p33', 'refunded': true},
+      );
+      expect(text(tester, 'savings-former-paid-p33'), 'Terugbetaald');
+      expect(text(tester, 'savings-card-saved'), '€ 115,00');
+      expect(find.text('Ongedaan maken'), findsOneWidget);
+    });
+
+    testWidgets('eenmalig: niet tussen de deelnemers en niet in de teller', (
+      tester,
+    ) async {
+      final (_, http) = await _open(tester);
+      http.on(
+        _pot7,
+        200,
+        SavingsFixtures.withFormer(
+          SavingsFixtures.oneOffDetail(),
+          payments: const [
+            {'key': 'p33', 'ym': '2026-11', 'cents': 2500},
+          ],
+        ),
+      );
+      await _openPot(tester, 7);
+
+      expect(byKey('savings-oneoff-p33'), findsNothing);
+      expect(byKey('savings-former-p33'), findsOneWidget);
+      expect(text(tester, 'savings-card-saved'), '€ 75,00');
+      expect(text(tester, 'savings-card-line'), contains('1 van 2 betaald'));
+    });
+
+    testWidgets('uit de pot gehaald maar nog in het team: krijgt terug, onder '
+        'een kop die klopt', (tester) async {
+      final (_, http) = await _open(tester);
+      http.on(
+        _pot3,
+        200,
+        SavingsFixtures.withFormer(
+          SavingsFixtures.monthlyDetail(canManage: true),
+          payments: const [
+            {'key': 'p33', 'ym': '2026-09', 'cents': 4000},
+          ],
+          inTeam: true,
+        ),
+      );
+      await _openPot(tester, 3);
+
+      expect(find.text('NIET MEER IN HET TEAM'), findsNothing);
+      expect(find.text('DOET NIET MEER MEE'), findsOneWidget);
+      expect(
+        text(tester, 'savings-former-paid-p33'),
+        '€ 40,00 betaald, krijgt terug',
+      );
+      expect(byKey('savings-refund-p33'), findsOneWidget);
+      expect(byKey('savings-cell-p33-2026-09'), findsNothing);
+      expect(text(tester, 'savings-card-line'), contains('3 van 6 betaald'));
+    });
+
+    testWidgets('zonder oud-leden (of met een oude server) geen extra kop', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _openPot(tester, 3);
+      expect(byKey('savings-former'), findsNothing);
+      expect(text(tester, 'savings-grid-total'), '€ 115,00');
+    });
+
+    for (final scale in const [1.0, 2.0, 3.1]) {
+      testWidgets('SE 320×568, $scale× tekst: loopt niet over', (tester) async {
+        final (_, http) = await _open(
+          tester,
+          size: const Size(320, 568),
+          textScale: scale,
+        );
+        http.on(_pot3, 200, monthly());
+        await _openPot(tester, 3);
+        await walkScreen(
+          tester,
+          inside(_potScreen, find.byType(Scrollable)).first,
+          () => expect(tester.takeException(), isNull),
+        );
+      });
+    }
+  });
 }

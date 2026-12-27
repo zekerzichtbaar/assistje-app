@@ -37,6 +37,10 @@ abstract class FinePeriod with _$FinePeriod {
     DateTime? startsOn,
     DateTime? endsOn,
     DateTime? closedAt,
+
+    /// Still to collect in this period; `null` from an older server and in
+    /// answers about one period.
+    int? openCents,
   }) = _FinePeriod;
 
   const FinePeriod._();
@@ -62,9 +66,16 @@ abstract class FineRow with _$FineRow {
 
     /// Telt mee voor nieuwe boetes.
     @Default(true) bool counting,
+
+    /// No longer in the team, but still has fines in this period. Older
+    /// servers leave these people out altogether.
+    @Default(false) bool former,
     @Default(0) int totalCents,
     @Default(0) int openCents,
     @Default(0) int count,
+
+    /// Still open in other periods; not part of the totals.
+    @Default(0) int otherOpenCents,
 
     /// Jouw eigen rij (`is_me`).
     @Default(false) bool isMe,
@@ -170,10 +181,33 @@ abstract class FinesOverview with _$FinesOverview {
   factory FinesOverview.fromJson(Map<String, dynamic> json) =>
       _$FinesOverviewFromJson(json);
 
+  /// The running period first. Older servers sort on start date only, which
+  /// ties when a period was closed on the day it began.
+  List<FinePeriod> get sortedPeriods => [
+    for (final period in periods)
+      if (!period.isClosed) period,
+    for (final period in periods)
+      if (period.isClosed) period,
+  ];
+
   /// De soorten die je kunt uitdelen.
   List<FineType> get activeFineTypes => [
     for (final type in fineTypes)
       if (!type.archived) type,
+  ];
+
+  /// Who is in the team now, your own row first: that is the one you look for.
+  List<FineRow> get memberRows => [
+    for (final row in rows)
+      if (!row.former && row.isMe) row,
+    for (final row in rows)
+      if (!row.former && !row.isMe) row,
+  ];
+
+  /// Who left, but whose fines still count in the totals.
+  List<FineRow> get formerRows => [
+    for (final row in rows)
+      if (row.former) row,
   ];
 
   /// Wie een nieuwe boete kan krijgen.
@@ -242,7 +276,13 @@ abstract class PersonFines with _$PersonFines {
     @Default(<Fine>[]) List<Fine> fines,
     @Default(FineTotals()) FineTotals totals,
     @Default(<FineType>[]) List<FineType> fineTypes,
+
+    /// Every period in which this person still has something open.
+    @Default(<FinePeriod>[]) List<FinePeriod> openPeriods,
     @Default(false) bool canManage,
+
+    /// The server knows "Alles betaald"; an older one does not.
+    @Default(false) bool canPayAll,
   }) = _PersonFines;
 
   factory PersonFines.fromJson(Map<String, dynamic> json) =>

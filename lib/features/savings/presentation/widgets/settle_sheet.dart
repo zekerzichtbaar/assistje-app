@@ -27,8 +27,10 @@ Future<bool?> showSettleSheet(
   required Future<Object?> Function(int costCents) onSubmit,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: l10n.savingsSettleTitle,
     scrollable: true,
     builder: (context) => SettleForm(
@@ -37,6 +39,7 @@ Future<bool?> showSettleSheet(
       withoutAmount: withoutAmount,
       currentCostCents: currentCostCents,
       onSubmit: onSubmit,
+      guard: guard,
     ),
   );
 }
@@ -49,7 +52,10 @@ class SettleForm extends StatefulWidget {
     required this.onSubmit,
     this.withoutAmount = false,
     this.currentCostCents,
+    this.guard,
   });
+
+  final SheetGuard? guard;
 
   final int paidCents;
   final bool finesEnabled;
@@ -72,6 +78,13 @@ class _SettleFormState extends State<SettleForm> {
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final start = _cost.text;
+    widget.guard?.unsaved = () => _cost.text != start;
+  }
 
   @override
   void dispose() {
@@ -158,18 +171,22 @@ class _SettleFormState extends State<SettleForm> {
           ),
         ),
         const SizedBox(height: 14),
-        SettingsFieldLabel(l10n.savingsSettleCostLabel),
-        TextField(
-          key: const ValueKey('savings-settle-cost'),
-          controller: _cost,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: '0,00',
-            errorText:
-                savingsFieldError(error, 'actual_cost') ??
-                (_tried && cost == null ? l10n.savingsSettleCostInvalid : null),
+        SettingsFieldLabel(
+          l10n.savingsSettleCostLabel,
+          field: TextField(
+            key: const ValueKey('savings-settle-cost'),
+            controller: _cost,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: '0,00',
+              errorText:
+                  savingsFieldError(error, 'actual_cost') ??
+                  (_tried && cost == null
+                      ? l10n.savingsSettleCostInvalid
+                      : null),
+            ),
           ),
         ),
 

@@ -151,23 +151,22 @@ class WheelPainter extends CustomPainter {
           ..drawPath(path, Paint()..color = fills[i])
           ..drawPath(path, line..strokeWidth = 0.9);
       }
-      final fontSize = count > 12
+      // With many names a segment is too narrow to write across it: then the
+      // name runs from the hub to the rim, where there is room for all of it.
+      final outward = seg < 45;
+      final fontSize = count > 20
           ? 2.8
-          : count > 8
+          : count > 6
           ? 3.4
           : 4.0;
-      final maxChars = seg < 25
-          ? 7
-          : seg < 35
-          ? 10
-          : 13;
+      final maxChars = outward ? 15 : 13;
       for (var i = 0; i < count; i++) {
         final mid = i * seg + seg / 2;
         final pos = _polar(26, mid);
         canvas
           ..save()
           ..translate(pos.dx, pos.dy)
-          ..rotate(mid * math.pi / 180);
+          ..rotate((outward ? mid - 90 : mid) * math.pi / 180);
         _paintText(
           canvas,
           shortWheelName(names[i], maxChars).toUpperCase(),

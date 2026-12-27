@@ -30,16 +30,24 @@ class FineEdit {
 Future<bool?> showFineEditSheet(
   BuildContext context, {
   required Fine fine,
+  required String personName,
   required Future<Object?> Function(FineEdit edit) onSave,
   required Future<Object?> Function() onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: l10n.finesEditTitle,
     scrollable: true,
-    builder: (context) =>
-        FineEditForm(fine: fine, onSave: onSave, onDelete: onDelete),
+    builder: (context) => FineEditForm(
+      fine: fine,
+      personName: personName,
+      onSave: onSave,
+      onDelete: onDelete,
+      guard: guard,
+    ),
   );
 }
 
@@ -47,11 +55,17 @@ class FineEditForm extends StatefulWidget {
   const FineEditForm({
     super.key,
     required this.fine,
+    required this.personName,
     required this.onSave,
     required this.onDelete,
+    this.guard,
   });
 
   final Fine fine;
+
+  /// Whose fine this is: the person sheet is covered by this one.
+  final String personName;
+  final SheetGuard? guard;
   final Future<Object?> Function(FineEdit edit) onSave;
   final Future<Object?> Function() onDelete;
 
@@ -72,6 +86,18 @@ class _FineEditFormState extends State<FineEditForm> {
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final status = _status;
+    final amount = _amount.text;
+    final description = _description.text;
+    widget.guard?.unsaved = () =>
+        _status != status ||
+        _amount.text != amount ||
+        _description.text != description;
+  }
 
   @override
   void dispose() {
@@ -132,7 +158,6 @@ class _FineEditFormState extends State<FineEditForm> {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
 
-    final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
 
     return Column(
@@ -145,7 +170,7 @@ class _FineEditFormState extends State<FineEditForm> {
             key: const ValueKey('fine-edit-error'),
           ),
         Text(
-          widget.fine.typeLabel,
+          l10n.finesEditFor(widget.fine.typeLabel, widget.personName),
           key: const ValueKey('fine-edit-type'),
           style: TextStyle(
             fontSize: 17,
@@ -158,7 +183,8 @@ class _FineEditFormState extends State<FineEditForm> {
         const SizedBox(height: 6),
         // Pills die meeschalen (lange labels, grote tekst) in plaats van een
         // vaste segmentbaan. Gekozen in de tint van de status (open roze,
-        // betaald groen, kwijtgescholden wit), nooit vol rood.
+        // betaald groen, kwijtgescholden geel: wit zou op niet gekozen
+        // lijken), nooit vol rood.
         Wrap(
           key: const ValueKey('fine-edit-status'),
           spacing: 8,
@@ -173,7 +199,9 @@ class _FineEditFormState extends State<FineEditForm> {
                 key: ValueKey('fine-status-${status.name}'),
                 label: fineStatusLabel(l10n, status),
                 selected: _status == status,
-                selectedColor: fineStatusColors(status).$1,
+                selectedColor: status == FineStatus.waived
+                    ? AssistjeDesign.sun
+                    : fineStatusColors(status).$1,
                 selectedForeground: fineStatusColors(status).$2,
                 onTap: () {
                   Haptics.selection();
@@ -183,30 +211,34 @@ class _FineEditFormState extends State<FineEditForm> {
           ],
         ),
         const FinesSheetDivider(),
-        FinesFieldLabel(l10n.finesFormAmount),
-        SizedBox(height: fieldGap),
-        TextField(
-          key: const ValueKey('fine-edit-amount'),
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: l10n.finesFormAmountHint,
-            errorText:
-                finesFieldError(error, 'amount_cents') ??
-                (_tried && _cents == null ? l10n.finesFormAmountInvalid : null),
+        FinesFieldLabel(
+          l10n.finesFormAmount,
+          field: TextField(
+            key: const ValueKey('fine-edit-amount'),
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: l10n.finesFormAmountHint,
+              errorText:
+                  finesFieldError(error, 'amount_cents') ??
+                  (_tried && _cents == null
+                      ? l10n.finesFormAmountInvalid
+                      : null),
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        FinesFieldLabel(l10n.finesFormDescription),
-        SizedBox(height: fieldGap),
-        TextField(
-          key: const ValueKey('fine-edit-description'),
-          controller: _description,
-          maxLength: 255,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: finesFieldError(error, 'description'),
+        FinesFieldLabel(
+          l10n.finesFormDescription,
+          field: TextField(
+            key: const ValueKey('fine-edit-description'),
+            controller: _description,
+            maxLength: 255,
+            decoration: InputDecoration(
+              counterText: '',
+              errorText: finesFieldError(error, 'description'),
+            ),
           ),
         ),
         const SizedBox(height: 20),

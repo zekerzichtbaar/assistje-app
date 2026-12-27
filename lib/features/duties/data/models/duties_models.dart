@@ -42,6 +42,10 @@ abstract class DutyGroup with _$DutyGroup {
     @Default('') String name,
     DateTime? lastAssignedAt,
     @Default(0) int count,
+
+    /// How many of [count] are still to come: those go along with the group,
+    /// the rest is kept. Null with an older server, which removes all of them.
+    int? plannedCount,
     @Default(<DutyMember>[]) List<DutyMember> members,
 
     /// Alleen in de schrijfrespons.
@@ -170,6 +174,22 @@ abstract class DutiesOverview with _$DutiesOverview {
       if (t.slug == type || t.id == dutyTypeId) return t;
     }
     return null;
+  }
+
+  /// Groups that were removed but still have turns here: no longer to choose,
+  /// but they keep counting.
+  List<DutyGroup> get removedGroups {
+    final byId = <int, DutyGroup>{};
+    for (final a in assignments) {
+      final id = a.groupId;
+      if (id == null || groups.any((g) => g.id == id)) continue;
+      byId[id] = DutyGroup(
+        id: id,
+        name: a.groupName ?? '',
+        count: (byId[id]?.count ?? 0) + 1,
+      );
+    }
+    return [...byId.values];
   }
 
   /// [allPeople] op aantal beurten (minste eerst), dan op naam.

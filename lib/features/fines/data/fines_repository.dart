@@ -44,12 +44,16 @@ class PotEntryDraft {
     required this.amountCents,
     required this.description,
     required this.occurredOn,
+    this.onceKey,
   });
 
   /// Positief = erin, negatief = eruit; nooit 0.
   final int amountCents;
   final String description;
   final DateTime occurredOn;
+
+  /// Same for every retry of one form, so the entry is stored once.
+  final String? onceKey;
 
   Map<String, Object> toJson() => {
     'amount_cents': amountCents,
@@ -117,6 +121,7 @@ class FinesRepository {
     int? amountCents,
     String? description,
     int? eventId,
+    String? onceKey,
   }) async {
     final body = await _api.post(
       '/teams/$teamId/fines',
@@ -128,6 +133,7 @@ class FinesRepository {
           'description': description,
         'event_id': ?eventId,
       },
+      onceKey: onceKey,
     );
     final data = _data(body);
     final fines = data['fines'];
@@ -161,6 +167,17 @@ class FinesRepository {
     return Fine.fromJson(_data(body));
   }
 
+  /// Marks exactly [fineIds] (one person's open fines, together [totalCents])
+  /// as paid; 409 when one of them changed in the meantime.
+  Future<void> payFines(
+    int teamId, {
+    required List<int> fineIds,
+    required int totalCents,
+  }) => _api.post(
+    '/teams/$teamId/fines/pay',
+    data: {'fine_ids': fineIds, 'total_cents': totalCents},
+  );
+
   Future<void> deleteFine(int teamId, int fineId) =>
       _api.delete('/teams/$teamId/fines/$fineId');
 
@@ -169,6 +186,7 @@ class FinesRepository {
     final body = await _api.post(
       '/teams/$teamId/fine-pot',
       data: draft.toJson(),
+      onceKey: draft.onceKey,
     );
     return PotLine.fromJson(_data(body));
   }

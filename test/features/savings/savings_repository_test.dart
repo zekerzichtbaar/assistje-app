@@ -333,10 +333,11 @@ void main() {
         7,
         key: 'p17',
         ym: '2026-11',
+        paid: true,
       );
       expect(
         http.requestsTo('POST /teams/3/savings/7/payments/toggle').single.body,
-        {'key': 'p17', 'period_ym': '2026-11'},
+        {'key': 'p17', 'period_ym': '2026-11', 'paid': true},
       );
       expect(on.paid, isTrue);
       expect(on.cents, 2500);
@@ -351,6 +352,7 @@ void main() {
         7,
         key: 'p17',
         ym: '2026-11',
+        paid: false,
       );
       expect(off.paid, isFalse);
       expect(off.cents, isNull);
@@ -375,9 +377,14 @@ void main() {
 
     test('herinneren geeft het aantal; 422 bij afgelast', () async {
       http.on('POST /teams/3/savings/7/remind', 200, {
-        'data': {'sent': 3},
+        'data': {
+          'sent': 3,
+          'unreachable': ['Joris'],
+        },
       });
-      expect(await repository.remind(3, 7), 3);
+      final result = await repository.remind(3, 7);
+      expect(result.sent, 3);
+      expect(result.unreachable, ['Joris']);
 
       http.on('POST /teams/3/savings/7/remind', 422, {
         'message': 'De activiteit is afgelast; er valt niets meer te innen.',

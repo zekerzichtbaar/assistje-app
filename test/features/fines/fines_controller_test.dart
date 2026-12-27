@@ -37,7 +37,6 @@ void main() {
     await start((http) => http.on(_overview, 200, FinesFixtures.overview()));
     expect(current().overview.period.id, 7);
     expect(current().selectedPeriodId, isNull);
-    expect(current().isCurrentPeriod, isTrue);
   });
 
   test('laadfout komt als AsyncError', () async {
@@ -77,7 +76,6 @@ void main() {
     expect(await controller.selectPeriod(6), isNull);
     expect(current().overview.period.id, 6);
     expect(current().selectedPeriodId, 6);
-    expect(current().isCurrentPeriod, isFalse);
 
     // Verversen blijft in de gekozen periode.
     await controller.refresh();

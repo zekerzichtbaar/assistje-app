@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/router/app_routes.dart';
+import '../../../core/shell/app_shell.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
@@ -28,8 +30,10 @@ class SavingsFormScreen extends ConsumerWidget {
     super.key,
     required this.teamId,
     required this.onSubmit,
+    this.onSaved,
     this.potId,
     this.eventId,
+    this.hasPayments = false,
     this.today,
   });
 
@@ -38,7 +42,13 @@ class SavingsFormScreen extends ConsumerWidget {
 
   /// Een activiteit om voor te zetten (`?event=`), alleen bij nieuw.
   final int? eventId;
+
+  /// Someone already paid: changing the pot leaves those payments as they are.
+  final bool hasPayments;
   final Future<Object?> Function(SavingsPotDraft draft) onSubmit;
+
+  /// Takes over after a successful save; without it the screen closes itself.
+  final void Function(BuildContext context)? onSaved;
 
   /// Voor tests: "nu" (standaard startmaand).
   final DateTime? today;
@@ -58,6 +68,8 @@ class SavingsFormScreen extends ConsumerWidget {
         child: _SavingsForm(
           options: options,
           onSubmit: onSubmit,
+          onSaved: onSaved,
+          hasPayments: hasPayments,
           today: today ?? DateTime.now(),
         ),
       );
@@ -97,10 +109,12 @@ class SavingsFormScreen extends ConsumerWidget {
         ? l10n.savingsFormNewTitle
         : l10n.savingsFormEditTitle;
     // De stickerkop, doorzichtig zodat de grond doorloopt.
-    return Scaffold(
-      key: const ValueKey('savings-form-screen'),
-      appBar: SavingsBoardBar(title: title),
-      body: SafeArea(top: false, child: body),
+    return PhoneWidth(
+      child: Scaffold(
+        key: const ValueKey('savings-form-screen'),
+        appBar: SavingsBoardBar(title: title),
+        body: SafeArea(top: false, child: body),
+      ),
     );
   }
 }
@@ -109,11 +123,15 @@ class _SavingsForm extends StatefulWidget {
   const _SavingsForm({
     required this.options,
     required this.onSubmit,
+    required this.onSaved,
+    required this.hasPayments,
     required this.today,
   });
 
   final SavingsFormOptions options;
   final Future<Object?> Function(SavingsPotDraft draft) onSubmit;
+  final void Function(BuildContext context)? onSaved;
+  final bool hasPayments;
   final DateTime today;
 
   @override
@@ -150,6 +168,9 @@ class _SavingsFormState extends State<_SavingsForm> {
   }
 
   bool get _oneOff => _months.text.trim() == '1';
+
+  /// Someone paid already: the server refuses another amount or other months.
+  bool get _locked => widget.options.pot?.termsLocked ?? false;
 
   @override
   void initState() {
@@ -190,9 +211,36 @@ class _SavingsFormState extends State<_SavingsForm> {
             ? ymOf(presetStart.toLocal())
             : ymOf(widget.today));
     if (parseYm(_startMonth) == null) _startMonth = ymOf(widget.today);
+    _guard.unsaved = () => _changed;
     _members = {...?pot?.members};
     _eventId = pot?.eventId ?? preset?.id;
+    _initialName = _name.text;
+    _initialTerms = _terms;
+    _initialGoal = _goal.text;
   }
+
+  late final String _initialName;
+  late final String _initialTerms;
+  late final String _initialGoal;
+
+  /// What decides who pays how much and when.
+  String get _terms => [
+    if (!_withoutAmount) _amountCents ?? _amount.text,
+    _withoutAmount,
+    _months.text.trim(),
+    _startMonth,
+    _scope,
+    _includeGuests,
+    _eventId,
+    if (_scope == SavingsScope.custom) ..._members.toList()..sort(),
+  ].join('|');
+
+  bool get _changed =>
+      _name.text != _initialName ||
+      _goal.text != _initialGoal ||
+      _terms != _initialTerms;
+
+  final _guard = SheetGuard();
 
   @override
   void dispose() {
@@ -245,7 +293,7 @@ class _SavingsFormState extends State<_SavingsForm> {
     setState(() {
       _eventId = activity?.id;
       final startsAt = activity?.startsAt;
-      if (startsAt != null) _startMonth = ymOf(startsAt.toLocal());
+      if (startsAt != null && !_locked) _startMonth = ymOf(startsAt.toLocal());
       if (activity != null) {
         _scope = SavingsScope.event;
         if (_name.text.trim().isEmpty) _name.text = activity.title;
@@ -255,7 +303,11 @@ class _SavingsFormState extends State<_SavingsForm> {
     });
   }
 
+  /// The card with the required fields.
+  final _firstField = GlobalKey();
+
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _tried = true);
     final name = _name.text.trim();
     final amount = _amountCents;
@@ -265,8 +317,18 @@ class _SavingsFormState extends State<_SavingsForm> {
         (!_withoutAmount && amount == null) ||
         months == null ||
         goal == -1) {
-      unawaited(Haptics.error());
+      showFirstFormError(_firstField, alignment: 0.1);
       return;
+    }
+    // An older server saves it anyway; a newer one keeps the pot right.
+    if (widget.hasPayments && !_locked && _terms != _initialTerms) {
+      final ok = await confirmSavings(
+        context,
+        title: l10n.savingsFormPaidTitle,
+        message: l10n.savingsFormPaidMessage,
+        confirmLabel: l10n.savingsFormPaidConfirm,
+      );
+      if (!ok || !mounted) return;
     }
     setState(() {
       _busy = true;
@@ -291,7 +353,12 @@ class _SavingsFormState extends State<_SavingsForm> {
     );
     if (!mounted) return;
     if (error == null) {
-      Navigator.of(context).pop(true);
+      final onSaved = widget.onSaved;
+      if (onSaved == null) {
+        Navigator.of(context).pop(true);
+      } else {
+        onSaved(context);
+      }
       return;
     }
     unawaited(Haptics.error());
@@ -328,7 +395,6 @@ class _SavingsFormState extends State<_SavingsForm> {
     const fieldGap = 14.0;
 
     /// Het label boven een veld: licht smalle hoofdletters in inkt.
-    List<Widget> labelOf(String text) => [SettingsFieldLabel(text)];
 
     Widget fieldError(String field) {
       final message = savingsFieldError(error, field);
@@ -362,20 +428,23 @@ class _SavingsFormState extends State<_SavingsForm> {
     final amountField = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...labelOf(
+        SettingsFieldLabel(
           oneOff ? l10n.savingsFormAmountOneOff : l10n.savingsFormAmountMonthly,
-        ),
-        TextField(
-          key: const ValueKey('savings-form-amount'),
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            prefixText: '€ ',
-            hintText: l10n.savingsFormAmountHint,
-            errorText: _tried && _amountCents == null
-                ? l10n.savingsFormAmountInvalid
-                : null,
+          field: TextField(
+            key: const ValueKey('savings-form-amount'),
+            controller: _amount,
+            enabled: !_locked,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              prefixText: '€ ',
+              // Without this the euro sign only shows once the field is filled.
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              hintText: l10n.savingsFormAmountHint,
+              errorText: _tried && _amountCents == null
+                  ? l10n.savingsFormAmountInvalid
+                  : null,
+            ),
           ),
         ),
         fieldError('amount'),
@@ -385,23 +454,26 @@ class _SavingsFormState extends State<_SavingsForm> {
     final monthsField = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...labelOf(l10n.savingsFormMonths),
-        TextField(
-          key: const ValueKey('savings-form-months'),
-          controller: _months,
-          keyboardType: TextInputType.number,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            errorText: _tried && _monthsValue == null
-                ? l10n.savingsFormMonthsInvalid
-                : null,
+        SettingsFieldLabel(
+          l10n.savingsFormMonths,
+          field: TextField(
+            key: const ValueKey('savings-form-months'),
+            controller: _months,
+            enabled: !_locked,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              errorText: _tried && _monthsValue == null
+                  ? l10n.savingsFormMonthsInvalid
+                  : null,
+            ),
           ),
         ),
         fieldError('months'),
       ],
     );
 
-    return ListView(
+    final form = ListView(
       key: const ValueKey('savings-form'),
       padding: EdgeInsets.fromLTRB(side, 8, side, 24),
       children: [
@@ -420,75 +492,90 @@ class _SavingsFormState extends State<_SavingsForm> {
           ),
         // Een kaart met velden heeft geen schaduw.
         AppCard(
+          key: _firstField,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ...labelOf(l10n.savingsFormName),
-              TextField(
-                key: const ValueKey('savings-form-name'),
-                controller: _name,
-                maxLength: 80,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: l10n.savingsFormNameHint,
-                  errorText: _tried && _name.text.trim().isEmpty
-                      ? l10n.savingsFormNameRequired
-                      : null,
+              SettingsFieldLabel(
+                l10n.savingsFormName,
+                field: TextField(
+                  key: const ValueKey('savings-form-name'),
+                  controller: _name,
+                  maxLength: 80,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: l10n.savingsFormNameHint,
+                    errorText: _tried && _name.text.trim().isEmpty
+                        ? l10n.savingsFormNameRequired
+                        : null,
+                  ),
                 ),
               ),
               fieldError('name'),
               const SizedBox(height: fieldGap),
-              AppTabPills<bool>(
-                key: const ValueKey('savings-form-frequency'),
-                fullWidth: true,
-                selected: oneOff,
-                onChanged: _setOneOff,
-                tabs: [
-                  AppTabPill(value: false, label: l10n.savingsFormMonthly),
-                  AppTabPill(value: true, label: l10n.savingsFormOneOff),
-                ],
-              ),
+              if (_locked)
+                SettingsHint(
+                  _withoutAmount
+                      ? l10n.savingsFormLockedChecklist
+                      : l10n.savingsFormLocked,
+                  key: const ValueKey('savings-form-locked'),
+                )
+              else
+                AppTabPills<bool>(
+                  key: const ValueKey('savings-form-frequency'),
+                  fullWidth: true,
+                  selected: oneOff,
+                  onChanged: _setOneOff,
+                  tabs: [
+                    AppTabPill(value: false, label: l10n.savingsFormMonthly),
+                    AppTabPill(value: true, label: l10n.savingsFormOneOff),
+                  ],
+                ),
               if (_activities.isNotEmpty) ...[
                 const SizedBox(height: fieldGap),
-                ...labelOf(l10n.savingsFormActivity),
-                AppSelectField<int?>(
-                  key: const ValueKey('savings-form-activity'),
-                  value: _eventId,
-                  sheetTitle: l10n.savingsFormActivity,
-                  onChanged: _busy ? null : _pickActivity,
-                  options: [
-                    AppSelectOption(
-                      value: null,
-                      label: l10n.savingsFormNoActivity,
-                    ),
-                    for (final a in _activities)
+                SettingsFieldLabel(
+                  l10n.savingsFormActivity,
+                  field: AppSelectField<int?>(
+                    key: const ValueKey('savings-form-activity'),
+                    value: _eventId,
+                    sheetTitle: l10n.savingsFormActivity,
+                    onChanged: _busy ? null : _pickActivity,
+                    options: [
                       AppSelectOption(
-                        value: a.id,
-                        label: _activityLabel(l10n, a),
+                        value: null,
+                        label: l10n.savingsFormNoActivity,
                       ),
-                  ],
+                      for (final a in _activities)
+                        AppSelectOption(
+                          value: a.id,
+                          label: _activityLabel(l10n, a),
+                        ),
+                    ],
+                  ),
                 ),
                 fieldError('event_id'),
               ],
-              const SizedBox(height: fieldGap),
               // Zonder bedrag wordt de pot een afvinklijst: dezelfde lijst,
               // zonder geld. Bv. wie zijn krat bier al inleverde na zijn
               // verjaardag.
-              SettingsToggleRow(
-                title: l10n.savingsFormWithoutAmount,
-                subtitle: l10n.savingsFormWithoutAmountInfo,
-                value: _withoutAmount,
-                inset: true,
-                switchKey: const ValueKey('savings-form-without-amount'),
-                onChanged: _busy
-                    ? null
-                    : (on) {
-                        Haptics.selection();
-                        setState(() => _withoutAmount = on);
-                      },
-              ),
+              if (!_locked) ...[
+                const SizedBox(height: fieldGap),
+                SettingsToggleRow(
+                  title: l10n.savingsFormWithoutAmount,
+                  subtitle: l10n.savingsFormWithoutAmountInfo,
+                  value: _withoutAmount,
+                  inset: true,
+                  switchKey: const ValueKey('savings-form-without-amount'),
+                  onChanged: _busy
+                      ? null
+                      : (on) {
+                          Haptics.selection();
+                          setState(() => _withoutAmount = on);
+                        },
+                ),
+              ],
               if (!(oneOff && _withoutAmount)) const SizedBox(height: fieldGap),
               if (oneOff) ...[
                 if (!_withoutAmount) amountField,
@@ -504,32 +591,36 @@ class _SavingsFormState extends State<_SavingsForm> {
                   ],
                 ),
               const SizedBox(height: fieldGap),
-              ...labelOf(
+              SettingsFieldLabel(
                 oneOff ? l10n.savingsFormMonth : l10n.savingsFormStartMonth,
               ),
               _MonthPicker(
                 ym: _startMonth,
-                enabled: !_busy,
+                enabled: !_busy && !_locked,
                 onChanged: (ym) => setState(() => _startMonth = ym),
               ),
               fieldError('start_month'),
               // Een afvinklijst heeft geen doelbedrag.
               if (!_withoutAmount) ...[
                 const SizedBox(height: fieldGap),
-                ...labelOf(l10n.savingsFormGoal),
-                TextField(
-                  key: const ValueKey('savings-form-goal'),
-                  controller: _goal,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    prefixText: '€ ',
-                    hintText: '—',
-                    errorText: _tried && _goalCents == -1
-                        ? l10n.savingsFormGoalInvalid
-                        : null,
+                SettingsFieldLabel(
+                  l10n.savingsFormGoal,
+                  field: TextField(
+                    key: const ValueKey('savings-form-goal'),
+                    controller: _goal,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      prefixText: '€ ',
+                      // Without this the euro sign only shows once the field is filled.
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      hintText: '—',
+                      errorText: _tried && _goalCents == -1
+                          ? l10n.savingsFormGoalInvalid
+                          : null,
+                    ),
                   ),
                 ),
                 fieldError('goal'),
@@ -629,6 +720,13 @@ class _SavingsFormState extends State<_SavingsForm> {
           onPressed: _busy ? null : _submit,
         ),
       ],
+    );
+    return LeaveGuard(
+      guard: _guard,
+      unsaved: _changed,
+      busy: _busy,
+      fallback: AppRoutes.savings,
+      child: form,
     );
   }
 

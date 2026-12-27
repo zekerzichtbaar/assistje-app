@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/api/api_client.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/money.dart';
@@ -12,7 +12,7 @@ import 'fines_ui.dart';
 /// Hoogste bedrag van een potboeking (`amount_cents` ±10000000).
 const int maxPotCents = 10000000;
 
-/// "Potboeking": geld erin of eruit, bedrag, omschrijving en datum.
+/// "Geld erin of eruit": geld erin of eruit, bedrag, omschrijving en datum.
 /// Met [entry] is het bewerken (plus verwijderen). [onSave]/[onDelete] doen
 /// het verzoek en geven de fout terug; bij succes sluit de sheet met `true`.
 Future<bool?> showPotEntrySheet(
@@ -23,8 +23,10 @@ Future<bool?> showPotEntrySheet(
   DateTime? today,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: entry == null
         ? l10n.finesPotFormTitleNew
         : l10n.finesPotFormTitleEdit,
@@ -34,6 +36,7 @@ Future<bool?> showPotEntrySheet(
       onSave: onSave,
       onDelete: onDelete,
       today: today,
+      guard: guard,
     ),
   );
 }
@@ -45,8 +48,10 @@ class PotEntryForm extends StatefulWidget {
     required this.onSave,
     this.onDelete,
     this.today,
+    this.guard,
   });
 
+  final SheetGuard? guard;
   final PotLine? entry;
   final Future<Object?> Function(PotEntryDraft draft) onSave;
   final Future<Object?> Function()? onDelete;
@@ -71,6 +76,17 @@ class _PotEntryFormState extends State<PotEntryForm> {
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+
+  /// One per form, the same for every retry.
+  final _onceKey = newOnceKey();
+
+  @override
+  void initState() {
+    super.initState();
+    final start = (_out, _amount.text, _description.text, _date);
+    widget.guard?.unsaved = () =>
+        (_out, _amount.text, _description.text, _date) != start;
+  }
 
   @override
   void dispose() {
@@ -124,6 +140,7 @@ class _PotEntryFormState extends State<PotEntryForm> {
           amountCents: cents,
           description: description,
           occurredOn: _date,
+          onceKey: _onceKey,
         ),
       ),
     );
@@ -143,7 +160,6 @@ class _PotEntryFormState extends State<PotEntryForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    final fieldGap = FinesFieldLabel.gapOf(context);
     final error = _error;
 
     return Column(
@@ -169,44 +185,51 @@ class _PotEntryFormState extends State<PotEntryForm> {
           ],
         ),
         const FinesSheetDivider(),
-        FinesFieldLabel(l10n.finesFormAmount),
-        SizedBox(height: fieldGap),
-        TextField(
-          key: const ValueKey('pot-form-amount'),
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: l10n.finesFormAmountHint,
-            errorText:
-                finesFieldError(error, 'amount_cents') ??
-                (_tried && _cents == null ? l10n.finesPotAmountInvalid : null),
+        FinesFieldLabel(
+          l10n.finesFormAmount,
+          field: TextField(
+            key: const ValueKey('pot-form-amount'),
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: l10n.finesFormAmountHint,
+              errorText:
+                  finesFieldError(error, 'amount_cents') ??
+                  (_tried && _cents == null
+                      ? l10n.finesPotAmountInvalid
+                      : null),
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        FinesFieldLabel(l10n.finesPotDescription),
-        SizedBox(height: fieldGap),
-        TextField(
-          key: const ValueKey('pot-form-description'),
-          controller: _description,
-          maxLength: 255,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            errorText:
-                finesFieldError(error, 'description') ??
-                (_tried && _description.text.trim().isEmpty
-                    ? l10n.finesPotDescriptionRequired
-                    : null),
+        FinesFieldLabel(
+          l10n.finesPotDescription,
+          field: TextField(
+            key: const ValueKey('pot-form-description'),
+            controller: _description,
+            maxLength: 255,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              counterText: '',
+              errorText:
+                  finesFieldError(error, 'description') ??
+                  (_tried && _description.text.trim().isEmpty
+                      ? l10n.finesPotDescriptionRequired
+                      : null),
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        FinesFieldLabel(l10n.finesPotDate),
-        SizedBox(height: fieldGap),
-        _DateField(
-          key: const ValueKey('pot-form-date'),
-          label: finesDate(_date),
-          onTap: _busy ? null : _pickDate,
+        FinesFieldLabel(
+          l10n.finesPotDate,
+          field: AppPickerField(
+            key: const ValueKey('pot-form-date'),
+            icon: PhosphorIconsBold.calendarBlank,
+            value: finesDate(_date),
+            placeholder: '',
+            onTap: _busy ? null : _pickDate,
+          ),
         ),
         if (finesFieldError(error, 'occurred_on') case final dateError?)
           FinesFieldError(dateError),
@@ -229,57 +252,6 @@ class _PotEntryFormState extends State<PotEntryForm> {
         ],
         const SizedBox(height: 8),
       ],
-    );
-  }
-}
-
-/// De datum als invoerveld: het crème vlak met inkrand en ronding 14 van het
-/// thema-invoerveld, de agenda-tekening rechts. Tik opent de datumkiezer.
-class _DateField extends StatelessWidget {
-  const _DateField({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final radius = BorderRadius.circular(AssistjeDesign.buttonRadius);
-    return Material(
-      color: t.raised,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: const BorderSide(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: t.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Glyph(GlyphName.agenda, size: 22),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

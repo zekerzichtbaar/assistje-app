@@ -130,16 +130,19 @@ class SavingsRepository {
   Future<void> archivePot(int teamId, int potId) =>
       _api.delete('${_base(teamId)}/$potId');
 
-  /// Eén cel aan- of uitzetten.
+  /// Marks one cell as paid or not. [paid] says what it should become: when
+  /// another manager was first, nothing flips back. Older servers ignore it
+  /// and flip.
   Future<SavingsToggleResult> togglePayment(
     int teamId,
     int potId, {
     required String key,
     required String ym,
+    required bool paid,
   }) async {
     final body = await _api.post(
       '${_base(teamId)}/$potId/payments/toggle',
-      data: {'key': key, 'period_ym': ym},
+      data: {'key': key, 'period_ym': ym, 'paid': paid},
     );
     return SavingsToggleResult.fromJson(_data(body));
   }
@@ -158,11 +161,20 @@ class SavingsRepository {
     return SavingsRefundResult.fromJson(_data(body));
   }
 
-  /// Herinnering sturen; geeft het aantal ontvangers.
-  Future<int> remind(int teamId, int potId) async {
+  /// Sends a reminder: how many people got it, and the names of those who
+  /// still have to pay but have no account (`null` from an older server).
+  Future<({int sent, List<String>? unreachable})> remind(
+    int teamId,
+    int potId,
+  ) async {
     final body = await _api.post('${_base(teamId)}/$potId/remind');
-    final sent = _data(body)['sent'];
-    return sent is num ? sent.toInt() : 0;
+    final data = _data(body);
+    final sent = data['sent'];
+    final names = data['unreachable'];
+    return (
+      sent: sent is num ? sent.toInt() : 0,
+      unreachable: names is List ? names.whereType<String>().toList() : null,
+    );
   }
 
   /// Afrekenen met de werkelijke kosten.

@@ -1,12 +1,14 @@
 import 'dart:async';
 
+import 'package:assistje/core/deep_links/deep_link_handler.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/event/presentation/widgets/event_match_field.dart';
-import 'package:assistje/features/fines/presentation/widgets/fines_ui.dart';
+import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,7 +223,7 @@ void main() {
       expect(find.byKey(const ValueKey('fine-form-submit')), findsNothing);
       // Daan meldt het, in plaats van een kale toast.
       expect(find.text('Genoteerd.'), findsOneWidget);
-      expect(find.text('2 boetes erin. De pot groeit.'), findsOneWidget);
+      expect(find.text('2 boetes uitgedeeld. Nu nog innen.'), findsOneWidget);
       hidePresenterNote();
       // Na schrijven opnieuw opgehaald.
       expect(http.requestsTo(_overview), hasLength(2));
@@ -509,13 +511,18 @@ void main() {
         ),
         findsNothing,
       );
-      // Geen streep boven of onder jouw rij (die heeft een rand).
+      // Jouw rij staat bovenaan, zonder streep eronder (die heeft een rand);
+      // alleen tussen de andere twee staat er een.
+      expect(
+        tester.getTopLeft(_key('fines-row-mine')).dy,
+        lessThan(tester.getTopLeft(find.textContaining('Ronald').first).dy),
+      );
       expect(
         find.descendant(
           of: _key('fines-people'),
           matching: _key('sticker-divider'),
         ),
-        findsNothing,
+        findsOneWidget,
       );
 
       // Jouw rij: zon-geel, inkrand, ronding 12, schaduw 2, marge 6/2.
@@ -539,7 +546,7 @@ void main() {
       expect(mineRect.left - card.left, moreOrLessEquals(6));
       // Even hoog als een gewone rij, avatars recht onder elkaar.
       expect(
-        mineRect.height + 2 * 2,
+        mineRect.height + 2 * 6,
         moreOrLessEquals(tester.getSize(_key('fines-row-u4')).height),
       );
       Finder avatar(String row) =>
@@ -550,12 +557,11 @@ void main() {
       );
 
       // Rijen: avatar 40 met inkrand, lila en ijs om en om.
-      final first = tester.widget<AppAvatar>(avatar('fines-row-u4'));
+      final first = tester.widget<AppAvatar>(avatar('fines-row-p18'));
       expect(first.size, 40);
-      expect(first.ring, AssistjeDesign.ink);
       expect(first.background, AssistjeDesign.lilac);
       expect(
-        tester.widget<AppAvatar>(avatar('fines-row-p18')).background,
+        tester.widget<AppAvatar>(avatar('fines-row-u4')).background,
         AssistjeDesign.ice,
       );
       expect(
@@ -566,7 +572,7 @@ void main() {
         tester.getSize(_key('fines-row-u4')).height,
         greaterThanOrEqualTo(44),
       );
-      final name = tester.widget<Text>(find.text('Rik Groen #10'));
+      final name = tester.widget<Text>(find.text('Rik Groen').first);
       expect(name.style!.fontSize, 16);
       expect(name.style!.fontWeight, FontWeight.w800);
       final total = tester.widget<Text>(_key('fines-row-total-p17'));
@@ -574,8 +580,8 @@ void main() {
       expect(total.style!.fontSize, 17);
 
       // "open"-pil: roze met inkrand en donkerrode letters, nooit vol rood.
-      // Dezelfde `FinesPill` als in de rest van de boetepot.
-      expect(tester.widget(_key('fines-row-open-p17')), isA<FinesPill>());
+      // Dezelfde pil als in de rest van de boetepot.
+      expect(tester.widget(_key('fines-row-open-p17')), isA<SettingsTag>());
       final pill =
           tester
                   .widget<Container>(
@@ -700,5 +706,195 @@ void main() {
     expect(delete, findsOneWidget);
     final button = tester.widget<AppButtonBase>(delete);
     expect(button.foreground, AssistjeDesign.dangerText);
+  });
+
+  testWidgets('wie weg is maar nog een boete heeft, staat apart met naam', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: _treasurer,
+      overview: FinesFixtures.overview({
+        'rows': [
+          FinesFixtures.rowSam(),
+          FinesFixtures.rowRonald(),
+          {
+            ...FinesFixtures.rowSam(open: 1400, total: 1400),
+            'key': 'p21',
+            'player_id': 21,
+            'name': 'Joris Bakker',
+            'counting': false,
+            'former': true,
+          },
+        ],
+        'can_manage': true,
+      }),
+      setup: (http) => http.on(
+        'GET /teams/3/fines/players/21',
+        200,
+        FinesFixtures.player(canManage: true),
+      ),
+    );
+
+    expect(find.text('NIET MEER IN HET TEAM'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: _key('fines-people'),
+        matching: _key('fines-row-p21'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: _key('fines-former'),
+        matching: _key('fines-row-p21'),
+      ),
+      findsOneWidget,
+    );
+    // The heading says it; no "telt niet mee" on top of that.
+    expect(find.textContaining('telt niet mee'), findsNothing);
+
+    // His fines open and can be handled; he gets no new ones.
+    await _tap(tester, _key('fines-row-p21'));
+    expect(_key('person-fines-sheet'), findsOneWidget);
+    expect(_key('person-fines-give'), findsNothing);
+    await _tap(tester, _key('fine-501'));
+    expect(_key('fine-edit-save'), findsOneWidget);
+  });
+
+  testWidgets('zonder oud-leden (of met een oude server) geen extra kop', (
+    tester,
+  ) async {
+    await _open(tester, membership: _treasurer);
+    expect(_key('fines-former'), findsNothing);
+    expect(find.text('NIET MEER IN HET TEAM'), findsNothing);
+  });
+
+  testWidgets('open in een andere periode: te zien bij de naam en één tik '
+      'verder', (tester) async {
+    final player = FinesFixtures.player();
+    (player['data'] as Map<String, dynamic>)['open_periods'] = [
+      {'id': 6, 'name': 'Q3 2026', 'open_cents': 1000},
+      {'id': 7, 'name': 'Q4 2026', 'open_cents': 250},
+    ];
+    final (_, http) = await _open(
+      tester,
+      membership: _player,
+      overview: FinesFixtures.overview({
+        // An older server may put the closed period first.
+        'periods': [
+          {
+            'id': 6,
+            'name': 'Q3 2026',
+            'closed_at': '2026-09-30T21:14:03+02:00',
+            'open_cents': 1000,
+          },
+          {'id': 7, 'name': 'Q4 2026', 'closed_at': null, 'open_cents': 250},
+        ],
+        'rows': [
+          {...FinesFixtures.rowSam(), 'other_open_cents': 1000},
+        ],
+        'pot': {
+          'balance_cents': -14500,
+          'open_cents': 1250,
+          'lines': <Object>[],
+        },
+      }),
+      setup: (http) => http.on(_player17, 200, player),
+    );
+
+    expect(_text(tester, 'fines-balance'), '− € 145,00');
+    expect(
+      _text(tester, 'fines-open-elsewhere'),
+      'Nog € 10,00 open in andere periodes',
+    );
+    expect(
+      _text(tester, 'fines-row-other-p17'),
+      '€ 10,00 open in andere periode',
+    );
+    expect(
+      tester.getRect(_key('fines-period-7')).left,
+      lessThan(tester.getRect(_key('fines-period-6')).left),
+    );
+
+    await _tap(tester, _key('fines-row-p17'));
+    expect(_key('person-fines-period-7'), findsNothing);
+    await _tap(tester, _key('person-fines-period-6'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      http
+          .requestsTo(_player17)
+          .map((r) => r.options.uri.queryParameters['period']),
+      ['7', '6'],
+    );
+  });
+
+  testWidgets('uitdelen zonder naam: de fout komt in beeld; half ingevuld '
+      'sluit niet vanzelf', (tester) async {
+    await _open(
+      tester,
+      membership: _treasurer,
+      overview: FinesFixtures.treasurerOverview(),
+    );
+    expect(
+      tester.getSize(_key('fines-give')).width,
+      tester.getSize(_key('fines-add-pot')).width,
+    );
+    await _tap(tester, _key('fines-give'));
+    await _tap(tester, _key('fine-form-type-35'));
+    await _tap(tester, _key('fine-form-submit'));
+    expect(_key('fine-form-no-person').hitTestable(), findsOneWidget);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(_key('sheet-discard-ok'), findsOneWidget);
+    await _tap(tester, _key('sheet-discard-back'));
+    expect(_key('fine-form-submit'), findsOneWidget);
+  });
+
+  testWidgets('melding van een ander team met een half ingevulde boete', (
+    tester,
+  ) async {
+    final (container, backend) = await pumpSignedIn(
+      tester,
+      teams: [_treasurer, ApiFixtures.zwaluwenMembership()],
+      setup: (http) => http
+        ..on(_overview, 200, FinesFixtures.treasurerOverview())
+        ..on('POST /teams/3/fines', 422, {'message': 'Nee.'}),
+    );
+    final router = container.read(routerProvider);
+    int? team() => container.read(currentMembershipProvider)?.team.id;
+    unawaited(router.push(AppRoutes.fines));
+    await pumpUntilFound(tester, find.byKey(const ValueKey('fines-screen')));
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('fines-give'));
+    await _tap(tester, _key('fine-form-person-p17'));
+    await _tap(tester, _key('fine-form-type-35'));
+
+    final handler = container.read(deepLinkHandlerProvider);
+    Future<void> notification(String url) async {
+      unawaited(handler.handlePushData({'url': url, 'team_id': '9'}));
+      await tester.pumpAndSettle();
+    }
+
+    // Two shortly after each other: one question, and one answer for both.
+    await notification('/agenda');
+    await notification('/profile');
+    expect(_key('sheet-discard-ok'), findsOneWidget);
+    await _tap(tester, _key('sheet-discard-back'));
+    expect(_key('sheet-discard-ok'), findsNothing);
+    expect(router.state.uri.path, AppRoutes.fines);
+    expect(team(), 3);
+
+    // Saving still works, for the team the form belongs to.
+    await _tap(tester, _key('fine-form-submit'));
+    expect(backend.http.requestsTo('POST /teams/3/fines'), hasLength(1));
+    expect(_key('fine-form-error'), findsOneWidget);
+
+    await notification('/profile');
+    await _tap(tester, _key('sheet-discard-ok'));
+    expect(_key('fine-form-submit'), findsNothing);
+    expect(router.state.uri.path, AppRoutes.profile);
+    expect(team(), 9);
   });
 }

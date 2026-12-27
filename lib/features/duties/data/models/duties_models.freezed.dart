@@ -566,7 +566,9 @@ as String,
 /// @nodoc
 mixin _$DutyGroup {
 
- int get id; String get name; DateTime? get lastAssignedAt; int get count; List<DutyMember> get members;/// Alleen in de schrijfrespons.
+ int get id; String get name; DateTime? get lastAssignedAt; int get count;/// How many of [count] are still to come: those go along with the group,
+/// the rest is kept. Null with an older server, which removes all of them.
+ int? get plannedCount; List<DutyMember> get members;/// Alleen in de schrijfrespons.
  int? get dutyTypeId; int? get sortOrder;
 /// Create a copy of DutyGroup
 /// with the given fields replaced by the non-null parameter values.
@@ -580,16 +582,16 @@ $DutyGroupCopyWith<DutyGroup> get copyWith => _$DutyGroupCopyWithImpl<DutyGroup>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DutyGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.lastAssignedAt, lastAssignedAt) || other.lastAssignedAt == lastAssignedAt)&&(identical(other.count, count) || other.count == count)&&const DeepCollectionEquality().equals(other.members, members)&&(identical(other.dutyTypeId, dutyTypeId) || other.dutyTypeId == dutyTypeId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DutyGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.lastAssignedAt, lastAssignedAt) || other.lastAssignedAt == lastAssignedAt)&&(identical(other.count, count) || other.count == count)&&(identical(other.plannedCount, plannedCount) || other.plannedCount == plannedCount)&&const DeepCollectionEquality().equals(other.members, members)&&(identical(other.dutyTypeId, dutyTypeId) || other.dutyTypeId == dutyTypeId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,lastAssignedAt,count,const DeepCollectionEquality().hash(members),dutyTypeId,sortOrder);
+int get hashCode => Object.hash(runtimeType,id,name,lastAssignedAt,count,plannedCount,const DeepCollectionEquality().hash(members),dutyTypeId,sortOrder);
 
 @override
 String toString() {
-  return 'DutyGroup(id: $id, name: $name, lastAssignedAt: $lastAssignedAt, count: $count, members: $members, dutyTypeId: $dutyTypeId, sortOrder: $sortOrder)';
+  return 'DutyGroup(id: $id, name: $name, lastAssignedAt: $lastAssignedAt, count: $count, plannedCount: $plannedCount, members: $members, dutyTypeId: $dutyTypeId, sortOrder: $sortOrder)';
 }
 
 
@@ -600,7 +602,7 @@ abstract mixin class $DutyGroupCopyWith<$Res>  {
   factory $DutyGroupCopyWith(DutyGroup value, $Res Function(DutyGroup) _then) = _$DutyGroupCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, DateTime? lastAssignedAt, int count, List<DutyMember> members, int? dutyTypeId, int? sortOrder
+ int id, String name, DateTime? lastAssignedAt, int count, int? plannedCount, List<DutyMember> members, int? dutyTypeId, int? sortOrder
 });
 
 
@@ -617,13 +619,14 @@ class _$DutyGroupCopyWithImpl<$Res>
 
 /// Create a copy of DutyGroup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? lastAssignedAt = freezed,Object? count = null,Object? members = null,Object? dutyTypeId = freezed,Object? sortOrder = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? lastAssignedAt = freezed,Object? count = null,Object? plannedCount = freezed,Object? members = null,Object? dutyTypeId = freezed,Object? sortOrder = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,lastAssignedAt: freezed == lastAssignedAt ? _self.lastAssignedAt : lastAssignedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
-as int,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
+as int,plannedCount: freezed == plannedCount ? _self.plannedCount : plannedCount // ignore: cast_nullable_to_non_nullable
+as int?,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
 as List<DutyMember>,dutyTypeId: freezed == dutyTypeId ? _self.dutyTypeId : dutyTypeId // ignore: cast_nullable_to_non_nullable
 as int?,sortOrder: freezed == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int?,
@@ -711,10 +714,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? lastAssignedAt,  int count,  List<DutyMember> members,  int? dutyTypeId,  int? sortOrder)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? lastAssignedAt,  int count,  int? plannedCount,  List<DutyMember> members,  int? dutyTypeId,  int? sortOrder)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DutyGroup() when $default != null:
-return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.members,_that.dutyTypeId,_that.sortOrder);case _:
+return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.plannedCount,_that.members,_that.dutyTypeId,_that.sortOrder);case _:
   return orElse();
 
 }
@@ -732,10 +735,10 @@ return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.membe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? lastAssignedAt,  int count,  List<DutyMember> members,  int? dutyTypeId,  int? sortOrder)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? lastAssignedAt,  int count,  int? plannedCount,  List<DutyMember> members,  int? dutyTypeId,  int? sortOrder)  $default,) {final _that = this;
 switch (_that) {
 case _DutyGroup():
-return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.members,_that.dutyTypeId,_that.sortOrder);case _:
+return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.plannedCount,_that.members,_that.dutyTypeId,_that.sortOrder);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -752,10 +755,10 @@ return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.membe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  DateTime? lastAssignedAt,  int count,  List<DutyMember> members,  int? dutyTypeId,  int? sortOrder)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  DateTime? lastAssignedAt,  int count,  int? plannedCount,  List<DutyMember> members,  int? dutyTypeId,  int? sortOrder)?  $default,) {final _that = this;
 switch (_that) {
 case _DutyGroup() when $default != null:
-return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.members,_that.dutyTypeId,_that.sortOrder);case _:
+return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.plannedCount,_that.members,_that.dutyTypeId,_that.sortOrder);case _:
   return null;
 
 }
@@ -767,13 +770,16 @@ return $default(_that.id,_that.name,_that.lastAssignedAt,_that.count,_that.membe
 @JsonSerializable()
 
 class _DutyGroup implements DutyGroup {
-  const _DutyGroup({required this.id, this.name = '', this.lastAssignedAt, this.count = 0, final  List<DutyMember> members = const <DutyMember>[], this.dutyTypeId, this.sortOrder}): _members = members;
+  const _DutyGroup({required this.id, this.name = '', this.lastAssignedAt, this.count = 0, this.plannedCount, final  List<DutyMember> members = const <DutyMember>[], this.dutyTypeId, this.sortOrder}): _members = members;
   factory _DutyGroup.fromJson(Map<String, dynamic> json) => _$DutyGroupFromJson(json);
 
 @override final  int id;
 @override@JsonKey() final  String name;
 @override final  DateTime? lastAssignedAt;
 @override@JsonKey() final  int count;
+/// How many of [count] are still to come: those go along with the group,
+/// the rest is kept. Null with an older server, which removes all of them.
+@override final  int? plannedCount;
  final  List<DutyMember> _members;
 @override@JsonKey() List<DutyMember> get members {
   if (_members is EqualUnmodifiableListView) return _members;
@@ -798,16 +804,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DutyGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.lastAssignedAt, lastAssignedAt) || other.lastAssignedAt == lastAssignedAt)&&(identical(other.count, count) || other.count == count)&&const DeepCollectionEquality().equals(other._members, _members)&&(identical(other.dutyTypeId, dutyTypeId) || other.dutyTypeId == dutyTypeId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DutyGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.lastAssignedAt, lastAssignedAt) || other.lastAssignedAt == lastAssignedAt)&&(identical(other.count, count) || other.count == count)&&(identical(other.plannedCount, plannedCount) || other.plannedCount == plannedCount)&&const DeepCollectionEquality().equals(other._members, _members)&&(identical(other.dutyTypeId, dutyTypeId) || other.dutyTypeId == dutyTypeId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,lastAssignedAt,count,const DeepCollectionEquality().hash(_members),dutyTypeId,sortOrder);
+int get hashCode => Object.hash(runtimeType,id,name,lastAssignedAt,count,plannedCount,const DeepCollectionEquality().hash(_members),dutyTypeId,sortOrder);
 
 @override
 String toString() {
-  return 'DutyGroup(id: $id, name: $name, lastAssignedAt: $lastAssignedAt, count: $count, members: $members, dutyTypeId: $dutyTypeId, sortOrder: $sortOrder)';
+  return 'DutyGroup(id: $id, name: $name, lastAssignedAt: $lastAssignedAt, count: $count, plannedCount: $plannedCount, members: $members, dutyTypeId: $dutyTypeId, sortOrder: $sortOrder)';
 }
 
 
@@ -818,7 +824,7 @@ abstract mixin class _$DutyGroupCopyWith<$Res> implements $DutyGroupCopyWith<$Re
   factory _$DutyGroupCopyWith(_DutyGroup value, $Res Function(_DutyGroup) _then) = __$DutyGroupCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, DateTime? lastAssignedAt, int count, List<DutyMember> members, int? dutyTypeId, int? sortOrder
+ int id, String name, DateTime? lastAssignedAt, int count, int? plannedCount, List<DutyMember> members, int? dutyTypeId, int? sortOrder
 });
 
 
@@ -835,13 +841,14 @@ class __$DutyGroupCopyWithImpl<$Res>
 
 /// Create a copy of DutyGroup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? lastAssignedAt = freezed,Object? count = null,Object? members = null,Object? dutyTypeId = freezed,Object? sortOrder = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? lastAssignedAt = freezed,Object? count = null,Object? plannedCount = freezed,Object? members = null,Object? dutyTypeId = freezed,Object? sortOrder = freezed,}) {
   return _then(_DutyGroup(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,lastAssignedAt: freezed == lastAssignedAt ? _self.lastAssignedAt : lastAssignedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
-as int,members: null == members ? _self._members : members // ignore: cast_nullable_to_non_nullable
+as int,plannedCount: freezed == plannedCount ? _self.plannedCount : plannedCount // ignore: cast_nullable_to_non_nullable
+as int?,members: null == members ? _self._members : members // ignore: cast_nullable_to_non_nullable
 as List<DutyMember>,dutyTypeId: freezed == dutyTypeId ? _self.dutyTypeId : dutyTypeId // ignore: cast_nullable_to_non_nullable
 as int?,sortOrder: freezed == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int?,

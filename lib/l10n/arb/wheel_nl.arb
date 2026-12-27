@@ -1,6 +1,6 @@
 {
   "@@locale": "nl",
-  "wheelLoadError": "Rad laden mislukt",
+  "wheelLoadError": "Radje laden mislukt",
   "wheelSpin": "Draai!",
   "wheelSpinning": "Draaien…",
   "wheelMinPlayers": "Selecteer minimaal 2 spelers hieronder.",
@@ -15,7 +15,7 @@
   "wheelWinnerLabel": "Onfortuinlijke winnaar",
   "wheelStaffBadge": "staf",
   "wheelGuestBadge": "gast",
-  "wheelAssignTo": "+ Voeg toe aan {label} ({date})",
+  "wheelAssignTo": "Vlagger bij {label} ({date})?",
   "@wheelAssignTo": {
     "placeholders": {
       "label": {
@@ -26,6 +26,7 @@
       }
     }
   },
+  "wheelAssignConfirm": "Als vlagger zetten",
   "wheelAssignedOn": "Toegevoegd als vlagger op {date}",
   "@wheelAssignedOn": {
     "placeholders": {
@@ -39,8 +40,8 @@
   "wheelUndoConfirm": "Laatste draai verwijderen?",
   "wheelDeleteConfirm": "Deze draai verwijderen?",
   "wheelDelete": "Verwijderen",
-  "wheelCancel": "Annuleer",
-  "wheelDeleteSpin": "Verwijder draai",
+  "wheelCancel": "Annuleren",
+  "wheelDeleteSpin": "Draai verwijderen",
   "wheelParticipantsTitle": "Wie doet er mee?",
   "wheelFillTeam": "Team",
   "wheelFillPresent": "Aanwezig {count}",
@@ -59,7 +60,7 @@
       }
     }
   },
-  "wheelFillClear": "Wis",
+  "wheelFillClear": "Wissen",
   "wheelGuests": "Gasten",
   "wheelStaff": "Staf",
   "wheelNoPlayers": "Nog niemand om op het rad te zetten.",
@@ -81,7 +82,7 @@
     }
   },
   "wheelAssignedElsewhere": "Toegewezen",
-  "wheelAssignShort": "+ Aan wedstrijd toevoegen",
+  "wheelAssignShort": "+ Als vlagger toevoegen",
   "wheelUnassignHint": "Koppeling verwijderen",
   "wheelRecordFailed": "Draai vastleggen mislukt",
   "wheelActionFailed": "Dat lukte niet",

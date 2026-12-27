@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -28,8 +28,10 @@ Future<bool?> showDutyGroupSheet(
   Future<Object?> Function()? onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: group == null
         ? l10n.dutiesGroupFormTitleNew
         : l10n.dutiesGroupFormTitleEdit,
@@ -39,6 +41,7 @@ Future<bool?> showDutyGroupSheet(
       people: people,
       onSave: onSave,
       onDelete: onDelete,
+      guard: guard,
     ),
   );
 }
@@ -50,7 +53,10 @@ class DutyGroupForm extends StatefulWidget {
     required this.people,
     required this.onSave,
     this.onDelete,
+    this.guard,
   });
+
+  final SheetGuard? guard;
 
   final DutyGroup? group;
   final List<DutyPerson> people;
@@ -66,9 +72,19 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
   late final List<String> _members = [
     for (final m in widget.group?.members ?? const <DutyMember>[]) m.key,
   ];
+  final _nameKey = GlobalKey();
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final name = _name.text;
+    final members = {..._members};
+    widget.guard?.unsaved = () =>
+        _name.text != name || !setEquals(members, {..._members});
+  }
 
   @override
   void dispose() {
@@ -96,7 +112,10 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
 
   Future<void> _save() async {
     setState(() => _tried = true);
-    if (_name.text.trim().isEmpty) return;
+    if (_name.text.trim().isEmpty) {
+      showFirstFormError(_nameKey);
+      return;
+    }
     // In de volgorde van de lijst, niet van aanvinken.
     final keys = [
       for (final p in widget.people)
@@ -112,10 +131,14 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
     final group = widget.group;
     if (onDelete == null || group == null) return;
     final l10n = AppLocalizations.of(context);
-    if (!await confirmDuties(
-      context,
-      l10n.dutiesGroupDeleteConfirm(group.name),
-    )) {
+    final planned = group.plannedCount;
+    final question = planned == null
+        ? l10n.dutiesGroupDeleteConfirm(group.count, group.name)
+        : [
+            l10n.dutiesGroupDeletePlanned(planned, group.name),
+            if (group.count > planned) l10n.dutiesGroupDeleteKept,
+          ].join(' ');
+    if (!await confirmDuties(context, question)) {
       return;
     }
     await _run(onDelete);
@@ -137,21 +160,24 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
             dutiesErrorText(l10n, error),
             key: const ValueKey('duty-group-form-error'),
           ),
-        DutiesFieldLabel(l10n.dutiesGroupFormName),
-        TextField(
-          key: const ValueKey('duty-group-form-name'),
-          controller: _name,
-          maxLength: 80,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.dutiesGroupFormNameHint,
-            errorText:
-                dutiesFieldError(error, const ['name']) ??
-                (_tried && _name.text.trim().isEmpty
-                    ? l10n.dutiesGroupFormNameRequired
-                    : null),
+        DutiesFieldLabel(
+          l10n.dutiesGroupFormName,
+          key: _nameKey,
+          field: TextField(
+            key: const ValueKey('duty-group-form-name'),
+            controller: _name,
+            maxLength: 80,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l10n.dutiesGroupFormNameHint,
+              errorText:
+                  dutiesFieldError(error, const ['name']) ??
+                  (_tried && _name.text.trim().isEmpty
+                      ? l10n.dutiesGroupFormNameRequired
+                      : null),
+            ),
           ),
         ),
         const Padding(
@@ -214,20 +240,11 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
         ),
         const SizedBox(height: 8),
         if (widget.onDelete != null)
-          TextButton(
+          DangerButton(
             key: const ValueKey('duty-group-form-delete'),
+            label: l10n.dutiesDelete,
+            expand: true,
             onPressed: _busy ? null : _delete,
-            style: TextButton.styleFrom(
-              foregroundColor: AssistjeDesign.of(context).dangerRed,
-            ),
-            child: Text(l10n.dutiesDelete),
-          )
-        else
-          TextButton(
-            key: const ValueKey('duty-group-form-cancel'),
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(foregroundColor: t.muted),
-            child: Text(l10n.dutiesCancel),
           ),
         const SizedBox(height: 8),
       ],

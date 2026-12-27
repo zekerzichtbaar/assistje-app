@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/savings/data/models/savings_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'savings_fixtures.dart';
@@ -131,6 +133,39 @@ void main() {
     expect(find.text('TOESCHOUWER'), findsOneWidget);
   });
 
+  test('wat jij nog moet betalen telt tot en met deze maand', () {
+    int? open(String myKey, String ym) {
+      final detail = SavingsFixtures.monthlyDetail();
+      final data = detail['data'] as Map<String, dynamic>;
+      data['my_key'] = myKey;
+      return SavingsPotDetail.fromJson(data).myOpenMonths(ym);
+    }
+
+    // Sam betaalde september en oktober, Ronald alleen september.
+    expect(open('p17', '2026-10'), 0);
+    expect(open('p17', '2026-11'), 1);
+    expect(open('u4', '2026-10'), 1);
+    expect(open('p99', '2026-11'), isNull);
+    // Een oudere server stuurt geen sleutel mee.
+    final old = SavingsFixtures.monthlyDetail()['data'] as Map<String, dynamic>;
+    expect(SavingsPotDetail.fromJson(old).myOpenMonths('2026-11'), isNull);
+  });
+
+  testWidgets('je ziet bovenaan wat je zelf nog moet betalen', (tester) async {
+    final detail = SavingsFixtures.monthlyDetail();
+    (detail['data'] as Map<String, dynamic>)['my_key'] = 'u4';
+    await _open(
+      tester,
+      membership: _player,
+      setup: (http) => http.on(_pot3, 200, detail),
+    );
+    await _tap(tester, find.byKey(const ValueKey('savings-pot-3')));
+    expect(
+      find.textContaining('80,00 betalen (t/m deze maand).'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('speler: potten, matrix alleen-lezen, geen acties', (
     tester,
   ) async {
@@ -150,6 +185,16 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('savings-pot-3')));
     expect(find.byKey(const ValueKey('savings-pot-screen')), findsOneWidget);
+    // On a wide iPad it stays in the middle, like the shell underneath.
+    final phone = tester.view.physicalSize;
+    tester.view.physicalSize = const Size(3540, 2460);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('savings-pot-screen'))).width,
+      lessThanOrEqualTo(720),
+    );
+    tester.view.physicalSize = phone;
+    await tester.pumpAndSettle();
     expect(_text(tester, 'savings-card-saved'), '€ 115,00');
     expect(_text(tester, 'savings-card-line'), '€ 40,00 p/m · 3 van 6 betaald');
     expect(_text(tester, 'savings-ring'), '48%');
@@ -325,7 +370,7 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('savings-cell-u4-2026-11')));
       expect(
         http.requestsTo('POST /teams/3/savings/7/payments/toggle').single.body,
-        {'key': 'u4', 'period_ym': '2026-11'},
+        {'key': 'u4', 'period_ym': '2026-11', 'paid': true},
       );
       expect(
         _text(tester, 'savings-oneoff-footer'),
@@ -351,6 +396,19 @@ void main() {
         findsOneWidget,
       );
 
+      // Nobody reachable: say who still has to pay.
+      http.on('POST /teams/3/savings/7/remind', 200, {
+        'data': {
+          'sent': 0,
+          'unreachable': ['Joris', 'Piet'],
+        },
+      });
+      await _tap(tester, find.byKey(const ValueKey('savings-remind')));
+      await _tap(tester, find.byKey(const ValueKey('savings-confirm-ok')));
+      expect(find.text('Geen herinnering verstuurd'), findsOneWidget);
+      expect(find.textContaining('Joris, Piet'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('savings-remind-close')));
+
       // Afrekenen: kosten invullen, verschil zien, PATCH in euro's.
       await _tap(tester, find.byKey(const ValueKey('savings-settle-open')));
       await tester.enterText(
@@ -360,7 +418,7 @@ void main() {
       await tester.pump();
       expect(
         _text(tester, 'savings-settle-diff'),
-        'Tekort: € 10,00. Gaat uit de teampot.',
+        'Tekort: € 10,00. Gaat uit de boetepot.',
       );
       http.on(
         _pot7,
@@ -378,7 +436,7 @@ void main() {
       expect(find.byKey(const ValueKey('savings-settle-submit')), findsNothing);
       expect(
         _text(tester, 'savings-settle-summary'),
-        'Kosten € 60,00 · tekort € 10,00 uit de teampot',
+        'Kosten € 60,00 · tekort € 10,00 uit de boetepot',
       );
       expect(find.byKey(const ValueKey('savings-settle-undo')), findsOneWidget);
     });
@@ -446,6 +504,7 @@ void main() {
         find.byKey(const ValueKey('savings-form-name')),
         'Weekendje weg',
       );
+      await expectNamedFields(tester);
       await tester.enterText(
         find.byKey(const ValueKey('savings-form-amount')),
         '12,50',
@@ -647,6 +706,9 @@ void main() {
       expect(_text(tester, 'savings-form-month-label'), 'november 2026');
       await _tap(tester, find.byKey(const ValueKey('savings-form-month-next')));
       await _tap(tester, find.byKey(const ValueKey('savings-form-submit')));
+      // Someone already paid: first the warning, then the request.
+      expect(http.requestsTo('PATCH /teams/3/savings/3'), isEmpty);
+      await _tap(tester, find.byKey(const ValueKey('savings-confirm-ok')));
 
       expect(http.requestsTo('PATCH /teams/3/savings/3').single.body, {
         'name': 'Weekendje weg',
@@ -673,6 +735,56 @@ void main() {
       expect(find.byKey(const ValueKey('savings-pot-screen')), findsNothing);
       expect(find.text('Pot gearchiveerd'), findsOneWidget);
     });
+  });
+
+  testWidgets('al betaald: bedrag en maanden staan vast, de rest niet', (
+    tester,
+  ) async {
+    final options = SavingsFixtures.editOptions();
+    ((options['data'] as Map)['pot'] as Map)['terms_locked'] = true;
+    final (_, http) = await _open(
+      tester,
+      membership: _treasurer,
+      overview: SavingsFixtures.overview(canManage: true),
+      setup: (http) => http
+        ..on(_pot3, 200, SavingsFixtures.monthlyDetail(canManage: true))
+        ..on('GET /teams/3/savings/3/edit', 200, options)
+        ..on('PATCH /teams/3/savings/3', 200, SavingsFixtures.pot9Response()),
+    );
+    await _tap(tester, find.byKey(const ValueKey('savings-pot-3')));
+    await _tap(tester, find.byKey(const ValueKey('savings-edit')));
+
+    expect(find.textContaining('Er is al betaald'), findsOneWidget);
+    for (final key in ['savings-form-amount', 'savings-form-months']) {
+      expect(
+        tester.widget<TextField>(find.byKey(ValueKey(key))).enabled,
+        isFalse,
+        reason: key,
+      );
+    }
+    expect(find.byKey(const ValueKey('savings-form-frequency')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('savings-form-without-amount')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('savings-form-month-next')));
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'savings-form-month-label'), 'november 2026');
+
+    // Name and people are free, and there is nothing left to warn about.
+    await tester.enterText(
+      find.byKey(const ValueKey('savings-form-name')),
+      'Ardennen',
+    );
+    await _tap(tester, find.byKey(const ValueKey('savings-form-member-p21')));
+    await _tap(tester, find.byKey(const ValueKey('savings-form-submit')));
+    final body =
+        http.requestsTo('PATCH /teams/3/savings/3').single.body! as Map;
+    expect(body['name'], 'Ardennen');
+    expect(body['members'], ['p17', 'u4']);
+    expect(body['amount'], 12.5);
+    expect(body['start_month'], '2026-11');
+    expect(body['months'], 6);
   });
 
   testWidgets('getekende pot en afvinklijst zonder rondje', (tester) async {

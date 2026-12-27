@@ -131,7 +131,7 @@ void main() {
         tester
             .widget<Text>(find.byKey(const ValueKey('fines-period-dates')))
             .data,
-        'DEZE PERIODE · LOOPT SINDS 1 JAN. 2027',
+        'DEZE PERIODE · VANAF 1 JAN. 2027',
       );
     });
 

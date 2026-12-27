@@ -36,4 +36,13 @@ void main() {
     expect(parseEuroToCents('abc'), isNull);
     expect(parseEuroToCents('2,505'), isNull);
   });
+
+  test('formatCents: rood staan met het minteken voorop', () {
+    expect(_plain(formatCents(-14500)), '− € 145,00');
+  });
+
+  test('parseEuroToCents: een getal van twintig cijfers is geen bedrag', () {
+    expect(parseEuroToCents('12345678901234567890'), isNull);
+    expect(parseEuroToCents('9999999999999'), isNull);
+  });
 }

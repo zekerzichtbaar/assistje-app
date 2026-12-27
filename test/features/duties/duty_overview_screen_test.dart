@@ -235,7 +235,7 @@ void main() {
         tester.widget<AppCard>(key(k));
 
     testWidgets('zijmarge 18, 14 tussen de blokken, koppen in smalle '
-        'hoofdletters met het aantal als zwart pilletje', (tester) async {
+        'hoofdletters met het aantal', (tester) async {
       await _open(tester);
       final width = tester.getSize(key('duty-overview-screen')).width;
 
@@ -250,7 +250,6 @@ void main() {
       );
       expect(title.title, 'Jouw beurten');
       expect(title.count, 1);
-      expect(inside('duty-overview-mine', key('duties-count')), findsOneWidget);
 
       // Een dienst: de tekening en de naam als blokkop, zonder kaart.
       expect(

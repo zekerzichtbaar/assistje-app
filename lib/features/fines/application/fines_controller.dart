@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_exception.dart';
 import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/fines_repository.dart';
@@ -30,13 +31,6 @@ class FinesState {
     selectedPeriodId: selectedPeriodId ?? this.selectedPeriodId,
     switching: switching ?? this.switching,
   );
-
-  /// Kijken we naar de lopende periode? (Nieuwe boetes landen altijd daar.)
-  bool get isCurrentPeriod {
-    final periods = overview.periods;
-    if (selectedPeriodId == null || periods.isEmpty) return true;
-    return periods.first.id == overview.period.id;
-  }
 }
 
 /// De boetepot van team [teamId]: laden, verversen, periode kiezen en de
@@ -56,6 +50,8 @@ class FinesController extends AsyncNotifier<FinesState> {
   Future<FinesState> build() async {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een verse pot.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     final overview = await ref
         .watch(finesRepositoryProvider)
         .fetchOverview(teamId);
@@ -116,6 +112,7 @@ class FinesController extends AsyncNotifier<FinesState> {
     required int typeId,
     int? amountCents,
     String? description,
+    String? onceKey,
   }) async {
     var count = 0;
     final error = await _write(() async {
@@ -125,6 +122,7 @@ class FinesController extends AsyncNotifier<FinesState> {
         typeId: typeId,
         amountCents: amountCents,
         description: description,
+        onceKey: onceKey,
       );
       count = fines.length;
     });
@@ -146,6 +144,15 @@ class FinesController extends AsyncNotifier<FinesState> {
       description: description,
       clearDescription: clearDescription,
       status: status,
+    ),
+  );
+
+  /// "Alles betaald": the [fines] that were on show, and no others.
+  Future<Object?> payFines(List<Fine> fines) => _write(
+    () => _repository.payFines(
+      teamId,
+      fineIds: [for (final fine in fines) fine.id],
+      totalCents: fines.fold(0, (sum, fine) => sum + fine.amountCents),
     ),
   );
 
@@ -234,6 +241,11 @@ class FinesController extends AsyncNotifier<FinesState> {
     try {
       await request();
     } on Object catch (error) {
+      // What is on show turned out to be old.
+      if (error is ConflictException) {
+        ref.invalidate(personFinesProvider);
+        await refresh();
+      }
       return error;
     }
     // Details van personen kunnen veranderd zijn.
@@ -254,8 +266,8 @@ class FinesController extends AsyncNotifier<FinesState> {
 
 /// De boetepot per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final finesControllerProvider =
-    AsyncNotifierProvider.family<FinesController, FinesState, int>(
+final finesControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<FinesController, FinesState, int>(
       FinesController.new,
       retry: (retryCount, error) => null,
     );
@@ -273,6 +285,7 @@ typedef PersonFinesQuery = ({
 /// De boetes van één speler of staflid in een periode.
 final personFinesProvider = FutureProvider.autoDispose
     .family<PersonFines, PersonFinesQuery>((ref, query) {
+      ref.watch(authControllerProvider);
       ref.cacheFor(kScreenCacheDuration);
       final repository = ref.watch(finesRepositoryProvider);
       return query.staff

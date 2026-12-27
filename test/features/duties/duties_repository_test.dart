@@ -130,7 +130,7 @@ void main() {
       ],
     });
     expect(result.assignments.single.id, 120);
-    expect(result.message, 'Toewijzing aangemaakt.');
+    expect(result.message, 'Beurt ingepland.');
   });
 
   test('beurten inplannen: één of meer personen met member_keys', () async {

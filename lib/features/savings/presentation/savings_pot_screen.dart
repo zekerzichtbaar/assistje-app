@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/shell/app_shell.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../fines/application/money.dart';
 import '../../fines/presentation/widgets/fines_ui.dart';
+import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/savings_controller.dart';
 import '../data/models/savings_models.dart';
 import 'savings_form_screen.dart';
@@ -30,11 +32,15 @@ class SavingsPotScreen extends ConsumerStatefulWidget {
     super.key,
     required this.teamId,
     required this.potId,
+    this.name,
     this.now,
   });
 
   final int teamId;
   final int potId;
+
+  /// The pot's name, when known: the title is right while the rest loads.
+  final String? name;
 
   /// Voor tests: "nu" (huidige maand in de matrix).
   final DateTime? now;
@@ -101,9 +107,43 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
     if (!mounted) return;
     if (result.error != null) {
       showSavingsError(context, l10n.savingsRemindFailed, result.error);
-    } else {
-      showSavingsSuccess(context, l10n.savingsRemindSent(result.sent));
+      return;
     }
+    final names = result.unreachable;
+    final title = result.sent > 0
+        ? l10n.savingsRemindSent(result.sent)
+        : names == null || names.isNotEmpty
+        ? l10n.savingsRemindNobody
+        : l10n.savingsRemindSent(0);
+    if (names == null || names.isEmpty) {
+      showSavingsSuccess(context, title);
+      return;
+    }
+    // Names to act on, so a sheet: it stays until it has been read.
+    unawaited(Haptics.success());
+    await showAppSheet<void>(
+      context: context,
+      title: title,
+      scrollable: true,
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FinesDaan(
+            l10n.savingsRemindUnreachable(names.length, names.join(', ')),
+            key: const ValueKey('savings-remind-unreachable'),
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            key: const ValueKey('savings-remind-close'),
+            label: l10n.close,
+            expand: true,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
   }
 
   Future<void> _edit() async {
@@ -115,6 +155,14 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
         builder: (_) => SavingsFormScreen(
           teamId: widget.teamId,
           potId: widget.potId,
+          hasPayments:
+              ref
+                  .read(savingsPotControllerProvider(_ref))
+                  .value
+                  ?.detail
+                  .payments
+                  .isNotEmpty ??
+              false,
           onSubmit: controller.updatePot,
         ),
       ),
@@ -124,14 +172,19 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
     }
   }
 
-  Future<void> _archive(SavingsPot pot) async {
+  Future<void> _archive(SavingsPotDetail detail) async {
+    final pot = detail.pot;
     final l10n = AppLocalizations.of(context);
     final ok = await confirmSavings(
       context,
       title: l10n.savingsArchive,
       message: pot.withoutAmount
           ? l10n.savingsArchiveConfirmChecklist(pot.name)
-          : l10n.savingsArchiveConfirm(pot.name),
+          : [
+              if (detail.savedCents > 0 && !pot.isSettled)
+                l10n.savingsArchiveMoneyLeft(formatCents(detail.savedCents)),
+              l10n.savingsArchiveConfirm(pot.name),
+            ].join(' '),
       confirmLabel: l10n.savingsArchiveAction,
       destructive: true,
     );
@@ -244,37 +297,39 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
     final canManage = detail?.canManage ?? false;
     // De kop van het bord Boetepot (terug, titel, acties als stickerknoppen),
     // doorzichtig zodat de grond doorloopt.
-    return Scaffold(
-      key: const ValueKey('savings-pot-screen'),
-      appBar: SavingsBoardBar(
-        title: detail?.pot.name ?? l10n.navSavings,
-        titleKey: const ValueKey('savings-pot-title'),
-        actions: [
-          if (canManage && detail != null) ...[
-            StickerIconButton(
-              key: const ValueKey('savings-edit'),
-              label: l10n.savingsEdit,
-              onTap: _edit,
-              icon: PhosphorIcon(
-                PhosphorIconsBold.pencilSimple,
-                size: 20,
-                color: t.ink,
+    return PhoneWidth(
+      child: Scaffold(
+        key: const ValueKey('savings-pot-screen'),
+        appBar: SavingsBoardBar(
+          title: detail?.pot.name ?? widget.name ?? l10n.navSavings,
+          titleKey: const ValueKey('savings-pot-title'),
+          actions: [
+            if (canManage && detail != null) ...[
+              StickerIconButton(
+                key: const ValueKey('savings-edit'),
+                label: l10n.savingsEdit,
+                onTap: _edit,
+                icon: PhosphorIcon(
+                  PhosphorIconsBold.pencilSimple,
+                  size: 20,
+                  color: t.ink,
+                ),
               ),
-            ),
-            StickerIconButton(
-              key: const ValueKey('savings-archive'),
-              label: l10n.savingsArchive,
-              onTap: () => _archive(detail.pot),
-              icon: PhosphorIcon(
-                PhosphorIconsBold.trash,
-                size: 20,
-                color: t.ink,
+              StickerIconButton(
+                key: const ValueKey('savings-archive'),
+                label: l10n.savingsArchive,
+                onTap: () => _archive(detail),
+                icon: PhosphorIcon(
+                  PhosphorIconsBold.archive,
+                  size: 20,
+                  color: t.ink,
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
+        body: SafeArea(top: false, child: body),
       ),
-      body: SafeArea(top: false, child: body),
     );
   }
 
@@ -295,6 +350,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
     final cancelled = pot.isCancelled;
     final event = pot.event;
     final refunds = detail.refunds;
+    final mine = detail.myOpenMonths(ymOf(widget.now ?? DateTime.now()));
     const ink = AssistjeDesign.ink;
 
     return [
@@ -312,7 +368,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
               Expanded(
                 child: Text(
                   event.title,
-                  maxLines: 2,
+                  maxLines: fitLines(context, 2),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,
@@ -324,7 +380,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
               ),
               if (event.startsAt case final startsAt?) ...[
                 const SizedBox(width: 8),
-                SavingsPill(label: savingsDateLabel(startsAt)),
+                SettingsTag(savingsDateLabel(startsAt)),
               ],
               const SizedBox(width: 8),
               Icon(PhosphorIconsBold.caretRight, size: 16, color: t.ink),
@@ -363,8 +419,33 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
           ),
         ),
       ],
+      if (mine != null) ...[
+        SizedBox(height: gap),
+        AppCard(
+          key: const ValueKey('savings-mine'),
+          // Your own row has the same yellow in the fines pot.
+          tint: AssistjeDesign.sun,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Text(
+            mine == 0
+                ? l10n.savingsMineDone
+                : pot.withoutAmount
+                ? l10n.savingsMineUnchecked
+                : pot.oneOff
+                ? l10n.savingsMineOpen(formatCents(pot.amountCents))
+                : l10n.savingsMineOpenMonths(
+                    formatCents(mine * pot.amountCents),
+                  ),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: ink,
+            ),
+          ),
+        ),
+      ],
       SizedBox(height: gap),
-      if (detail.participants.isEmpty)
+      if (detail.members.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: DaanBubble(
@@ -392,6 +473,19 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
           currentYm: ymOf(widget.now ?? DateTime.now()),
           onToggle: _toggle,
         ),
+      if (detail.formers.isNotEmpty) ...[
+        FinesSectionTitle(
+          detail.formers.every((p) => p.former)
+              ? l10n.savingsFormerTitle
+              : l10n.savingsOutTitle,
+          board: true,
+        ),
+        SavingsFormerList(
+          detail: detail,
+          pending: state.pending,
+          onRefund: _refund,
+        ),
+      ],
       if (detail.showsSettle) ...[
         SizedBox(height: gap),
         _SettleSection(
@@ -461,7 +555,9 @@ class _BankCard extends StatelessWidget {
 
     // Een afvinklijst telt vinkjes in plaats van geld.
     final noMoney = pot.withoutAmount;
-    final checked = pot.oneOff ? detail.countingPaid : detail.payments.length;
+    final checked = pot.oneOff
+        ? detail.countingPaid
+        : detail.memberPayments.length;
     final cells = pot.oneOff ? detail.counting.length : detail.cellsTotal;
 
     final String line;
@@ -478,7 +574,7 @@ class _BankCard extends StatelessWidget {
         l10n.savingsCardPerMonth(amount),
         if (detail.cellsTotal > 0)
           l10n.savingsCardPaidOf(
-            '${detail.payments.length}',
+            '${detail.memberPayments.length}',
             '${detail.cellsTotal}',
           ),
       ].join(' · ');
@@ -649,7 +745,7 @@ class _BoardBankCard extends StatelessWidget {
                       Text(
                         line,
                         key: const ValueKey('savings-card-line'),
-                        maxLines: 2,
+                        maxLines: fitLines(context, 2),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
@@ -848,7 +944,6 @@ class _SettleSection extends StatelessWidget {
       expand: true,
       onPressed: onUndo,
     );
-    final stacked = MediaQuery.textScalerOf(context).scale(10) > 15;
 
     return AppCard(
       key: const ValueKey('savings-settle'),
@@ -899,21 +994,9 @@ class _SettleSection extends StatelessWidget {
           ),
           if (detail.canManage) ...[
             const SizedBox(height: 12),
-            if (pot.isSettled && stacked)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [open, const SizedBox(height: 10), undo],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(child: open),
-                  if (pot.isSettled) ...[
-                    const SizedBox(width: 10),
-                    Expanded(child: undo),
-                  ],
-                ],
-              ),
+            // Below each other: side by side the labels do not fit a phone.
+            open,
+            if (pot.isSettled) ...[const SizedBox(height: 10), undo],
           ],
         ],
       ),

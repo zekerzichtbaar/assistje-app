@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/api/api_client.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/money.dart';
@@ -14,12 +15,16 @@ class FineDraft {
     required this.typeId,
     required this.amountCents,
     this.description,
+    this.onceKey,
   });
 
   final FineTargets targets;
   final int typeId;
   final int amountCents;
   final String? description;
+
+  /// Same for every retry of this form, so nobody gets the fine twice.
+  final String? onceKey;
 }
 
 /// Hoogste bedrag van één boete (`amount_cents` max. 100000).
@@ -39,8 +44,10 @@ Future<bool?> showFineFormSheet(
   String? preselectedKey,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: l10n.finesFormTitle,
     scrollable: true,
     // Zonder soorten zegt Daan in de sheet zelf wat er moet gebeuren.
@@ -59,6 +66,7 @@ Future<bool?> showFineFormSheet(
       types: types,
       onSubmit: onSubmit,
       preselectedKey: preselectedKey,
+      guard: guard,
     ),
   );
 }
@@ -70,12 +78,14 @@ class FineForm extends StatefulWidget {
     required this.types,
     required this.onSubmit,
     this.preselectedKey,
+    this.guard,
   });
 
   final List<FineRow> people;
   final List<FineType> types;
   final Future<Object?> Function(FineDraft draft) onSubmit;
   final String? preselectedKey;
+  final SheetGuard? guard;
 
   @override
   State<FineForm> createState() => _FineFormState();
@@ -90,6 +100,23 @@ class _FineFormState extends State<FineForm> {
   bool _saving = false;
   bool _tried = false;
   Object? _error;
+
+  /// One per form: a new form can give the very same fine on purpose.
+  final _onceKey = newOnceKey();
+
+  /// The message about the first thing that still has to be chosen.
+  final _missing = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.guard?.unsaved = () =>
+        _everyone ||
+        _type != null ||
+        _selected.any((key) => key != widget.preselectedKey) ||
+        _amount.text.isNotEmpty ||
+        _description.text.trim().isNotEmpty;
+  }
 
   @override
   void dispose() {
@@ -141,7 +168,10 @@ class _FineFormState extends State<FineForm> {
     setState(() => _tried = true);
     final type = _type;
     final cents = _cents;
-    if (!_hasPeople || type == null || cents == null) return;
+    if (!_hasPeople || type == null || cents == null) {
+      showFirstFormError(_missing);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -153,6 +183,7 @@ class _FineFormState extends State<FineForm> {
         typeId: type.id,
         amountCents: cents,
         description: description.isEmpty ? null : description,
+        onceKey: _onceKey,
       ),
     );
     if (!mounted) return;
@@ -187,7 +218,6 @@ class _FineFormState extends State<FineForm> {
 
     // 6 tussen label en keuzes (de pillen hebben zelf 4 tikruimte).
     const choiceGap = 6.0;
-    final fieldGap = FinesFieldLabel.gapOf(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -228,9 +258,12 @@ class _FineFormState extends State<FineForm> {
           ],
         ),
         if (_tried && !_hasPeople)
-          FinesFieldError(
-            l10n.finesFormNoPerson,
-            key: const ValueKey('fine-form-no-person'),
+          KeyedSubtree(
+            key: _missing,
+            child: FinesFieldError(
+              l10n.finesFormNoPerson,
+              key: const ValueKey('fine-form-no-person'),
+            ),
           ),
         const FinesSheetDivider(),
         FinesFieldLabel(l10n.finesFormType),
@@ -249,33 +282,38 @@ class _FineFormState extends State<FineForm> {
           ],
         ),
         if (_tried && _type == null)
-          FinesFieldError(
-            l10n.finesFormNoType,
-            key: const ValueKey('fine-form-no-type'),
+          KeyedSubtree(
+            key: _hasPeople ? _missing : null,
+            child: FinesFieldError(
+              l10n.finesFormNoType,
+              key: const ValueKey('fine-form-no-type'),
+            ),
           ),
         const FinesSheetDivider(),
-        FinesFieldLabel(l10n.finesFormAmount),
-        SizedBox(height: fieldGap),
-        TextField(
-          key: const ValueKey('fine-form-amount'),
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: l10n.finesFormAmountHint,
-            errorText: amountError,
+        FinesFieldLabel(
+          l10n.finesFormAmount,
+          field: TextField(
+            key: const ValueKey('fine-form-amount'),
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: l10n.finesFormAmountHint,
+              errorText: amountError,
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        FinesFieldLabel(l10n.finesFormDescription),
-        SizedBox(height: fieldGap),
-        TextField(
-          key: const ValueKey('fine-form-description'),
-          controller: _description,
-          maxLength: 255,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: finesFieldError(error, 'description'),
+        FinesFieldLabel(
+          l10n.finesFormDescription,
+          field: TextField(
+            key: const ValueKey('fine-form-description'),
+            controller: _description,
+            maxLength: 255,
+            decoration: InputDecoration(
+              counterText: '',
+              errorText: finesFieldError(error, 'description'),
+            ),
           ),
         ),
         const SizedBox(height: 20),

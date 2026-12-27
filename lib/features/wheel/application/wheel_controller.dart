@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/models/wheel_models.dart';
 import '../data/wheel_repository.dart';
@@ -95,6 +96,8 @@ class WheelController extends AsyncNotifier<WheelState> {
   Future<WheelState> build() async {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een vers rad.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     final overview = await ref.watch(wheelRepositoryProvider).fetch(teamId);
     return WheelState(overview: overview);
   }
@@ -207,8 +210,8 @@ class WheelController extends AsyncNotifier<WheelState> {
 
 /// Het rad per team-id. Geen automatische retry: het scherm toont een fout
 /// met "Opnieuw proberen".
-final wheelControllerProvider =
-    AsyncNotifierProvider.family<WheelController, WheelState, int>(
+final wheelControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<WheelController, WheelState, int>(
       WheelController.new,
       retry: (retryCount, error) => null,
     );

@@ -115,7 +115,7 @@ class _StickerCellState extends State<_StickerCell> {
         : (widget.owed
               ? AssistjeDesign.chosenAbsent
               : AssistjeDesign.of(context).chip);
-    return GestureDetector(
+    return TapArea(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
       onTapDown: tappable ? (_) => _press(true) : null,
@@ -134,7 +134,10 @@ class _StickerCellState extends State<_StickerCell> {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(size * 0.3),
-            border: Border.all(color: ink, width: AssistjeDesign.stickerBorder),
+            border: Border.all(
+              color: widget.paid || widget.owed ? ink : design.boxEdge,
+              width: AssistjeDesign.stickerBorder,
+            ),
             boxShadow: tappable && !pressed
                 ? design.shadow(StickerLift.dot)
                 : const [],
@@ -183,7 +186,15 @@ String savingsCellLabel(
 /// naamkolom van de matrix ([narrow]) vervalt "toeschouwer": dat duwt anders de
 /// naam zelf weg.
 class _ParticipantName extends StatelessWidget {
-  const _ParticipantName({required this.participant, this.narrow = false});
+  const _ParticipantName({
+    required this.participant,
+    required this.numbered,
+    this.narrow = false,
+  });
+
+  /// Does anyone in this list have a shirt number? Then the space for it stays
+  /// open, so the names line up.
+  final bool numbered;
 
   final SavingsParticipant participant;
   final bool narrow;
@@ -193,15 +204,15 @@ class _ParticipantName extends StatelessWidget {
 
   /// Het rugnummer smal in `muted`, de naam 700 15 in inkt en "staf" als
   /// labeltje.
-  Widget _board(AssistjeTokens t) {
+  Widget _board(BuildContext context, AssistjeTokens t) {
     final p = participant;
     return Row(
       children: [
-        if (p.shirtNumber != null) ...[
+        if (numbered) ...[
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 20),
             child: Text(
-              '${p.shirtNumber}',
+              '${p.shirtNumber ?? ''}',
               textAlign: TextAlign.right,
               style: DesignType.cond(fontSize: 13, color: t.muted, height: 1.2),
             ),
@@ -211,7 +222,7 @@ class _ParticipantName extends StatelessWidget {
         Flexible(
           child: Text(
             p.name,
-            maxLines: 1,
+            maxLines: fitLines(context),
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 15,
@@ -230,7 +241,7 @@ class _ParticipantName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    return _board(t);
+    return _board(context, t);
   }
 }
 
@@ -287,6 +298,7 @@ class _SavingsGridState extends State<SavingsGrid> {
     final t = AssistjeTokens.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final detail = widget.detail;
+    final numbered = detail.members.any((p) => p.shirtNumber != null);
     final periods = detail.periods;
     final paid = detail.paid;
     final canManage = detail.canManage;
@@ -333,13 +345,17 @@ class _SavingsGridState extends State<SavingsGrid> {
               ),
             ),
           ),
-          for (final p in detail.participants) ...[
+          for (final p in detail.members) ...[
             rule(),
             Container(
               height: rowHeight,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.centerLeft,
-              child: _ParticipantName(participant: p, narrow: true),
+              child: _ParticipantName(
+                participant: p,
+                numbered: numbered,
+                narrow: true,
+              ),
             ),
           ],
           rule(),
@@ -408,7 +424,7 @@ class _SavingsGridState extends State<SavingsGrid> {
             ],
           ),
         ),
-        for (final p in detail.participants) ...[
+        for (final p in detail.members) ...[
           rule(width: cellsWidth),
           SizedBox(
             height: rowHeight,
@@ -492,8 +508,8 @@ class _SavingsGridState extends State<SavingsGrid> {
                   child: fit(
                     Text(
                       noMoney
-                          ? '${detail.payments.length}'
-                          : formatCents(detail.savedCents),
+                          ? '${detail.memberPayments.length}'
+                          : formatCents(detail.gridCents),
                       key: const ValueKey('savings-grid-total'),
                       style: total.copyWith(fontSize: 14),
                     ),
@@ -560,6 +576,7 @@ class SavingsOneOffList extends StatelessWidget {
     final t = AssistjeTokens.of(context);
 
     final ym = detail.oneOffYm;
+    final numbered = detail.members.any((p) => p.shirtNumber != null);
     final canManage = detail.canManage;
     final cancelled = detail.pot.isCancelled;
 
@@ -581,7 +598,7 @@ class SavingsOneOffList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (index, p) in detail.participants.indexed) ...[
+          for (final (index, p) in detail.members.indexed) ...[
             if (index > 0) const StickerDivider(),
             Padding(
               key: ValueKey('savings-oneoff-${p.key}'),
@@ -592,12 +609,12 @@ class SavingsOneOffList extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _ParticipantName(participant: p),
+                        _ParticipantName(participant: p, numbered: numbered),
                         if (p.refund)
                           Padding(
                             padding: EdgeInsets.only(
                               top: 2,
-                              left: p.shirtNumber == null ? 0 : 26,
+                              left: numbered ? 26 : 0,
                             ),
                             child: Text(
                               refundLabel(p),
@@ -617,29 +634,10 @@ class SavingsOneOffList extends StatelessWidget {
                   ),
                   if (p.refund)
                     canManage
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: p.refunded
-                                ? SecondaryButton(
-                                    key: ValueKey('savings-refund-${p.key}'),
-                                    label: l10n.savingsRefundUndo,
-                                    loading: pending.contains(
-                                      'refund|${p.key}',
-                                    ),
-                                    onPressed: () => onRefund(p),
-                                  )
-                                : AppButtonBase(
-                                    key: ValueKey('savings-refund-${p.key}'),
-                                    label: l10n.savingsMarkRefunded,
-                                    // De perzik van de huisstijl met
-                                    // inkrand (de sticker).
-                                    background: AssistjeDesign.peach,
-                                    foreground: AssistjeDesign.ink,
-                                    loading: pending.contains(
-                                      'refund|${p.key}',
-                                    ),
-                                    onPressed: () => onRefund(p),
-                                  ),
+                        ? _RefundButton(
+                            participant: p,
+                            loading: pending.contains('refund|${p.key}'),
+                            onPressed: () => onRefund(p),
                           )
                         : const SizedBox(height: 44)
                   else if (ym != null)
@@ -686,6 +684,122 @@ class SavingsOneOffList extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Terugbetaald" or, once done, "Ongedaan maken".
+class _RefundButton extends StatelessWidget {
+  const _RefundButton({
+    required this.participant,
+    required this.loading,
+    required this.onPressed,
+  });
+
+  final SavingsParticipant participant;
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final key = ValueKey('savings-refund-${participant.key}');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: participant.refunded
+          ? SecondaryButton(
+              key: key,
+              label: l10n.savingsRefundUndo,
+              loading: loading,
+              onPressed: onPressed,
+            )
+          : AppButtonBase(
+              key: key,
+              label: l10n.savingsMarkRefunded,
+              // De perzik van de huisstijl met inkrand (de sticker).
+              background: AssistjeDesign.peach,
+              foreground: AssistjeDesign.ink,
+              loading: loading,
+              onPressed: onPressed,
+            ),
+    );
+  }
+}
+
+/// Who paid and then left the team, with what they put in. No checkboxes:
+/// unchecking would erase the payment of someone who is then gone for good.
+class SavingsFormerList extends StatelessWidget {
+  const SavingsFormerList({
+    super.key,
+    required this.detail,
+    required this.pending,
+    required this.onRefund,
+  });
+
+  final SavingsPotDetail detail;
+  final Set<String> pending;
+  final void Function(SavingsParticipant participant) onRefund;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final numbered = detail.formers.any((p) => p.shirtNumber != null);
+    return AppCard(
+      key: const ValueKey('savings-former'),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, p) in detail.formers.indexed) ...[
+            if (index > 0) const StickerDivider(),
+            Padding(
+              key: ValueKey('savings-former-${p.key}'),
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _ParticipantName(participant: p, numbered: numbered),
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: 2,
+                              left: numbered ? 26 : 0,
+                            ),
+                            child: Text(
+                              p.refunded
+                                  ? l10n.savingsRefunded
+                                  : l10n.savingsFormerPaid(
+                                      formatCents(detail.rowCents(p.key)),
+                                    ),
+                              key: ValueKey('savings-former-paid-${p.key}'),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: t.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (detail.canManage)
+                      _RefundButton(
+                        participant: p,
+                        loading: pending.contains('refund|${p.key}'),
+                        onPressed: () => onRefund(p),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

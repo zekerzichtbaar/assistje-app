@@ -43,6 +43,7 @@ _DutyGroup _$DutyGroupFromJson(Map<String, dynamic> json) => _DutyGroup(
       ? null
       : DateTime.parse(json['last_assigned_at'] as String),
   count: (json['count'] as num?)?.toInt() ?? 0,
+  plannedCount: (json['planned_count'] as num?)?.toInt(),
   members:
       (json['members'] as List<dynamic>?)
           ?.map((e) => DutyMember.fromJson(e as Map<String, dynamic>))
@@ -58,6 +59,7 @@ Map<String, dynamic> _$DutyGroupToJson(_DutyGroup instance) =>
       'name': instance.name,
       'last_assigned_at': instance.lastAssignedAt?.toIso8601String(),
       'count': instance.count,
+      'planned_count': instance.plannedCount,
       'members': instance.members.map((e) => e.toJson()).toList(),
       'duty_type_id': instance.dutyTypeId,
       'sort_order': instance.sortOrder,

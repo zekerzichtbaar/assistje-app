@@ -1,7 +1,8 @@
 import 'package:intl/intl.dart';
 
-/// `€ 2,50` uit 250 cent (nl_NL). Negatief: `€ -12,50`.
-String formatCents(int cents) => _euro.format(cents / 100);
+/// `€ 2,50` uit 250 cent (nl_NL). Negatief: `− € 12,50`.
+String formatCents(int cents) =>
+    '${cents < 0 ? '− ' : ''}${_euro.format(cents.abs() / 100)}';
 
 /// Met teken ervoor: `+ € 45,00` of `− € 12,50` (potregels).
 String formatSignedCents(int cents) {
@@ -52,11 +53,16 @@ int? parseEuroToCents(String input) {
       !RegExp(r'^\d{0,2}$').hasMatch(fraction)) {
     return null;
   }
-  final euros = int.parse(whole);
+  // More digits than an int holds: not an amount anyone means.
+  final euros = int.tryParse(whole);
+  if (euros == null || euros > _maxEuros) return null;
   final cents = int.parse(fraction.padRight(2, '0'));
   final total = euros * 100 + cents;
   return negative ? -total : total;
 }
+
+/// Far above every limit in the app; keeps the sum in cents within an int.
+const int _maxEuros = 1000000000;
 
 final NumberFormat _euro = NumberFormat.currency(
   locale: 'nl_NL',

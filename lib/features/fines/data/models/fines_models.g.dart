@@ -18,6 +18,7 @@ _FinePeriod _$FinePeriodFromJson(Map<String, dynamic> json) => _FinePeriod(
   closedAt: json['closed_at'] == null
       ? null
       : DateTime.parse(json['closed_at'] as String),
+  openCents: (json['open_cents'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$FinePeriodToJson(_FinePeriod instance) =>
@@ -27,6 +28,7 @@ Map<String, dynamic> _$FinePeriodToJson(_FinePeriod instance) =>
       'starts_on': instance.startsOn?.toIso8601String(),
       'ends_on': instance.endsOn?.toIso8601String(),
       'closed_at': instance.closedAt?.toIso8601String(),
+      'open_cents': instance.openCents,
     };
 
 _FineRow _$FineRowFromJson(Map<String, dynamic> json) => _FineRow(
@@ -38,9 +40,11 @@ _FineRow _$FineRowFromJson(Map<String, dynamic> json) => _FineRow(
   avatarUrl: json['avatar_url'] as String?,
   isStaff: json['is_staff'] as bool? ?? false,
   counting: json['counting'] as bool? ?? true,
+  former: json['former'] as bool? ?? false,
   totalCents: (json['total_cents'] as num?)?.toInt() ?? 0,
   openCents: (json['open_cents'] as num?)?.toInt() ?? 0,
   count: (json['count'] as num?)?.toInt() ?? 0,
+  otherOpenCents: (json['other_open_cents'] as num?)?.toInt() ?? 0,
   isMe: json['is_me'] as bool? ?? false,
 );
 
@@ -53,9 +57,11 @@ Map<String, dynamic> _$FineRowToJson(_FineRow instance) => <String, dynamic>{
   'avatar_url': instance.avatarUrl,
   'is_staff': instance.isStaff,
   'counting': instance.counting,
+  'former': instance.former,
   'total_cents': instance.totalCents,
   'open_cents': instance.openCents,
   'count': instance.count,
+  'other_open_cents': instance.otherOpenCents,
   'is_me': instance.isMe,
 };
 
@@ -272,7 +278,13 @@ _PersonFines _$PersonFinesFromJson(Map<String, dynamic> json) => _PersonFines(
           ?.map((e) => FineType.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <FineType>[],
+  openPeriods:
+      (json['open_periods'] as List<dynamic>?)
+          ?.map((e) => FinePeriod.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <FinePeriod>[],
   canManage: json['can_manage'] as bool? ?? false,
+  canPayAll: json['can_pay_all'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$PersonFinesToJson(_PersonFines instance) =>
@@ -282,5 +294,7 @@ Map<String, dynamic> _$PersonFinesToJson(_PersonFines instance) =>
       'fines': instance.fines.map((e) => e.toJson()).toList(),
       'totals': instance.totals.toJson(),
       'fine_types': instance.fineTypes.map((e) => e.toJson()).toList(),
+      'open_periods': instance.openPeriods.map((e) => e.toJson()).toList(),
       'can_manage': instance.canManage,
+      'can_pay_all': instance.canPayAll,
     };

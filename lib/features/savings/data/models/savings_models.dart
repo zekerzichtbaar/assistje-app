@@ -153,9 +153,20 @@ abstract class SavingsParticipant with _$SavingsParticipant {
     @JsonKey(unknownEnumValue: SavingsRefundReason.unknown)
     SavingsRefundReason? refundReason,
     @Default(false) bool refunded,
+
+    /// Paid and then left the team. Always a [refund]; older servers leave
+    /// these people out altogether.
+    @Default(false) bool former,
+
+    /// Paid and was then taken out of the pot, but is still in the team.
+    /// Always a [refund], like [former].
+    @Default(false) bool removed,
   }) = _SavingsParticipant;
 
   const SavingsParticipant._();
+
+  /// Only here because of the money: no longer takes part at all.
+  bool get isOut => former || removed;
 
   factory SavingsParticipant.fromJson(Map<String, dynamic> json) =>
       _$SavingsParticipantFromJson(json);
@@ -183,6 +194,10 @@ abstract class SavingsPotDetail with _$SavingsPotDetail {
     @Default(<String>[]) List<String> periods,
     @Default(<SavingsParticipant>[]) List<SavingsParticipant> participants,
     @Default(<SavingsPayment>[]) List<SavingsPayment> payments,
+
+    /// The [SavingsParticipant.key] of who is looking; older servers leave it
+    /// out.
+    String? myKey,
     @Default(false) bool canManage,
   }) = _SavingsPotDetail;
 
@@ -203,6 +218,28 @@ abstract class SavingsPotDetail with _$SavingsPotDetail {
   bool isPaid(String key, String ym) =>
       payments.any((p) => p.key == key && p.ym == ym);
 
+  /// Everyone still in the pot: the rows of the list or matrix.
+  List<SavingsParticipant> get members => [
+    for (final p in participants)
+      if (!p.isOut) p,
+  ];
+
+  /// Who paid and then left the team or the pot. Their money still counts in
+  /// [savedCents].
+  List<SavingsParticipant> get formers => [
+    for (final p in participants)
+      if (p.isOut) p,
+  ];
+
+  /// The payments of [members]: what the matrix adds up.
+  List<SavingsPayment> get memberPayments {
+    final keys = {for (final p in members) p.key};
+    return [
+      for (final p in payments)
+        if (keys.contains(p.key)) p,
+    ];
+  }
+
   /// Wie meetelt (niet wie alleen nog iets terugkrijgt).
   List<SavingsParticipant> get counting => [
     for (final p in participants)
@@ -214,6 +251,18 @@ abstract class SavingsPotDetail with _$SavingsPotDetail {
     for (final p in participants)
       if (p.refund) p,
   ];
+
+  /// How many months the viewer still has to pay (or tick off), up to and
+  /// including [currentYm]; a one-off is due at once, like the reminder.
+  /// `null` when the viewer does not take part or the activity is cancelled.
+  int? myOpenMonths(String currentYm) {
+    if (pot.isCancelled) return null;
+    if (!counting.any((p) => p.key == myKey)) return null;
+    return periods
+        .where((ym) => pot.oneOff || ym.compareTo(currentYm) <= 0)
+        .where((ym) => !isPaid(myKey!, ym))
+        .length;
+  }
 
   int get refundsOpen => refunds.where((p) => !p.refunded).length;
 
@@ -231,13 +280,13 @@ abstract class SavingsPotDetail with _$SavingsPotDetail {
   int get openCents => (counting.length - countingPaid) * pot.amountCents;
 
   /// Aantal cellen in de matrix.
-  int get cellsTotal => participants.length * periods.length;
+  int get cellsTotal => members.length * periods.length;
 
   /// Zonder bedrag: hoeveel vinkjes deelnemer [key] heeft.
   int rowChecks(String key) => payments.where((p) => p.key == key).length;
 
   /// Zonder bedrag: hoeveel vinkjes er in maand [ym] staan.
-  int columnChecks(String ym) => payments.where((p) => p.ym == ym).length;
+  int columnChecks(String ym) => memberPayments.where((p) => p.ym == ym).length;
 
   /// Percentage voor de ring: van het doel, of zonder doel van de vakjes.
   int? get ringPercent {
@@ -251,22 +300,25 @@ abstract class SavingsPotDetail with _$SavingsPotDetail {
     }
     return cellsTotal == 0
         ? null
-        : (payments.length * 100 / cellsTotal).round();
+        : (memberPayments.length * 100 / cellsTotal).round();
   }
 
   /// Het doel, of zonder doel wat de pot oplevert als iedereen alles betaalt.
   int get targetCents =>
       pot.goalCents ??
-      (pot.oneOff ? counting.length : participants.length * periods.length) *
-          pot.amountCents;
+      (pot.oneOff ? counting.length : cellsTotal) * pot.amountCents;
 
   /// Wat deelnemer [key] in totaal betaalde.
   int rowCents(String key) =>
       payments.where((p) => p.key == key).fold(0, (sum, p) => sum + p.cents);
 
   /// Wat er in maand [ym] betaald is.
-  int columnCents(String ym) =>
-      payments.where((p) => p.ym == ym).fold(0, (sum, p) => sum + p.cents);
+  int columnCents(String ym) => memberPayments
+      .where((p) => p.ym == ym)
+      .fold(0, (sum, p) => sum + p.cents);
+
+  /// The total under the matrix: [savedCents] without [formers].
+  int get gridCents => memberPayments.fold(0, (sum, p) => sum + p.cents);
 
   /// Afrekening: betaald min werkelijke kosten (negatief = tekort).
   int? get settleDiffCents {
@@ -355,6 +407,9 @@ abstract class SavingsFormValues with _$SavingsFormValues {
     @Default(1) int months,
     @Default(<String>[]) List<String> members,
     int? eventId,
+
+    /// Someone already paid or ticked off: amount and months stay as they are.
+    @Default(false) bool termsLocked,
   }) = _SavingsFormValues;
 
   factory SavingsFormValues.fromJson(Map<String, dynamic> json) =>

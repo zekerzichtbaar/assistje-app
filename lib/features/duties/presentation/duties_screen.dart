@@ -33,7 +33,8 @@ class DutiesScreen extends ConsumerStatefulWidget {
 }
 
 class _DutiesScreenState extends ConsumerState<DutiesScreen> {
-  bool _switching = false;
+  /// The tapped tab, selected right away while its duties are on their way.
+  String? _pendingType;
 
   DutiesController _controller(int teamId) =>
       ref.read(dutiesControllerProvider(teamId).notifier);
@@ -49,10 +50,10 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
 
   Future<void> _switchType(int teamId, String slug) async {
     unawaited(Haptics.selection());
-    setState(() => _switching = true);
+    setState(() => _pendingType = slug);
     final error = await _controller(teamId).selectType(slug);
     if (!mounted) return;
-    setState(() => _switching = false);
+    setState(() => _pendingType = null);
     if (error != null) showDutiesError(context, _l10n.dutiesLoadError, error);
   }
 
@@ -278,14 +279,10 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     return _boardContent(teamId, overview);
   }
 
-  Widget _quiet(String text, String key) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-    child: Text(
-      text,
-      key: ValueKey(key),
-      textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 14, color: AssistjeTokens.of(context).muted),
-    ),
+  /// Leeg: Daan zegt het, zoals op elk ander scherm.
+  Widget _empty(String text, String key) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: DaanBubble(key: ValueKey(key), text: text),
   );
 
   // ── het bord Diensten (`ontwerp/Diensten.dc.html`) ─────────────
@@ -297,28 +294,34 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     final people = overview.assignsPeople;
     final counted = people
         ? [for (final p in overview.allPeople) (p.name, p.count)]
-        : [for (final g in overview.groups) (g.name, g.count)];
+        : [
+            for (final g in [...overview.groups, ...overview.removedGroups])
+              (g.name, g.count),
+          ];
     final blocks = [
       if (!people) _boardGroups(teamId, overview),
       _boardAssignments(teamId, overview),
       if (counted.isNotEmpty)
         _BoardSeasonCounts(
           rows: counted,
-          glyph: dutyGlyphFor(overview.currentType?.icon),
+          glyph: dutyGlyphFor(
+            overview.currentType?.icon,
+            overview.currentType?.slug,
+          ),
         ),
     ];
     return [
       if (overview.dutyTypes.length > 1)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: 14 - LateProgress.height),
             // Tot vier soorten delen de tabs de breedte, daarboven schuift
             // de plank (zoals de formaties bij Opstelling).
             child: AppTabPills<String>(
               key: const ValueKey('duties-types'),
               fullWidth: overview.dutyTypes.length <= 4,
-              selected: overview.type,
-              onChanged: _switching
+              selected: _pendingType ?? overview.type,
+              onChanged: _pendingType != null
                   ? (_) {}
                   : (slug) => _switchType(teamId, slug),
               tabs: [
@@ -326,23 +329,19 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                   AppTabPill(
                     value: type.slug,
                     label: type.name,
-                    icon: dutyIconFor(type.icon),
-                    glyph: dutyGlyphFor(type.icon),
+                    icon: dutyIconFor(type.icon, type.slug),
+                    glyph: dutyGlyphFor(type.icon, type.slug),
                   ),
               ],
             ),
           ),
         ),
-      if (_switching)
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 14),
-            child: LinearProgressIndicator(
-              key: ValueKey('duties-switching'),
-              minHeight: 2,
-            ),
-          ),
+      SliverToBoxAdapter(
+        child: LateProgress(
+          key: const ValueKey('duties-switching'),
+          active: _pendingType != null,
         ),
+      ),
       SliverList.separated(
         itemCount: blocks.length,
         itemBuilder: (context, index) => blocks[index],
@@ -358,18 +357,12 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     required IconData icon,
     required double iconSize,
     required VoidCallback? onTap,
-    Color? fill,
   }) => DutiesStickerButton(
     key: ValueKey(key),
     label: label,
-    fill: fill,
     width: DutiesStickerButton.minTap,
     onTap: onTap,
-    child: Icon(
-      icon,
-      size: iconSize,
-      color: AssistjeTokens.onFill(context, fill).ink,
-    ),
+    child: Icon(icon, size: iconSize, color: AssistjeTokens.of(context).ink),
   );
 
   /// De groepen (niet op het bord): kop met toevoegknop, dan één sticker
@@ -385,43 +378,44 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
           l10n.dutiesGroupsTitle,
           count: groups.length,
           actions: [
-            _boardButton(
-              key: 'duties-group-add',
+            StickerAddButton(
+              key: const ValueKey('duties-group-add'),
               label: l10n.dutiesGroupAdd,
-              icon: PhosphorIconsBold.plus,
-              iconSize: 18,
-              fill: AssistjeDesign.grass,
               onTap: () => _openGroup(teamId, overview),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: groups.isEmpty
-              ? _quiet(l10n.dutiesGroupsEmpty, 'duties-groups-empty')
-              : Column(
-                  children: [
-                    for (final (index, group) in groups.indexed) ...[
-                      if (index > 0)
-                        const StickerDivider(indent: 14, endIndent: 14),
-                      _GroupRow(
-                        number: index + 1,
-                        names: dutiesShortNames(groups),
-                        group: group,
-                        onEdit: () =>
-                            _openGroup(teamId, overview, group: group),
-                        onUp: index == 0
-                            ? null
-                            : () => _move(teamId, group, -1),
-                        onDown: index == groups.length - 1
-                            ? null
-                            : () => _move(teamId, group, 1),
-                      ),
-                    ],
-                  ],
-                ),
-        ),
+        if (groups.isEmpty) ...[
+          _empty(l10n.dutiesGroupsEmpty, 'duties-groups-empty'),
+          PrimaryButton(
+            key: const ValueKey('duties-group-first'),
+            label: l10n.dutiesGroupAdd,
+            expand: true,
+            onPressed: () => _openGroup(teamId, overview),
+          ),
+        ] else
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (index, group) in groups.indexed) ...[
+                  if (index > 0)
+                    const StickerDivider(indent: 14, endIndent: 14),
+                  _GroupRow(
+                    number: index + 1,
+                    names: dutiesShortNames(groups),
+                    group: group,
+                    onEdit: () => _openGroup(teamId, overview, group: group),
+                    onUp: index == 0 ? null : () => _move(teamId, group, -1),
+                    onDown: index == groups.length - 1
+                        ? null
+                        : () => _move(teamId, group, 1),
+                  ),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -470,16 +464,13 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                 iconSize: 20,
                 onTap: ready ? () => _autoAssign(teamId, overview) : null,
               ),
-            _boardButton(
-              key: 'duties-plan',
+            StickerAddButton(
+              key: const ValueKey('duties-plan'),
               label: people
                   ? l10n.dutiesAddTurn
                   : overview.isMatchBound
                   ? l10n.dutiesAddMatches
                   : l10n.dutiesAddDates,
-              icon: PhosphorIconsBold.plus,
-              iconSize: 18,
-              fill: AssistjeDesign.grass,
               onTap: ready ? () => _plan(teamId, overview) : null,
             ),
           ],
@@ -494,17 +485,19 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
               style: TextStyle(fontSize: 13, color: t.muted, height: 1.3),
             ),
           ),
-        if (rows.isEmpty)
+        // Zonder groepen zegt Daan hierboven al wat eerst moet.
+        if (rows.isEmpty && !people && !ready)
+          const SizedBox.shrink()
+        else if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              child: _quiet(
-                people
-                    ? l10n.dutiesAssignmentsEmptyIndividual
-                    : l10n.dutiesAssignmentsEmptyGroups,
-                'duties-assignments-empty',
-              ),
+            child: _empty(
+              people && !ready
+                  ? l10n.dutiesNoPeople
+                  : people
+                  ? l10n.dutiesAssignmentsEmptyIndividual
+                  : l10n.dutiesAssignmentsEmptyGroups,
+              'duties-assignments-empty',
             ),
           )
         else
@@ -623,7 +616,7 @@ class _GroupRow extends StatelessWidget {
         ),
       ],
     );
-    return InkWell(
+    return TapInk(
       key: ValueKey('duties-group-${group.id}'),
       onTap: onEdit,
       child: Padding(
@@ -670,7 +663,7 @@ class _GroupRow extends StatelessWidget {
                         : group.members
                               .map((m) => names[m.name] ?? m.name)
                               .join(', '),
-                    maxLines: 2,
+                    maxLines: fitLines(context, 2),
                     overflow: TextOverflow.ellipsis,
                     semanticsLabel: group.members.isEmpty
                         ? null
@@ -750,23 +743,17 @@ class _AssignmentSticker extends StatelessWidget {
     final a = assignment;
     final date = a.date;
     final (title, detail) = _assignmentLines(l10n, overview, a);
-    Widget square(
-      String key,
-      String label,
-      Color fill,
-      Widget icon,
-      VoidCallback on,
-    ) => DutiesStickerButton(
-      key: ValueKey(key),
-      label: label,
-      fill: fill,
-      width: 40,
-      height: 40,
-      radius: 12,
-      lift: StickerLift.dot,
-      onTap: on,
-      child: icon,
-    );
+    Widget square(String key, String label, Widget icon, VoidCallback on) =>
+        DutiesStickerButton(
+          key: ValueKey(key),
+          label: label,
+          width: 40,
+          height: 40,
+          radius: 12,
+          lift: StickerLift.dot,
+          onTap: on,
+          child: icon,
+        );
 
     return AppCard(
       key: ValueKey('duties-assignment-${a.id}'),
@@ -793,7 +780,7 @@ class _AssignmentSticker extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 2,
+                      maxLines: fitLines(context, 2),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
@@ -805,7 +792,7 @@ class _AssignmentSticker extends StatelessWidget {
                     if (detail.isNotEmpty)
                       Text(
                         detail,
-                        maxLines: 2,
+                        maxLines: fitLines(context, 2),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14,
@@ -844,8 +831,10 @@ class _AssignmentSticker extends StatelessWidget {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          _sentence(l10n.dutiesDone),
-                          maxLines: 1,
+                          a.isDone
+                              ? _sentence(l10n.dutiesDone)
+                              : l10n.dutiesCheckOff,
+                          maxLines: fitLines(context),
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14,
@@ -864,12 +853,7 @@ class _AssignmentSticker extends StatelessWidget {
               square(
                 'duties-assignment-${a.id}-edit',
                 l10n.dutiesEdit,
-                AssistjeDesign.sun,
-                const Icon(
-                  PhosphorIconsBold.pencilSimple,
-                  size: 18,
-                  color: AssistjeDesign.ink,
-                ),
+                Icon(PhosphorIconsBold.pencilSimple, size: 18, color: t.ink),
                 onEdit,
               ),
               const SizedBox(width: 4),
@@ -877,7 +861,6 @@ class _AssignmentSticker extends StatelessWidget {
               square(
                 'duties-assignment-${a.id}-delete',
                 l10n.dutiesDelete,
-                t.surface,
                 Icon(
                   PhosphorIconsBold.trash,
                   size: 18,
@@ -935,6 +918,7 @@ class _BoardSeasonCounts extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 name,
+                                maxLines: fitLines(context),
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 15,

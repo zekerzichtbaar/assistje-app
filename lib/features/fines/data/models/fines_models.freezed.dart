@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$FinePeriod {
 
- int get id; String get name; DateTime? get startsOn; DateTime? get endsOn; DateTime? get closedAt;
+ int get id; String get name; DateTime? get startsOn; DateTime? get endsOn; DateTime? get closedAt;/// Still to collect in this period; `null` from an older server and in
+/// answers about one period.
+ int? get openCents;
 /// Create a copy of FinePeriod
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +30,16 @@ $FinePeriodCopyWith<FinePeriod> get copyWith => _$FinePeriodCopyWithImpl<FinePer
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FinePeriod&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startsOn, startsOn) || other.startsOn == startsOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FinePeriod&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startsOn, startsOn) || other.startsOn == startsOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&(identical(other.openCents, openCents) || other.openCents == openCents));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,startsOn,endsOn,closedAt);
+int get hashCode => Object.hash(runtimeType,id,name,startsOn,endsOn,closedAt,openCents);
 
 @override
 String toString() {
-  return 'FinePeriod(id: $id, name: $name, startsOn: $startsOn, endsOn: $endsOn, closedAt: $closedAt)';
+  return 'FinePeriod(id: $id, name: $name, startsOn: $startsOn, endsOn: $endsOn, closedAt: $closedAt, openCents: $openCents)';
 }
 
 
@@ -48,7 +50,7 @@ abstract mixin class $FinePeriodCopyWith<$Res>  {
   factory $FinePeriodCopyWith(FinePeriod value, $Res Function(FinePeriod) _then) = _$FinePeriodCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, DateTime? startsOn, DateTime? endsOn, DateTime? closedAt
+ int id, String name, DateTime? startsOn, DateTime? endsOn, DateTime? closedAt, int? openCents
 });
 
 
@@ -65,14 +67,15 @@ class _$FinePeriodCopyWithImpl<$Res>
 
 /// Create a copy of FinePeriod
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? startsOn = freezed,Object? endsOn = freezed,Object? closedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? startsOn = freezed,Object? endsOn = freezed,Object? closedAt = freezed,Object? openCents = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,startsOn: freezed == startsOn ? _self.startsOn : startsOn // ignore: cast_nullable_to_non_nullable
 as DateTime?,endsOn: freezed == endsOn ? _self.endsOn : endsOn // ignore: cast_nullable_to_non_nullable
 as DateTime?,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,openCents: freezed == openCents ? _self.openCents : openCents // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -157,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? startsOn,  DateTime? endsOn,  DateTime? closedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? startsOn,  DateTime? endsOn,  DateTime? closedAt,  int? openCents)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FinePeriod() when $default != null:
-return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt);case _:
+return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt,_that.openCents);case _:
   return orElse();
 
 }
@@ -178,10 +181,10 @@ return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt);
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? startsOn,  DateTime? endsOn,  DateTime? closedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  DateTime? startsOn,  DateTime? endsOn,  DateTime? closedAt,  int? openCents)  $default,) {final _that = this;
 switch (_that) {
 case _FinePeriod():
-return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt);case _:
+return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt,_that.openCents);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +201,10 @@ return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt);
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  DateTime? startsOn,  DateTime? endsOn,  DateTime? closedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  DateTime? startsOn,  DateTime? endsOn,  DateTime? closedAt,  int? openCents)?  $default,) {final _that = this;
 switch (_that) {
 case _FinePeriod() when $default != null:
-return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt);case _:
+return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt,_that.openCents);case _:
   return null;
 
 }
@@ -213,7 +216,7 @@ return $default(_that.id,_that.name,_that.startsOn,_that.endsOn,_that.closedAt);
 @JsonSerializable()
 
 class _FinePeriod extends FinePeriod {
-  const _FinePeriod({required this.id, this.name = '', this.startsOn, this.endsOn, this.closedAt}): super._();
+  const _FinePeriod({required this.id, this.name = '', this.startsOn, this.endsOn, this.closedAt, this.openCents}): super._();
   factory _FinePeriod.fromJson(Map<String, dynamic> json) => _$FinePeriodFromJson(json);
 
 @override final  int id;
@@ -221,6 +224,9 @@ class _FinePeriod extends FinePeriod {
 @override final  DateTime? startsOn;
 @override final  DateTime? endsOn;
 @override final  DateTime? closedAt;
+/// Still to collect in this period; `null` from an older server and in
+/// answers about one period.
+@override final  int? openCents;
 
 /// Create a copy of FinePeriod
 /// with the given fields replaced by the non-null parameter values.
@@ -235,16 +241,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FinePeriod&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startsOn, startsOn) || other.startsOn == startsOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FinePeriod&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startsOn, startsOn) || other.startsOn == startsOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn)&&(identical(other.closedAt, closedAt) || other.closedAt == closedAt)&&(identical(other.openCents, openCents) || other.openCents == openCents));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,startsOn,endsOn,closedAt);
+int get hashCode => Object.hash(runtimeType,id,name,startsOn,endsOn,closedAt,openCents);
 
 @override
 String toString() {
-  return 'FinePeriod(id: $id, name: $name, startsOn: $startsOn, endsOn: $endsOn, closedAt: $closedAt)';
+  return 'FinePeriod(id: $id, name: $name, startsOn: $startsOn, endsOn: $endsOn, closedAt: $closedAt, openCents: $openCents)';
 }
 
 
@@ -255,7 +261,7 @@ abstract mixin class _$FinePeriodCopyWith<$Res> implements $FinePeriodCopyWith<$
   factory _$FinePeriodCopyWith(_FinePeriod value, $Res Function(_FinePeriod) _then) = __$FinePeriodCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, DateTime? startsOn, DateTime? endsOn, DateTime? closedAt
+ int id, String name, DateTime? startsOn, DateTime? endsOn, DateTime? closedAt, int? openCents
 });
 
 
@@ -272,14 +278,15 @@ class __$FinePeriodCopyWithImpl<$Res>
 
 /// Create a copy of FinePeriod
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? startsOn = freezed,Object? endsOn = freezed,Object? closedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? startsOn = freezed,Object? endsOn = freezed,Object? closedAt = freezed,Object? openCents = freezed,}) {
   return _then(_FinePeriod(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,startsOn: freezed == startsOn ? _self.startsOn : startsOn // ignore: cast_nullable_to_non_nullable
 as DateTime?,endsOn: freezed == endsOn ? _self.endsOn : endsOn // ignore: cast_nullable_to_non_nullable
 as DateTime?,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,openCents: freezed == openCents ? _self.openCents : openCents // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -292,7 +299,10 @@ mixin _$FineRow {
 
 /// `p<player_id>` of `u<user_id>`.
  String get key; int? get playerId; int? get userId; String get name; int? get shirtNumber; String? get avatarUrl; bool get isStaff;/// Telt mee voor nieuwe boetes.
- bool get counting; int get totalCents; int get openCents; int get count;/// Jouw eigen rij (`is_me`).
+ bool get counting;/// No longer in the team, but still has fines in this period. Older
+/// servers leave these people out altogether.
+ bool get former; int get totalCents; int get openCents; int get count;/// Still open in other periods; not part of the totals.
+ int get otherOpenCents;/// Jouw eigen rij (`is_me`).
  bool get isMe;
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
@@ -306,16 +316,16 @@ $FineRowCopyWith<FineRow> get copyWith => _$FineRowCopyWithImpl<FineRow>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count)&&(identical(other.isMe, isMe) || other.isMe == isMe));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.former, former) || other.former == former)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count)&&(identical(other.otherOpenCents, otherOpenCents) || other.otherOpenCents == otherOpenCents)&&(identical(other.isMe, isMe) || other.isMe == isMe));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,totalCents,openCents,count,isMe);
+int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,former,totalCents,openCents,count,otherOpenCents,isMe);
 
 @override
 String toString() {
-  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, totalCents: $totalCents, openCents: $openCents, count: $count, isMe: $isMe)';
+  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, former: $former, totalCents: $totalCents, openCents: $openCents, count: $count, otherOpenCents: $otherOpenCents, isMe: $isMe)';
 }
 
 
@@ -326,7 +336,7 @@ abstract mixin class $FineRowCopyWith<$Res>  {
   factory $FineRowCopyWith(FineRow value, $Res Function(FineRow) _then) = _$FineRowCopyWithImpl;
 @useResult
 $Res call({
- String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, int totalCents, int openCents, int count, bool isMe
+ String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, bool former, int totalCents, int openCents, int count, int otherOpenCents, bool isMe
 });
 
 
@@ -343,7 +353,7 @@ class _$FineRowCopyWithImpl<$Res>
 
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? totalCents = null,Object? openCents = null,Object? count = null,Object? isMe = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? former = null,Object? totalCents = null,Object? openCents = null,Object? count = null,Object? otherOpenCents = null,Object? isMe = null,}) {
   return _then(_self.copyWith(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -353,9 +363,11 @@ as String,shirtNumber: freezed == shirtNumber ? _self.shirtNumber : shirtNumber 
 as int?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,isStaff: null == isStaff ? _self.isStaff : isStaff // ignore: cast_nullable_to_non_nullable
 as bool,counting: null == counting ? _self.counting : counting // ignore: cast_nullable_to_non_nullable
+as bool,former: null == former ? _self.former : former // ignore: cast_nullable_to_non_nullable
 as bool,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
 as int,openCents: null == openCents ? _self.openCents : openCents // ignore: cast_nullable_to_non_nullable
 as int,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as int,otherOpenCents: null == otherOpenCents ? _self.otherOpenCents : otherOpenCents // ignore: cast_nullable_to_non_nullable
 as int,isMe: null == isMe ? _self.isMe : isMe // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -442,10 +454,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count,  bool isMe)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  bool former,  int totalCents,  int openCents,  int count,  int otherOpenCents,  bool isMe)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FineRow() when $default != null:
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count,_that.isMe);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.former,_that.totalCents,_that.openCents,_that.count,_that.otherOpenCents,_that.isMe);case _:
   return orElse();
 
 }
@@ -463,10 +475,10 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumb
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count,  bool isMe)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  bool former,  int totalCents,  int openCents,  int count,  int otherOpenCents,  bool isMe)  $default,) {final _that = this;
 switch (_that) {
 case _FineRow():
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count,_that.isMe);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.former,_that.totalCents,_that.openCents,_that.count,_that.otherOpenCents,_that.isMe);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -483,10 +495,10 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumb
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  int totalCents,  int openCents,  int count,  bool isMe)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  int? playerId,  int? userId,  String name,  int? shirtNumber,  String? avatarUrl,  bool isStaff,  bool counting,  bool former,  int totalCents,  int openCents,  int count,  int otherOpenCents,  bool isMe)?  $default,) {final _that = this;
 switch (_that) {
 case _FineRow() when $default != null:
-return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.totalCents,_that.openCents,_that.count,_that.isMe);case _:
+return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumber,_that.avatarUrl,_that.isStaff,_that.counting,_that.former,_that.totalCents,_that.openCents,_that.count,_that.otherOpenCents,_that.isMe);case _:
   return null;
 
 }
@@ -498,7 +510,7 @@ return $default(_that.key,_that.playerId,_that.userId,_that.name,_that.shirtNumb
 @JsonSerializable()
 
 class _FineRow extends FineRow {
-  const _FineRow({required this.key, this.playerId, this.userId, this.name = '', this.shirtNumber, this.avatarUrl, this.isStaff = false, this.counting = true, this.totalCents = 0, this.openCents = 0, this.count = 0, this.isMe = false}): super._();
+  const _FineRow({required this.key, this.playerId, this.userId, this.name = '', this.shirtNumber, this.avatarUrl, this.isStaff = false, this.counting = true, this.former = false, this.totalCents = 0, this.openCents = 0, this.count = 0, this.otherOpenCents = 0, this.isMe = false}): super._();
   factory _FineRow.fromJson(Map<String, dynamic> json) => _$FineRowFromJson(json);
 
 /// `p<player_id>` of `u<user_id>`.
@@ -511,9 +523,14 @@ class _FineRow extends FineRow {
 @override@JsonKey() final  bool isStaff;
 /// Telt mee voor nieuwe boetes.
 @override@JsonKey() final  bool counting;
+/// No longer in the team, but still has fines in this period. Older
+/// servers leave these people out altogether.
+@override@JsonKey() final  bool former;
 @override@JsonKey() final  int totalCents;
 @override@JsonKey() final  int openCents;
 @override@JsonKey() final  int count;
+/// Still open in other periods; not part of the totals.
+@override@JsonKey() final  int otherOpenCents;
 /// Jouw eigen rij (`is_me`).
 @override@JsonKey() final  bool isMe;
 
@@ -530,16 +547,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count)&&(identical(other.isMe, isMe) || other.isMe == isMe));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FineRow&&(identical(other.key, key) || other.key == key)&&(identical(other.playerId, playerId) || other.playerId == playerId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.isStaff, isStaff) || other.isStaff == isStaff)&&(identical(other.counting, counting) || other.counting == counting)&&(identical(other.former, former) || other.former == former)&&(identical(other.totalCents, totalCents) || other.totalCents == totalCents)&&(identical(other.openCents, openCents) || other.openCents == openCents)&&(identical(other.count, count) || other.count == count)&&(identical(other.otherOpenCents, otherOpenCents) || other.otherOpenCents == otherOpenCents)&&(identical(other.isMe, isMe) || other.isMe == isMe));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,totalCents,openCents,count,isMe);
+int get hashCode => Object.hash(runtimeType,key,playerId,userId,name,shirtNumber,avatarUrl,isStaff,counting,former,totalCents,openCents,count,otherOpenCents,isMe);
 
 @override
 String toString() {
-  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, totalCents: $totalCents, openCents: $openCents, count: $count, isMe: $isMe)';
+  return 'FineRow(key: $key, playerId: $playerId, userId: $userId, name: $name, shirtNumber: $shirtNumber, avatarUrl: $avatarUrl, isStaff: $isStaff, counting: $counting, former: $former, totalCents: $totalCents, openCents: $openCents, count: $count, otherOpenCents: $otherOpenCents, isMe: $isMe)';
 }
 
 
@@ -550,7 +567,7 @@ abstract mixin class _$FineRowCopyWith<$Res> implements $FineRowCopyWith<$Res> {
   factory _$FineRowCopyWith(_FineRow value, $Res Function(_FineRow) _then) = __$FineRowCopyWithImpl;
 @override @useResult
 $Res call({
- String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, int totalCents, int openCents, int count, bool isMe
+ String key, int? playerId, int? userId, String name, int? shirtNumber, String? avatarUrl, bool isStaff, bool counting, bool former, int totalCents, int openCents, int count, int otherOpenCents, bool isMe
 });
 
 
@@ -567,7 +584,7 @@ class __$FineRowCopyWithImpl<$Res>
 
 /// Create a copy of FineRow
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? totalCents = null,Object? openCents = null,Object? count = null,Object? isMe = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? playerId = freezed,Object? userId = freezed,Object? name = null,Object? shirtNumber = freezed,Object? avatarUrl = freezed,Object? isStaff = null,Object? counting = null,Object? former = null,Object? totalCents = null,Object? openCents = null,Object? count = null,Object? otherOpenCents = null,Object? isMe = null,}) {
   return _then(_FineRow(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,playerId: freezed == playerId ? _self.playerId : playerId // ignore: cast_nullable_to_non_nullable
@@ -577,9 +594,11 @@ as String,shirtNumber: freezed == shirtNumber ? _self.shirtNumber : shirtNumber 
 as int?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,isStaff: null == isStaff ? _self.isStaff : isStaff // ignore: cast_nullable_to_non_nullable
 as bool,counting: null == counting ? _self.counting : counting // ignore: cast_nullable_to_non_nullable
+as bool,former: null == former ? _self.former : former // ignore: cast_nullable_to_non_nullable
 as bool,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
 as int,openCents: null == openCents ? _self.openCents : openCents // ignore: cast_nullable_to_non_nullable
 as int,count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as int,otherOpenCents: null == otherOpenCents ? _self.otherOpenCents : otherOpenCents // ignore: cast_nullable_to_non_nullable
 as int,isMe: null == isMe ? _self.isMe : isMe // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -2914,7 +2933,9 @@ as String?,
 /// @nodoc
 mixin _$PersonFines {
 
- FinePeriod get period;@JsonKey(name: 'player') FinePerson get person; List<Fine> get fines; FineTotals get totals; List<FineType> get fineTypes; bool get canManage;
+ FinePeriod get period;@JsonKey(name: 'player') FinePerson get person; List<Fine> get fines; FineTotals get totals; List<FineType> get fineTypes;/// Every period in which this person still has something open.
+ List<FinePeriod> get openPeriods; bool get canManage;/// The server knows "Alles betaald"; an older one does not.
+ bool get canPayAll;
 /// Create a copy of PersonFines
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2927,16 +2948,16 @@ $PersonFinesCopyWith<PersonFines> get copyWith => _$PersonFinesCopyWithImpl<Pers
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PersonFines&&(identical(other.period, period) || other.period == period)&&(identical(other.person, person) || other.person == person)&&const DeepCollectionEquality().equals(other.fines, fines)&&(identical(other.totals, totals) || other.totals == totals)&&const DeepCollectionEquality().equals(other.fineTypes, fineTypes)&&(identical(other.canManage, canManage) || other.canManage == canManage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PersonFines&&(identical(other.period, period) || other.period == period)&&(identical(other.person, person) || other.person == person)&&const DeepCollectionEquality().equals(other.fines, fines)&&(identical(other.totals, totals) || other.totals == totals)&&const DeepCollectionEquality().equals(other.fineTypes, fineTypes)&&const DeepCollectionEquality().equals(other.openPeriods, openPeriods)&&(identical(other.canManage, canManage) || other.canManage == canManage)&&(identical(other.canPayAll, canPayAll) || other.canPayAll == canPayAll));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,period,person,const DeepCollectionEquality().hash(fines),totals,const DeepCollectionEquality().hash(fineTypes),canManage);
+int get hashCode => Object.hash(runtimeType,period,person,const DeepCollectionEquality().hash(fines),totals,const DeepCollectionEquality().hash(fineTypes),const DeepCollectionEquality().hash(openPeriods),canManage,canPayAll);
 
 @override
 String toString() {
-  return 'PersonFines(period: $period, person: $person, fines: $fines, totals: $totals, fineTypes: $fineTypes, canManage: $canManage)';
+  return 'PersonFines(period: $period, person: $person, fines: $fines, totals: $totals, fineTypes: $fineTypes, openPeriods: $openPeriods, canManage: $canManage, canPayAll: $canPayAll)';
 }
 
 
@@ -2947,7 +2968,7 @@ abstract mixin class $PersonFinesCopyWith<$Res>  {
   factory $PersonFinesCopyWith(PersonFines value, $Res Function(PersonFines) _then) = _$PersonFinesCopyWithImpl;
 @useResult
 $Res call({
- FinePeriod period,@JsonKey(name: 'player') FinePerson person, List<Fine> fines, FineTotals totals, List<FineType> fineTypes, bool canManage
+ FinePeriod period,@JsonKey(name: 'player') FinePerson person, List<Fine> fines, FineTotals totals, List<FineType> fineTypes, List<FinePeriod> openPeriods, bool canManage, bool canPayAll
 });
 
 
@@ -2964,14 +2985,16 @@ class _$PersonFinesCopyWithImpl<$Res>
 
 /// Create a copy of PersonFines
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? person = null,Object? fines = null,Object? totals = null,Object? fineTypes = null,Object? canManage = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? period = null,Object? person = null,Object? fines = null,Object? totals = null,Object? fineTypes = null,Object? openPeriods = null,Object? canManage = null,Object? canPayAll = null,}) {
   return _then(_self.copyWith(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as FinePeriod,person: null == person ? _self.person : person // ignore: cast_nullable_to_non_nullable
 as FinePerson,fines: null == fines ? _self.fines : fines // ignore: cast_nullable_to_non_nullable
 as List<Fine>,totals: null == totals ? _self.totals : totals // ignore: cast_nullable_to_non_nullable
 as FineTotals,fineTypes: null == fineTypes ? _self.fineTypes : fineTypes // ignore: cast_nullable_to_non_nullable
-as List<FineType>,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
+as List<FineType>,openPeriods: null == openPeriods ? _self.openPeriods : openPeriods // ignore: cast_nullable_to_non_nullable
+as List<FinePeriod>,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
+as bool,canPayAll: null == canPayAll ? _self.canPayAll : canPayAll // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -3084,10 +3107,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( FinePeriod period, @JsonKey(name: 'player')  FinePerson person,  List<Fine> fines,  FineTotals totals,  List<FineType> fineTypes,  bool canManage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( FinePeriod period, @JsonKey(name: 'player')  FinePerson person,  List<Fine> fines,  FineTotals totals,  List<FineType> fineTypes,  List<FinePeriod> openPeriods,  bool canManage,  bool canPayAll)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PersonFines() when $default != null:
-return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTypes,_that.canManage);case _:
+return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTypes,_that.openPeriods,_that.canManage,_that.canPayAll);case _:
   return orElse();
 
 }
@@ -3105,10 +3128,10 @@ return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTyp
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( FinePeriod period, @JsonKey(name: 'player')  FinePerson person,  List<Fine> fines,  FineTotals totals,  List<FineType> fineTypes,  bool canManage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( FinePeriod period, @JsonKey(name: 'player')  FinePerson person,  List<Fine> fines,  FineTotals totals,  List<FineType> fineTypes,  List<FinePeriod> openPeriods,  bool canManage,  bool canPayAll)  $default,) {final _that = this;
 switch (_that) {
 case _PersonFines():
-return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTypes,_that.canManage);case _:
+return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTypes,_that.openPeriods,_that.canManage,_that.canPayAll);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3125,10 +3148,10 @@ return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTyp
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( FinePeriod period, @JsonKey(name: 'player')  FinePerson person,  List<Fine> fines,  FineTotals totals,  List<FineType> fineTypes,  bool canManage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( FinePeriod period, @JsonKey(name: 'player')  FinePerson person,  List<Fine> fines,  FineTotals totals,  List<FineType> fineTypes,  List<FinePeriod> openPeriods,  bool canManage,  bool canPayAll)?  $default,) {final _that = this;
 switch (_that) {
 case _PersonFines() when $default != null:
-return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTypes,_that.canManage);case _:
+return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTypes,_that.openPeriods,_that.canManage,_that.canPayAll);case _:
   return null;
 
 }
@@ -3140,7 +3163,7 @@ return $default(_that.period,_that.person,_that.fines,_that.totals,_that.fineTyp
 @JsonSerializable()
 
 class _PersonFines implements PersonFines {
-  const _PersonFines({required this.period, @JsonKey(name: 'player') required this.person, final  List<Fine> fines = const <Fine>[], this.totals = const FineTotals(), final  List<FineType> fineTypes = const <FineType>[], this.canManage = false}): _fines = fines,_fineTypes = fineTypes;
+  const _PersonFines({required this.period, @JsonKey(name: 'player') required this.person, final  List<Fine> fines = const <Fine>[], this.totals = const FineTotals(), final  List<FineType> fineTypes = const <FineType>[], final  List<FinePeriod> openPeriods = const <FinePeriod>[], this.canManage = false, this.canPayAll = false}): _fines = fines,_fineTypes = fineTypes,_openPeriods = openPeriods;
   factory _PersonFines.fromJson(Map<String, dynamic> json) => _$PersonFinesFromJson(json);
 
 @override final  FinePeriod period;
@@ -3160,7 +3183,18 @@ class _PersonFines implements PersonFines {
   return EqualUnmodifiableListView(_fineTypes);
 }
 
+/// Every period in which this person still has something open.
+ final  List<FinePeriod> _openPeriods;
+/// Every period in which this person still has something open.
+@override@JsonKey() List<FinePeriod> get openPeriods {
+  if (_openPeriods is EqualUnmodifiableListView) return _openPeriods;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_openPeriods);
+}
+
 @override@JsonKey() final  bool canManage;
+/// The server knows "Alles betaald"; an older one does not.
+@override@JsonKey() final  bool canPayAll;
 
 /// Create a copy of PersonFines
 /// with the given fields replaced by the non-null parameter values.
@@ -3175,16 +3209,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PersonFines&&(identical(other.period, period) || other.period == period)&&(identical(other.person, person) || other.person == person)&&const DeepCollectionEquality().equals(other._fines, _fines)&&(identical(other.totals, totals) || other.totals == totals)&&const DeepCollectionEquality().equals(other._fineTypes, _fineTypes)&&(identical(other.canManage, canManage) || other.canManage == canManage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PersonFines&&(identical(other.period, period) || other.period == period)&&(identical(other.person, person) || other.person == person)&&const DeepCollectionEquality().equals(other._fines, _fines)&&(identical(other.totals, totals) || other.totals == totals)&&const DeepCollectionEquality().equals(other._fineTypes, _fineTypes)&&const DeepCollectionEquality().equals(other._openPeriods, _openPeriods)&&(identical(other.canManage, canManage) || other.canManage == canManage)&&(identical(other.canPayAll, canPayAll) || other.canPayAll == canPayAll));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,period,person,const DeepCollectionEquality().hash(_fines),totals,const DeepCollectionEquality().hash(_fineTypes),canManage);
+int get hashCode => Object.hash(runtimeType,period,person,const DeepCollectionEquality().hash(_fines),totals,const DeepCollectionEquality().hash(_fineTypes),const DeepCollectionEquality().hash(_openPeriods),canManage,canPayAll);
 
 @override
 String toString() {
-  return 'PersonFines(period: $period, person: $person, fines: $fines, totals: $totals, fineTypes: $fineTypes, canManage: $canManage)';
+  return 'PersonFines(period: $period, person: $person, fines: $fines, totals: $totals, fineTypes: $fineTypes, openPeriods: $openPeriods, canManage: $canManage, canPayAll: $canPayAll)';
 }
 
 
@@ -3195,7 +3229,7 @@ abstract mixin class _$PersonFinesCopyWith<$Res> implements $PersonFinesCopyWith
   factory _$PersonFinesCopyWith(_PersonFines value, $Res Function(_PersonFines) _then) = __$PersonFinesCopyWithImpl;
 @override @useResult
 $Res call({
- FinePeriod period,@JsonKey(name: 'player') FinePerson person, List<Fine> fines, FineTotals totals, List<FineType> fineTypes, bool canManage
+ FinePeriod period,@JsonKey(name: 'player') FinePerson person, List<Fine> fines, FineTotals totals, List<FineType> fineTypes, List<FinePeriod> openPeriods, bool canManage, bool canPayAll
 });
 
 
@@ -3212,14 +3246,16 @@ class __$PersonFinesCopyWithImpl<$Res>
 
 /// Create a copy of PersonFines
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? person = null,Object? fines = null,Object? totals = null,Object? fineTypes = null,Object? canManage = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? period = null,Object? person = null,Object? fines = null,Object? totals = null,Object? fineTypes = null,Object? openPeriods = null,Object? canManage = null,Object? canPayAll = null,}) {
   return _then(_PersonFines(
 period: null == period ? _self.period : period // ignore: cast_nullable_to_non_nullable
 as FinePeriod,person: null == person ? _self.person : person // ignore: cast_nullable_to_non_nullable
 as FinePerson,fines: null == fines ? _self._fines : fines // ignore: cast_nullable_to_non_nullable
 as List<Fine>,totals: null == totals ? _self.totals : totals // ignore: cast_nullable_to_non_nullable
 as FineTotals,fineTypes: null == fineTypes ? _self._fineTypes : fineTypes // ignore: cast_nullable_to_non_nullable
-as List<FineType>,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
+as List<FineType>,openPeriods: null == openPeriods ? _self._openPeriods : openPeriods // ignore: cast_nullable_to_non_nullable
+as List<FinePeriod>,canManage: null == canManage ? _self.canManage : canManage // ignore: cast_nullable_to_non_nullable
+as bool,canPayAll: null == canPayAll ? _self.canPayAll : canPayAll // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

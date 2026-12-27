@@ -245,7 +245,11 @@ void main() {
             'data': {'sent': 2},
           }),
       );
-      expect(await controller.remind(), (sent: 2, error: null));
+      expect(await controller.remind(), (
+        sent: 2,
+        unreachable: null,
+        error: null,
+      ));
 
       backend.http.on('POST /teams/3/savings/7/remind', 403, {
         'message': 'Dit is een demo-team.',

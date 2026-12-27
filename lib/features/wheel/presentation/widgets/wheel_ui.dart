@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -81,15 +80,11 @@ class WheelCardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     header: true,
     child: Text(
       text.toUpperCase(),
-      style: DesignType.cond(
-        fontSize: 12,
-        color: AssistjeTokens.of(context).ink,
-        height: 1.2,
-        letterSpacing: 12 * 0.06,
-      ),
+      style: SectionLabel.style(AssistjeTokens.of(context).ink),
     ),
   );
 }

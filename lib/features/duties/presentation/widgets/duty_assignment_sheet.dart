@@ -31,8 +31,10 @@ Future<bool?> showDutyPlanSheet(
   required Future<Object?> Function(DutyAssignmentDraft draft) onSave,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: overview.assignsPeople
         ? l10n.dutiesAssignmentFormTitleNew
         : (overview.isMatchBound
@@ -44,7 +46,8 @@ Future<bool?> showDutyPlanSheet(
           ? l10n.dutiesPlanDaanPeople
           : l10n.dutiesPlanDaanGroups,
     ),
-    builder: (context) => DutyPlanForm(overview: overview, onSave: onSave),
+    builder: (context) =>
+        DutyPlanForm(overview: overview, onSave: onSave, guard: guard),
   );
 }
 
@@ -58,8 +61,10 @@ Future<bool?> showDutyEditSheet(
   required Future<Object?> Function(Map<String, Object?> changes) onSave,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
+    guard: guard,
     title: l10n.dutiesAssignmentFormTitleEdit,
     scrollable: true,
     above: overview.assignsPeople
@@ -69,6 +74,7 @@ Future<bool?> showDutyEditSheet(
       overview: overview,
       assignment: assignment,
       onSave: onSave,
+      guard: guard,
     ),
   );
 }
@@ -164,6 +170,19 @@ class _Row {
   String? to;
   final TextEditingController notes;
 
+  /// What is filled in, to see whether something changed.
+  String get filled => [date, eventId, from, to, notes.text.trim()].join('|');
+
+  /// An end before the start is a typo, except after midnight (the canteen
+  /// from 20:00 to 00:30).
+  bool get timesValid {
+    final from = this.from;
+    final to = this.to;
+    if (from == null || to == null) return true;
+    return to.compareTo(from) > 0 ||
+        (to.compareTo('06:00') < 0 && from.compareTo('12:00') > 0);
+  }
+
   DutyDateRow toDraft({required bool match}) => DutyDateRow(
     date: match ? null : date,
     eventId: match ? eventId : null,
@@ -199,7 +218,14 @@ mixin _FormRun<T extends StatefulWidget> on State<T> {
 }
 
 class DutyPlanForm extends StatefulWidget {
-  const DutyPlanForm({super.key, required this.overview, required this.onSave});
+  const DutyPlanForm({
+    super.key,
+    required this.overview,
+    required this.onSave,
+    this.guard,
+  });
+
+  final SheetGuard? guard;
 
   final DutiesOverview overview;
   final Future<Object?> Function(DutyAssignmentDraft draft) onSave;
@@ -219,6 +245,19 @@ class _DutyPlanFormState extends State<DutyPlanForm>
   String _mode = 'rotate';
   late int? _groupId = _o.groups.isEmpty ? null : _o.groups.first.id;
   final List<_Row> _rows = [_Row()];
+
+  @override
+  void initState() {
+    super.initState();
+    final (member, group) = (_memberKey, _groupId);
+    final empty = _rows.single.filled;
+    widget.guard?.unsaved = () =>
+        _memberKey != member ||
+        _memberKeys.isNotEmpty ||
+        _mode != 'rotate' ||
+        _groupId != group ||
+        _rows.any((row) => row.filled != empty);
+  }
 
   @override
   void dispose() {
@@ -249,7 +288,7 @@ class _DutyPlanFormState extends State<DutyPlanForm>
     if (_o.isIndividual && _memberKey == null) return;
     if (_o.isMulti && _memberKeys.isEmpty) return;
     if (!_o.assignsPeople && _mode == 'single' && _groupId == null) return;
-    if (!_rowsComplete) return;
+    if (!_rowsComplete || !_rows.every((r) => r.timesValid)) return;
     final mode = _o.isMulti
         ? 'multi'
         : (_o.isIndividual ? 'individual' : _mode);
@@ -333,18 +372,20 @@ class _DutyPlanFormState extends State<DutyPlanForm>
             ),
           ),
         ] else if (_o.isIndividual) ...[
-          DutiesFieldLabel(l10n.dutiesFormWho),
-          _PersonDropdown(
-            key: const ValueKey('duty-plan-form-who'),
-            people: _o.peopleByCount,
-            value: _memberKey,
-            enabled: !busy,
-            onChanged: (key) => setState(() => _memberKey = key),
-            errorText:
-                dutiesFieldError(error, _whoFields) ??
-                (tried && _memberKey == null
-                    ? l10n.dutiesFormWhoRequired
-                    : null),
+          DutiesFieldLabel(
+            l10n.dutiesFormWho,
+            field: _PersonDropdown(
+              key: const ValueKey('duty-plan-form-who'),
+              people: _o.peopleByCount,
+              value: _memberKey,
+              enabled: !busy,
+              onChanged: (key) => setState(() => _memberKey = key),
+              errorText:
+                  dutiesFieldError(error, _whoFields) ??
+                  (tried && _memberKey == null
+                      ? l10n.dutiesFormWhoRequired
+                      : null),
+            ),
           ),
         ] else ...[
           DutiesFieldLabel(l10n.dutiesFormMode),
@@ -370,18 +411,20 @@ class _DutyPlanFormState extends State<DutyPlanForm>
           ),
           if (_mode == 'single') ...[
             const SizedBox(height: 12),
-            DutiesFieldLabel(l10n.dutiesFormGroup),
-            _GroupDropdown(
-              key: const ValueKey('duty-plan-form-group'),
-              groups: _o.groups,
-              value: _groupId,
-              enabled: !busy,
-              onChanged: (id) => setState(() => _groupId = id),
-              errorText:
-                  dutiesFieldError(error, _groupFields) ??
-                  (tried && _groupId == null
-                      ? l10n.dutiesFormGroupRequired
-                      : null),
+            DutiesFieldLabel(
+              l10n.dutiesFormGroup,
+              field: _GroupDropdown(
+                key: const ValueKey('duty-plan-form-group'),
+                groups: _o.groups,
+                value: _groupId,
+                enabled: !busy,
+                onChanged: (id) => setState(() => _groupId = id),
+                errorText:
+                    dutiesFieldError(error, _groupFields) ??
+                    (tried && _groupId == null
+                        ? l10n.dutiesFormGroupRequired
+                        : null),
+              ),
             ),
           ],
         ],
@@ -393,9 +436,7 @@ class _DutyPlanFormState extends State<DutyPlanForm>
                 Expanded(
                   child: Text(
                     '${index + 1}.',
-                    style: DutiesSectionTitle.style(
-                      AssistjeTokens.of(context).ink,
-                    ),
+                    style: SectionLabel.style(AssistjeTokens.of(context).ink),
                   ),
                 ),
                 _sheetSticker(
@@ -453,13 +494,6 @@ class _DutyPlanFormState extends State<DutyPlanForm>
           onPressed: _save,
         ),
         const SizedBox(height: 8),
-        TextButton(
-          key: const ValueKey('duty-plan-form-cancel'),
-          onPressed: busy ? null : () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(foregroundColor: t.muted),
-          child: Text(l10n.dutiesCancel),
-        ),
-        const SizedBox(height: 8),
       ],
     );
   }
@@ -471,7 +505,10 @@ class DutyEditForm extends StatefulWidget {
     required this.overview,
     required this.assignment,
     required this.onSave,
+    this.guard,
   });
+
+  final SheetGuard? guard;
 
   final DutiesOverview overview;
   final DutyAssignment assignment;
@@ -498,6 +535,13 @@ class _DutyEditFormState extends State<DutyEditForm>
   );
 
   @override
+  void initState() {
+    super.initState();
+    final start = (_memberKey, _groupId, _row.filled);
+    widget.guard?.unsaved = () => (_memberKey, _groupId, _row.filled) != start;
+  }
+
+  @override
   void dispose() {
     _row.notes.dispose();
     super.dispose();
@@ -508,6 +552,7 @@ class _DutyEditFormState extends State<DutyEditForm>
     if (_o.assignsPeople && _memberKey == null) return;
     if (!_o.assignsPeople && _groupId == null) return;
     if (_o.isMatchBound ? _row.eventId == null : _row.date == null) return;
+    if (!_row.timesValid) return;
     final note = _row.notes.text.trim();
     await run(
       () => widget.onSave({
@@ -531,8 +576,6 @@ class _DutyEditFormState extends State<DutyEditForm>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-
     final error = this.error;
 
     return Column(
@@ -551,32 +594,42 @@ class _DutyEditFormState extends State<DutyEditForm>
             key: const ValueKey('duty-edit-form-error'),
           ),
         if (_o.assignsPeople) ...[
-          DutiesFieldLabel(l10n.dutiesFormWho),
-          _PersonDropdown(
-            key: const ValueKey('duty-edit-form-who'),
-            people: _o.peopleByCount,
-            value: _memberKey,
-            enabled: !busy,
-            onChanged: (key) => setState(() => _memberKey = key),
-            errorText:
-                dutiesFieldError(error, _whoFields) ??
-                (tried && _memberKey == null
-                    ? l10n.dutiesFormWhoRequired
-                    : null),
+          DutiesFieldLabel(
+            l10n.dutiesFormWho,
+            field: _PersonDropdown(
+              key: const ValueKey('duty-edit-form-who'),
+              people: _o.peopleByCount,
+              value: _memberKey,
+              enabled: !busy,
+              onChanged: (key) => setState(() => _memberKey = key),
+              errorText:
+                  dutiesFieldError(error, _whoFields) ??
+                  (tried && _memberKey == null
+                      ? l10n.dutiesFormWhoRequired
+                      : null),
+            ),
           ),
         ] else ...[
-          DutiesFieldLabel(l10n.dutiesFormGroup),
-          _GroupDropdown(
-            key: const ValueKey('duty-edit-form-group'),
-            groups: _o.groups,
-            value: _groupId,
-            enabled: !busy,
-            onChanged: (id) => setState(() => _groupId = id),
-            errorText:
-                dutiesFieldError(error, _groupFields) ??
-                (tried && _groupId == null
-                    ? l10n.dutiesFormGroupRequired
-                    : null),
+          DutiesFieldLabel(
+            l10n.dutiesFormGroup,
+            field: _GroupDropdown(
+              key: const ValueKey('duty-edit-form-group'),
+              groups: [
+                ..._o.groups,
+                // A kept turn may stay with its removed group.
+                ..._o.removedGroups.where(
+                  (g) => g.id == widget.assignment.groupId,
+                ),
+              ],
+              value: _groupId,
+              enabled: !busy,
+              onChanged: (id) => setState(() => _groupId = id),
+              errorText:
+                  dutiesFieldError(error, _groupFields) ??
+                  (tried && _groupId == null
+                      ? l10n.dutiesFormGroupRequired
+                      : null),
+            ),
           ),
         ],
         _sectionGap(),
@@ -602,13 +655,6 @@ class _DutyEditFormState extends State<DutyEditForm>
           label: l10n.dutiesSave,
           busy: busy,
           onPressed: _save,
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const ValueKey('duty-edit-form-cancel'),
-          onPressed: busy ? null : () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(foregroundColor: t.muted),
-          child: Text(l10n.dutiesCancel),
         ),
         const SizedBox(height: 8),
       ],
@@ -690,38 +736,42 @@ class _RowFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (match) ...[
-          DutiesFieldLabel(l10n.dutiesFormMatch),
-          AppSelectField<int>(
-            key: ValueKey('$keyPrefix-match'),
-            value: matches.any((m) => m.id == row.eventId) ? row.eventId : null,
-            hint: l10n.dutiesFormMatchHint,
-            sheetTitle: l10n.dutiesFormMatch,
-            errorText: error,
-            options: [
-              for (final m in matches)
-                AppSelectOption(
-                  value: m.id,
-                  label: '${dutiesDateLabel(m.date)} · ${m.label}',
-                ),
-            ],
-            onChanged: enabled
-                ? (id) {
-                    row.eventId = id;
-                    onChanged();
-                  }
-                : null,
+          DutiesFieldLabel(
+            l10n.dutiesFormMatch,
+            field: AppSelectField<int>(
+              key: ValueKey('$keyPrefix-match'),
+              value: matches.any((m) => m.id == row.eventId)
+                  ? row.eventId
+                  : null,
+              hint: l10n.dutiesFormMatchHint,
+              sheetTitle: l10n.dutiesFormMatch,
+              errorText: error,
+              options: [
+                for (final m in matches)
+                  AppSelectOption(
+                    value: m.id,
+                    label: '${dutiesDateLabel(m.date)} · ${m.label}',
+                  ),
+              ],
+              onChanged: enabled
+                  ? (id) {
+                      row.eventId = id;
+                      onChanged();
+                    }
+                  : null,
+            ),
           ),
         ] else ...[
-          DutiesFieldLabel(l10n.dutiesFormDate),
-          _PickerField(
-            key: ValueKey('$keyPrefix-date'),
-            icon: PhosphorIconsBold.calendarBlank,
-            text: row.date == null
-                ? l10n.dutiesFormDateHint
-                : dutiesDateLabel(row.date!),
-            placeholder: row.date == null,
-            errorText: error,
-            onTap: enabled ? () => _pickDate(context) : null,
+          DutiesFieldLabel(
+            l10n.dutiesFormDate,
+            field: AppPickerField(
+              key: ValueKey('$keyPrefix-date'),
+              icon: PhosphorIconsBold.calendarBlank,
+              value: row.date == null ? null : dutiesDateLabel(row.date!),
+              placeholder: l10n.dutiesFormDateHint,
+              errorText: error,
+              onTap: enabled ? () => _pickDate(context) : null,
+            ),
           ),
         ],
         const SizedBox(height: 12),
@@ -736,26 +786,29 @@ class _RowFields extends StatelessWidget {
                   children: [
                     DutiesFieldLabel(
                       from ? l10n.dutiesFormFrom : l10n.dutiesFormTo,
-                    ),
-                    _PickerField(
-                      key: ValueKey('$keyPrefix-${from ? 'from' : 'to'}'),
-                      icon: PhosphorIconsBold.clock,
-                      text: _timeText(from ? row.from : row.to),
-                      placeholder: (from ? row.from : row.to) == null,
-                      onTap: enabled
-                          ? () => _pickTime(context, from: from)
-                          : null,
-                      onClear: enabled && (from ? row.from : row.to) != null
-                          ? () {
-                              if (from) {
-                                row.from = null;
-                              } else {
-                                row.to = null;
+                      field: AppPickerField(
+                        key: ValueKey('$keyPrefix-${from ? 'from' : 'to'}'),
+                        icon: PhosphorIconsBold.clock,
+                        value: switch (from ? row.from : row.to) {
+                          final time? => dutiesTimeLabel(time),
+                          null => null,
+                        },
+                        placeholder: '--:--',
+                        onTap: enabled
+                            ? () => _pickTime(context, from: from)
+                            : null,
+                        onClear: enabled && (from ? row.from : row.to) != null
+                            ? () {
+                                if (from) {
+                                  row.from = null;
+                                } else {
+                                  row.to = null;
+                                }
+                                onChanged();
                               }
-                              onChanged();
-                            }
-                          : null,
-                      clearLabel: l10n.dutiesFormClear,
+                            : null,
+                        clearLabel: l10n.dutiesFormClear,
+                      ),
                     ),
                   ],
                 ),
@@ -763,76 +816,25 @@ class _RowFields extends StatelessWidget {
             ],
           ],
         ),
+        if (!row.timesValid)
+          DutiesErrorText(
+            l10n.dutiesFormEndBeforeStart,
+            key: ValueKey('$keyPrefix-times-error'),
+            bottom: 0,
+          ),
         const SizedBox(height: 12),
-        DutiesFieldLabel(l10n.dutiesFormNotes),
-        TextField(
-          key: ValueKey('$keyPrefix-notes'),
-          controller: row.notes,
-          enabled: enabled,
-          maxLength: 255,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(counterText: ''),
-        ),
-      ],
-    );
-  }
-}
-
-String _timeText(String? time) =>
-    time == null ? '--:--' : dutiesTimeLabel(time);
-
-/// Een tikveld dat een kiezer opent (datum/tijd).
-class _PickerField extends StatelessWidget {
-  const _PickerField({
-    super.key,
-    required this.icon,
-    required this.text,
-    required this.placeholder,
-    this.onTap,
-    this.onClear,
-    this.clearLabel,
-    this.errorText,
-  });
-
-  final IconData icon;
-  final String text;
-  final bool placeholder;
-  final VoidCallback? onTap;
-  final VoidCallback? onClear;
-  final String? clearLabel;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-
-    // Het invoerveld van het thema (crème, inkrand, ronding 14) met iconen in
-    // inkt en een gekozen waarde in 600, zoals de vakantiesheet.
-    final iconColor = placeholder ? t.muted : t.ink;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          errorText: errorText,
-          prefixIcon: Icon(icon, size: 16, color: iconColor),
-          suffixIcon: onClear == null
-              ? null
-              : IconButton(
-                  tooltip: clearLabel,
-                  icon: Icon(PhosphorIconsBold.x, size: 14, color: t.ink),
-                  onPressed: onClear,
-                ),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: placeholder ? null : FontWeight.w600,
-            color: placeholder ? t.muted : t.ink,
+        DutiesFieldLabel(
+          l10n.dutiesFormNotes,
+          field: TextField(
+            key: ValueKey('$keyPrefix-notes'),
+            controller: row.notes,
+            enabled: enabled,
+            maxLength: 255,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(counterText: ''),
           ),
         ),
-      ),
+      ],
     );
   }
 }

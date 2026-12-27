@@ -19,18 +19,23 @@ Future<bool?> showPeriodNameSheet(
   required String submitLabel,
   String initial = '',
   required Future<Object?> Function(String name) onSubmit,
-}) => showAppSheet<bool>(
-  context: context,
-  title: title,
-  scrollable: true,
-  builder: (context) => PeriodNameForm(
-    label: label,
-    note: note,
-    submitLabel: submitLabel,
-    initial: initial,
-    onSubmit: onSubmit,
-  ),
-);
+}) {
+  final guard = SheetGuard();
+  return showAppSheet<bool>(
+    context: context,
+    guard: guard,
+    title: title,
+    scrollable: true,
+    builder: (context) => PeriodNameForm(
+      label: label,
+      note: note,
+      submitLabel: submitLabel,
+      initial: initial,
+      onSubmit: onSubmit,
+      guard: guard,
+    ),
+  );
+}
 
 class PeriodNameForm extends StatefulWidget {
   const PeriodNameForm({
@@ -40,7 +45,10 @@ class PeriodNameForm extends StatefulWidget {
     required this.submitLabel,
     this.initial = '',
     required this.onSubmit,
+    this.guard,
   });
+
+  final SheetGuard? guard;
 
   final String label;
   final String note;
@@ -57,6 +65,12 @@ class _PeriodNameFormState extends State<PeriodNameForm> {
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.guard?.unsaved = () => _value != widget.initial.trim();
+  }
 
   @override
   void dispose() {
@@ -109,22 +123,23 @@ class _PeriodNameFormState extends State<PeriodNameForm> {
             finesErrorText(l10n, error),
             key: const ValueKey('period-form-error'),
           ),
-        FinesFieldLabel(widget.label),
-        SizedBox(height: FinesFieldLabel.gapOf(context)),
-        TextField(
-          key: const ValueKey('period-form-name'),
-          controller: _name,
-          autofocus: true,
-          maxLength: maxPeriodNameLength,
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _busy ? null : _submit(),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.finesPeriodNameHint,
-            errorText:
-                fieldError ??
-                (_tried && _value.isEmpty ? l10n.finesNameRequired : null),
+        FinesFieldLabel(
+          widget.label,
+          field: TextField(
+            key: const ValueKey('period-form-name'),
+            controller: _name,
+            autofocus: true,
+            maxLength: maxPeriodNameLength,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _busy ? null : _submit(),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l10n.finesPeriodNameHint,
+              errorText:
+                  fieldError ??
+                  (_tried && _value.isEmpty ? l10n.finesNameRequired : null),
+            ),
           ),
         ),
         // Daan legt uit wat er met de periode gebeurt.

@@ -166,7 +166,7 @@ void main() {
     expect(name.data, winner);
     expect(find.text('ONFORTUINLIJKE WINNAAR'), findsOneWidget);
     expect(
-      find.text('+ Voeg toe aan Vogels 3 - Kraaien 1 (12 okt)'),
+      find.text('Vlagger bij Vogels 3 - Kraaien 1 (12 okt)?'),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('wheel-spin-32')), findsOneWidget);

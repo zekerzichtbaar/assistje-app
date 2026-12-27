@@ -97,11 +97,13 @@ abstract final class DutiesFixtures {
     int id = 7,
     String name = 'Groep A',
     int count = 4,
+    int? planned,
   }) => {
     'id': id,
     'name': name,
     'last_assigned_at': '2026-10-01T20:15:00+02:00',
     'count': count,
+    'planned_count': ?planned,
     'members': [
       {'key': 'u_4', 'name': 'Coach Ronald'},
       {'key': 'p_17', 'name': 'Sam de Vries'},
@@ -197,9 +199,7 @@ abstract final class DutiesFixtures {
     };
   }
 
-  static Map<String, dynamic> stored({
-    String message = 'Toewijzing aangemaakt.',
-  }) => {
+  static Map<String, dynamic> stored({String message = 'Beurt ingepland.'}) => {
     'data': {
       'message': message,
       'duty_type_id': 3,

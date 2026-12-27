@@ -453,14 +453,30 @@ class _WinnerCard extends StatelessWidget {
           if (spinId != null && match != null && !assigned)
             Padding(
               padding: const EdgeInsets.only(top: 16),
-              // De hoofdactie: de clubkleur.
-              child: AppButtonBase(
-                key: const ValueKey('wheel-winner-assign'),
-                label: l10n.wheelAssignTo(match.label, match.date),
-                background: t.primary,
-                foreground: t.primaryContrast,
-                size: AppButtonSize.sm,
-                onPressed: busy ? null : () => onAssign(spinId),
+              child: Column(
+                children: [
+                  Text(
+                    l10n.wheelAssignTo(match.label, match.date),
+                    key: const ValueKey('wheel-winner-match'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  // De hoofdactie: de clubkleur.
+                  AppButtonBase(
+                    key: const ValueKey('wheel-winner-assign'),
+                    label: l10n.wheelAssignConfirm,
+                    background: t.primary,
+                    foreground: t.primaryContrast,
+                    size: AppButtonSize.sm,
+                    onPressed: busy ? null : () => onAssign(spinId),
+                  ),
+                ],
               ),
             ),
           if (spinId != null && match != null && assigned)
@@ -664,7 +680,7 @@ class _ParticipantsCard extends StatelessWidget {
       badge: player.isGuest ? l10n.wheelGuestBadge : null,
       title: Text(
         player.name,
-        maxLines: 1,
+        maxLines: fitLines(context),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 15, color: t.ink),
       ),

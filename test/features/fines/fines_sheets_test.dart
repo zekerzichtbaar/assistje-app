@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
-import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/fines/presentation/widgets/fine_form_sheet.dart';
 import 'package:assistje/features/fines/presentation/widgets/fines_ui.dart';
@@ -183,8 +182,6 @@ void main() {
         find.descendant(of: sheet, matching: find.byType(AppAvatar)),
       );
       expect(avatar.size, 48);
-      expect(avatar.ring, AssistjeDesign.ink);
-      expect(avatar.ringWidth, AssistjeDesign.stickerBorder);
 
       // Het totaal in Archivo Black; krimpt in plaats van af te breken.
       final total = _style(tester, _key('person-fines-total'));
@@ -220,7 +217,7 @@ void main() {
         find.descendant(of: list, matching: _key('fine-501')),
         findsOneWidget,
       );
-      expect(tester.widget(_key('fine-501')), isA<InkWell>());
+      expect(tester.widget(_key('fine-501')), isA<TapInk>());
 
       // De status als pil van de boetepot: open roze, rode letters.
       final badge = find.descendant(
@@ -318,6 +315,13 @@ void main() {
       expect(_style(tester, paid).color, finesGainInk);
       expect(_pill(tester, paid).boxShadow, isEmpty);
       expect(_pill(tester, open).boxShadow, isNotEmpty);
+
+      // Kwijtgescholden: niet wit, anders lijkt er niets gekozen.
+      await _tap(tester, _key('fine-status-waived'));
+      expect(
+        _pill(tester, _key('fine-status-waived')).color,
+        AssistjeDesign.sun,
+      );
     });
 
     testWidgets('potboeking: datum als invoerveld, verwijderen als '
@@ -329,24 +333,8 @@ void main() {
         _expectBoardLabel(tester, label);
       }
       final date = _key('pot-form-date');
-      final field = tester.widget<Material>(
-        find.descendant(of: date, matching: find.byType(Material)).first,
-      );
-      final t = AssistjeTokens.of(tester.element(date));
-      expect(field.color, t.raised);
-      final shape = field.shape! as RoundedRectangleBorder;
-      expect(shape.side.color, AssistjeDesign.ink);
-      expect(shape.borderRadius, BorderRadius.circular(14));
+      expect(tester.widget(date), isA<AppPickerField>());
       expect(tester.getSize(date).height, greaterThanOrEqualTo(44));
-      expect(
-        find.descendant(
-          of: date,
-          matching: find.byWidgetPredicate(
-            (w) => w is Glyph && w.name == GlyphName.agenda,
-          ),
-        ),
-        findsOneWidget,
-      );
       expect(tester.widget(_key('pot-form-delete')), isA<DangerButton>());
       expect(
         find.descendant(
@@ -451,7 +439,7 @@ void main() {
           );
           expect(tester.getSize(card).height, greaterThanOrEqualTo(44));
         }
-        final label = _style(tester, find.text('Boetes beheren'));
+        final label = _style(tester, find.text('Boetesoorten'));
         expect(label.fontSize, 16);
         expect(label.fontWeight, FontWeight.w700);
 
@@ -464,7 +452,7 @@ void main() {
         );
         expect(
           tester.getRect(coins).right,
-          lessThan(tester.getRect(find.text('Boetes beheren')).left),
+          lessThan(tester.getRect(find.text('Boetesoorten')).left),
         );
         expect(
           find.descendant(

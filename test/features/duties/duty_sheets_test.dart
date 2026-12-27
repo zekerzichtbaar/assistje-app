@@ -266,11 +266,11 @@ void main() {
         tester.getSize(_key('duty-edit-form-save')).height,
         greaterThanOrEqualTo(52),
       );
-      await _tap(tester, _key('duty-edit-form-cancel'));
+      await closeSheet(tester);
 
       await _toGroups(tester);
       await _tap(tester, _key('duties-assignment-130-edit'));
-      expect(find.text('Beurt wijzigen'), findsOneWidget);
+      expect(find.text('Beurt bewerken'), findsOneWidget);
       expect(_key('duty-sheet-daan'), findsNothing);
 
       final date = _key('duty-edit-form-date');
@@ -282,6 +282,32 @@ void main() {
         find.descendant(of: date, matching: find.byType(Icon)).first,
       );
       expect(icon.color, AssistjeDesign.ink);
+    });
+
+    testWidgets('eindtijd voor de begintijd: een regel eronder en niet '
+        'opslaan; na middernacht mag wel', (tester) async {
+      Future<void> open(String from, String to) async {
+        final json = DutiesFixtures.groups();
+        final data = json['data'] as Map<String, dynamic>;
+        ((data['assignments'] as List).first as Map<String, dynamic>)
+          ..['starts_at'] = from
+          ..['ends_at'] = to;
+        await tester.pumpWidget(const SizedBox());
+        await _open(
+          tester,
+          setup: (http) => http.routes[_index] = (_) => FakeResponse(200, json),
+        );
+        await _tap(tester, _key('duties-assignment-130-edit'));
+      }
+
+      await open('20:00', '18:00');
+      expect(_key('duty-edit-form-times-error'), findsOneWidget);
+      await _tap(tester, _key('duty-edit-form-save'));
+      expect(_key('duty-edit-form-save'), findsOneWidget);
+      await closeSheet(tester);
+
+      await open('20:00', '00:30');
+      expect(_key('duty-edit-form-times-error'), findsNothing);
     });
 
     testWidgets('groep: leden als witte kaart, label in smalle hoofdletters, '
@@ -309,6 +335,18 @@ void main() {
         tester.getSize(_key('duty-group-form-save')).height,
         greaterThanOrEqualTo(52),
       );
+    });
+
+    testWidgets('groep opslaan zonder naam op een klein toestel: het veld komt '
+        'in beeld', (tester) async {
+      await _open(tester);
+      await _toGroups(tester);
+      await _tap(tester, _key('duties-group-add'));
+      tester.view.physicalSize = const Size(375 * 3, 300 * 3);
+      await tester.pumpAndSettle();
+      await _tap(tester, _key('duty-group-form-save'));
+      final message = find.text('Geef de groep een naam.');
+      expect(message.hitTestable(), findsOneWidget);
     });
 
     testWidgets('groep zonder mensen in de pool: Daan zegt het', (
