@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'seasons_fixtures.dart';
@@ -256,17 +257,10 @@ void main() {
       );
       expect(find.byType(DaanBubble), findsNothing);
 
-      final face = find.descendant(
-        of: _key('season-from'),
-        matching: _key('season-date-face'),
+      expect(
+        find.descendant(of: form, matching: find.byType(AppPickerField)),
+        findsWidgets,
       );
-      final material = tester.widget<Material>(face);
-      expect(material.color, _cream);
-      final shape = material.shape! as RoundedRectangleBorder;
-      expect(shape.side.color, AssistjeDesign.ink);
-      expect(shape.side.width, AssistjeDesign.stickerBorder);
-      expect(shape.borderRadius, BorderRadius.circular(14));
-      expect(tester.getSize(face).height, greaterThanOrEqualTo(48));
 
       final note =
           tester
@@ -283,13 +277,7 @@ void main() {
       expect(note.boxShadow, isNull);
 
       expect(tester.getSize(_key('season-save')).height, 52);
-      final cancel = find.descendant(
-        of: _key('season-cancel'),
-        matching: find.byType(SecondaryButton),
-      );
-      expect(cancel, findsOneWidget);
-      expect(tester.getSize(cancel).height, greaterThanOrEqualTo(44));
-      await _tap(tester, cancel);
+      await closeSheet(tester);
       expect(form, findsNothing);
     });
 
@@ -373,6 +361,7 @@ void main() {
       await _open(tester);
       await _tap(tester, _key('seasons-period-42'));
       final form = _key('period-form');
+      await expectNamedFields(tester);
       _expectCondLabel(tester, 'AANTAL WEDSTRIJDEN');
       expect(
         find.descendant(of: form, matching: find.byType(StickerDivider)),
@@ -405,15 +394,10 @@ void main() {
         // De sheet: tot onderaan scrollen, dan weer dicht.
         await _tap(tester, _key('seasons-edit'));
         expect(tester.takeException(), isNull);
-        final cancel = find.descendant(
-          of: _key('season-cancel'),
-          matching: find.byType(SecondaryButton),
-        );
-        await tester.ensureVisible(cancel);
+        await tester.ensureVisible(_key('season-save'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(cancel);
-        await tester.pumpAndSettle();
+        await closeSheet(tester);
 
         for (final key in [
           'seasons-mode-dates',

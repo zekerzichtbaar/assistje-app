@@ -7,7 +7,7 @@
   "agreementsEmptyManage": "Zet hier de regels voor dit seizoen neer, zodat iedereen ze kan nalezen.",
   "agreementsEmptyMember": "De trainer heeft nog geen afspraken vastgelegd.",
   "agreementsIntroAdd": "Introtekst toevoegen",
-  "agreementsIntroEdit": "Introtekst wijzigen",
+  "agreementsIntroEdit": "Introtekst bewerken",
   "agreementsIntroTitle": "Introtekst",
   "agreementsIntroDaan": "Deze tekst zet ik bovenaan de afspraken. Laat je hem leeg, dan haal ik hem weg.",
   "@agreementsIntroDaan": {
@@ -15,7 +15,7 @@
   },
   "agreementsIntroHint": "Bijv. Dit zijn onze afspraken voor dit seizoen. Niets ingewikkelds, gewoon zodat we het allemaal hetzelfde doen.",
   "agreementsFormTitleNew": "Afspraak toevoegen",
-  "agreementsFormTitleEdit": "Afspraak wijzigen",
+  "agreementsFormTitleEdit": "Afspraak bewerken",
   "agreementsFormCategory": "Waar gaat het over",
   "agreementsFormTitle": "De afspraak",
   "agreementsFormTitleHint": "Bijv. Een kwartier voor aanvang aanwezig",
@@ -24,7 +24,7 @@
   "agreementsFormBodyHint": "Waarom, of hoe het precies zit.",
   "agreementsSave": "Opslaan",
   "agreementsCreate": "Toevoegen",
-  "agreementsCancel": "Annuleer",
+  "agreementsCancel": "Annuleren",
   "agreementsDelete": "Verwijderen",
   "agreementsDeleteConfirm": "Afspraak '{title}' verwijderen?",
   "@agreementsDeleteConfirm": {

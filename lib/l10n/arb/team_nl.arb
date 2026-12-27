@@ -4,7 +4,7 @@
   "rosterRefreshFailed": "Verversen mislukt",
   "rosterEmpty": "Nog geen spelers in het team.",
   "rosterEmptyHint": "Zodra er spelers zijn, staan ze hier.",
-  "rosterCoachesTitle": "{count, plural, =1{Coach} other{Coaches}}",
+  "rosterCoachesTitle": "{count, plural, =1{Trainer} other{Trainers}}",
   "@rosterCoachesTitle": {
     "placeholders": {
       "count": {
@@ -22,7 +22,7 @@
   "playerDetailLoadError": "Speler laden mislukt",
   "playerDetailNotFound": "Deze speler bestaat niet (meer) in dit team.",
   "playerDetailCaptainBadge": "aanvoerder",
-  "playerDetailTrainerBadge": "beheerder",
+  "playerDetailTrainerBadge": "trainer",
   "playerDetailSelfBadge": "jij",
   "playerDetailFromTeam": "Van {team}",
   "@playerDetailFromTeam": {
@@ -46,10 +46,11 @@
       }
     }
   },
+  "playerDetailResultsHint": "Aanwezig bij wedstrijden met een uitslag, ook zonder speelminuten.",
   "playerDetailGoals": "Goals",
   "playerDetailAssists": "Assists",
-  "playerDetailCleanSheets": "Clean sheets",
-  "playerDetailMotm": "Speler v.d. wedstrijd",
+  "playerDetailCleanSheets": "Zonder tegendoelpunt",
+  "playerDetailMotm": "Speler van de wedstrijd",
   "playerDetailTrainingPoints": "Trainingspunten",
   "playerDetailPoints": "Punten",
   "playerDetailAces": "Aces",
@@ -71,7 +72,7 @@
     }
   },
   "playerDetailManageTitle": "Beheer",
-  "playerDetailEmail": "E-mail",
+  "playerDetailEmail": "E-mailadres",
   "playerDetailNoEmail": "Geen e-mailadres",
   "playerDetailInvite": "Account",
   "playerDetailInviteAccepted": "Actief",
@@ -97,7 +98,15 @@
       }
     }
   },
-  "playerDetailStandingAbsencesTitle": "Vaste dagen niet",
+  "playerDetailStandingAbsencesTitle": "Vaste afwezigheid",
+  "playerDetailStandingAbsencesNone": "{name} heeft geen vaste dagen doorgegeven.",
+  "@playerDetailStandingAbsencesNone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "playerDetailStandingAbsencesHint": "Trainingen op deze dagen staan voor {name} automatisch op afwezig.",
   "@playerDetailStandingAbsencesHint": {
     "placeholders": {

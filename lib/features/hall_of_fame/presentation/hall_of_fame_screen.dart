@@ -16,6 +16,7 @@ import '../../stats/presentation/widgets/stats_ui.dart';
 import '../application/hall_of_fame_controller.dart';
 import '../data/models/hall_of_fame_models.dart';
 import 'widgets/hall_of_fame_widgets.dart';
+import 'widgets/hof_milestone_sheet.dart';
 
 /// De tabs van de Ranking (`HallOfFame.tsx`).
 enum HofTab { ranking, milestones, training }
@@ -161,7 +162,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
 
     final List<Widget> body = switch (tab) {
       HofTab.ranking => _ranking(hof, profile, scorerGlyph, meId),
-      HofTab.milestones => _milestones(teamId, state),
+      HofTab.milestones => _milestones(teamId, state, profile),
       HofTab.training => [
         HofPodium(
           key: const ValueKey('hof-training-points'),
@@ -171,6 +172,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           rows: hof.topTrainingPoints,
           valueOf: (r) => r.points,
           unit: l10n.hallOfFameTrainingPointsUnit,
+          emptyHint: l10n.hallOfFameEmptyTraining,
           onOpenPlayer: _openPlayer,
           meId: meId,
         ),
@@ -186,7 +188,6 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
               keyPrefix: 'hof',
               seasons: hof.seasons,
               selectedId: hof.seasonId,
-              enabled: !state.switching,
               onSelected: (id) =>
                   _afterSwitch(_controller(teamId).selectSeason(id)),
             ),
@@ -194,7 +195,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         ),
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.only(bottom: 20 - LateProgress.height),
           child: AppTabPills<HofTab>(
             key: const ValueKey('hof-tabs'),
             fullWidth: true,
@@ -218,16 +219,12 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           ),
         ),
       ),
-      if (state.switching)
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: LinearProgressIndicator(
-              key: ValueKey('hof-switching'),
-              minHeight: 2,
-            ),
-          ),
+      SliverToBoxAdapter(
+        child: LateProgress(
+          key: const ValueKey('hof-switching'),
+          active: state.switching,
         ),
+      ),
       SliverList.separated(
         itemCount: body.length,
         itemBuilder: (context, index) => body[index],
@@ -318,9 +315,11 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           icon: PhosphorIconsDuotone.flag,
           glyph: GlyphName.flag,
           rows: flaggers,
-          valueOf: (r) => r.shifts,
-          subvalueOf: (r) => l10n.hallOfFameFlagMinutes(r.minutes),
-          unit: l10n.hallOfFameTimesUnit,
+          // Minutes first: the server sorts by them.
+          valueOf: (r) => r.minutes,
+          subvalueOf: (r) => l10n.hallOfFameFlagShifts(r.shifts),
+          unit: l10n.hallOfFameFlagUnit,
+          emptyHint: l10n.hallOfFameEmptyFlag,
           onOpenPlayer: _openPlayer,
           meId: meId,
         ),
@@ -332,13 +331,18 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
         rows: hof.topMotm,
         valueOf: (r) => r.wins,
         unit: l10n.hallOfFameTimesUnit,
+        emptyHint: l10n.hallOfFameEmptyMotm,
         onOpenPlayer: _openPlayer,
         meId: meId,
       ),
     ];
   }
 
-  List<Widget> _milestones(int teamId, HallOfFameState state) {
+  List<Widget> _milestones(
+    int teamId,
+    HallOfFameState state,
+    SportStatsProfile profile,
+  ) {
     final l10n = AppLocalizations.of(context);
     final hof = state.hallOfFame;
     final period = hof.period;
@@ -364,7 +368,6 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
                       : period.name),
           ),
           sheetTitle: l10n.hallOfFamePeriodPickerTitle,
-          enabled: !state.switching,
           selected: period?.id,
           onSelected: (id) => _selectPeriod(teamId, id),
           options: [
@@ -393,7 +396,7 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           glyph: GlyphName.trophy,
           iconColor: StatusColors.amber500,
           titles: seasonTitles,
-          onOpenPlayer: _openPlayer,
+          onOpenTitle: (title) => _openTitle(title, profile, period != null),
         ),
       // Rollende vensters horen bij geen periode: alleen in de
       // seizoensweergave (zoals de PWA).
@@ -405,19 +408,105 @@ class _HallOfFameScreenState extends ConsumerState<HallOfFameScreen> {
           glyph: GlyphName.fire,
           iconColor: StatusColors.orange500,
           titles: nowTitles,
-          onOpenPlayer: _openPlayer,
+          onOpenTitle: (title) => _openTitle(title, profile, false),
         ),
       if (period == null && hof.periodAwards.isNotEmpty)
-        HofAwardsCard(groups: hof.periodAwards, onOpenPlayer: _openPlayer),
+        HofAwardsCard(
+          groups: hof.periodAwards,
+          captions: _awardCaptions(hof),
+          onOpenAward: (award) =>
+              _openAward(award, profile, _awardCaptions(hof)),
+        ),
       HofBadgesCard(
         players: hof.playersWithBadges,
         emptyText: period == null
             ? l10n.hallOfFameBadgesEmptySeason
             : l10n.hallOfFameBadgesEmptyPeriod(period.name),
-        onOpenPlayer: _openPlayer,
+        onOpenBadge: (badge) => _openMilestone(
+          badge.key,
+          badge.icon,
+          badge.label,
+          badge.holders,
+          profile,
+          inPeriod: period != null,
+        ),
       ),
     ];
   }
+
+  void _openMilestone(
+    String key,
+    String icon,
+    String label,
+    List<HofSheetHolder>? holders,
+    SportStatsProfile profile, {
+    required bool inPeriod,
+    int minimum = 1,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final explanation = hofExplanation(
+      l10n,
+      key,
+      profile: profile,
+      inPeriod: inPeriod,
+    );
+    unawaited(
+      showHofMilestoneSheet(
+        context,
+        titleKey: key,
+        icon: icon,
+        label: label,
+        explanation: explanation != null && minimum > 1
+            ? '$explanation ${l10n.hofExplainMinimum(minimum)}'
+            : explanation,
+        holders: holders,
+        onOpenPlayer: _openPlayer,
+      ),
+    );
+  }
+
+  void _openTitle(HofTitle title, SportStatsProfile profile, bool inPeriod) {
+    _openMilestone(
+      title.key,
+      title.icon,
+      title.label,
+      hofTitleHolders(title),
+      profile,
+      inPeriod: inPeriod,
+      minimum: title.minimum,
+    );
+  }
+
+  /// The API gives a frozen award a bare number; the title with the same key
+  /// knows what it counts.
+  static Map<String, String> _awardCaptions(HallOfFame hof) => {
+    for (final title in hof.titles) title.key: ?title.caption,
+  };
+
+  void _openAward(
+    PeriodAwardWinner award,
+    SportStatsProfile profile,
+    Map<String, String> captions,
+  ) => _openMilestone(
+    award.titleKey,
+    award.icon,
+    award.label,
+    // A winner that no longer exists: only the explanation, not "nobody yet".
+    award.name.isEmpty
+        ? null
+        : [
+            (
+              person: HofPerson(
+                playerId: award.playerId,
+                name: award.name,
+                avatarUrl: award.avatarUrl,
+              ),
+              value: hofAwardValue(award, captions),
+            ),
+          ],
+    profile,
+    inPeriod: true,
+  );
 
   void _selectPeriod(int teamId, int? periodId) {
     unawaited(Haptics.selection());

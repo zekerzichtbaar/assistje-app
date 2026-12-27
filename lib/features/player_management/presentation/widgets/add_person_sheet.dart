@@ -53,24 +53,38 @@ class AddPersonActions {
 /// hoog.
 Future<AddPersonKind?> showAddPersonSheet(
   BuildContext context, {
+  required List<ManagedPlayer> players,
   required Map<String, String> positions,
   required AddPersonActions actions,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<AddPersonKind>(
     context: context,
     title: l10n.pmAddTitle,
     scrollable: true,
-    builder: (context) =>
-        _AddPersonForm(positions: positions, actions: actions),
+    guard: guard,
+    builder: (context) => _AddPersonForm(
+      players: players,
+      positions: positions,
+      actions: actions,
+      guard: guard,
+    ),
   );
 }
 
 class _AddPersonForm extends StatefulWidget {
-  const _AddPersonForm({required this.positions, required this.actions});
+  const _AddPersonForm({
+    required this.players,
+    required this.positions,
+    required this.actions,
+    required this.guard,
+  });
 
+  final List<ManagedPlayer> players;
   final Map<String, String> positions;
   final AddPersonActions actions;
+  final SheetGuard guard;
 
   @override
   State<_AddPersonForm> createState() => _AddPersonFormState();
@@ -91,6 +105,18 @@ class _AddPersonFormState extends State<_AddPersonForm> {
   bool _busy = false;
   Map<String, String> _fieldErrors = const {};
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Name and address are the typing work; a lone tick is quickly redone.
+    widget.guard.unsaved = () =>
+        _name.text.trim().isNotEmpty || _email.text.trim().isNotEmpty;
+  }
+
+  Future<void> _openTeamLink() async {
+    if (await widget.guard.mayClose(context)) widget.actions.openTeamLink();
+  }
 
   @override
   void dispose() {
@@ -182,11 +208,13 @@ class _AddPersonFormState extends State<_AddPersonForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TeamLinkHint(onOpen: widget.actions.openTeamLink),
+        _TeamLinkHint(onOpen: _openTeamLink),
         const SizedBox(height: 18),
         Center(
           child: AppTabPills<AddPersonKind>(
             key: const ValueKey('pm-add-tabs'),
+            // All four in view on a narrow phone, CSV included.
+            sidePadding: 8,
             tabs: [
               AppTabPill(
                 value: AddPersonKind.player,
@@ -245,18 +273,20 @@ class _AddPersonFormState extends State<_AddPersonForm> {
     return [
       if (error != null)
         pmFormError(context, error, key: const ValueKey('pm-add-error')),
-      PmFieldLabel(l10n.pmFieldName),
-      TextField(
-        key: const ValueKey('pm-add-name'),
-        controller: _name,
-        maxLength: 120,
-        enabled: !_busy,
-        textCapitalization: TextCapitalization.words,
-        autocorrect: false,
-        decoration: InputDecoration(
-          counterText: '',
-          errorText: _fieldErrors['name'],
-          errorStyle: errorStyle,
+      PmFieldLabel(
+        l10n.pmFieldName,
+        field: TextField(
+          key: const ValueKey('pm-add-name'),
+          controller: _name,
+          maxLength: 120,
+          enabled: !_busy,
+          textCapitalization: TextCapitalization.words,
+          autocorrect: false,
+          decoration: InputDecoration(
+            counterText: '',
+            errorText: _fieldErrors['name'],
+            errorStyle: errorStyle,
+          ),
         ),
       ),
       pmPart(),
@@ -272,18 +302,20 @@ class _AddPersonFormState extends State<_AddPersonForm> {
         ),
       if (_needsEmail) ...[
         const SizedBox(height: 14),
-        PmFieldLabel(l10n.pmFieldEmail),
-        TextField(
-          key: const ValueKey('pm-add-email'),
-          controller: _email,
-          enabled: !_busy,
-          maxLength: 255,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: _fieldErrors['email'],
-            errorStyle: errorStyle,
+        PmFieldLabel(
+          l10n.pmFieldEmail,
+          field: TextField(
+            key: const ValueKey('pm-add-email'),
+            controller: _email,
+            enabled: !_busy,
+            maxLength: 255,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(
+              counterText: '',
+              errorText: _fieldErrors['email'],
+              errorStyle: errorStyle,
+            ),
           ),
         ),
       ],
@@ -316,21 +348,25 @@ class _AddPersonFormState extends State<_AddPersonForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PmFieldLabel(l10n.pmFieldShirt),
-                TextField(
-                  key: const ValueKey('pm-add-shirt'),
-                  controller: _shirt,
-                  enabled: !_busy,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(2),
-                  ],
-                  decoration: InputDecoration(
-                    hintText: l10n.pmOptional,
-                    errorText: _fieldErrors['shirt_number'],
-                    errorStyle: errorStyle,
-                    errorMaxLines: 3,
+                PmFieldLabel(
+                  l10n.pmFieldShirt,
+                  field: TextField(
+                    key: const ValueKey('pm-add-shirt'),
+                    // Room for [ShirtTakenNote] above the keyboard.
+                    scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 72),
+                    controller: _shirt,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
+                    ],
+                    decoration: InputDecoration(
+                      hintText: l10n.pmOptional,
+                      errorText: _fieldErrors['shirt_number'],
+                      errorStyle: errorStyle,
+                      errorMaxLines: 3,
+                    ),
                   ),
                 ),
               ],
@@ -342,15 +378,17 @@ class _AddPersonFormState extends State<_AddPersonForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  PmFieldLabel(l10n.pmFieldPosition),
-                  PositionDropdown(
-                    key: const ValueKey('pm-add-position'),
-                    positions: widget.positions,
-                    value: _position,
-                    errorText: _fieldErrors['position'],
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() => _position = value),
+                  PmFieldLabel(
+                    l10n.pmFieldPosition,
+                    field: PositionDropdown(
+                      key: const ValueKey('pm-add-position'),
+                      positions: widget.positions,
+                      value: _position,
+                      errorText: _fieldErrors['position'],
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _position = value),
+                    ),
                   ),
                 ],
               ),
@@ -358,6 +396,7 @@ class _AddPersonFormState extends State<_AddPersonForm> {
           ],
         ],
       ),
+      ShirtTakenNote(shirt: _shirt, players: widget.players),
       pmPart(),
       StickerCheckTile(
         key: const ValueKey('pm-add-guest'),

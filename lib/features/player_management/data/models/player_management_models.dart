@@ -5,7 +5,7 @@ part 'player_management_models.g.dart';
 
 /// Uitnodigingsstand van een speler of toeschouwer (`invite_status`).
 enum InviteStatus {
-  /// Geen account.
+  /// Nog niet uitgenodigd. Er kan al wel een `user_id` zijn (uit een CSV).
   none,
 
   /// Uitgenodigd, nog niet geaccepteerd.
@@ -96,7 +96,7 @@ abstract class ManagedPlayer with _$ManagedPlayer {
       _$ManagedPlayerFromJson(json);
 
   /// Heeft een account (rol en bevoegdheden kunnen alleen dan).
-  bool get hasAccount => userId != null;
+  bool get hasAccount => userId != null && inviteStatus != InviteStatus.none;
 
   bool hasAbility(String ability) => abilities.contains(ability);
 }
@@ -117,6 +117,11 @@ abstract class ManagedTrainer with _$ManagedTrainer {
     /// Zit op de native app (een toestel-token). Los van [pushStatus], die
     /// ook webpush telt. `null` bij een oudere server die het nog niet stuurt.
     bool? hasNativeApp,
+
+    /// Missing on an older server, which adds a trainer right away.
+    @JsonKey(unknownEnumValue: InviteStatus.unknown)
+    @Default(InviteStatus.accepted)
+    InviteStatus inviteStatus,
   }) = _ManagedTrainer;
 
   factory ManagedTrainer.fromJson(Map<String, dynamic> json) =>
@@ -150,6 +155,20 @@ abstract class TeamLink with _$TeamLink {
       _$TeamLinkFromJson(json);
 }
 
+/// A removed player who can still be brought back (`removed_players[]`).
+@freezed
+abstract class RemovedPlayer with _$RemovedPlayer {
+  const factory RemovedPlayer({
+    required int id,
+    @Default('') String name,
+    int? shirtNumber,
+    required DateTime restorableUntil,
+  }) = _RemovedPlayer;
+
+  factory RemovedPlayer.fromJson(Map<String, dynamic> json) =>
+      _$RemovedPlayerFromJson(json);
+}
+
 /// `GET teams/{team}/players`: het hele beheeroverzicht.
 @freezed
 abstract class PlayerManagement with _$PlayerManagement {
@@ -161,6 +180,10 @@ abstract class PlayerManagement with _$PlayerManagement {
     @JsonKey(unknownEnumValue: TeamLinkState.unknown)
     @Default(TeamLinkState.active)
     TeamLinkState teamLinkState,
+
+    /// Removed by the trainer and still to be brought back. `null` on an older
+    /// server, which cannot do that.
+    List<RemovedPlayer>? removedPlayers,
   }) = _PlayerManagement;
 
   factory PlayerManagement.fromJson(Map<String, dynamic> json) =>

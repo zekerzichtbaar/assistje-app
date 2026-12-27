@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../../core/session/models/automatic_fines.dart';
+
 part 'settings_models.freezed.dart';
 part 'settings_models.g.dart';
 
@@ -369,6 +371,7 @@ abstract class TeamSettings with _$TeamSettings {
     @Default(GuestSettings()) GuestSettings guests,
     @Default(TrainingPointsSettings()) TrainingPointsSettings trainingPoints,
     @Default(PeriodSettings()) PeriodSettings period,
+    @Default(AutomaticFines()) AutomaticFines automaticFines,
   }) = _TeamSettings;
 
   factory TeamSettings.fromJson(Map<String, dynamic> json) =>

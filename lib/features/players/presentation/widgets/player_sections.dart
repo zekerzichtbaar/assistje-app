@@ -185,6 +185,9 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    // Only the days that are really off: a white "dinsdag" under this heading
+    // reads as off too.
+    final days = absences.choices.where(absences.isAbsentOn).toList();
 
     return RosterSectionCard(
       key: const ValueKey('player-standing-absences'),
@@ -198,22 +201,25 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l10n.playerDetailStandingAbsencesHint(name),
+                days.isEmpty
+                    ? l10n.playerDetailStandingAbsencesNone(name)
+                    : l10n.playerDetailStandingAbsencesHint(name),
                 style: TextStyle(fontSize: 13, color: t.muted),
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final weekday in absences.choices)
-                    _DayTag(
-                      key: ValueKey('player-absence-day-$weekday'),
-                      label: weekdayName(weekday),
-                      absent: absences.isAbsentOn(weekday),
-                    ),
-                ],
-              ),
+              if (days.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final weekday in days)
+                      _DayTag(
+                        key: ValueKey('player-absence-day-$weekday'),
+                        label: weekdayName(weekday),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -222,50 +228,53 @@ class PlayerStandingAbsencesCard extends StatelessWidget {
   }
 }
 
-/// Een vaste dag op het spelerdetail: een pil met inkrand, roze als de speler
-/// dan nooit kan (afwezig, nooit rood), anders wit. Alleen informatie, dus geen
-/// schaduw; de speler zet het zelf op Profiel.
+/// Een vaste dag op het spelerdetail: een roze pil met inkrand (afwezig, nooit
+/// rood). Alleen informatie, dus geen schaduw; de speler zet het zelf op
+/// Profiel.
 class _DayTag extends StatelessWidget {
-  const _DayTag({super.key, required this.label, required this.absent});
+  const _DayTag({super.key, required this.label});
 
   final String label;
-  final bool absent;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: absent,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 32),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: absent ? AssistjeDesign.chosenAbsent : Colors.white,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
-        ),
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 32),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    decoration: BoxDecoration(
+      color: AssistjeDesign.chosenAbsent,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
       ),
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AssistjeDesign.ink,
-          ),
+    ),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: AssistjeDesign.ink,
         ),
       ),
     ),
   );
 }
 
-/// Badges (emoji + label, en hoe vaak).
+/// Badges (emoji + label). Een tik legt uit hoe je hem haalt.
 class PlayerAchievementsCard extends StatelessWidget {
-  const PlayerAchievementsCard({super.key, required this.achievements});
+  const PlayerAchievementsCard({
+    super.key,
+    required this.achievements,
+    required this.onOpen,
+  });
 
   final List<Achievement> achievements;
+
+  /// Opens the explanation of one achievement.
+  final ValueChanged<Achievement> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -277,60 +286,56 @@ class PlayerAchievementsCard extends StatelessWidget {
       title: l10n.playerDetailAchievementsTitle,
       children: [
         Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           child: Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final a in achievements)
-                Tooltip(
-                  message: a.detail ?? a.label,
-                  child: Container(
-                    key: ValueKey('player-achievement-${a.key}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    // Een crème pil met inkrand, zonder schaduw (hij toont
-                    // alleen).
-                    decoration: BoxDecoration(
-                      color: t.raised,
-                      borderRadius: BorderRadius.circular(
-                        AssistjeTokens.radiusFull,
-                      ),
-                      border: Border.all(
-                        color: AssistjeDesign.ink,
-                        width: AssistjeDesign.stickerBorder,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // De getekende titel (`TitleIcon`).
-                        TitleIcon(titleKey: a.key, emoji: a.icon, size: 18),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            a.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: t.ink,
-                            ),
+                Semantics(
+                  button: true,
+                  child: TapArea(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onOpen(a),
+                    // Room around the pill: a tap target of 44.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Container(
+                        key: ValueKey('player-achievement-${a.key}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        // Een crème pil met inkrand, zonder schaduw.
+                        decoration: BoxDecoration(
+                          color: t.raised,
+                          borderRadius: BorderRadius.circular(
+                            AssistjeTokens.radiusFull,
+                          ),
+                          border: Border.all(
+                            color: AssistjeDesign.ink,
+                            width: AssistjeDesign.stickerBorder,
                           ),
                         ),
-                        if (a.count > 1) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.playerDetailTimes(a.count),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: t.inkSoft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // De getekende titel (`TitleIcon`).
+                            TitleIcon(titleKey: a.key, emoji: a.icon, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                a.label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: t.ink,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ],
+                            // The server already puts the score in the label.
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -446,51 +451,54 @@ class PlayerInjuryCard extends StatelessWidget {
       key: const ValueKey('player-injury'),
       tint: injured ? AssistjeDesign.chosenAbsent : null,
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      child: MergeSemantics(
-        child: Row(
-          children: [
-            const Glyph(
-              GlyphName.injury,
-              key: ValueKey('player-injury-glyph'),
-              size: 26,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    injured
-                        ? l10n.playerInjuryActive(player.name)
-                        : l10n.playerInjuryTitle,
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    player.hasAccount
-                        ? l10n.playerInjuryBodyAccount(player.name)
-                        : l10n.playerInjuryBody,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.35,
-                      color: injured ? t.inkSoft : t.muted,
-                    ),
-                  ),
-                ],
+      child: SwitchRowTap(
+        onTap: () => onChanged(!injured),
+        child: MergeSemantics(
+          child: Row(
+            children: [
+              const Glyph(
+                GlyphName.injury,
+                key: ValueKey('player-injury-glyph'),
+                size: 26,
               ),
-            ),
-            const SizedBox(width: 12),
-            StickerSwitch(
-              key: const ValueKey('player-injury-switch'),
-              value: injured,
-              onChanged: onChanged,
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      injured
+                          ? l10n.playerInjuryActive(player.name)
+                          : l10n.playerInjuryTitle,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                        color: t.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      player.hasAccount
+                          ? l10n.playerInjuryBodyAccount(player.name)
+                          : l10n.playerInjuryBody,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: injured ? t.inkSoft : t.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              StickerSwitch(
+                key: const ValueKey('player-injury-switch'),
+                value: injured,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
         ),
       ),
     );

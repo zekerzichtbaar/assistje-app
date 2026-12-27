@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
@@ -168,7 +169,7 @@ void main() {
       'kind': 'issue',
     });
     expect(find.text('Wat is er?'), findsNothing);
-    expect(find.text('Bedankt! Je melding staat erin.'), findsOneWidget);
+    expect(find.text('Bedankt! Je feedback is verstuurd.'), findsOneWidget);
     expect(find.byKey(const ValueKey('feedback-item-89')), findsOneWidget);
     await _drainToast(tester);
   });
@@ -263,6 +264,7 @@ void main() {
     );
 
     await _tap(tester, find.byKey(const ValueKey('feedback-reply-88')));
+    await expectNamedFields(tester);
     await tester.enterText(
       find.byKey(const ValueKey('feedback-reply-body-88')),
       'Nog steeds.',
@@ -334,5 +336,19 @@ void main() {
     expect(issue.name, GlyphName.oops);
     // Opgelost houdt het groene vinkje.
     expect(find.byKey(const ValueKey('feedback-item-87-glyph')), findsNothing);
+  });
+
+  testWidgets('half ingevulde feedback wegtikken vraagt eerst', (tester) async {
+    await _open(tester);
+    await tester.tap(find.byKey(const ValueKey('feedback-create')));
+    await tester.pumpAndSettle();
+    final body = find.byKey(const ValueKey('feedback-compose-body'));
+    await tester.enterText(body, 'De knop doet niets');
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-discard-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('De knop doet niets'), findsOneWidget);
   });
 }

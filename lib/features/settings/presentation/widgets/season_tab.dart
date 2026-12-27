@@ -1,21 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../profile/presentation/widgets/settings_group.dart';
+import '../../../seasons/presentation/widgets/seasons_ui.dart';
 import '../../data/models/settings_models.dart';
 import 'settings_ui.dart';
-
-/// `2026-08-01` → `1 aug.` (`DATE_FMT` in SeasonTab.tsx); `?` als leeg.
-String formatSettingsDate(String? iso) {
-  if (iso == null || iso.isEmpty) return '?';
-  final date = DateTime.tryParse(iso);
-  if (date == null) return iso;
-  return DateFormat('d MMM', 'nl').format(date);
-}
 
 /// Seizoen en periodes, alleen-lezen: wijzigen gebeurt op `/seasons`
 /// (de PWA-tab Seizoen).
@@ -63,8 +55,8 @@ class SettingsSeasonTab extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
                     l10n.settingsSeasonRange(
-                      formatSettingsDate(p.seasonStartsOn),
-                      formatSettingsDate(p.seasonEndsOn),
+                      formatSeasonDate(p.seasonStartsOn),
+                      formatSeasonDate(p.seasonEndsOn),
                       p.seasonMatchCount,
                     ),
                     style: SettingsRow.boardDetailStyle(t),
@@ -180,9 +172,9 @@ class _PeriodTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final range = row.endsOn == null
-        ? l10n.settingsPeriodFrom(formatSettingsDate(row.startsOn))
-        : '${formatSettingsDate(row.startsOn)} – '
-              '${formatSettingsDate(row.endsOn)}';
+        ? l10n.settingsPeriodFrom(formatSeasonDate(row.startsOn))
+        : '${formatSeasonDate(row.startsOn)} – '
+              '${formatSeasonDate(row.endsOn)}';
     final played = row.targetMatches == null
         ? l10n.settingsPeriodPlayed(row.playedMatches)
         : l10n.settingsPeriodPlayedOf(row.playedMatches, row.targetMatches!);

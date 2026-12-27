@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../agenda/application/agenda_controller.dart';
+import '../../event/application/event_detail_controller.dart';
 import '../../players/application/player_detail_controller.dart';
+import '../../stats/application/stats_controller.dart';
 import '../../team/application/roster_controller.dart';
 import '../data/csv_file_picker.dart';
 import '../data/models/player_import_result.dart';
@@ -123,11 +128,34 @@ class PlayerManagementController extends AsyncNotifier<PlayerManagementState> {
     return (result: result, error: null);
   }
 
-  Future<Object?> updatePlayer(int playerId, PlayerUpdate update) =>
-      _writeRow(() => _repository.updatePlayer(teamId, playerId, update));
+  /// Also gives where the link went that confirms a new address.
+  Future<({Object? error, String? emailClaimSentTo})> updatePlayer(
+    int playerId,
+    PlayerUpdate update,
+  ) async {
+    String? sentTo;
+    final error = await _writeRow(() async {
+      final saved = await _repository.updatePlayer(teamId, playerId, update);
+      sentTo = saved.emailClaimSentTo;
+      return saved.player;
+    });
+    return (error: error, emailClaimSentTo: sentTo);
+  }
 
   Future<Object?> deletePlayer(int playerId) =>
       _writeAndRefetch(() => _repository.deletePlayer(teamId, playerId));
+
+  /// Brings back a removed player. Also gives the player as they came back:
+  /// without a number when someone else has it by now.
+  Future<({ManagedPlayer? player, Object? error})> restorePlayer(
+    int playerId,
+  ) async {
+    ManagedPlayer? player;
+    final error = await _writeAndRefetch(() async {
+      player = await _repository.restorePlayer(teamId, playerId);
+    });
+    return (player: player, error: error);
+  }
 
   /// Vaste aanvoerder aan/uit. Eén per team: aan haalt hem bij de vorige weg.
   Future<Object?> setCaptain(int playerId, {required bool captain}) => _toggle(
@@ -195,12 +223,18 @@ class PlayerManagementController extends AsyncNotifier<PlayerManagementState> {
   Future<Object?> resendPlayerInvite(int playerId) =>
       _writeRow(() => _repository.resendPlayerInvite(teamId, playerId));
 
+  Future<Object?> revokePlayerInvite(int playerId) =>
+      _writeRow(() => _repository.revokePlayerInvite(teamId, playerId));
+
   // Trainers -----------------------------------------------------------------
 
   Future<Object?> addTrainer({required String name, required String email}) =>
       _writeAndRefetch(
         () => _repository.addTrainer(teamId, name: name, email: email),
       );
+
+  Future<Object?> resendTrainerInvite(int userId) =>
+      _writeAndRefetch(() => _repository.resendTrainerInvite(teamId, userId));
 
   Future<Object?> removeTrainer(int userId) =>
       _writeAndRefetch(() => _repository.removeTrainer(teamId, userId));
@@ -317,19 +351,28 @@ class PlayerManagementController extends AsyncNotifier<PlayerManagementState> {
   }
 
   void _noteForbidden(Object error) {
-    if (error is! ForbiddenException || !ref.mounted) return;
+    if (!ref.mounted) return;
+    // Someone who accepted an invitation has the id of their own account now.
+    if (error is NotFoundException) unawaited(refresh());
+    if (error is! ForbiddenException) return;
     final current = state.value;
     if (current != null && !current.writesForbidden) {
       state = AsyncData(current.copyWith(writesForbidden: true));
     }
   }
 
-  /// `/team` en een open spelerpagina tonen dezelfde mensen.
+  /// `/team`, Statistieken en een open spelerpagina tonen dezelfde mensen.
   void _invalidateOthers(int? playerId) {
     if (!ref.mounted) return;
-    ref.invalidate(rosterControllerProvider(teamId));
+    ref
+      ..invalidate(rosterControllerProvider(teamId))
+      ..invalidate(statsControllerProvider);
     if (playerId == null) {
-      ref.invalidate(playerDetailControllerProvider);
+      // Someone came or went: the counts of what is coming change too.
+      ref
+        ..invalidate(playerDetailControllerProvider)
+        ..invalidate(agendaControllerProvider)
+        ..invalidate(eventDetailControllerProvider);
     } else {
       ref.invalidate(
         playerDetailControllerProvider((teamId: teamId, playerId: playerId)),

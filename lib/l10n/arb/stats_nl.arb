@@ -72,11 +72,11 @@
     }
   },
   "statsSortOverview": "Overzicht",
-  "statsSortAttendanceMatch": "Aanwez. wedstr.",
-  "statsSortAttendanceTraining": "Aanwez. training",
+  "statsSortAttendanceMatch": "Aanwezig wedstrijd",
+  "statsSortAttendanceTraining": "Aanwezig training",
   "statsSortMatches": "Wedstrijden",
   "statsSortMinutes": "Speelminuten",
-  "statsSortMinutesPerMatch": "Min. per wedstrijd",
+  "statsSortMinutesPerMatch": "Minste speeltijd",
   "statsSortGoals": "Goals",
   "statsSortAssists": "Assists",
   "statsSortFlagMinutes": "Vlag-minuten",
@@ -103,9 +103,14 @@
       }
     }
   },
-  "statsTileMatches": "wedstrijden",
-  "statsTileFlag": "vlag",
-  "statsTileFlagShifts": "vlag · {count}×",
+  "statsTileMatches": "gespeeld",
+  "statsFormPresent": "erbij",
+  "statsFormAbsent": "afwezig",
+  "statsFormNonplay": "kijkt",
+  "statsFormPending": "geen antwoord",
+  "statsFormShapes": "Rond is een wedstrijd, vierkant een training.",
+  "statsTileFlag": "min vlag",
+  "statsTileFlagShifts": "min vlag · {count}×",
   "@statsTileFlagShifts": {
     "placeholders": {
       "count": {
@@ -158,7 +163,7 @@
       }
     }
   },
-  "statsExport": "Exporteer",
+  "statsExport": "Exporteren",
   "statsExportFailed": "Exporteren mislukt",
   "statsEmptyTitle": "Nog geen statistieken",
   "statsEmptyDescription": "Zodra er wedstrijden en trainingen zijn geweest, staan hier de cijfers per speler.",
@@ -232,11 +237,12 @@
   "hallOfFameAcesUnit": "aces",
   "hallOfFameBlocks": "Meeste blocks",
   "hallOfFameBlocksUnit": "blocks",
-  "hallOfFameFlaggers": "Top vlaggers",
-  "hallOfFameFlagMinutes": "· {minutes} min",
-  "@hallOfFameFlagMinutes": {
+  "hallOfFameFlaggers": "Vlag-minuten",
+  "hallOfFameFlagUnit": "min",
+  "hallOfFameFlagShifts": "{shifts, plural, =1{1 keer} other{{shifts} keer}}",
+  "@hallOfFameFlagShifts": {
     "placeholders": {
-      "minutes": {
+      "shifts": {
         "type": "int"
       }
     }
@@ -246,6 +252,17 @@
   "hallOfFameTrainingPoints": "Trainingspunten",
   "hallOfFameTrainingPointsUnit": "pt",
   "hallOfFameLeaderboardEmpty": "Nog niemand op dit podium.",
+  "hallOfFameEmptyMost": "Hier komt wie de meeste {what} heeft.",
+  "@hallOfFameEmptyMost": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "hallOfFameEmptyFlag": "Hier komt wie het langst grensrechter was.",
+  "hallOfFameEmptyTraining": "Punten geeft de trainer bij de partijvorm van een training.",
+  "hallOfFameEmptyMotm": "Hier komt wie na een wedstrijd de meeste stemmen krijgt.",
   "hallOfFamePlace": "{rank}e",
   "@hallOfFamePlace": {
     "description": "Plaats op het podium, kort: 1e, 2e, 3e.",
@@ -287,5 +304,223 @@
   "hallOfFameOwnGoalNobody": "Nog niemand. Houden zo.",
   "@hallOfFameOwnGoalNobody": {
     "description": "Sven van Beek-bokaal (meeste eigen doelpunten) zonder winnaar: een knipoog"
-  }
+  },
+  "hofScopeSeason": "het seizoen",
+  "@hofScopeSeason": {
+    "description": "Ingevuld als {scope} in de uitleg bij titels en prestaties"
+  },
+  "hofScopePeriod": "de periode",
+  "@hofScopePeriod": {
+    "description": "Ingevuld als {scope} in de uitleg bij titels en prestaties"
+  },
+  "hofHoldersNow": "Wie heeft hem?",
+  "@hofHoldersNow": {
+    "description": "Kop boven de houders in het uitlegvenster"
+  },
+  "hofExplainMinimum": "Telt vanaf {minimum} keer.",
+  "@hofExplainMinimum": {
+    "description": "Achter de uitleg van een titel met een drempel",
+    "placeholders": {
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainTopscorer": "Voor wie in {scope} de meeste {goals} maakt.",
+  "@hofExplainTopscorer": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "goals": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainMvp": "Voor wie in {scope} de meeste {goals} en {assists} bij elkaar heeft.",
+  "@hofExplainMvp": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "goals": {
+        "type": "String"
+      },
+      "assists": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainStreak": "Voor de langste reeks keren op rij aanwezig in {scope}. Ben je er een keer niet, dan begint je reeks opnieuw. Je record blijft staan.",
+  "@hofExplainStreak": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainStreakPeriod": "Voor de langste reeks keren op rij aanwezig in de periode. De reeks mag al eerder begonnen zijn. Ben je er een keer niet, dan begint je reeks opnieuw.",
+  "hofExplainTrainings": "Voor wie in {scope} bij de meeste trainingen aanwezig is.",
+  "@hofExplainTrainings": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainMatches": "Voor wie in {scope} bij de meeste wedstrijden aanwezig is.",
+  "@hofExplainMatches": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainFireworks": "Voor wie in {scope} de meeste {goals} maakt in één wedstrijd.",
+  "@hofExplainFireworks": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "goals": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainBench": "Voor wie er wel bij was, maar in {scope} de meeste minuten niet speelde. Alleen wedstrijden met een opstelling tellen mee.",
+  "@hofExplainBench": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainOwnGoals": "Voor wie in {scope} de meeste eigen doelpunten maakt. Een knipoog, geen prestatie.",
+  "@hofExplainOwnGoals": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainPoints": "Voor wie in {scope} de meeste punten heeft in de statistieken na de wedstrijd.",
+  "@hofExplainPoints": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainAces": "Voor wie in {scope} de meeste aces heeft in de statistieken na de wedstrijd.",
+  "@hofExplainAces": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainBlocks": "Voor wie in {scope} de meeste blocks heeft in de statistieken na de wedstrijd.",
+  "@hofExplainBlocks": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainFinesOpen": "Voor wie het hoogste bedrag aan boetes heeft in de lopende boeteperiode.",
+  "hofExplainFinesPeriod": "Voor wie in de periode het hoogste bedrag aan boetes kreeg.",
+  "hofExplainRegular": "Voor wie in 90 dagen bij de meeste trainingen aanwezig is.",
+  "hofExplainOnARoll": "Voor wie de meeste {goals} maakt in de laatste vijf wedstrijden van het team.",
+  "@hofExplainOnARoll": {
+    "placeholders": {
+      "goals": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainHattrick": "Maak drie of meer {goals} in één wedstrijd.",
+  "@hofExplainHattrick": {
+    "placeholders": {
+      "goals": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainGoat": "Maak in {scope} minstens {count} {goals}.",
+  "@hofExplainGoat": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "goals": {
+        "type": "String"
+      }
+    }
+  },
+  "hofExplainMotm": "Word speler van de wedstrijd: krijg na een wedstrijd de meeste stemmen.",
+  "hofExplainFlag": "Sta in {scope} minstens {count} keer als grensrechter langs de lijn.",
+  "@hofExplainFlag": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainEager": "Wees minstens {count} keer op rij aanwezig.",
+  "@hofExplainEager": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainGhost": "Mis minstens {count} trainingen op rij.",
+  "@hofExplainGhost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainBully": "Heb het hoogste bedrag aan boetes op het moment dat een boeteperiode wordt afgesloten.",
+  "hofExplainWall": "Wees in {scope} minstens {count} keer aanwezig bij een wedstrijd zonder tegendoelpunt.",
+  "@hofExplainWall": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainButcher": "Verzamel in {scope} minstens {count} kaartpunten. Een gele kaart telt voor 1, een rode voor 3.",
+  "@hofExplainButcher": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainButcherGreen": "Verzamel in {scope} minstens {count} kaartpunten. Een groene of gele kaart telt voor 1, een rode voor 3.",
+  "@hofExplainButcherGreen": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hofExplainTiger": "Wees een hele kalendermaand bij elke training. Het moeten er minstens vier zijn."
 }

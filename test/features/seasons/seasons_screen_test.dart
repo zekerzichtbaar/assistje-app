@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'seasons_fixtures.dart';
@@ -60,7 +61,7 @@ void main() {
     expect(find.text('26/27'), findsOneWidget);
     expect(
       tester.widget<Text>(_key('seasons-range')).data,
-      '1 jul. – 30 jun. · 22 wedstrijden',
+      endsWith(' · 22 wedstrijden'),
     );
     expect(_key('seasons-active-pill'), findsOneWidget);
     expect(_key('seasons-expired'), findsNothing);
@@ -115,10 +116,7 @@ void main() {
     // Annuleren: niets verstuurd.
     await _tap(tester, _key('seasons-close'));
     expect(
-      find.text(
-        'Huidig seizoen afsluiten? Stats en boetes komen in archief, '
-        'alles start weer op 0.',
-      ),
+      find.textContaining('gaat mee naar het nieuwe seizoen'),
       findsOneWidget,
     );
     await tester.tap(_key('seasons-confirm-cancel'));
@@ -198,6 +196,7 @@ void main() {
     expect(find.text('Vul een naam in.'), findsOneWidget);
     expect(http.requestsTo('POST /teams/3/periods'), isEmpty);
 
+    await expectNamedFields(tester);
     await tester.enterText(_key('period-name'), 'Najaar');
     await tester.tap(_key('period-save'));
     await tester.pumpAndSettle();

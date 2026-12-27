@@ -234,10 +234,10 @@ void main() {
     });
 
     expect(
-      await controller.updatePlayer(
+      (await controller.updatePlayer(
         12,
         const PlayerUpdate(name: 'Linda Langer'),
-      ),
+      )).error,
       isNull,
     );
     expect(player(12).name, 'Linda Langer');

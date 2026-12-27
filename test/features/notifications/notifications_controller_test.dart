@@ -1,4 +1,5 @@
 import 'package:assistje/core/api/api_exception.dart';
+import 'package:assistje/core/auth/auth_controller.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/features/notifications/application/notification_preferences_controller.dart';
 import 'package:assistje/features/notifications/application/notifications_controller.dart';
@@ -28,7 +29,7 @@ void main() {
     backend.http.on(
       'GET /me',
       200,
-      ApiFixtures.meResponse(teams: [ApiFixtures.membership(unread: 2)]),
+      ApiFixtures.meResponse(teams: [ApiFixtures.membership(unread: 1)]),
     );
     setup(backend.http);
     container = backend.container();
@@ -49,6 +50,55 @@ void main() {
 
     NotificationsState state() =>
         container.read(notificationsControllerProvider(3)).requireValue;
+
+    test('andere gebruiker: nooit de lijst van de vorige', () async {
+      await boot((http) => http.on(_list, 200, NotificationFixtures.page()));
+      final provider = notificationsControllerProvider(3);
+      final first = container.listen(provider, (_, _) {});
+      await container.read(provider.future);
+      first.close();
+
+      container
+          .read(authControllerProvider.notifier)
+          .handleUnauthorized(expired: false);
+      await pumpEventQueue();
+      await container.read(authControllerProvider.notifier).adoptToken('9|b');
+      await container.read(meProvider.future);
+      backend.http.on(_list, 500, {'message': 'Kapot'});
+
+      final seen = <NotificationsState?>[];
+      container.listen(
+        provider,
+        (_, next) => seen.add(next.value),
+        fireImmediately: true,
+      );
+      await pumpEventQueue();
+      expect(seen.nonNulls, isEmpty);
+      expect(container.read(provider).hasError, isTrue);
+    });
+
+    test('opnieuw openen houdt de bijgeladen pagina\'s', () async {
+      final controller = await start((http) {
+        http.routes[_list] = (request) {
+          final second = request.options.uri.queryParameters['page'] == '2';
+          return FakeResponse(
+            200,
+            NotificationFixtures.page(
+              items: NotificationFixtures.many(20, offset: second ? 20 : 0),
+              currentPage: second ? 2 : 1,
+              lastPage: 3,
+              total: 60,
+            ),
+          );
+        };
+      });
+      await controller.loadMore();
+      container.invalidate(notificationsControllerProvider(3));
+      await container.read(notificationsControllerProvider(3).future);
+      expect(state().items, hasLength(40));
+      expect(state().page, 2);
+      expect(state().hasMore, isTrue);
+    });
 
     test('bladert met ?page= en plakt zonder dubbelen', () async {
       final controller = await start((http) {

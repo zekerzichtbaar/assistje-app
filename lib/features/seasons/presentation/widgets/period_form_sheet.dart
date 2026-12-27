@@ -28,16 +28,19 @@ Future<bool?> showPeriodFormSheet(
   DateTime? defaultTo,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
     title: period == null ? l10n.seasonsPeriodAdd : l10n.seasonsPeriodEditTitle,
     scrollable: true,
+    guard: guard,
     builder: (context) => _PeriodForm(
       period: period,
       mode: mode,
       onSubmit: onSubmit,
       defaultFrom: defaultFrom,
       defaultTo: defaultTo,
+      guard: guard,
     ),
   );
 }
@@ -49,6 +52,7 @@ class _PeriodForm extends StatefulWidget {
     required this.onSubmit,
     this.defaultFrom,
     this.defaultTo,
+    required this.guard,
   });
 
   final SeasonPeriod? period;
@@ -56,6 +60,7 @@ class _PeriodForm extends StatefulWidget {
   final Future<Object?> Function(PeriodInput input) onSubmit;
   final DateTime? defaultFrom;
   final DateTime? defaultTo;
+  final SheetGuard guard;
 
   @override
   State<_PeriodForm> createState() => _PeriodFormState();
@@ -79,6 +84,17 @@ class _PeriodFormState extends State<_PeriodForm> {
   String? _targetError;
   Object? _error;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final (name, target, from, to) = (_name.text, _target.text, _from, _to);
+    widget.guard.unsaved = () =>
+        _name.text != name ||
+        _target.text != target ||
+        _from != from ||
+        _to != to;
+  }
 
   bool get _isNew => widget.period == null;
 
@@ -199,7 +215,6 @@ class _PeriodFormState extends State<_PeriodForm> {
     final datesError = _datesError;
 
     // Label in cond 12 (6 tot het veld).
-    List<Widget> label(String text) => [SettingsFieldLabel(text)];
     final errorStyle = SettingsHint.boardErrorStyle(context);
     // Naam | datums | aantal, gescheiden door een stippellijn.
     final gap = seasonsSheetGap(context);
@@ -215,19 +230,21 @@ class _PeriodFormState extends State<_PeriodForm> {
               formError,
               key: const ValueKey('period-form-error'),
             ),
-          ...label(l10n.seasonsPeriodName),
-          TextField(
-            key: const ValueKey('period-name'),
-            controller: _name,
-            enabled: !_busy,
-            textCapitalization: TextCapitalization.sentences,
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(periodNameMaxLength),
-            ],
-            decoration: InputDecoration(
-              hintText: l10n.seasonsPeriodNameHint,
-              errorText: nameError,
-              errorStyle: errorStyle,
+          SettingsFieldLabel(
+            l10n.seasonsPeriodName,
+            field: TextField(
+              key: const ValueKey('period-name'),
+              controller: _name,
+              enabled: !_busy,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(periodNameMaxLength),
+              ],
+              decoration: InputDecoration(
+                hintText: l10n.seasonsPeriodNameHint,
+                errorText: nameError,
+                errorStyle: errorStyle,
+              ),
             ),
           ),
           gap,
@@ -262,20 +279,22 @@ class _PeriodFormState extends State<_PeriodForm> {
             ),
           if (_showTarget) ...[
             gap,
-            ...label(l10n.seasonsPeriodTargetLabel),
-            TextField(
-              key: const ValueKey('period-target'),
-              controller: _target,
-              enabled: !_busy,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(2),
-              ],
-              decoration: InputDecoration(
-                helperText: l10n.seasonsPeriodTargetHint,
-                errorText: targetError,
-                errorStyle: errorStyle,
+            SettingsFieldLabel(
+              l10n.seasonsPeriodTargetLabel,
+              field: TextField(
+                key: const ValueKey('period-target'),
+                controller: _target,
+                enabled: !_busy,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(2),
+                ],
+                decoration: InputDecoration(
+                  helperText: l10n.seasonsPeriodTargetHint,
+                  errorText: targetError,
+                  errorStyle: errorStyle,
+                ),
               ),
             ),
           ],
@@ -285,10 +304,6 @@ class _PeriodFormState extends State<_PeriodForm> {
             label: _isNew ? l10n.seasonsAdd : l10n.seasonsSave,
             loading: _busy,
             onPressed: _busy ? null : _submit,
-          ),
-          SeasonsCancelButton(
-            key: const ValueKey('period-cancel'),
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           ),
         ],
       ),

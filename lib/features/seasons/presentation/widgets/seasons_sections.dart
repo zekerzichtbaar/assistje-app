@@ -372,6 +372,12 @@ class _PeriodTile extends StatelessWidget {
       PeriodAction.reopen => l10n.seasonsPeriodReopen,
       PeriodAction.delete => l10n.seasonsPeriodDelete,
     };
+    IconData icon(PeriodAction a) => switch (a) {
+      PeriodAction.edit => PhosphorIconsDuotone.pencilSimple,
+      PeriodAction.close => PhosphorIconsDuotone.lock,
+      PeriodAction.reopen => PhosphorIconsDuotone.lockOpen,
+      PeriodAction.delete => PhosphorIconsDuotone.trash,
+    };
     final a = await showAppActionSheet<PeriodAction>(
       context: context,
       title: p.name,
@@ -380,6 +386,7 @@ class _PeriodTile extends StatelessWidget {
           AppAction(
             key: ValueKey('seasons-period-${a.name}-${p.id}'),
             value: a,
+            icon: icon(a),
             label: label(a),
             destructive: a == PeriodAction.delete,
           ),
@@ -398,7 +405,9 @@ class _PeriodTile extends StatelessWidget {
         ? l10n.seasonsPeriodOpenEnd
         : formatSeasonDate(p.endsOn);
     final parts = [
-      '${formatSeasonDate(p.startsOn)} – $end',
+      p.endsOn == null
+          ? '${formatSeasonDate(p.startsOn)} – $end'
+          : '${formatSeasonDate(p.startsOn)} t/m $end',
       if (p.targetMatches case final target? when target > 0)
         l10n.seasonsPeriodTarget(target),
       if (p.isClosed)
@@ -420,7 +429,7 @@ class _PeriodTile extends StatelessWidget {
       );
     }
 
-    return InkWell(
+    return TapInk(
       key: ValueKey('seasons-period-${p.id}'),
       onTap: onAction == null || p.isClosed
           ? null
@@ -439,6 +448,7 @@ class _PeriodTile extends StatelessWidget {
                       Flexible(
                         child: Text(
                           p.name,
+                          maxLines: fitLines(context),
                           overflow: TextOverflow.ellipsis,
                           style: SettingsRow.boardTitleStyle(
                             t,

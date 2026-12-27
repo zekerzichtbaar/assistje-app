@@ -106,7 +106,7 @@ void main() {
       expect(
         find.descendant(
           of: error,
-          matching: find.text('De pushvoorkeuren konden niet geladen worden.'),
+          matching: find.text('Voorkeuren laden mislukt'),
         ),
         findsOneWidget,
       );

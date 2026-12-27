@@ -221,7 +221,6 @@ void main() {
         isA<SettingsSaveButton>(),
       );
       expect(tester.getSize(byKey('intro-form-save')).height, 52);
-      expect(tester.widget(byKey('intro-form-cancel')), isA<SecondaryButton>());
       expect(_tilts(tester, _sheet), 0);
       expectNoForbiddenColors(tester, _sheet);
     });
@@ -314,7 +313,6 @@ void main() {
         tester.widget(byKey('agreement-form-delete')),
         isA<DangerButton>(),
       );
-      expect(byKey('agreement-form-cancel'), findsNothing);
       expectNoForbiddenColors(tester, _sheet);
     });
   });

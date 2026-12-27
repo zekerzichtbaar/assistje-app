@@ -7,6 +7,10 @@ import 'csv_file_picker.dart';
 import 'models/player_import_result.dart';
 import 'models/player_management_models.dart';
 
+/// Outcome of `PATCH players/{player}`: the player, and where the link went that
+/// confirms a new address of their account.
+typedef PlayerSaved = ({ManagedPlayer player, String? emailClaimSentTo});
+
 /// De spelersbeheer-endpoints (vogels3 `docs/api/v1/player-management.md`,
 /// 17 trainer-routes). Fouten komen als [ApiException]: 403 geen trainer of
 /// demo-team (schrijven), 404 van een ander team, 422 validatie (`errors`
@@ -34,7 +38,7 @@ class PlayerManagementRepository {
   }
 
   /// `PATCH players/{player}`.
-  Future<ManagedPlayer> updatePlayer(
+  Future<PlayerSaved> updatePlayer(
     int teamId,
     int playerId,
     PlayerUpdate update,
@@ -43,12 +47,25 @@ class PlayerManagementRepository {
       '/teams/$teamId/players/$playerId',
       data: update.toJson(),
     );
-    return ManagedPlayer.fromJson(_data(body));
+    final meta = body['meta'];
+    final sentTo = meta is Map<String, dynamic>
+        ? meta['email_claim_sent_to']
+        : null;
+    return (
+      player: ManagedPlayer.fromJson(_data(body)),
+      emailClaimSentTo: sentTo is String && sentTo.isNotEmpty ? sentTo : null,
+    );
   }
 
   /// `DELETE players/{player}` (204).
   Future<void> deletePlayer(int teamId, int playerId) =>
       _api.delete('/teams/$teamId/players/$playerId');
+
+  /// `POST players/{player}/restore`: back in the team, without an account.
+  Future<ManagedPlayer> restorePlayer(int teamId, int playerId) async {
+    final body = await _api.post('/teams/$teamId/players/$playerId/restore');
+    return ManagedPlayer.fromJson(_data(body));
+  }
 
   /// `PATCH players/{player}/role`.
   Future<ManagedPlayer> setTrainer(
@@ -111,6 +128,13 @@ class PlayerManagementRepository {
     return ManagedPlayer.fromJson(_data(body));
   }
 
+  /// `DELETE players/{player}/invite`: the player stays, the link in the mail
+  /// stops working.
+  Future<ManagedPlayer> revokePlayerInvite(int teamId, int playerId) async {
+    final body = await _api.delete('/teams/$teamId/players/$playerId/invite');
+    return ManagedPlayer.fromJson(_data(body));
+  }
+
   /// `POST players/import` (multipart): spelers in bulk uit een CSV, zoals
   /// de PWA. Met [sendInvites] krijgen spelers met een e-mailadres een
   /// uitnodiging. Een leeg bestand of ontbrekende kolommen geven een `422`
@@ -147,6 +171,14 @@ class PlayerManagementRepository {
     final body = await _api.post(
       '/teams/$teamId/trainers',
       data: {'name': name, 'email': email},
+    );
+    return ManagedTrainer.fromJson(_data(body));
+  }
+
+  /// `POST trainers/{user}/invite/resend`.
+  Future<ManagedTrainer> resendTrainerInvite(int teamId, int userId) async {
+    final body = await _api.post(
+      '/teams/$teamId/trainers/$userId/invite/resend',
     );
     return ManagedTrainer.fromJson(_data(body));
   }

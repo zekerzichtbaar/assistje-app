@@ -116,7 +116,8 @@ Future<void> _openTemplate(WidgetTester tester) async {
 }
 
 Future<void> _closeSheet(WidgetTester tester) async {
-  Navigator.of(tester.element(find.byType(AppSheet).last)).pop();
+  // With a result, as Cancel does: that never asks.
+  Navigator.of(tester.element(find.byType(AppSheet).last)).pop(false);
   await tester.pumpAndSettle();
 }
 
@@ -272,10 +273,6 @@ void main() {
         isA<SettingsSaveButton>(),
       );
       expect(tester.getSize(byKey('messages-compose-send')).height, 52);
-      expect(
-        tester.widget(byKey('messages-compose-cancel')),
-        isA<SecondaryButton>(),
-      );
 
       // Leeg versturen: veldfouten klein onder het veld, geen Daan.
       await _tap(tester, byKey('messages-compose-send'));
@@ -328,7 +325,7 @@ void main() {
       expect(inside(_sheet, form), findsOneWidget);
       expect(_daans(_sheet), 0);
       expectCond(tester.widget<Text>(find.text('TITEL')).style);
-      final token = byKey('messages-template-token-{name}');
+      final token = byKey('messages-template-token-{naam}');
       final face =
           tester
                   .widget<AnimatedContainer>(

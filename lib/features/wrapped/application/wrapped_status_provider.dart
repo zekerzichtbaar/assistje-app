@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/cache_for.dart';
+import '../../../core/auth/auth_controller.dart';
 import '../../../core/session/session_providers.dart';
 import '../data/wrapped_repository.dart';
 
@@ -13,6 +14,8 @@ final wrappedStatusProvider = FutureProvider.autoDispose<WrappedStatus?>((
 ) async {
   final teamId = ref.watch(currentMembershipProvider.select((m) => m?.team.id));
   if (teamId == null) return null;
+  // Een andere gebruiker krijgt nooit de terugblik van de vorige.
+  ref.watch(authControllerProvider);
   ref.cacheFor(kScreenCacheDuration);
   return ref.watch(wrappedRepositoryProvider).fetch(teamId);
 }, retry: (retryCount, error) => null);

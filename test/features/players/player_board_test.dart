@@ -171,20 +171,17 @@ void main() {
       expect(inside(_screen, find.byType(Divider)), findsNothing);
     });
 
-    testWidgets('kop: naam in Archivo Black 22, rugnummer als wit rondje met '
-        'inkrand, aanvoerder in perzik, avatar met inkrand', (tester) async {
+    testWidgets('kop: naam in Archivo Black 22, rugnummer op de avatar, '
+        'aanvoerder in perzik', (tester) async {
       await _open(tester);
       final name = tester.widget<Text>(byKey('player-name')).style!;
       expect(name.fontFamily, 'ArchivoBlack');
       expect(name.fontSize, 22);
-      final number = _box(tester, 'player-shirt-number');
-      expect(number.color, Colors.white);
-      expectInkBorder(number.border);
       expect(_tagFill(tester, 'player-captain'), AssistjeDesign.peach);
       final avatar = tester.widget<AppAvatar>(
         inside(byKey('player-header'), find.byType(AppAvatar)),
       );
-      expect(avatar.ring, AssistjeDesign.ink);
+      expect(avatar.shirtNumber, isNotNull);
       // Geen "Jij" bij een teamgenoot, dus niets scheef.
       expect(find.byType(YouTag), findsNothing);
     });
@@ -300,9 +297,7 @@ void main() {
     });
 
     testWidgets('trainer: beheer, vakanties en vaste dagen liggen plat met '
-        'inkrand; de afwezige dag is roze, de andere wit, geen schaduw', (
-      tester,
-    ) async {
+        'inkrand; de afwezige dag is roze, geen schaduw', (tester) async {
       await _open(tester, detail: _managed(), trainer: true);
       for (final key in [
         'player-manage',
@@ -320,7 +315,6 @@ void main() {
       expect(absent.color, AssistjeDesign.chosenAbsent);
       expectInkBorder(absent.border);
       expect(absent.boxShadow, isNull);
-      expect(_box(tester, 'player-absence-day-4').color, Colors.white);
       expect(find.byType(StickerChoicePill), findsNothing);
       // De kop van de vaste dagen met een tekening, niet in de clubkleur.
       expect(

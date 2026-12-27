@@ -91,17 +91,20 @@ class NotificationPreferencesScreen extends ConsumerWidget {
               if (ref.watch(pushMessagingProvider) != null) const NextPushRow(),
               for (final type in prefs.types)
                 if (!type.pouleOnly || hasPoule)
-                  SettingsRow(
-                    title: type.label,
-                    detail: type.description,
-                    trailing: Semantics(
-                      label: type.label,
-                      child: appSwitch(
-                        context,
-                        key: ValueKey('pref-${type.key}'),
-                        value: type.enabled,
-                        onChanged: (value) =>
-                            _toggle(context, ref, type.key, value),
+                  SwitchRowTap(
+                    onTap: () => _toggle(context, ref, type.key, !type.enabled),
+                    child: SettingsRow(
+                      title: type.label,
+                      detail: type.description,
+                      trailing: Semantics(
+                        label: type.label,
+                        child: appSwitch(
+                          context,
+                          key: ValueKey('pref-${type.key}'),
+                          value: type.enabled,
+                          onChanged: (value) =>
+                              _toggle(context, ref, type.key, value),
+                        ),
                       ),
                     ),
                   ),

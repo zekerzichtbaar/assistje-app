@@ -24,29 +24,41 @@ import 'pm_ui.dart';
 Future<bool?> showPlayerEditSheet(
   BuildContext context, {
   required ManagedPlayer player,
+  required List<ManagedPlayer> players,
   required Map<String, String> positions,
   required Future<Object?> Function(PlayerUpdate update) onSave,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
     title: l10n.pmEditTitle,
     scrollable: true,
-    builder: (context) =>
-        _PlayerEditForm(player: player, positions: positions, onSave: onSave),
+    guard: guard,
+    builder: (context) => _PlayerEditForm(
+      player: player,
+      players: players,
+      positions: positions,
+      onSave: onSave,
+      guard: guard,
+    ),
   );
 }
 
 class _PlayerEditForm extends StatefulWidget {
   const _PlayerEditForm({
     required this.player,
+    required this.players,
     required this.positions,
     required this.onSave,
+    required this.guard,
   });
 
   final ManagedPlayer player;
+  final List<ManagedPlayer> players;
   final Map<String, String> positions;
   final Future<Object?> Function(PlayerUpdate update) onSave;
+  final SheetGuard guard;
 
   @override
   State<_PlayerEditForm> createState() => _PlayerEditFormState();
@@ -65,6 +77,20 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
   bool _busy = false;
   Map<String, String> _fieldErrors = const {};
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final player = widget.player;
+    widget.guard.unsaved = () =>
+        _name.text != player.name ||
+        _shirt.text != (player.shirtNumber?.toString() ?? '') ||
+        _email.text != (player.email ?? '') ||
+        _position != player.position ||
+        _strength != player.strength ||
+        _isGuest != player.isGuest ||
+        _birthdate != DateTime.tryParse(player.birthdate ?? '');
+  }
 
   @override
   void dispose() {
@@ -167,20 +193,23 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
       children: [
         if (error != null)
           pmFormError(context, error, key: const ValueKey('pm-edit-error')),
-        PmFieldLabel(l10n.pmFieldName),
-        TextField(
-          key: const ValueKey('pm-edit-name'),
-          controller: _name,
-          enabled: !_busy,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.words,
-          autocorrect: false,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: _fieldErrors['name'],
-            errorStyle: errorStyle,
+        PmFieldLabel(
+          l10n.pmFieldName,
+          field: TextField(
+            key: const ValueKey('pm-edit-name'),
+            controller: _name,
+            enabled: !_busy,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.words,
+            autocorrect: false,
+            decoration: InputDecoration(
+              counterText: '',
+              errorText: _fieldErrors['name'],
+              errorStyle: errorStyle,
+            ),
           ),
         ),
+        SettingsHint(l10n.pmNameTeamOnly),
         const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,21 +218,25 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  PmFieldLabel(l10n.pmFieldShirt),
-                  TextField(
-                    key: const ValueKey('pm-edit-shirt'),
-                    controller: _shirt,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: InputDecoration(
-                      hintText: l10n.pmOptional,
-                      errorText: _fieldErrors['shirt_number'],
-                      errorStyle: errorStyle,
-                      errorMaxLines: 3,
+                  PmFieldLabel(
+                    l10n.pmFieldShirt,
+                    field: TextField(
+                      key: const ValueKey('pm-edit-shirt'),
+                      // Room for [ShirtTakenNote] above the keyboard.
+                      scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 72),
+                      controller: _shirt,
+                      enabled: !_busy,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      decoration: InputDecoration(
+                        hintText: l10n.pmOptional,
+                        errorText: _fieldErrors['shirt_number'],
+                        errorStyle: errorStyle,
+                        errorMaxLines: 3,
+                      ),
                     ),
                   ),
                 ],
@@ -215,21 +248,28 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    PmFieldLabel(l10n.pmFieldPosition),
-                    PositionDropdown(
-                      key: const ValueKey('pm-edit-position'),
-                      positions: widget.positions,
-                      value: _position,
-                      errorText: _fieldErrors['position'],
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() => _position = value),
+                    PmFieldLabel(
+                      l10n.pmFieldPosition,
+                      field: PositionDropdown(
+                        key: const ValueKey('pm-edit-position'),
+                        positions: widget.positions,
+                        value: _position,
+                        errorText: _fieldErrors['position'],
+                        onChanged: _busy
+                            ? null
+                            : (value) => setState(() => _position = value),
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ],
+        ),
+        ShirtTakenNote(
+          shirt: _shirt,
+          players: widget.players,
+          exceptId: widget.player.id,
         ),
         pmPart(),
         PmFieldLabel(l10n.pmFieldStrength),
@@ -249,11 +289,16 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
         ),
         if (strengthError != null) pmFieldHint(context, strengthError),
         const SizedBox(height: 14),
-        PmFieldLabel(l10n.pmFieldBirthdate),
-        _BirthdateField(
-          value: _birthdate,
+        ExcludeSemantics(child: PmFieldLabel(l10n.pmFieldBirthdate)),
+        AppPickerField(
+          key: const ValueKey('pm-edit-birthdate'),
+          icon: PhosphorIconsBold.calendarBlank,
+          value: _birthdate == null
+              ? null
+              : DateFormat('d MMMM y', 'nl').format(_birthdate!),
           placeholder: l10n.pmBirthdatePick,
           label: l10n.pmFieldBirthdate,
+          clearKey: const ValueKey('pm-edit-birthdate-clear'),
           clearLabel: l10n.pmClear,
           onTap: _busy ? null : _pickBirthdate,
           onClear: _busy ? null : () => setState(() => _birthdate = null),
@@ -276,19 +321,21 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
           ),
         ),
         const SizedBox(height: 12),
-        PmFieldLabel(l10n.pmFieldEmail),
-        TextField(
-          key: const ValueKey('pm-edit-email'),
-          controller: _email,
-          enabled: !_busy,
-          maxLength: 255,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.pmOptional,
-            errorText: _fieldErrors['email'],
-            errorStyle: errorStyle,
+        PmFieldLabel(
+          l10n.pmFieldEmail,
+          field: TextField(
+            key: const ValueKey('pm-edit-email'),
+            controller: _email,
+            enabled: !_busy,
+            maxLength: 255,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l10n.pmOptional,
+              errorText: _fieldErrors['email'],
+              errorStyle: errorStyle,
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -316,7 +363,7 @@ class _BoardStar extends StatelessWidget {
     const size = 28.0;
     if (!filled) {
       return Icon(
-        Icons.star_outline_rounded,
+        PhosphorIconsBold.star,
         size: size,
         color: t.ink.withValues(alpha: 0.45),
       );
@@ -324,95 +371,13 @@ class _BoardStar extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        const Icon(Icons.star_rounded, size: size, color: AssistjeDesign.sun),
-        Icon(Icons.star_outline_rounded, size: size, color: t.ink),
+        const Icon(
+          PhosphorIconsFill.star,
+          size: size,
+          color: AssistjeDesign.sun,
+        ),
+        Icon(PhosphorIconsBold.star, size: size, color: t.ink),
       ],
-    );
-  }
-}
-
-/// De geboortedatum als veld: crème met inkrand en ronding 14, zoals de
-/// datumvelden van een seizoen; geen schaduw (het is een veld). Met een datum
-/// staat er een kruisje in om hem te wissen.
-class _BirthdateField extends StatelessWidget {
-  const _BirthdateField({
-    required this.value,
-    required this.placeholder,
-    required this.label,
-    required this.clearLabel,
-    required this.onTap,
-    required this.onClear,
-  });
-
-  final DateTime? value;
-  final String placeholder;
-  final String label;
-  final String clearLabel;
-  final VoidCallback? onTap;
-  final VoidCallback? onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final value = this.value;
-    final text = value == null
-        ? placeholder
-        : DateFormat('d MMMM y', 'nl').format(value);
-    return Semantics(
-      button: true,
-      label: label,
-      value: value == null ? null : text,
-      child: Material(
-        key: const ValueKey('pm-edit-birthdate'),
-        color: t.raised,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-          side: const BorderSide(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: EdgeInsets.only(left: 14, right: value != null ? 2 : 14),
-              child: Row(
-                children: [
-                  const Glyph(GlyphName.agenda, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: ExcludeSemantics(
-                        child: Text(
-                          text,
-                          style: value == null
-                              ? TextStyle(fontSize: 15, color: t.muted)
-                              : TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: t.ink,
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (value != null)
-                    IconButton(
-                      key: const ValueKey('pm-edit-birthdate-clear'),
-                      tooltip: clearLabel,
-                      onPressed: onClear,
-                      icon: Icon(PhosphorIconsBold.x, size: 16, color: t.ink),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

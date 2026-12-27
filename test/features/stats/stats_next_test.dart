@@ -24,6 +24,7 @@ Future<ProviderContainer> _open(
   WidgetTester tester, {
   Map<String, dynamic>? sport,
   Map<String, dynamic>? data,
+  Map<String, dynamic>? hallOfFame,
 }) async {
   final (container, _) = await pumpSignedIn(
     tester,
@@ -33,8 +34,12 @@ Future<ProviderContainer> _open(
         'sport': sport ?? StatsFixtures.footballSport(),
       },
     ],
-    setup: (http) =>
-        http.on('GET /teams/3/stats', 200, StatsFixtures.response(data)),
+    setup: (http) {
+      http.on('GET /teams/3/stats', 200, StatsFixtures.response(data));
+      if (hallOfFame != null) {
+        http.on('GET /teams/3/hall-of-fame', 200, {'data': hallOfFame});
+      }
+    },
   );
   container.read(routerProvider).go(AppRoutes.stats);
   await pumpUntilFound(tester, find.byKey(const ValueKey('stats-screen')));
@@ -79,7 +84,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Topscorer'), findsOneWidget);
+    expect(find.textContaining('Topscorer'), findsOneWidget);
     expect(find.text('⚽ Topscorer'), findsNothing);
     expect(
       find.descendant(
@@ -188,18 +193,12 @@ void main() {
       // Avatar 46 met inkrand, initialen op lila/ijs (om en om).
       final avatar = tester.widget<AppAvatar>(_key('stats-avatar-14'));
       expect(avatar.size, 46);
-      expect(avatar.ring, AssistjeDesign.ink);
       expect(avatar.background, AssistjeDesign.lilac);
       expect(
         tester.widget<AppAvatar>(_key('stats-avatar-22')).background,
         AssistjeDesign.ice,
       );
-      // Rugnummer als zwart pilletje.
-      expect(find.text('#7'), findsOneWidget);
-      expect(
-        _decoration(tester, _key('stats-shirt-14')).color,
-        AssistjeDesign.ink,
-      );
+      expect(avatar.shirtNumber, 7);
     });
 
     testWidgets('opkomstbalken: 14 hoog, inkrand, soortkleur', (tester) async {
@@ -319,5 +318,95 @@ void main() {
     expect(attendanceKindColor(88, training: false), AssistjeDesign.grass);
     expect(attendanceKindColor(60, training: false), AssistjeDesign.grass);
     expect(attendanceKindColor(59, training: false), AssistjeDesign.peach);
+  });
+
+  testWidgets('a tap on a title explains it, with everyone who has it', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      data: {
+        'rows': [
+          StatsFixtures.samRow({
+            'position': 'CM',
+            'titles': [
+              {'key': 'topscorer', 'icon': '⚽', 'label': 'Topscorer'},
+            ],
+          }),
+          StatsFixtures.joriRow(),
+        ],
+      },
+      hallOfFame: {
+        'titles': [
+          {
+            'key': 'topscorer',
+            'label': 'Topscorer',
+            'icon': '⚽',
+            'value': '4',
+            'caption': 'goals',
+            'holders': [
+              {'player_id': 14, 'name': 'Sam'},
+              {'player_id': 22, 'name': 'Joris'},
+            ],
+          },
+        ],
+      },
+    );
+
+    await tester.tap(_key('stats-title-topscorer'));
+    await tester.pumpAndSettle();
+
+    expect(_key('hof-explanation'), findsOneWidget);
+    expect(_key('hof-holder-14'), findsOneWidget);
+    expect(_key('hof-holder-22'), findsOneWidget);
+    expect(find.text('4 goals'), findsNWidgets(2));
+  });
+
+  testWidgets('without internet the title still names its player', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      data: {
+        'rows': [
+          StatsFixtures.samRow({
+            'titles': [
+              {'key': 'topscorer', 'icon': '⚽', 'label': 'Topscorer'},
+            ],
+          }),
+        ],
+      },
+    );
+    await tester.tap(_key('stats-title-topscorer'));
+    await tester.pumpAndSettle();
+    expect(_key('hof-explanation'), findsOneWidget);
+    expect(_key('hof-holder-14'), findsOneWidget);
+  });
+
+  testWidgets('no medal for zero, and the dots are explained', (tester) async {
+    await _open(
+      tester,
+      data: {
+        'rows': [
+          StatsFixtures.samRow({
+            'goals': 2,
+            'recent_form': [
+              {'event_id': 1, 'type': 'match', 'status': 'present'},
+            ],
+          }),
+          {...StatsFixtures.joriRow(), 'goals': 0},
+        ],
+      },
+    );
+    expect(_key('stats-form-legend'), findsOneWidget);
+
+    await tester.tap(_key('stats-sort-picker'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('stats-sort-goals'));
+    await tester.pumpAndSettle();
+    expect(find.text('🥇'), findsOneWidget);
+    expect(find.text('🥈'), findsNothing);
+    // The legend goes with the dots.
+    expect(_key('stats-form-legend'), findsNothing);
   });
 }

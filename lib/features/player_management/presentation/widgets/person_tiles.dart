@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
@@ -48,11 +49,16 @@ class PushStatusIcon extends StatelessWidget {
     final noAccount = status == PushStatus.na || status == PushStatus.unknown;
     if (hasNativeApp != null) {
       if (hasNativeApp! || noAccount) return const SizedBox.shrink();
+      // No address for the app is known. That says nothing about using it: who
+      // refuses notifications ends up here too.
+      final label = status == PushStatus.push
+          ? l10n.pmPushWeb
+          : l10n.pmPushNone;
       return Tooltip(
-        message: l10n.pmPushNone,
+        message: label,
         child: StatusSticker.noApp(
           key: const ValueKey('pm-no-app'),
-          label: l10n.pmPushNone,
+          label: label,
           size: 22,
         ),
       );
@@ -98,7 +104,7 @@ Widget _name(
       Text(
         name,
         semanticsLabel: spoken,
-        maxLines: 1,
+        maxLines: fitLines(context),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 15,
@@ -167,7 +173,7 @@ class PmSelfRow extends StatelessWidget {
   /// Hoe ver de sticker van de kaartrand ligt.
   static const EdgeInsets margin = EdgeInsets.symmetric(
     horizontal: 6,
-    vertical: 2,
+    vertical: 6,
   );
 
   /// Wat de inhoud aan elke kant minder krijgt dan een gewone rij.
@@ -266,7 +272,7 @@ class ManagedPlayerTile extends StatelessWidget {
           sticker: Colors.white,
         ),
       if (player.isGuest)
-        PmBadge(label: l10n.pmBadgeGuest, sticker: AssistjeDesign.sun),
+        PmBadge(label: l10n.pmBadgeGuest, sticker: AssistjeDesign.peach),
     ];
     final side = self ? 14 - PmSelfRow.inset : 14.0;
     final tile = Semantics(
@@ -305,7 +311,7 @@ class ManagedPlayerTile extends StatelessWidget {
                     if (positionLabel.isNotEmpty)
                       Text(
                         positionLabel,
-                        maxLines: 1,
+                        maxLines: fitLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: _detailStyle(context),
                       ),
@@ -332,9 +338,15 @@ class ManagedPlayerTile extends StatelessWidget {
 /// is de zon-gele sticker (zonder "Jij"-label), de prullenbak een stickerknop
 /// van 44.
 class ManagedTrainerTile extends StatelessWidget {
-  const ManagedTrainerTile({super.key, required this.trainer, this.onRemove});
+  const ManagedTrainerTile({
+    super.key,
+    required this.trainer,
+    this.onResend,
+    this.onRemove,
+  });
 
   final ManagedTrainer trainer;
+  final VoidCallback? onResend;
   final VoidCallback? onRemove;
 
   @override
@@ -343,51 +355,88 @@ class ManagedTrainerTile extends StatelessWidget {
 
     final self = trainer.isSelf;
     final onRemove = this.onRemove;
+    final onResend = this.onResend;
+    final pending = trainer.inviteStatus == InviteStatus.pending;
     // Een eigen context: op jouw gele rij gelden de lichte kleuren.
     final row = Builder(
-      builder: (context) => Row(
-        children: [
-          const SizedBox(width: 32),
-          AppAvatar(name: trainer.name, imageUrl: trainer.avatarUrl),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _name(
-                  context,
-                  trainer.name,
-                  [],
-                  spoken: self ? '${trainer.name}, ${l10n.pmBadgeSelf}' : null,
-                ),
-                if ((trainer.email ?? '').isNotEmpty)
-                  Text(
-                    trainer.email!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _detailStyle(context),
-                  ),
-              ],
+      builder: (context) {
+        // Next to the button a long name breaks in the middle of a word.
+        final under = largeText(context);
+        final buttons = [
+          if (pending && onResend != null)
+            _rowButton(
+              context,
+              tapKey: ValueKey('pm-trainer-resend-${trainer.id}'),
+              label: l10n.pmResendSpectatorLabel(trainer.name),
+              icon: PhosphorIconsBold.bell,
+              onTap: onResend,
             ),
-          ),
-          const SizedBox(width: 8),
-          PushStatusIcon(
-            status: trainer.pushStatus,
-            hasNativeApp: trainer.hasNativeApp,
-          ),
-          if (onRemove != null) ...[
-            const SizedBox(width: 8),
+          if (onRemove != null)
             _rowButton(
               context,
               tapKey: ValueKey('pm-trainer-remove-${trainer.id}'),
-              label: l10n.pmRemoveTrainerLabel(trainer.name),
+              label: pending
+                  ? l10n.pmInviteRevokeLabel(trainer.name)
+                  : l10n.pmRemoveTrainerLabel(trainer.name),
               icon: PhosphorIconsBold.trash,
               danger: true,
               onTap: onRemove,
             ),
+        ];
+        return Row(
+          children: [
+            // The column of the numbers; with large text the name needs it.
+            if (!largeText(context)) const SizedBox(width: 32),
+            if (pending)
+              _avatarWithInvite(
+                context,
+                name: trainer.name,
+                imageUrl: trainer.avatarUrl,
+                status: trainer.inviteStatus,
+              )
+            else
+              AppAvatar(name: trainer.name, imageUrl: trainer.avatarUrl),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _name(
+                    context,
+                    trainer.name,
+                    [],
+                    spoken: self
+                        ? '${trainer.name}, ${l10n.pmBadgeSelf}'
+                        : null,
+                  ),
+                  if (pending || (trainer.email ?? '').isNotEmpty)
+                    Text(
+                      pending ? l10n.pmInvitePending : trainer.email!,
+                      maxLines: fitLines(context),
+                      overflow: TextOverflow.ellipsis,
+                      style: _detailStyle(context),
+                    ),
+                  if (under && buttons.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(spacing: 8, children: buttons),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            PushStatusIcon(
+              status: trainer.pushStatus,
+              hasNativeApp: trainer.hasNativeApp,
+            ),
+            if (!under)
+              for (final button in buttons) ...[
+                const SizedBox(width: 8),
+                button,
+              ],
           ],
-        ],
-      ),
+        );
+      },
     );
 
     final padded = Padding(
@@ -430,6 +479,29 @@ class ManagedSpectatorTile extends StatelessWidget {
     final onResend = this.onResend;
     final onRemove = this.onRemove;
     final resend = pending && onResend != null;
+    final buttons = [
+      if (resend)
+        _rowButton(
+          context,
+          tapKey: ValueKey('pm-spectator-resend-${spectator.id}'),
+          label: l10n.pmResendSpectatorLabel(spectator.name),
+          icon: PhosphorIconsBold.bell,
+          onTap: onResend,
+        ),
+      if (onRemove != null)
+        _rowButton(
+          context,
+          tapKey: ValueKey('pm-spectator-remove-${spectator.id}'),
+          label: pending
+              ? l10n.pmInviteRevokeLabel(spectator.name)
+              : l10n.pmRemoveSpectatorLabel(spectator.name),
+          icon: PhosphorIconsBold.trash,
+          danger: true,
+          onTap: onRemove,
+        ),
+    ];
+    // Next to the buttons a long name breaks in the middle of a word.
+    final under = largeText(context);
     return Padding(
       key: ValueKey('pm-spectator-${spectator.id}'),
       padding: EdgeInsets.symmetric(
@@ -438,7 +510,8 @@ class ManagedSpectatorTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 32),
+          // The column of the numbers; with large text the name needs it.
+          if (!largeText(context)) const SizedBox(width: 32),
           _avatarWithInvite(
             context,
             name: spectator.name,
@@ -453,35 +526,62 @@ class ManagedSpectatorTile extends StatelessWidget {
                 _name(context, spectator.name, const []),
                 Text(
                   pending ? l10n.pmInvitePending : (spectator.email ?? ''),
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: _detailStyle(context),
                 ),
+                if (under && buttons.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Wrap(spacing: 8, children: buttons),
+                  ),
               ],
             ),
           ),
-          if (resend) ...[
-            const SizedBox(width: 8),
-            _rowButton(
-              context,
-              tapKey: ValueKey('pm-spectator-resend-${spectator.id}'),
-              label: l10n.pmResendSpectatorLabel(spectator.name),
-              icon: PhosphorIconsBold.bell,
-              onTap: onResend,
-            ),
-          ],
-          if (onRemove != null) ...[
-            const SizedBox(width: 8),
-            _rowButton(
-              context,
-              tapKey: ValueKey('pm-spectator-remove-${spectator.id}'),
-              label: l10n.pmRemoveSpectatorLabel(spectator.name),
-              icon: PhosphorIconsBold.trash,
-              danger: true,
-              onTap: onRemove,
-            ),
+          if (!under) ...[
+            for (final button in buttons) ...[const SizedBox(width: 8), button],
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A removed player, with until when they can come back. One button per row,
+/// so a screen reader says the name along with it.
+class RemovedPlayerTile extends StatelessWidget {
+  const RemovedPlayerTile({
+    super.key,
+    required this.player,
+    this.busy = false,
+    this.onRestore,
+  });
+
+  final RemovedPlayer player;
+  final bool busy;
+  final VoidCallback? onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final until = DateFormat(
+      'd MMMM',
+      'nl',
+    ).format(player.restorableUntil.toLocal());
+
+    return MergeSemantics(
+      child: SettingsRow(
+        key: ValueKey('pm-removed-${player.id}'),
+        title: player.name,
+        detail: l10n.pmRestoreUntil(until),
+        trailing: onRestore == null
+            ? null
+            : SettingsButton(
+                key: ValueKey('pm-restore-${player.id}'),
+                label: l10n.pmRestore,
+                loading: busy,
+                onPressed: busy ? null : onRestore,
+              ),
       ),
     );
   }

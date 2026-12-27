@@ -154,42 +154,46 @@ class _ResultsCard extends StatelessWidget {
         ),
       ),
     );
+    final tiles = [
+      tile(
+        'stat-matches',
+        '${data.matchesPlayed}',
+        l10n.playerDetailMatchesPlayed,
+        Colors.white,
+      ),
+      tile(
+        'stat-wins',
+        '${data.wins}',
+        l10n.playerDetailWins,
+        AssistjeDesign.grass,
+      ),
+      tile('stat-draws', '${data.draws}', l10n.playerDetailDraws, Colors.white),
+      tile(
+        'stat-losses',
+        '${data.losses}',
+        l10n.playerDetailLosses,
+        AssistjeDesign.chosenAbsent,
+      ),
+    ];
     return AppCard(
       key: const ValueKey('player-results'),
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
-          Row(
-            children: [
-              tile(
-                'stat-matches',
-                '${data.matchesPlayed}',
-                l10n.playerDetailMatchesPlayed,
-                Colors.white,
-              ),
-              const SizedBox(width: 8),
-              tile(
-                'stat-wins',
-                '${data.wins}',
-                l10n.playerDetailWins,
-                AssistjeDesign.grass,
-              ),
-              const SizedBox(width: 8),
-              tile(
-                'stat-draws',
-                '${data.draws}',
-                l10n.playerDetailDraws,
-                Colors.white,
-              ),
-              const SizedBox(width: 8),
-              tile(
-                'stat-losses',
-                '${data.losses}',
-                l10n.playerDetailLosses,
-                AssistjeDesign.chosenAbsent,
-              ),
-            ],
-          ),
+          // Large text: two by two, so the labels keep their size.
+          for (final (i, row)
+              in (largeText(context) ? [tiles.take(2), tiles.skip(2)] : [tiles])
+                  .indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final (j, tile) in row.indexed) ...[
+                  if (j > 0) const SizedBox(width: 8),
+                  tile,
+                ],
+              ],
+            ),
+          ],
           if (data.matchesPlayed > 0) ...[
             const SizedBox(height: 10),
             Text(
@@ -201,6 +205,14 @@ class _ResultsCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: t.inkSoft,
               ),
+            ),
+            // Statistieken counts matches with playing time; this card
+            // counts results. Say so, or the two seem to disagree.
+            Text(
+              l10n.playerDetailResultsHint,
+              key: const ValueKey('stat-results-hint'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, height: 1.4, color: t.muted),
             ),
           ],
         ],
@@ -379,7 +391,7 @@ class _StatRow extends StatelessWidget {
                           key: ValueKey('stat-glyph-$statKey'),
                           size: 20,
                         )
-                      : AppIcon(icon!, size: 18, color: t.primary))
+                      : AppIcon(icon!, size: 18, color: t.primaryText))
                 : Center(
                     child: Container(
                       key: ValueKey('stat-card-$statKey'),
@@ -487,6 +499,21 @@ class _Ring extends StatelessWidget {
                   border: Border.all(color: edge, width: 1.5),
                 ),
               ),
+              // Ink at the end of the colour too, like on a bar: the same arc
+              // underneath, 1.5 longer.
+              if (rounded > 0 && rounded < 100)
+                Padding(
+                  padding: const EdgeInsets.all(1.5),
+                  child: ExcludeSemantics(
+                    child: CircularProgressIndicator(
+                      value: rounded / 100 + 0.0075,
+                      strokeWidth: 9,
+                      strokeCap: StrokeCap.butt,
+                      color: edge,
+                      backgroundColor: Colors.transparent,
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.all(1.5),
                 child: CircularProgressIndicator(

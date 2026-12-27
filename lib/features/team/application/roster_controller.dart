@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/models/roster_models.dart';
 import '../data/team_repository.dart';
@@ -14,6 +15,8 @@ class RosterController extends AsyncNotifier<TeamRoster> {
   Future<TeamRoster> build() async {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een verse lijst.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     return ref.watch(teamRepositoryProvider).fetchRoster(teamId);
   }
 
@@ -41,8 +44,8 @@ class RosterController extends AsyncNotifier<TeamRoster> {
 
 /// De selectie per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final rosterControllerProvider =
-    AsyncNotifierProvider.family<RosterController, TeamRoster, int>(
+final rosterControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<RosterController, TeamRoster, int>(
       RosterController.new,
       retry: (retryCount, error) => null,
     );

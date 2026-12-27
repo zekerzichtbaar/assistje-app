@@ -2,6 +2,7 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/seasons/presentation/seasons_screen.dart';
+import 'package:assistje/features/seasons/presentation/widgets/seasons_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -315,7 +316,7 @@ void main() {
     });
     expect(_key('settings-clean-sheet'), findsOneWidget);
     expect(find.text('Bij de 0'), findsOneWidget);
-    expect(find.text('Ook wie "niet spelend" antwoordde.'), findsOneWidget);
+    expect(find.text('Ook wie "Kijken" antwoordde.'), findsOneWidget);
 
     http.on(
       'PATCH /teams/3/settings/guests',
@@ -329,7 +330,7 @@ void main() {
       'clean_sheet_fines_to': 'not_playing',
     });
     expect(
-      find.text('Ook wie niet spelend was of zich had afgemeld.'),
+      find.text('Ook wie kwam kijken of zich had afgemeld.'),
       findsOneWidget,
     );
   });
@@ -683,5 +684,172 @@ void main() {
     await _tap(tester, _key('settings-retry'));
     await pumpUntilFound(tester, _key('settings-team-card'));
     expect(_key('settings-error'), findsNothing);
+  });
+
+  group('niet opgeslagen', () {
+    testWidgets('teamnaam: van tab wisselen vraagt eerst', (tester) async {
+      await _open(tester);
+      await tester.enterText(_key('settings-team-name'), 'Andere naam');
+      await tester.pumpAndSettle();
+
+      await _tab(tester, 'Functies');
+      await _tap(tester, _key('sheet-discard-back'));
+      expect(find.text('Andere naam'), findsWidgets);
+
+      await _tab(tester, 'Functies');
+      await _tap(tester, _key('sheet-discard-ok'));
+      expect(_key('settings-team-name'), findsNothing);
+      expect(_key('settings-feature-fines'), findsOneWidget);
+    });
+
+    testWidgets('teamnaam: teruggaan vraagt eerst', (tester) async {
+      final (container, _) = await _open(tester);
+      await tester.enterText(_key('settings-team-name'), 'Andere naam');
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Wijzigingen weggooien?'), findsOneWidget);
+      await _tap(tester, _key('sheet-discard-ok'));
+      expect(
+        container.read(routerProvider).state.uri.path,
+        isNot(AppRoutes.settings),
+      );
+    });
+
+    testWidgets('niets veranderd: geen vraag', (tester) async {
+      await _open(tester);
+      await _tab(tester, 'Functies');
+      expect(find.text('Wijzigingen weggooien?'), findsNothing);
+      expect(_key('settings-feature-fines'), findsOneWidget);
+    });
+  });
+
+  test('een datum in een ander jaar krijgt het jaar erbij', () {
+    final now = DateTime(2026, 12, 26);
+    expect(formatSeasonDate('2026-08-01', now: now), '1 aug.');
+    expect(formatSeasonDate('2027-05-31', now: now), '31 mei 2027');
+    expect(formatSeasonDate(null), '?');
+  });
+
+  testWidgets('schakelaar: de tekst ernaast werkt ook', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http.on('PATCH /teams/3/settings/features', 204),
+    );
+    await _tab(tester, 'Functies');
+    final before = _switchValue(tester, 'settings-feature-switch-fines');
+    await _tap(
+      tester,
+      find
+          .descendant(
+            of: _key('settings-feature-fines'),
+            matching: find.byType(Text),
+          )
+          .first,
+    );
+    expect(
+      http.requests.where((r) => r.method == 'PATCH' || r.method == 'PUT'),
+      hasLength(1),
+    );
+    expect(before, isTrue);
+  });
+
+  testWidgets('half ingevuld diensttype wegtikken vraagt eerst', (
+    tester,
+  ) async {
+    final (_, http) = await _open(tester);
+    await _tab(tester, 'Diensten');
+    final form = _key('settings-duty-form');
+
+    await _openActions(tester);
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    expect(form, findsNothing);
+
+    await _openActions(tester);
+    await tester.enterText(_key('settings-duty-name'), 'Rijden');
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('sheet-discard-back'));
+    expect(find.text('Rijden'), findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('sheet-discard-ok'));
+    expect(form, findsNothing);
+    expect(http.requestsTo('POST /teams/3/settings/duty-types'), isEmpty);
+  });
+
+  testWidgets('deadline: alleen "krijgt een boete" als die soort aan staat', (
+    tester,
+  ) async {
+    Map<String, dynamic> settings({bool? match}) => SettingsFixtures.response({
+      ...SettingsFixtures.settings(
+        features: [
+          {'key': 'fines', 'label': 'Boetepot', 'enabled': true},
+        ],
+      ),
+      if (match != null)
+        'automatic_fines': {
+          'missed_rsvp_training': false,
+          'missed_rsvp_match': match,
+        },
+    });
+    for (final (match, text) in [
+      (false, 'blijft zonder boete'),
+      (true, 'krijgt automatisch een boete'),
+      // An older server does not say; the text stays as it was.
+      (null, 'krijgt automatisch een boete'),
+    ]) {
+      await _open(
+        tester,
+        setup: (http) => http.on(_index, 200, settings(match: match)),
+      );
+      await _tab(tester, 'Deadlines');
+      expect(find.textContaining(text), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('speelduur: hint per aantal spelers, niet bij een onbekende '
+      'formatie', (tester) async {
+    for (final (formation, text) in [
+      ('2-1-2', 'O10 2 × 25'),
+      ('2-2-1', 'O10 2 × 25'),
+      ('3-3-1', 'Bij 8 tegen 8'),
+      ('4-3-3', null),
+      ('1-1-1', null),
+    ]) {
+      await _open(
+        tester,
+        setup: (http) => http.on(
+          _index,
+          200,
+          SettingsFixtures.response({
+            ...SettingsFixtures.settings(
+              team: SettingsFixtures.team(formation: formation),
+            ),
+            'match_duration': {
+              'period_minutes': null,
+              'default_period_minutes': 45,
+              'period_count': 2,
+              'period_label': 'Helft',
+              'period_plural': 'Helften',
+            },
+          }),
+        ),
+      );
+      final hint = _key('settings-match-duration-hint');
+      if (text == null) {
+        expect(hint, findsNothing);
+      } else {
+        expect(
+          find.descendant(of: hint, matching: find.textContaining(text)),
+          findsOneWidget,
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'pm_fixtures.dart';
@@ -125,6 +126,7 @@ void main() {
     expect(find.text('Vul een naam in.'), findsOneWidget);
     expect(http.requestsTo('POST /teams/3/players'), isEmpty);
 
+    await expectNamedFields(tester);
     await tester.enterText(_key('pm-add-name'), 'Nina Nieuw');
     await tester.enterText(_key('pm-add-shirt'), '7');
     // Zonder het toestemmingsvinkje: niets verstuurd.
@@ -163,6 +165,7 @@ void main() {
     await tester.tap(find.text('TRAINER').last);
     await tester.pumpAndSettle();
     await tester.enterText(_key('pm-add-name'), 'Anja');
+    await expectNamedFields(tester);
     await _tap(tester, 'pm-add-submit');
     expect(find.text('Vul een e-mailadres in.'), findsOneWidget);
 
@@ -270,6 +273,7 @@ void main() {
     expect(_key('pm-trainer-no-account'), findsOneWidget);
     expect(_key('pm-toggle-trainer'), findsNothing);
 
+    await expectNamedFields(tester);
     await tester.enterText(_key('pm-invite-email'), 'geen-adres');
     await _tap(tester, 'pm-invite-send');
     expect(find.text('Dit is geen geldig e-mailadres.'), findsOneWidget);
@@ -295,6 +299,8 @@ void main() {
     await _tap(tester, 'pm-player-13');
     await _tap(tester, 'pm-manage-delete');
     expect(find.text('Kees Kaal verwijderen?'), findsOneWidget);
+    // Says what really happens: an older server brings nobody back.
+    expect(find.textContaining('Terughalen kan niet'), findsOneWidget);
 
     http.on(
       _index,
@@ -308,6 +314,72 @@ void main() {
     expect(_key('pm-manage-13'), findsNothing);
     expect(_key('pm-player-13'), findsNothing);
     expect(find.text('Speler verwijderd'), findsOneWidget);
+    await _settleToast(tester);
+  });
+
+  testWidgets('verwijderde speler: tot wanneer, terughalen na bevestiging', (
+    tester,
+  ) async {
+    const restore = 'POST /teams/3/players/21/restore';
+    Map<String, dynamic> withRemoved(List<Map<String, dynamic>> removed) {
+      final body = PmFixtures.overview();
+      (body['data'] as Map<String, dynamic>)['removed_players'] = removed;
+      return body;
+    }
+
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http
+        ..on(
+          _index,
+          200,
+          withRemoved([
+            {
+              'id': 21,
+              'name': 'Sam de Vries',
+              'shirt_number': 4,
+              'removed_at': '2026-12-20T14:03:00+01:00',
+              'restorable_until': '2027-01-19T14:03:00+01:00',
+            },
+          ]),
+        )
+        ..on(
+          restore,
+          200,
+          PmFixtures.data(PmFixtures.kees()..['shirt_number'] = null),
+        ),
+    );
+
+    // Deleting no longer says that there is no way back.
+    await _tap(tester, 'pm-player-13');
+    await _tap(tester, 'pm-manage-delete');
+    expect(find.textContaining('Terughalen kan nog 30 dagen'), findsOneWidget);
+    await tester.tap(_key('pm-confirm-cancel'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(_key('pm-manage-13'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      _key('pm-restore-21'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Kan nog tot 19 januari'), findsOneWidget);
+    await _tap(tester, 'pm-restore-21');
+    expect(find.text('Sam de Vries terughalen?'), findsOneWidget);
+    expect(find.textContaining('Het account niet'), findsOneWidget);
+    expect(http.requestsTo(restore), isEmpty);
+
+    http.on(_index, 200, withRemoved([]));
+    await tester.tap(_key('pm-confirm-ok'));
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(restore), hasLength(1));
+    expect(_key('pm-section-removed'), findsNothing);
+    expect(find.text('Sam de Vries staat weer in het team'), findsOneWidget);
+    expect(
+      find.textContaining('Nummer 4 is intussen van een ander'),
+      findsOneWidget,
+    );
     await _settleToast(tester);
   });
 
@@ -343,6 +415,174 @@ void main() {
     await tester.tap(_key('pm-confirm-cancel'));
     await tester.pumpAndSettle();
     expect(http.requestsTo('DELETE /teams/3/spectators/51'), isEmpty);
+  });
+
+  testWidgets('trainer nog uitgenodigd: opnieuw sturen en intrekken', (
+    tester,
+  ) async {
+    const resend = 'POST /teams/3/trainers/60/invite/resend';
+    final pending = PmFixtures.anja()..['invite_status'] = 'pending';
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http
+        ..on(
+          _index,
+          200,
+          PmFixtures.overview(trainers: [PmFixtures.tom(), pending]),
+        )
+        ..on('DELETE /teams/3/trainers/60', 204)
+        ..on(resend, 200, PmFixtures.data(pending)),
+    );
+    expect(
+      find.descendant(
+        of: _key('pm-trainer-60'),
+        matching: find.text('Uitgenodigd'),
+      ),
+      findsOneWidget,
+    );
+    // Your own row and an older server have no invitation.
+    expect(_key('pm-trainer-resend-3'), findsNothing);
+
+    await _tap(tester, 'pm-trainer-resend-60');
+    expect(http.requestsTo(resend), hasLength(1));
+    expect(find.text('Uitnodiging opnieuw verstuurd'), findsOneWidget);
+    await _settleToast(tester);
+
+    await _tap(tester, 'pm-trainer-remove-60');
+    expect(
+      find.text('De uitnodiging van Anja Assistent intrekken?'),
+      findsOneWidget,
+    );
+    await tester.tap(_key('pm-confirm-ok'));
+    await tester.pumpAndSettle();
+    expect(http.requestsTo('DELETE /teams/3/trainers/60'), hasLength(1));
+    expect(find.text('Uitnodiging ingetrokken'), findsOneWidget);
+    await _settleToast(tester);
+  });
+
+  testWidgets('uitnodiging van een speler intrekken; de speler blijft', (
+    tester,
+  ) async {
+    const revoke = 'DELETE /teams/3/players/13/invite';
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http
+        ..on(
+          _index,
+          200,
+          PmFixtures.overview(
+            players: [
+              PmFixtures.kees(
+                inviteStatus: 'pending',
+                email: 'kees@example.com',
+              ),
+            ],
+          ),
+        )
+        ..on(revoke, 200, PmFixtures.data(PmFixtures.kees())),
+    );
+    await _tap(tester, 'pm-player-13');
+    await _tap(tester, 'pm-invite-revoke');
+    expect(http.requestsTo(revoke), isEmpty);
+    await tester.tap(_key('pm-confirm-ok'));
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(revoke), hasLength(1));
+    expect(_key('pm-invite-pending'), findsNothing);
+    expect(_key('pm-invite-form'), findsOneWidget);
+    await _settleToast(tester);
+  });
+
+  testWidgets('uit een bestand zonder mail: nog niet uitgenodigd, het adres '
+      'staat al klaar', (tester) async {
+    const invite = 'POST /teams/3/players/13/invite';
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http
+        ..on(
+          _index,
+          200,
+          PmFixtures.overview(
+            players: [
+              // This one has a user id before anyone was invited.
+              PmFixtures.kees(email: 'kees@example.com')..['user_id'] = 52,
+            ],
+          ),
+        )
+        ..on(
+          invite,
+          200,
+          PmFixtures.data(
+            PmFixtures.kees(inviteStatus: 'pending', email: 'kees@example.com'),
+          ),
+        ),
+    );
+    await _tap(tester, 'pm-player-13');
+    expect(find.text('Nog niet uitgenodigd'), findsOneWidget);
+    // No account yet, so no trainer either.
+    expect(_key('pm-toggle-trainer'), findsNothing);
+    expect(_key('pm-trainer-no-account'), findsOneWidget);
+    expect(find.text('kees@example.com'), findsOneWidget);
+    await _tap(tester, 'pm-invite-send');
+    expect(http.requestsTo(invite).single.body, {'email': 'kees@example.com'});
+    expect(_key('pm-invite-pending'), findsOneWidget);
+    await _settleToast(tester);
+  });
+
+  testWidgets('uitnodiging intussen geaccepteerd (oud id): de lijst komt '
+      'opnieuw', (tester) async {
+    final pending = PmFixtures.anja()..['invite_status'] = 'pending';
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http
+        ..on(
+          _index,
+          200,
+          PmFixtures.overview(trainers: [PmFixtures.tom(), pending]),
+        )
+        ..on('POST /teams/3/trainers/60/invite/resend', 404),
+    );
+    http.on(
+      _index,
+      200,
+      PmFixtures.overview(
+        trainers: [PmFixtures.tom(), PmFixtures.anja()..['id'] = 77],
+      ),
+    );
+    await _tap(tester, 'pm-trainer-resend-60');
+    expect(_key('pm-trainer-77'), findsOneWidget);
+    expect(_key('pm-trainer-60'), findsNothing);
+    await _settleToast(tester);
+  });
+
+  testWidgets('bewerken: naam en geboortedatum gelden voor dit team, en een '
+      'nieuw adres moet eerst bevestigd', (tester) async {
+    const patch = 'PATCH /teams/3/players/12';
+    await _open(
+      tester,
+      setup: (http) => http.on(patch, 200, {
+        ...PmFixtures.data(PmFixtures.linda()),
+        'meta': {'email_claim_sent_to': 'nieuw@example.com'},
+      }),
+    );
+    await _tap(tester, 'pm-player-12');
+    await _tap(tester, 'pm-manage-edit');
+    expect(find.textContaining('alleen in dit team'), findsOneWidget);
+    await tester.enterText(_key('pm-edit-email'), 'nieuw@example.com');
+    await _tap(tester, 'pm-edit-save');
+    expect(
+      find.textContaining('een link naar nieuw@example.com gestuurd'),
+      findsOneWidget,
+    );
+    await _settleToast(tester);
+  });
+
+  testWidgets('wie geen speler is, wijzigt de eigen naam zelf', (tester) async {
+    await _open(tester);
+    await tester.ensureVisible(_key('pm-names-note'));
+    expect(
+      find.textContaining('wijzigen hun naam zelf, bij Profiel'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('beheer opent de spelerpagina', (tester) async {

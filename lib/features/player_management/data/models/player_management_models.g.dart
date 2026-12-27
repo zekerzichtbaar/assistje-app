@@ -98,6 +98,13 @@ _ManagedTrainer _$ManagedTrainerFromJson(Map<String, dynamic> json) =>
           ) ??
           PushStatus.none,
       hasNativeApp: json['has_native_app'] as bool?,
+      inviteStatus:
+          $enumDecodeNullable(
+            _$InviteStatusEnumMap,
+            json['invite_status'],
+            unknownValue: InviteStatus.unknown,
+          ) ??
+          InviteStatus.accepted,
     );
 
 Map<String, dynamic> _$ManagedTrainerToJson(_ManagedTrainer instance) =>
@@ -109,6 +116,7 @@ Map<String, dynamic> _$ManagedTrainerToJson(_ManagedTrainer instance) =>
       'is_self': instance.isSelf,
       'push_status': _$PushStatusEnumMap[instance.pushStatus]!,
       'has_native_app': instance.hasNativeApp,
+      'invite_status': _$InviteStatusEnumMap[instance.inviteStatus]!,
     };
 
 _ManagedSpectator _$ManagedSpectatorFromJson(Map<String, dynamic> json) =>
@@ -147,6 +155,22 @@ Map<String, dynamic> _$TeamLinkToJson(_TeamLink instance) => <String, dynamic>{
   'expires_at': instance.expiresAt?.toIso8601String(),
 };
 
+_RemovedPlayer _$RemovedPlayerFromJson(Map<String, dynamic> json) =>
+    _RemovedPlayer(
+      id: (json['id'] as num).toInt(),
+      name: json['name'] as String? ?? '',
+      shirtNumber: (json['shirt_number'] as num?)?.toInt(),
+      restorableUntil: DateTime.parse(json['restorable_until'] as String),
+    );
+
+Map<String, dynamic> _$RemovedPlayerToJson(_RemovedPlayer instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'shirt_number': instance.shirtNumber,
+      'restorable_until': instance.restorableUntil.toIso8601String(),
+    };
+
 _PlayerManagement _$PlayerManagementFromJson(Map<String, dynamic> json) =>
     _PlayerManagement(
       players:
@@ -174,16 +198,21 @@ _PlayerManagement _$PlayerManagementFromJson(Map<String, dynamic> json) =>
             unknownValue: TeamLinkState.unknown,
           ) ??
           TeamLinkState.active,
+      removedPlayers: (json['removed_players'] as List<dynamic>?)
+          ?.map((e) => RemovedPlayer.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
-Map<String, dynamic> _$PlayerManagementToJson(_PlayerManagement instance) =>
-    <String, dynamic>{
-      'players': instance.players.map((e) => e.toJson()).toList(),
-      'trainers': instance.trainers.map((e) => e.toJson()).toList(),
-      'spectators': instance.spectators.map((e) => e.toJson()).toList(),
-      'team_link': instance.teamLink?.toJson(),
-      'team_link_state': _$TeamLinkStateEnumMap[instance.teamLinkState]!,
-    };
+Map<String, dynamic> _$PlayerManagementToJson(
+  _PlayerManagement instance,
+) => <String, dynamic>{
+  'players': instance.players.map((e) => e.toJson()).toList(),
+  'trainers': instance.trainers.map((e) => e.toJson()).toList(),
+  'spectators': instance.spectators.map((e) => e.toJson()).toList(),
+  'team_link': instance.teamLink?.toJson(),
+  'team_link_state': _$TeamLinkStateEnumMap[instance.teamLinkState]!,
+  'removed_players': instance.removedPlayers?.map((e) => e.toJson()).toList(),
+};
 
 const _$TeamLinkStateEnumMap = {
   TeamLinkState.active: 'active',

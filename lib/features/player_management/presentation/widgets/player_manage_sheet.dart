@@ -77,6 +77,19 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
   PlayerManagementController get _controller =>
       ref.read(playerManagementControllerProvider(widget.teamId).notifier);
 
+  @override
+  void initState() {
+    super.initState();
+    final player = ref
+        .read(playerManagementControllerProvider(widget.teamId))
+        .value
+        ?.player(widget.playerId);
+    // From a CSV: the address is known, but nobody was invited yet.
+    if (player?.inviteStatus == InviteStatus.none) {
+      _email.text = player?.email ?? '';
+    }
+  }
+
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
   @override
@@ -171,12 +184,41 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
     }
   }
 
+  Future<void> _revoke(ManagedPlayer player) async {
+    final l10n = _l10n;
+    final ok = await confirmPm(
+      context,
+      title: l10n.pmInviteRevokeConfirm(player.name),
+      message: l10n.pmInviteRevokePlayer,
+      confirmLabel: l10n.pmInviteRevoke,
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    await _run(
+      () => _controller.revokePlayerInvite(player.id),
+      success: l10n.pmInviteRevoked,
+    );
+  }
+
+  /// An older server cannot bring anyone back.
+  bool get _canRestore =>
+      ref
+          .read(playerManagementControllerProvider(widget.teamId))
+          .value
+          ?.data
+          .removedPlayers !=
+      null;
+
   Future<void> _delete(ManagedPlayer player) async {
     final l10n = _l10n;
     final ok = await confirmPm(
       context,
       title: l10n.pmDeleteTitle(player.name),
-      message: l10n.pmDeleteMessage,
+      message: [
+        l10n.pmDeleteMessage,
+        if (_canRestore) l10n.pmDeleteRestorable else l10n.pmDeleteForGood,
+        if (widget.features['fines'] ?? false) l10n.pmDeleteMessageFines,
+      ].join(' '),
       confirmLabel: l10n.pmDelete,
       destructive: true,
     );
@@ -227,7 +269,18 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
       children: [
         Row(
           children: [
-            AppAvatar(name: player.name, imageUrl: player.avatarUrl, size: 56),
+            // The number sticks out: without this room the sheet cuts it off.
+            Padding(
+              padding: EdgeInsets.all(
+                largeText(context) ? 11 : 5,
+              ).copyWith(right: 0, bottom: 0),
+              child: AppAvatar(
+                name: player.name,
+                imageUrl: player.avatarUrl,
+                size: 56,
+                shirtNumber: player.shirtNumber,
+              ),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -246,7 +299,6 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                   const SizedBox(height: 4),
                   Text(
                     [
-                      if (player.shirtNumber != null) '#${player.shirtNumber}',
                       if (widget.positionLabel.isNotEmpty) widget.positionLabel,
                       inviteStatusLabel(l10n, player.inviteStatus),
                     ].join(' · '),
@@ -420,47 +472,66 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                 width: AssistjeDesign.stickerBorder,
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const PhosphorIcon(
-                  PhosphorIconsDuotone.envelopeSimple,
-                  size: 20,
-                  color: AssistjeDesign.ink,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.pmInvitePendingTitle,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AssistjeDesign.ink,
-                        ),
-                      ),
-                      if ((player.email ?? '').isNotEmpty)
-                        Text(
-                          l10n.pmInvitePendingTo(player.email!),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AssistjeDesign.ink.withValues(alpha: 0.7),
+                Row(
+                  children: [
+                    const PhosphorIcon(
+                      PhosphorIconsDuotone.envelopeSimple,
+                      size: 20,
+                      color: AssistjeDesign.ink,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.pmInvitePendingTitle,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AssistjeDesign.ink,
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                          if ((player.email ?? '').isNotEmpty)
+                            Text(
+                              l10n.pmInvitePendingTo(player.email!),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AssistjeDesign.ink.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                // `btn('secondary', 'sm')`.
-                SecondaryButton(
-                  key: const ValueKey('pm-invite-resend'),
-                  label: l10n.pmInviteResend,
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () => _controller.resendPlayerInvite(player.id),
-                          success: l10n.pmInviteResent,
-                        ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    // `btn('secondary', 'sm')`.
+                    SecondaryButton(
+                      key: const ValueKey('pm-invite-resend'),
+                      label: l10n.pmInviteResend,
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              () => _controller.resendPlayerInvite(player.id),
+                              success: l10n.pmInviteResent,
+                            ),
+                    ),
+                    SecondaryButton(
+                      key: const ValueKey('pm-invite-revoke'),
+                      label: l10n.pmInviteRevoke,
+                      onPressed: _busy ? null : () => _revoke(player),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -507,16 +578,20 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: TextField(
-                        key: const ValueKey('pm-invite-email'),
+                      child: HintNamedField(
+                        name: l10n.pmFieldEmail,
                         controller: _email,
-                        enabled: !_busy,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          hintText: l10n.pmFieldEmail,
-                          errorText: _emailError,
-                          errorStyle: pmErrorStyle(context),
+                        field: TextField(
+                          key: const ValueKey('pm-invite-email'),
+                          controller: _email,
+                          enabled: !_busy,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          decoration: InputDecoration(
+                            hintText: l10n.pmFieldEmail,
+                            errorText: _emailError,
+                            errorStyle: pmErrorStyle(context),
+                          ),
                         ),
                       ),
                     ),

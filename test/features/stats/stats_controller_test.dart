@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:assistje/core/api/api_exception.dart';
 import 'package:assistje/features/stats/application/stats_controller.dart';
+import 'package:assistje/features/stats/data/models/stats_models.dart';
 import 'package:assistje/features/stats/data/stats_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +93,44 @@ void main() {
     expect(current().switching, isFalse);
   });
 
+  test('twee keer snel wisselen: de laatste keuze wint', () async {
+    backend = TestBackend(token: '12|abc');
+    await backend.init();
+    final repository = _SlowStats();
+    final container = ProviderContainer(
+      overrides: [
+        ...backend.overrides,
+        statsRepositoryProvider.overrideWithValue(repository),
+      ],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    container.listen(statsControllerProvider(3), (_, _) {});
+    StatsState now() => container.read(statsControllerProvider(3)).requireValue;
+    repository.answer('season');
+    await container.read(statsControllerProvider(3).future);
+    final controller = container.read(statsControllerProvider(3).notifier);
+
+    final slow = controller.selectWindow(StatsWindow.last5);
+    final fast = controller.selectWindow(StatsWindow.last10);
+    repository.answer('10');
+    await fast;
+    expect(now().window, StatsWindow.last10);
+    // The older answer arrives late and must not win.
+    repository.answer('5');
+    await slow;
+    expect(now().window, StatsWindow.last10);
+    expect(now().switching, isFalse);
+
+    // Back to what is on screen: the running switch is dropped.
+    final dropped = controller.selectWindow(StatsWindow.last5);
+    await controller.selectWindow(StatsWindow.last10);
+    expect(now().switching, isFalse);
+    repository.answer('5');
+    await dropped;
+    expect(now().window, StatsWindow.last10);
+  });
+
   test('laadfout (feature uit) komt als AsyncError', () async {
     backend = TestBackend(token: '12|abc');
     await backend.init();
@@ -102,4 +143,37 @@ void main() {
       throwsA(isA<NotFoundException>()),
     );
   });
+}
+
+/// Answers only when the test says so, per window.
+class _SlowStats implements StatsRepository {
+  final _waiting = <String, Completer<TeamStats>>{};
+
+  Completer<TeamStats> _slot(String window) =>
+      _waiting.putIfAbsent(window, Completer.new);
+
+  void answer(String window) => _slot(
+    window,
+  ).complete(TeamStats.fromJson(StatsFixtures.data({'window': window})));
+
+  @override
+  Future<TeamStats> fetchStats(
+    int teamId, {
+    StatsWindow window = StatsWindow.season,
+    int? seasonId,
+    int? periodId,
+  }) async {
+    final key = switch (window) {
+      StatsWindow.last5 => '5',
+      StatsWindow.last10 => '10',
+      _ => 'season',
+    };
+    final stats = await _slot(key).future;
+    // The season stays answered: signing in rebuilds the provider.
+    if (key != 'season') _waiting.remove(key);
+    return stats;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

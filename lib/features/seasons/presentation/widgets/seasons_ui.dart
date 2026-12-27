@@ -3,18 +3,18 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
 
-/// `2026-08-01` → `1 aug.` (`DATE_FMT` in SeasonTab.tsx); `?` als leeg.
-String formatSeasonDate(String? iso) {
+/// `2026-08-01` → `1 aug.`, with the year when it is not this year; `?` als
+/// leeg.
+String formatSeasonDate(String? iso, {DateTime? now}) {
   if (iso == null || iso.isEmpty) return '?';
   final date = DateTime.tryParse(iso);
   if (date == null) return iso;
-  return DateFormat('d MMM', 'nl').format(date);
+  final thisYear = date.year == (now ?? DateTime.now()).year;
+  return DateFormat(thisYear ? 'd MMM' : 'd MMM y', 'nl').format(date);
 }
 
 /// `DateTime` → `YYYY-MM-DD`.
@@ -129,90 +129,25 @@ class SeasonDateField extends StatelessWidget {
   final VoidCallback? onClear;
   final String? clearLabel;
 
-  String get _text => value == null
-      ? placeholder
-      : DateFormat('EEEE d MMMM y', 'nl').format(value!);
-
-  Widget _board(AssistjeTokens t) {
-    final text = _text;
-    final error = this.error;
-    final radius = BorderRadius.circular(AssistjeDesign.buttonRadius);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsFieldLabel(label),
-        Semantics(
-          button: true,
-          label: label,
-          value: value == null ? null : text,
-          child: Material(
-            key: const ValueKey('season-date-face'),
-            color: t.raised,
-            shape: RoundedRectangleBorder(
-              borderRadius: radius,
-              side: const BorderSide(
-                color: AssistjeDesign.ink,
-                width: AssistjeDesign.stickerBorder,
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: 14,
-                    right: onClear != null && value != null ? 2 : 14,
-                  ),
-                  child: Row(
-                    children: [
-                      const Glyph(GlyphName.agenda, size: 22),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: ExcludeSemantics(
-                            child: Text(
-                              text,
-                              style: value == null
-                                  ? TextStyle(fontSize: 15, color: t.muted)
-                                  : TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: t.ink,
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (onClear != null && value != null)
-                        IconButton(
-                          tooltip: clearLabel,
-                          onPressed: onClear,
-                          icon: Icon(
-                            PhosphorIconsBold.x,
-                            size: 16,
-                            color: t.ink,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (error != null) SettingsHint(error, error: true),
-      ],
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return _board(t);
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ExcludeSemantics(child: SettingsFieldLabel(label)),
+      AppPickerField(
+        label: label,
+        icon: PhosphorIconsBold.calendarBlank,
+        value: value == null
+            ? null
+            : DateFormat('EEEE d MMMM y', 'nl').format(value!),
+        placeholder: placeholder,
+        onTap: onTap,
+        onClear: onClear,
+        clearLabel: clearLabel,
+      ),
+      if (error case final error?) SettingsHint(error, error: true),
+    ],
+  );
 }
 
 /// Opent de datumkiezer rond [initial] (of vandaag).
@@ -244,9 +179,11 @@ class SeasonsFormError extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: SettingsDaan(text: text, inSheet: true),
+  Widget build(BuildContext context) => ScrollIntoView(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SettingsDaan(text: text, inSheet: true),
+    ),
   );
 }
 
@@ -256,25 +193,3 @@ Widget seasonsSheetGap(BuildContext context) => const Padding(
   padding: EdgeInsets.symmetric(vertical: 14),
   child: StickerDivider(),
 );
-
-/// Annuleren onderaan een sheet. Een witte stickerknop over de hele breedte
-/// (tikbaar = schaduw), 10 onder Opslaan.
-class SeasonsCancelButton extends StatelessWidget {
-  const SeasonsCancelButton({super.key, required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: SecondaryButton(
-        label: l10n.seasonsCancel,
-        expand: true,
-        onPressed: onPressed,
-      ),
-    );
-  }
-}

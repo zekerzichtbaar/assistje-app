@@ -157,7 +157,7 @@ void main() {
       );
 
       await _tap(tester, find.byKey(const ValueKey('agreement-1')));
-      expect(find.text('Afspraak wijzigen'), findsOneWidget);
+      expect(find.text('Afspraak bewerken'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('agreement-form-save')));
 
       expect(find.text('De titel is te lang.'), findsOneWidget);
@@ -265,5 +265,60 @@ void main() {
       );
       expect(find.text('Alleen de trainer.'), findsOneWidget);
     });
+  });
+
+  testWidgets('half ingevulde afspraak wegtikken vraagt eerst', (tester) async {
+    await _open(
+      tester,
+      membership: _trainer,
+      overview: AgreementsFixtures.overview(canManage: true),
+    );
+    await _tap(tester, find.byKey(const ValueKey('agreement-1')));
+    final title = find.byKey(const ValueKey('agreement-form-title'));
+    // Nothing changed: closes right away.
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    expect(title, findsNothing);
+
+    await _tap(tester, find.byKey(const ValueKey('agreement-1')));
+    await tester.enterText(title, 'x' * 100);
+    await tester.pumpAndSettle();
+    // The counter shows up when the limit comes near.
+    expect(find.text('100/120'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('sheet-discard-back')));
+    expect(title, findsOneWidget);
+  });
+
+  testWidgets('half ingevulde introtekst wegtikken vraagt eerst', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: _trainer,
+      overview: AgreementsFixtures.overview(canManage: true),
+    );
+    final text = find.byKey(const ValueKey('intro-form-text'));
+    Future<void> open() =>
+        _tap(tester, find.byKey(const ValueKey('agreements-intro-edit')));
+    await open();
+    // Nothing changed: closes right away.
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    expect(text, findsNothing);
+
+    await open();
+    await tester.enterText(text, 'Half');
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('sheet-discard-back')));
+    expect(find.text('Half'), findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('sheet-discard-ok')));
+    expect(text, findsNothing);
   });
 }

@@ -11,6 +11,7 @@ class MessageDraft {
     required this.body,
     this.url,
     this.includeSpectators = false,
+    this.onceKey,
   });
 
   final String title;
@@ -22,6 +23,10 @@ class MessageDraft {
   /// Ook naar de toeschouwers? Standaard niet: een mededeling over de
   /// training gaat ouders en supporters meestal niet aan.
   final bool includeSpectators;
+
+  /// One per filled-in form: sending it again after a lost connection does not
+  /// give the team a second message.
+  final String? onceKey;
 
   Map<String, Object?> toJson() {
     final link = url?.trim();
@@ -53,6 +58,7 @@ class MessagesRepository {
     final body = await _api.post(
       '/teams/$teamId/messages',
       data: draft.toJson(),
+      onceKey: draft.onceKey,
     );
     return TeamMessage.fromJson(_data(body));
   }

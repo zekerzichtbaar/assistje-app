@@ -370,7 +370,7 @@ void main() {
       );
     });
 
-    testWidgets('jouw rij: zon-gele sticker (ronding 12, schaduw 2, 2/6 '
+    testWidgets('jouw rij: zon-gele sticker (ronding 12, schaduw 2, 6 '
         'van de rand) zonder "Jij"-label en zonder stippellijnen erom', (
       tester,
     ) async {
@@ -378,10 +378,7 @@ void main() {
       final self = _in(_key('pm-trainer-3'), _key('pm-self-row'));
       expect(self, findsOneWidget);
       final container = tester.widget<Container>(self);
-      expect(
-        container.margin,
-        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      );
+      expect(container.margin, const EdgeInsets.all(6));
       final box = container.decoration! as BoxDecoration;
       expect(box.color, AssistjeDesign.sun);
       expect(box.borderRadius, BorderRadius.circular(12));
@@ -606,7 +603,7 @@ void main() {
       // Trainer: naam | uitleg en e-mail.
       await tester.tap(find.text('TRAINER').last);
       await tester.pumpAndSettle();
-      _expectCondLabel(tester, 'E-MAIL');
+      _expectCondLabel(tester, 'E-MAILADRES');
       expect(_in(_sheet, find.byType(StickerDivider)), findsOneWidget);
     });
 
@@ -632,7 +629,7 @@ void main() {
       );
     });
 
-    testWidgets('CSV: kiezen en Annuleren als witte stickerknoppen, '
+    testWidgets('CSV: kiezen als witte stickerknop, '
         'vinkjes als stickervakjes, uitleg als crème paneel, Importeren 52', (
       tester,
     ) async {
@@ -641,7 +638,6 @@ void main() {
       await _tap(tester, _in(_key('pm-add-tabs'), find.text('CSV')));
 
       expect(tester.widget(_key('pm-csv-pick')), isA<SecondaryButton>());
-      expect(tester.widget(_key('pm-csv-cancel')), isA<SecondaryButton>());
       expect(tester.widget(_key('pm-csv-help-toggle')), isA<SecondaryButton>());
       for (final key in ['pm-csv-invites', 'pm-csv-consent']) {
         expect(tester.widget(_key(key)), isA<StickerCheckTile>(), reason: key);
@@ -696,7 +692,7 @@ void main() {
         'POSITIE',
         'STERKTE',
         'GEBOORTEDATUM',
-        'E-MAIL',
+        'E-MAILADRES',
       ]) {
         _expectCondLabel(tester, label);
       }
@@ -711,13 +707,7 @@ void main() {
       );
       expect(filled, findsNWidgets(4));
 
-      final face = tester.widget<Material>(_key('pm-edit-birthdate'));
-      expect(face.color, _cream);
-      final shape = face.shape! as RoundedRectangleBorder;
-      expect(shape.side.color, AssistjeDesign.ink);
-      expect(shape.side.width, AssistjeDesign.stickerBorder);
-      expect(shape.borderRadius, BorderRadius.circular(14));
-      expect(tester.getSize(_key('pm-edit-birthdate')).height, 48);
+      expect(tester.widget(_key('pm-edit-birthdate')), isA<AppPickerField>());
       expect(_key('pm-edit-birthdate-clear'), findsOneWidget);
 
       expect(tester.widget(_key('pm-edit-guest')), isA<StickerCheckTile>());
@@ -822,11 +812,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(_key('pm-csv-help-toggle'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(_key('pm-csv-cancel'));
+        await tester.ensureVisible(_key('pm-csv-submit'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(_key('pm-csv-cancel'));
-        await tester.pumpAndSettle();
+        await closeSheet(tester);
 
         // Beheer en bewerken.
         await tester.scrollUntilVisible(

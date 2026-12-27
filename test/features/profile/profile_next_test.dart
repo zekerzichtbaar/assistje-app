@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/test_app.dart';
 import '../notifications/notification_fixtures.dart';
@@ -222,7 +223,7 @@ void main() {
   ) async {
     await _open(tester);
     expect(find.text('NAAM'), findsOneWidget);
-    expect(find.text('E-MAIL'), findsOneWidget);
+    expect(find.text('E-MAILADRES'), findsOneWidget);
     expect(find.text('GEBOORTEDATUM'), findsOneWidget);
     final birthdate = tester.widget<Text>(
       find.byKey(const ValueKey('profile-birthdate')),
@@ -238,6 +239,23 @@ void main() {
     expect(find.text('AFWEZIG'), findsNothing);
   });
 
+  testWidgets('vakantie van jaren: het jaartal staat erbij', (tester) async {
+    await _open(
+      tester,
+      profile: ProfileFixtures.profile(
+        vacations: [
+          {
+            'id': 5,
+            'starts_on': '2026-12-26',
+            'ends_on': '2029-12-26',
+            'note': null,
+          },
+        ],
+      ),
+    );
+    expect(find.text('26 DEC T/M 26 DEC 2029'), findsOneWidget);
+  });
+
   testWidgets('vakantie: de rij opent een sheet met de periodes', (
     tester,
   ) async {
@@ -248,7 +266,7 @@ void main() {
 
     final row = find.byKey(const ValueKey('profile-vacations'));
     expect(
-      find.descendant(of: row, matching: find.text('20 DEC – 3 JAN')),
+      find.descendant(of: row, matching: find.text('20 DEC T/M 3 JAN')),
       findsOneWidget,
     );
     await _tap(tester, row);
@@ -257,6 +275,7 @@ void main() {
     expect(find.text('Wintersport'), findsOneWidget);
 
     // Zonder datums wordt er niets verstuurd.
+    await expectNamedFields(tester);
     await _tap(tester, find.byKey(const ValueKey('profile-vacation-add')));
     expect(find.byKey(const ValueKey('profile-vacation-error')), findsOne);
     expect(http.requestsTo('POST /teams/3/vacations'), isEmpty);
@@ -284,7 +303,8 @@ void main() {
     expect(find.descendant(of: row, matching: find.text('Aan')), findsOne);
     // Boven de eerste categorie.
     expect(
-      _top(tester, 'profile-push') < _top(tester, 'profile-pref-duty_reminder'),
+      _top(tester, 'profile-push') <
+          _top(tester, 'profile-notification-preferences'),
       isTrue,
     );
     final toggle = tester.widget<StickerSwitch>(
@@ -309,18 +329,17 @@ void main() {
     expect(toggle.onChanged, isNull);
   });
 
-  testWidgets('zonder push geen toestelrij, wel de categorieën', (
+  testWidgets('zonder push geen toestelrij, wel de weg naar de soorten', (
     tester,
   ) async {
     await _open(tester);
     expect(find.byKey(const ValueKey('profile-push')), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('profile-group-notifications')),
-        matching: find.byKey(const ValueKey('pref-duty_reminder')),
-      ),
-      findsOneWidget,
+    expect(find.byKey(const ValueKey('pref-duty_reminder')), findsNothing);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('profile-notification-preferences')),
     );
+    expect(find.byKey(const ValueKey('pref-duty_reminder')), findsOneWidget);
   });
 
   testWidgets('weergave: licht, donker en systeem als segmenten', (
@@ -355,10 +374,62 @@ void main() {
       findsOne,
     );
     expect(
-      find.descendant(of: row, matching: find.textContaining('#8')),
+      find.descendant(
+        of: find.byKey(const ValueKey('profile-player-number')),
+        matching: find.text('8'),
+      ),
       findsOne,
     );
     expect(find.byKey(const ValueKey('profile-player-remove')), findsOne);
+  });
+
+  testWidgets('speler wijzigt zelf zijn rugnummer; bezette staan er niet bij', (
+    tester,
+  ) async {
+    const patch = 'PATCH /teams/3/profile/shirt-number';
+    final (_, http) = await _open(
+      tester,
+      profile: ProfileFixtures.profile(
+        player: ProfileFixtures.player()..['taken_shirt_numbers'] = [7, 9],
+      ),
+      setup: (http) => http.on(
+        patch,
+        200,
+        ProfileFixtures.profile(
+          player: ProfileFixtures.player()..['shirt_number'] = 10,
+        ),
+      ),
+    );
+    final pick = find.byKey(const ValueKey('profile-player-number-pick'));
+
+    // Your own number again: nothing to save.
+    await _tap(tester, pick);
+    await tester.tap(find.byKey(const ValueKey('picker-done')));
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(patch), isEmpty);
+
+    // One further is 10: 9 is taken.
+    await _tap(tester, pick);
+    await tester.drag(
+      find.byKey(const ValueKey('picker-wheel')),
+      const Offset(0, -36),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('picker-done')));
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(patch).single.body, {'shirt_number': 10});
+    expect(find.text('Je hebt nu nummer 10'), findsOne);
+  });
+
+  testWidgets('een toeschouwer met een oud spelersprofiel kiest geen nummer', (
+    tester,
+  ) async {
+    await _open(tester, teams: [ApiFixtures.membership(role: 'spectator')]);
+    expect(find.byKey(const ValueKey('profile-player-number')), findsOne);
+    expect(
+      find.byKey(const ValueKey('profile-player-number-pick')),
+      findsNothing,
+    );
   });
 
   testWidgets('account verwijderen klapt open in de rij', (tester) async {
@@ -484,7 +555,7 @@ void main() {
         find.descendant(of: account, matching: find.byType(StickerDivider)),
         findsNWidgets(3),
       );
-      for (final label in ['NAAM', 'E-MAIL', 'GEBOORTEDATUM']) {
+      for (final label in ['NAAM', 'E-MAILADRES', 'GEBOORTEDATUM']) {
         final style = tester.widget<Text>(find.text(label)).style!;
         expect(style.fontFamily, 'ArchivoNarrow', reason: label);
         expect(style.fontSize, 12, reason: label);
@@ -589,7 +660,7 @@ void main() {
       final pill = _decoration(tester, _key('profile-vacation-pill'));
       expect(pill.color, AssistjeDesign.ice);
       expect((pill.border! as Border).top.color, AssistjeDesign.ink);
-      final period = tester.widget<Text>(find.text('20 DEC – 3 JAN'));
+      final period = tester.widget<Text>(find.text('20 DEC T/M 3 JAN'));
       expect(period.style!.fontFamily, 'ArchivoNarrow');
       expect(period.style!.fontSize, 13);
 
@@ -700,5 +771,21 @@ void main() {
         ),
       );
     });
+  });
+
+  testWidgets('naam gewijzigd en niet opgeslagen: teruggaan vraagt eerst', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-name')),
+      'Andere naam',
+    );
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Wijzigingen weggooien?'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('sheet-discard-back')));
+    expect(find.text('Andere naam'), findsOneWidget);
   });
 }

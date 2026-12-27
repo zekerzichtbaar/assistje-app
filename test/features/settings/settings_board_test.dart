@@ -414,7 +414,7 @@ void main() {
       // wijzigen.
       await _tab(tester, 'Diensten');
       expectFlatCard(tester, _key('settings-duty-list'));
-      expect(tester.widget<InkWell>(_key('settings-duty-12')).onTap, isNull);
+      expect(tester.widget<TapInk>(_key('settings-duty-12')).onTap, isNull);
     });
 
     testWidgets('Diensten: lijst plat met inkrand, tekening in een crème '
@@ -424,7 +424,7 @@ void main() {
       // De kaart ligt plat; de rijen zelf zijn tikbaar (wijzigen).
       expectFlatCard(tester, _key('settings-duty-list'));
       final row = _key('settings-duty-12');
-      expect(tester.widget<InkWell>(row).onTap, isNotNull);
+      expect(tester.widget<TapInk>(row).onTap, isNotNull);
       final glyph =
           tester.widget<Container>(_key('settings-duty-glyph-12')).decoration!
               as BoxDecoration;

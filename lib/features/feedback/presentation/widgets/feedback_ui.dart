@@ -49,9 +49,11 @@ void showFeedbackSuccess(BuildContext context, String title) {
   );
 }
 
-/// `9 okt`, zoals `shortDate()` in de PWA.
-String formatFeedbackDate(DateTime time) =>
-    DateFormat('d MMM', 'nl').format(time).replaceAll('.', '');
+/// `9 okt`, with the year when it is not this year.
+String formatFeedbackDate(DateTime time) => DateFormat(
+  time.year == DateTime.now().year ? 'd MMM' : 'd MMM y',
+  'nl',
+).format(time).replaceAll('.', '');
 
 /// Een foutmelding bovenin een formulier.
 ///
@@ -71,9 +73,11 @@ class FeedbackFormError extends StatelessWidget {
         child: Text(message, style: SettingsHint.boardErrorStyle(context)),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: SettingsDaan(text: message, inSheet: true),
+    return ScrollIntoView(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: true),
+      ),
     );
   }
 }

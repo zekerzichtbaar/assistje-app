@@ -26,6 +26,8 @@ class StatsPlayerCard extends StatelessWidget {
     required this.rank,
     required this.isMe,
     required this.onTap,
+    this.positionLabel,
+    this.onOpenTitle,
   });
 
   final StatsRow row;
@@ -37,12 +39,21 @@ class StatsPlayerCard extends StatelessWidget {
   final bool isMe;
   final VoidCallback onTap;
 
+  /// The position in words, as on the player page.
+  final String? positionLabel;
+
+  /// A tap on a title explains it instead of opening the player.
+  final ValueChanged<StatsTitle>? onOpenTitle;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     final ranked = sort != StatsSort.overview && sort != StatsSort.name;
-    final medal = statsSortPodium(sort) ? podiumMedal(rank) : null;
+    // No medal for zero goals.
+    final medal = statsSortPodium(sort) && (statsMetric(row, sort) ?? 0) > 0
+        ? podiumMedal(rank)
+        : null;
 
     final tiles = <(String, String, String)>[
       if (profile.tracksScorers) ...[
@@ -100,7 +111,13 @@ class StatsPlayerCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _Header(row: row, isMe: isMe, medal: medal),
+                child: _Header(
+                  row: row,
+                  isMe: isMe,
+                  medal: medal,
+                  position: positionLabel ?? row.position ?? '',
+                  onOpenTitle: onOpenTitle,
+                ),
               ),
               if (row.recentForm.isNotEmpty && !ranked) ...[
                 const SizedBox(width: 8),
@@ -189,11 +206,19 @@ class StatsPlayerCard extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.row, required this.isMe, this.medal});
+  const _Header({
+    required this.row,
+    required this.isMe,
+    required this.position,
+    this.medal,
+    this.onOpenTitle,
+  });
 
   final StatsRow row;
   final bool isMe;
+  final String position;
   final String? medal;
+  final ValueChanged<StatsTitle>? onOpenTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -207,18 +232,37 @@ class _Header extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final sub = TextStyle(fontSize: 13, color: t.inkSoft, height: 1.3);
-    final position = row.position ?? '';
+    // The dot belongs to the part before it, so a new line never starts with
+    // a loose dot.
+    final last = row.titles.length - 1;
     final details = <Widget>[
-      if (position.isNotEmpty) Text(position, style: sub),
-      for (final title in row.titles)
-        Row(
-          key: ValueKey('stats-title-${title.key}'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TitleIcon(titleKey: title.key, emoji: title.icon, size: 14),
-            const SizedBox(width: 3),
-            Flexible(child: Text(title.label, style: sub)),
-          ],
+      if (position.isNotEmpty)
+        Text(last < 0 ? position : '$position · ', style: sub),
+      for (final (i, title) in row.titles.indexed)
+        Semantics(
+          button: onOpenTitle != null,
+          child: TapArea(
+            key: ValueKey('stats-title-${title.key}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpenTitle == null ? null : () => onOpenTitle!(title),
+            // A full tap target: the row is 25 high by itself.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TitleIcon(titleKey: title.key, emoji: title.icon, size: 14),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(
+                      i < last ? '${title.label} · ' : title.label,
+                      style: sub,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
     ];
     return Column(
@@ -233,7 +277,7 @@ class _Header extends StatelessWidget {
             Flexible(
               child: Text(
                 row.name,
-                maxLines: 1,
+                maxLines: fitLines(context),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 17,
@@ -243,26 +287,6 @@ class _Header extends StatelessWidget {
                 ),
               ),
             ),
-            if (row.shirtNumber != null) ...[
-              const SizedBox(width: 6),
-              Container(
-                key: ValueKey('stats-shirt-${row.playerId}'),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AssistjeDesign.ink,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '#${row.shirtNumber}',
-                  style: DesignType.cond(
-                    fontSize: 11,
-                    color: Colors.white,
-                    height: 1.2,
-                    letterSpacing: 11 * 0.06,
-                  ),
-                ),
-              ),
-            ],
             if (isMe) ...[
               const SizedBox(width: 6),
               YouTag(
@@ -278,12 +302,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 2),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final (i, detail) in details.indexed) ...[
-                if (i > 0) Text(' · ', style: sub),
-                detail,
-              ],
-            ],
+            children: details,
           ),
         ],
       ],
@@ -389,31 +408,75 @@ class StatsFormDots extends StatelessWidget {
     AttendanceTone.pending => Colors.white,
   };
 
+  static Widget _dot(StatsFormEntry entry) => Container(
+    width: 10,
+    height: 10,
+    decoration: BoxDecoration(
+      color: stickerFill(AttendanceTone.fromApi(entry.status)),
+      borderRadius: BorderRadius.circular(entry.type == 'training' ? 2 : 10),
+      border: Border.all(color: AssistjeDesign.ink, width: 1.2),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     final summary = form.map((e) => _label(l10n, e.status)).join(', ');
-    const dot = 10.0;
     return Semantics(
       label: l10n.statsRecentForm(summary),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 3,
+        children: [for (final entry in form) _dot(entry)],
+      ),
+    );
+  }
+}
+
+/// What the dots at the top right of each card mean. Not for VoiceOver: there
+/// the dots already read as words.
+class StatsFormLegend extends StatelessWidget {
+  const StatsFormLegend({super.key, required this.rows});
+
+  final List<StatsRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = TextStyle(
+      fontSize: 12,
+      height: 1.4,
+      color: AssistjeTokens.of(context).muted,
+    );
+    final watching = rows.any(
+      (row) => row.recentForm.any((entry) => entry.status == 'nonplay'),
+    );
+    return ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final entry in form)
-            Container(
-              width: dot,
-              height: dot,
-              decoration: BoxDecoration(
-                color: stickerFill(AttendanceTone.fromApi(entry.status)),
-                borderRadius: BorderRadius.circular(
-                  entry.type == 'training' ? 2 : dot,
+          Wrap(
+            spacing: 12,
+            children: [
+              for (final (status, label) in [
+                ('present', l10n.statsFormPresent),
+                ('absent', l10n.statsFormAbsent),
+                if (watching) ('nonplay', l10n.statsFormNonplay),
+                ('pending', l10n.statsFormPending),
+              ])
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [
+                    StatsFormDots._dot(StatsFormEntry(status: status)),
+                    Text(label, style: style),
+                  ],
                 ),
-                border: Border.all(color: AssistjeDesign.ink, width: 1.2),
-              ),
-            ),
+            ],
+          ),
+          Text(l10n.statsFormShapes, style: style),
         ],
       ),
     );
@@ -451,23 +514,27 @@ class _AttendanceBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
+        // Under each other when they don't fit: "TRAINING" broke before its
+        // last letter with large text.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
                 label.toUpperCase(),
-                maxLines: 1,
+                maxLines: fitLines(context),
                 overflow: TextOverflow.ellipsis,
                 style: cond,
               ),
-            ),
-            Text(
-              l10n.statsValuePercent(pct.round()),
-              style: cond.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
+              Text(
+                l10n.statsValuePercent(pct.round()),
+                style: cond.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 5),
         StickerBar(
@@ -539,11 +606,15 @@ class _Figures extends StatelessWidget {
                   child: Text(value, maxLines: 1, style: _number(t)),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _label(t, 12),
+                // Shrinks rather than losing the unit.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    style: _label(t, 12),
+                  ),
                 ),
               ],
             ),

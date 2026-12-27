@@ -1,6 +1,7 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/onboarding/application/onboarding_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,13 +115,15 @@ void main() {
         null,
       ),
     );
-    await _open(tester);
+    final (container, _) = await _open(tester);
 
     await _tap(tester, 'tl-share');
 
     final args = calls.single.arguments as Map;
     expect(args['text'] as String, contains('/meedoen/Xk3abc'));
     expect(args['subject'], 'Doe mee met Vogels 3');
+    // "Aan de slag" does not ask for it again.
+    expect(container.read(teamLinkSharedProvider(3)), isTrue);
   });
 
   testWidgets('QR-code in een sheet', (tester) async {

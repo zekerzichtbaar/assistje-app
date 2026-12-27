@@ -3,16 +3,18 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/api/api_exception.dart';
 import '../../../../core/app_icon/app_icon_service.dart';
-import '../../../../core/auth/auth_controller.dart';
+import '../../../../core/auth/logout_flow.dart';
 import '../../../../core/config/legal_links.dart';
 import '../../../../core/push/device_repository.dart';
 import '../../../../core/push/push_messaging.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/models/team.dart';
+import '../../../../core/session/models/team_membership.dart';
 import '../../../../core/session/session_providers.dart';
 import '../../../../core/store/review_prompt.dart';
 import '../../../../core/store/store_links.dart';
@@ -22,7 +24,6 @@ import '../../../../core/theme/theme_providers.dart';
 import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../notifications/application/notification_preferences_controller.dart';
 import '../../../player_management/application/share_service.dart';
 import '../../application/profile_controller.dart';
 import '../../application/team_leave_controller.dart';
@@ -33,105 +34,27 @@ import 'settings_group.dart';
 
 // ── Meldingen ───────────────────────────────────────────────────────────────
 
-/// De groep "Meldingen": bovenaan de schakelaar voor dit toestel, daaronder
-/// de categorieën. Ze stonden eerst kaarten uit elkaar, terwijl de een over
-/// de ander gaat.
+/// De groep "Meldingen": de schakelaar voor dit toestel en de weg naar de
+/// lijst met soorten. That list lives on one screen only, so a choice can not
+/// look different in two places.
 class NextNotificationsGroup extends ConsumerWidget {
   const NextNotificationsGroup({super.key});
-
-  static String _errorText(AppLocalizations l10n, Object? error) =>
-      switch (error) {
-        NetworkException() => l10n.errorNetwork,
-        final ApiException e when e.message != null => e.message!,
-        _ => l10n.errorGeneric,
-      };
-
-  Future<void> _toggle(
-    BuildContext context,
-    WidgetRef ref,
-    String key,
-    bool enabled,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    unawaited(Haptics.selection());
-    final error = await ref
-        .read(notificationPreferencesControllerProvider.notifier)
-        .toggle(key, enabled: enabled);
-    if (error != null && context.mounted) {
-      unawaited(Haptics.error());
-      showAppToast(
-        context,
-        title: l10n.notificationsPreferencesSaveFailed,
-        message: error is ApiException ? error.message : null,
-        variant: AppToastVariant.error,
-        closeLabel: l10n.close,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final async = ref.watch(notificationPreferencesControllerProvider);
-    final prefs = async.value;
-    final hasPush = ref.watch(pushMessagingProvider) != null;
-    // Uitslagen komen alleen uit een competitiekoppeling; zonder poule
-    // belooft die schakelaar iets wat nooit komt. Zonder team: alles.
-    final hasPoule = ref.watch(currentMembershipProvider)?.hasPoule ?? true;
-
-    final List<Widget> rows;
-    if (prefs != null) {
-      rows = [
-        for (final type in prefs.types)
-          if (!type.pouleOnly || hasPoule)
-            SettingsRow(
-              key: ValueKey('profile-pref-${type.key}'),
-              title: type.label,
-              detail: type.description,
-              // VoiceOver noemt de schakelaar bij de soort melding.
-              trailing: Semantics(
-                label: type.label,
-                child: appSwitch(
-                  context,
-                  key: ValueKey('pref-${type.key}'),
-                  value: type.enabled,
-                  onChanged: (value) => _toggle(context, ref, type.key, value),
-                ),
-              ),
-            ),
-      ];
-    } else if (async.hasError) {
-      rows = [
-        SettingsRow(
-          key: const ValueKey('notification-preferences-error'),
-          title: l10n.notificationsPreferencesLoadError,
-          detail: _errorText(l10n, async.error),
-          trailing: SettingsButton(
-            key: const ValueKey('notification-preferences-retry'),
-            label: l10n.retry,
-            onPressed: () => unawaited(
-              ref
-                  .read(notificationPreferencesControllerProvider.notifier)
-                  .refresh(),
-            ),
-          ),
-        ),
-      ];
-    } else {
-      rows = const [
-        Padding(
-          key: ValueKey('notification-preferences-skeleton'),
-          padding: EdgeInsets.all(16),
-          child: Skeleton(height: 40),
-        ),
-      ];
-    }
-
     return SettingsGroup(
       key: const ValueKey('profile-group-notifications'),
       label: l10n.profileNextGroupNotifications,
-      footer: l10n.profileNextNotificationsFooter,
-      children: [if (hasPush) const NextPushRow(), ...rows],
+      children: [
+        if (ref.watch(pushMessagingProvider) != null) const NextPushRow(),
+        SettingsRow(
+          key: const ValueKey('profile-notification-preferences'),
+          title: l10n.profileNextPreferencesTitle,
+          detail: l10n.profileNextPreferencesBody,
+          onTap: () => context.push(AppRoutes.notificationPreferences),
+        ),
+      ],
     );
   }
 }
@@ -302,9 +225,15 @@ class NextPlayerGroup extends StatelessWidget {
     required this.positionLabel,
     required this.onActivate,
     required this.onRemove,
+    required this.onShirtNumber,
+    this.shirtNumberBusy = false,
   });
 
   final OwnPlayer? player;
+
+  /// `null`: may not choose a number (a spectator).
+  final VoidCallback? onShirtNumber;
+  final bool shirtNumberBusy;
   final String? Function(String? code) positionLabel;
   final VoidCallback onActivate;
   final VoidCallback onRemove;
@@ -344,16 +273,28 @@ class NextPlayerGroup extends StatelessWidget {
         SettingsRow(
           key: const ValueKey('profile-player'),
           title: l10n.profileNextPlayerActive,
-          detail: [
-            position,
-            if (shirt != null) l10n.profilePlayerShirtNumber(shirt),
-          ].where((part) => part.isNotEmpty).join(' · '),
+          detail: position,
           trailing: SettingsButton(
             key: const ValueKey('profile-player-remove'),
             label: l10n.profilePlayerRemove,
             variant: SettingsButtonVariant.danger,
             onPressed: onRemove,
           ),
+        ),
+        SettingsRow(
+          key: const ValueKey('profile-player-number'),
+          title: l10n.profilePlayerNumber,
+          detail: shirt == null ? l10n.profilePlayerNoNumber : '$shirt',
+          trailing: onShirtNumber == null
+              ? null
+              : SettingsButton(
+                  key: const ValueKey('profile-player-number-pick'),
+                  label: shirt == null
+                      ? l10n.profilePlayerNumberPick
+                      : l10n.profilePlayerNumberChange,
+                  loading: shirtNumberBusy,
+                  onPressed: shirtNumberBusy ? null : onShirtNumber,
+                ),
         ),
       ],
     );
@@ -374,9 +315,25 @@ class NextTeamsGroup extends ConsumerStatefulWidget {
 class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
   int? _leaving;
 
+  bool _isOnlyTrainer(Team team) =>
+      ref
+          .read(meProvider)
+          .value
+          ?.teams
+          .any((m) => m.team.id == team.id && m.onlyTrainer) ??
+      false;
+
   Future<void> _leave(Team team) async {
     final l10n = AppLocalizations.of(context);
     unawaited(Haptics.light());
+    if (_isOnlyTrainer(team)) {
+      // Someone else may have become trainer since `/me` was loaded.
+      setState(() => _leaving = team.id);
+      await ref.read(meProvider.notifier).refreshQuietly();
+      if (!mounted) return;
+      setState(() => _leaving = null);
+      if (_isOnlyTrainer(team)) return _explainOnlyTrainer(team);
+    }
     final ok = await confirmProfileAction(
       context,
       title: l10n.profileTeamLeaveTitle(team.name),
@@ -393,6 +350,23 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
     } else {
       showProfileSuccess(context, l10n.profileTeamLeft(team.name));
     }
+  }
+
+  /// The server refuses this too; here with the way out.
+  Future<void> _explainOnlyTrainer(Team team) async {
+    final l10n = AppLocalizations.of(context);
+    final toPlayers = await showConfirmDialog(
+      context,
+      title: l10n.profileOnlyTrainerTitle,
+      message: l10n.profileOnlyTrainerLeave(team.name),
+      confirmLabel: l10n.profileOnlyTrainerToPlayers,
+      cancelLabel: l10n.profileCancel,
+      cancelKey: const ValueKey('profile-only-trainer-cancel'),
+      confirmKey: const ValueKey('profile-only-trainer-players'),
+    );
+    if (!toPlayers || !mounted) return;
+    await ref.read(currentTeamIdProvider.notifier).select(team.id);
+    if (mounted) context.go(AppRoutes.players);
   }
 
   @override
@@ -432,7 +406,7 @@ class _NextTeamsGroupState extends ConsumerState<NextTeamsGroup> {
                           ),
                       ],
                     ),
-                    maxLines: 1,
+                    maxLines: fitLines(context),
                     overflow: TextOverflow.ellipsis,
                     style: SettingsRow.boardTitleStyle(t),
                   ),
@@ -562,7 +536,14 @@ class NextAppGroup extends ConsumerWidget {
 /// app moet het hier altijd kunnen) en je account verwijderen, dat openklapt
 /// naar een rood vak waarin je [deleteAccountConfirmWord] typt.
 class NextAccountActionsGroup extends ConsumerStatefulWidget {
-  const NextAccountActionsGroup({super.key, this.onDelete});
+  const NextAccountActionsGroup({
+    super.key,
+    required this.onAddEmail,
+    this.onDelete,
+  });
+
+  /// Iemand zonder e-mailadres wil het toch invullen in plaats van uitloggen.
+  final VoidCallback onAddEmail;
 
   /// Geeft de fout terug of `null` (dan logt de controller al uit). Zonder
   /// geladen profiel `null`: dan alleen uitloggen.
@@ -624,6 +605,10 @@ class _NextAccountActionsGroupState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final onlyTrainerOf = [
+      for (final m in ref.watch(meProvider).value?.teams ?? <TeamMembership>[])
+        if (m.onlyTrainer) m.team.name,
+    ].join(' en ');
 
     return SettingsGroup(
       key: const ValueKey('profile-group-account'),
@@ -634,7 +619,9 @@ class _NextAccountActionsGroupState
           title: l10n.logout,
           onTap: () {
             unawaited(Haptics.light());
-            unawaited(ref.read(authControllerProvider.notifier).logout());
+            unawaited(
+              logoutOrAskEmail(context, ref, onAddEmail: widget.onAddEmail),
+            );
           },
         ),
         if (widget.onDelete != null)
@@ -652,6 +639,8 @@ class _NextAccountActionsGroupState
                     onPressed: () {
                       unawaited(Haptics.light());
                       setState(() => _open = true);
+                      // The warning below must match who is trainer now.
+                      unawaited(ref.read(meProvider.notifier).refreshQuietly());
                     },
                   ),
             child: AnimatedSize(
@@ -680,33 +669,55 @@ class _NextAccountActionsGroupState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                l10n.profileDeleteConfirmBody(
+                              // Only a warning: deleting must always work.
+                              if (onlyTrainerOf.isNotEmpty) ...[
+                                Text(
+                                  l10n.profileOnlyTrainerDelete(onlyTrainerOf),
+                                  key: const ValueKey(
+                                    'profile-delete-only-trainer',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AssistjeDesign.dangerText,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              NamedField(
+                                name: l10n.profileDeleteConfirmBody(
                                   deleteAccountConfirmWord,
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AssistjeDesign.dangerText,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              TextField(
-                                key: const ValueKey('profile-delete-confirm'),
-                                controller: _confirm,
-                                autofocus: true,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                textCapitalization:
-                                    TextCapitalization.characters,
-                                // Het invoerveld van het thema (crème, inkrand).
-                                decoration: InputDecoration(
-                                  hintText: deleteAccountConfirmWord,
-                                  errorText: profileFieldError(
-                                    _error,
-                                    'confirm',
+                                title: Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    l10n.profileDeleteConfirmBody(
+                                      deleteAccountConfirmWord,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AssistjeDesign.dangerText,
+                                    ),
                                   ),
-                                  filled: true,
+                                ),
+                                field: TextField(
+                                  key: const ValueKey('profile-delete-confirm'),
+                                  controller: _confirm,
+                                  autofocus: true,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  // Het invoerveld van het thema (crème, inkrand).
+                                  decoration: InputDecoration(
+                                    hintText: deleteAccountConfirmWord,
+                                    errorText: profileFieldError(
+                                      _error,
+                                      'confirm',
+                                    ),
+                                    filled: true,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 12),

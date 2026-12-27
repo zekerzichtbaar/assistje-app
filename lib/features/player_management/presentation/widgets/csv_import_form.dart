@@ -188,13 +188,6 @@ class _CsvImportFormState extends State<CsvImportForm> {
           loading: _busy,
           onPressed: file == null || _busy || !_consent ? null : _submit,
         ),
-        const SizedBox(height: 10),
-        SecondaryButton(
-          key: const ValueKey('pm-csv-cancel'),
-          label: l10n.pmCancel,
-          expand: true,
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        ),
       ],
     );
   }
@@ -307,7 +300,7 @@ class _Help extends StatelessWidget {
     // koppen 700 13 in inkt, tekst 13; het voorbeeld wit met inkrand.
 
     final body = TextStyle(fontSize: 13, height: 1.35, color: t.inkSoft);
-    final mono = body.copyWith(fontFamily: 'monospace', height: 1.4);
+    final mono = body.copyWith(height: 1.4);
 
     Widget block(String title, Widget child) => Padding(
       padding: const EdgeInsets.only(bottom: 12),

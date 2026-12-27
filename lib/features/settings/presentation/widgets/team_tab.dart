@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/theme/team_color.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../profile/presentation/widgets/settings_group.dart';
@@ -43,6 +45,9 @@ class TeamTabActions {
 /// speelduur bij.
 const Set<String> _eightASide = {'3-3-1', '2-3-2', '3-2-2'};
 
+/// And for 6 against 6 (O8 to O10). Playing time: KNVB, season 2026/'27.
+const Set<String> _sixASide = {'2-1-2', '2-2-1'};
+
 /// Vaste keuzes voor de duur van een helft (of kwart).
 const List<int> _durationPresets = [20, 25, 30, 35, 40, 45];
 
@@ -61,7 +66,11 @@ class SettingsTeamTab extends StatefulWidget {
     required this.readOnly,
     required this.actions,
     this.webUrl,
+    this.guard,
   });
+
+  /// Asks before unsaved changes get lost.
+  final SheetGuard? guard;
 
   /// Het webadres van het team (`team.url`): om ook op de laptop te werken.
   final String? webUrl;
@@ -93,7 +102,20 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
     _color = TextEditingController(text: _team.primaryColor.toUpperCase());
     _formation = _team.formation;
     _logoFills = _team.logoFills;
+    _name.addListener(_typed);
+    _guard.unsaved = () => _changed;
   }
+
+  late final SheetGuard _guard = widget.guard ?? SheetGuard();
+
+  bool get _changed =>
+      !widget.readOnly &&
+      (_name.text.trim() != _team.name ||
+          _colorValue.toUpperCase() != _team.primaryColor.toUpperCase() ||
+          _formation != _team.formation ||
+          _logoFills != _team.logoFills);
+
+  void _typed() => setState(() {});
 
   @override
   void didUpdateWidget(SettingsTeamTab oldWidget) {
@@ -122,7 +144,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(
@@ -260,19 +282,21 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
               ),
             ],
             part,
-            SettingsFieldLabel(l10n.settingsTeamName),
-            TextField(
-              key: const ValueKey('settings-team-name'),
-              controller: _name,
-              enabled: !readOnly,
-              maxLength: 120,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                isDense: true,
-                counterText: '',
-                errorText: _fieldError('name'),
-                errorStyle: errorStyle,
+            SettingsFieldLabel(
+              l10n.settingsTeamName,
+              field: TextField(
+                key: const ValueKey('settings-team-name'),
+                controller: _name,
+                enabled: !readOnly,
+                maxLength: 120,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  counterText: '',
+                  errorText: _fieldError('name'),
+                  errorStyle: errorStyle,
+                ),
               ),
             ),
             part,
@@ -290,22 +314,26 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
               children: [
                 SizedBox(
                   width: 120,
-                  child: TextField(
-                    key: const ValueKey('settings-team-color'),
-                    controller: _color,
-                    enabled: !readOnly,
-                    maxLength: 7,
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp('[#0-9A-Fa-f]')),
-                    ],
-                    style: const TextStyle(fontFamily: 'monospace'),
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                      counterText: '',
+                  child: Semantics(
+                    label: l10n.settingsColor,
+                    child: TextField(
+                      key: const ValueKey('settings-team-color'),
+                      controller: _color,
+                      enabled: !readOnly,
+                      maxLength: 7,
+                      textCapitalization: TextCapitalization.characters,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp('[#0-9A-Fa-f]'),
+                        ),
+                      ],
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                        counterText: '',
+                      ),
+                      onChanged: (_) => setState(() {}),
                     ),
-                    onChanged: (_) => setState(() {}),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -346,7 +374,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
               const SizedBox(height: 20),
               SettingsSaveButton(
                 key: const ValueKey('settings-team-save'),
-                label: l10n.settingsSave,
+                label: l10n.settingsTeamSave,
                 loading: _saving,
                 onPressed: _save,
               ),
@@ -469,12 +497,16 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                   ),
                   // Een 8-tegen-8-formatie maar nog de volle speelduur: vaak
                   // spelen pupillen korter.
-                  if (_eightASide.contains(_formation) &&
-                      duration.periodMinutes == null)
-                    SettingsHint(
-                      l10n.settingsMatchDurationEightHint,
-                      key: const ValueKey('settings-match-duration-hint'),
-                    ),
+                  if (duration.periodMinutes == null)
+                    for (final (formations, hint) in [
+                      (_eightASide, l10n.settingsMatchDurationEightHint),
+                      (_sixASide, l10n.settingsMatchDurationSixHint),
+                    ])
+                      if (formations.contains(_formation))
+                        SettingsHint(
+                          hint,
+                          key: const ValueKey('settings-match-duration-hint'),
+                        ),
                   const SizedBox(height: 10),
                   NumberPicker(
                     label: l10n.settingsMatchDurationTitle,
@@ -497,21 +529,27 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                             }
                           },
                   ),
+                  if (!readOnly) SettingsHint(l10n.settingsSavedAtOnce),
                 ],
               ),
             ),
           );
 
     final gap = SizedBox(height: settingsGap(context));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        form,
-        if (durationCard != null) ...[gap, durationCard],
-        if (webCard != null) ...[gap, webCard],
-        gap,
-        icalCard,
-      ],
+    return LeaveGuard(
+      guard: _guard,
+      unsaved: _changed,
+      fallback: AppRoutes.home,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          form,
+          if (durationCard != null) ...[gap, durationCard],
+          if (webCard != null) ...[gap, webCard],
+          gap,
+          icalCard,
+        ],
+      ),
     );
   }
 }
@@ -690,7 +728,7 @@ class _IcalRow extends StatelessWidget {
                 ),
                 Text(
                   url,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
                 ),

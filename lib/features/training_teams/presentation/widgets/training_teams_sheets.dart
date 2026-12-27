@@ -349,7 +349,7 @@ class _StrengthSheet extends ConsumerWidget {
             children: [
               Text(
                 p.name,
-                maxLines: 1,
+                maxLines: fitLines(context, 2),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 15,
@@ -360,7 +360,7 @@ class _StrengthSheet extends ConsumerWidget {
               if (_subtitle(l10n, p, tracksPoints) case final sub?)
                 Text(
                   sub,
-                  maxLines: 1,
+                  maxLines: fitLines(context, 3),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: t.muted),
                 ),
@@ -388,7 +388,8 @@ class _StrengthSheet extends ConsumerWidget {
   ) {
     final parts = <String>[
       ?sport.positionLabel(p.position),
-      if (tracksPoints && p.strength == null && p.derived != null)
+      // Also with a number of your own, or the rows below jump.
+      if (tracksPoints && p.derived != null)
         l10n.trainingTeamsDerived(_formatDerived(p.derived!)),
     ];
     return parts.isEmpty ? null : parts.join(' · ');

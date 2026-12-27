@@ -81,18 +81,18 @@ Future<(FakeHttpAdapter, CsvAwareAdapter, _FakeSharer)> _open(
 
 void main() {
   for (final role in ['player', 'trainer', 'spectator']) {
-    testWidgets('$role ziet "Exporteer" (elk teamlid, zoals de API)', (
+    testWidgets('$role ziet "Exporteren" (elk teamlid, zoals de API)', (
       tester,
     ) async {
       await _open(tester, role: role);
 
-      // Licht: de icoonknop van het bord, "Exporteer" voor VoiceOver.
+      // Licht: de icoonknop van het bord, "Exporteren" voor VoiceOver.
       expect(find.byKey(_exportButton), findsOneWidget);
       final button = find.ancestor(
         of: find.byKey(_exportButton),
         matching: find.byType(StickerIconButton),
       );
-      expect(tester.widget<StickerIconButton>(button).label, 'Exporteer');
+      expect(tester.widget<StickerIconButton>(button).label, 'Exporteren');
     });
   }
 

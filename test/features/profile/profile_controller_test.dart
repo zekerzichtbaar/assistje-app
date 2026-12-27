@@ -4,12 +4,14 @@ import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/features/profile/application/profile_controller.dart';
 import 'package:assistje/features/profile/data/avatar_picker.dart';
 import 'package:assistje/features/profile/data/models/profile_models.dart';
+import 'package:assistje/features/stats/application/stats_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/test_app.dart';
+import '../stats/stats_fixtures.dart';
 import 'profile_fixtures.dart';
 
 const _profile = 'GET /teams/3/profile';
@@ -135,6 +137,33 @@ void main() {
     expect(meCalls(), before + 1);
   });
 
+  test('blessure snel aan en uit: alleen de laatste tik telt', () async {
+    late FakeHttpAdapter server;
+    const route = 'PATCH /teams/3/profile/injury';
+    final controller = await start((http) {
+      server = http;
+      http
+        ..on(_profile, 200, ProfileFixtures.profile())
+        ..on(
+          route,
+          200,
+          ProfileFixtures.profile(
+            player: ProfileFixtures.player(injured: true),
+          ),
+        );
+    });
+    final on = controller.setInjured(injured: true);
+    final off = controller.setInjured(injured: false);
+    // The second waits for the first, whose late answer changes nothing.
+    await on;
+    expect(current().player?.isInjured, isFalse);
+    server.on(route, 403, ProfileFixtures.demo403());
+    expect(await off, isA<ForbiddenException>());
+    // Off failed: back to what the server has.
+    expect(current().player?.isInjured, isTrue);
+    expect(server.requestsTo(route).map((r) => r.body), hasLength(2));
+  });
+
   test('attach en detach vervangen het profiel', () async {
     final controller = await start((http) {
       http
@@ -151,6 +180,23 @@ void main() {
     expect(current().player?.position, 'CM');
     expect(await controller.detachPlayer(), isNull);
     expect(current().player, isNull);
+  });
+
+  test('a new player profile shows up in the statistics at once', () async {
+    final controller = await start((http) {
+      http
+        ..on(_profile, 200, ProfileFixtures.profile(withPlayer: false))
+        ..on('POST /teams/3/profile/player', 200, ProfileFixtures.profile())
+        ..on('GET /teams/3/stats', 200, StatsFixtures.response());
+    });
+    container.listen(statsControllerProvider(3), (_, _) {});
+    await container.read(statsControllerProvider(3).future);
+    int calls() => backend.http.requestsTo('GET /teams/3/stats').length;
+    final before = calls();
+
+    await controller.attachPlayer(position: 'CM');
+    await container.read(statsControllerProvider(3).future);
+    expect(calls(), before + 1);
   });
 
   test('avatar: afbreken stuurt niets, kiezen uploadt en zet de url', () async {

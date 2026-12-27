@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../onboarding/application/onboarding_controller.dart';
 import '../data/models/player_management_models.dart';
 import '../data/player_management_repository.dart';
 import 'player_management_controller.dart';
@@ -58,6 +59,8 @@ class TeamLinkController extends AsyncNotifier<TeamLinkOverview> {
       if (ref.mounted) {
         state = AsyncData(overview);
         ref.invalidate(playerManagementControllerProvider(teamId));
+        // The link you shared no longer works: "Aan de slag" starts over.
+        await ref.read(teamLinkSharedProvider(teamId).notifier).set(false);
       }
       return null;
     } on Object catch (error) {

@@ -1,10 +1,10 @@
 {
   "@@locale": "nl",
   "feedbackIntro": "Werkt er iets niet, loop je tegen problemen aan of mis je iets? Laat het hier weten! Wij proberen er zo snel mogelijk naar te kijken.",
-  "feedbackCreate": "Melding maken",
-  "feedbackLoadError": "Meldingen laden mislukt",
-  "feedbackMine": "Mijn meldingen",
-  "feedbackEmpty": "Je hebt nog geen meldingen gemaakt.",
+  "feedbackCreate": "Feedback geven",
+  "feedbackLoadError": "Feedback laden mislukt",
+  "feedbackMine": "Mijn feedback",
+  "feedbackEmpty": "Je hebt nog geen feedback gegeven.",
   "feedbackStatusNew": "Verstuurd",
   "feedbackStatusInProgress": "Opgepakt",
   "feedbackStatusResolved": "Opgelost",
@@ -38,6 +38,6 @@
   "feedbackImageWrongType": "Kies een PNG, JPEG of WebP.",
   "feedbackImagePickError": "Afbeelding kiezen mislukt.",
   "feedbackSend": "Versturen",
-  "feedbackSent": "Bedankt! Je melding staat erin.",
-  "feedbackThrottled": "Je hebt net al een paar meldingen verstuurd. Wacht een minuutje en probeer het dan opnieuw."
+  "feedbackSent": "Bedankt! Je feedback is verstuurd.",
+  "feedbackThrottled": "Je hebt net al een paar keer feedback verstuurd. Wacht een minuutje en probeer het dan opnieuw."
 }

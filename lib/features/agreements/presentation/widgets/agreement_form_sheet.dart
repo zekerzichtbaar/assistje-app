@@ -28,17 +28,20 @@ Future<bool?> showAgreementFormSheet(
   Future<Object?> Function()? onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
     title: agreement == null
         ? l10n.agreementsFormTitleNew
         : l10n.agreementsFormTitleEdit,
     scrollable: true,
+    guard: guard,
     builder: (context) => AgreementForm(
       agreement: agreement,
       categories: categories,
       onSave: onSave,
       onDelete: onDelete,
+      guard: guard,
     ),
   );
 }
@@ -50,7 +53,10 @@ class AgreementForm extends StatefulWidget {
     required this.categories,
     required this.onSave,
     this.onDelete,
+    this.guard,
   });
+
+  final SheetGuard? guard;
 
   final Agreement? agreement;
   final List<AgreementCategory> categories;
@@ -72,6 +78,17 @@ class _AgreementFormState extends State<AgreementForm> {
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+  final _titleKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    final savedCategory = _category;
+    widget.guard?.unsaved = () =>
+        _title.text != (widget.agreement?.title ?? '') ||
+        _body.text != (widget.agreement?.body ?? '') ||
+        (widget.agreement != null && _category != savedCategory);
+  }
 
   @override
   void dispose() {
@@ -100,7 +117,10 @@ class _AgreementFormState extends State<AgreementForm> {
 
   Future<void> _save() async {
     setState(() => _tried = true);
-    if (_title.text.trim().isEmpty) return;
+    if (_title.text.trim().isEmpty) {
+      showFirstFormError(_titleKey);
+      return;
+    }
     await _run(
       () => widget.onSave(
         AgreementDraft(
@@ -172,36 +192,41 @@ class _AgreementFormState extends State<AgreementForm> {
           padding: EdgeInsets.symmetric(vertical: 14),
           child: StickerDivider(),
         ),
-        SettingsFieldLabel(l10n.agreementsFormTitle),
-        TextField(
-          key: const ValueKey('agreement-form-title'),
-          controller: _title,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.agreementsFormTitleHint,
-            errorText: titleError,
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        SettingsFieldLabel(
+          l10n.agreementsFormTitle,
+          key: _titleKey,
+          field: TextField(
+            key: const ValueKey('agreement-form-title'),
+            controller: _title,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            buildCounter: nearLimitCounter,
+            decoration: InputDecoration(
+              hintText: l10n.agreementsFormTitleHint,
+              errorText: titleError,
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        SettingsFieldLabel(l10n.agreementsFormBody),
-        TextField(
-          key: const ValueKey('agreement-form-body'),
-          controller: _body,
-          maxLength: 2000,
-          minLines: 3,
-          maxLines: 6,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.agreementsFormBodyHint,
-            errorText: agreementsFieldError(error, 'body'),
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        SettingsFieldLabel(
+          l10n.agreementsFormBody,
+          field: TextField(
+            key: const ValueKey('agreement-form-body'),
+            controller: _body,
+            maxLength: 2000,
+            minLines: 3,
+            maxLines: 6,
+            textCapitalization: TextCapitalization.sentences,
+            buildCounter: nearLimitCounter,
+            decoration: InputDecoration(
+              hintText: l10n.agreementsFormBodyHint,
+              errorText: agreementsFieldError(error, 'body'),
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -218,13 +243,6 @@ class _AgreementFormState extends State<AgreementForm> {
             label: l10n.agreementsDelete,
             expand: true,
             onPressed: _busy ? null : _delete,
-          )
-        else
-          SecondaryButton(
-            key: const ValueKey('agreement-form-cancel'),
-            label: l10n.agreementsCancel,
-            expand: true,
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           ),
         const SizedBox(height: 8),
       ],

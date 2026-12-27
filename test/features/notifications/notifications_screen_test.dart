@@ -1,5 +1,6 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/notifications/presentation/widgets/notification_tile.dart';
@@ -73,7 +74,7 @@ void main() {
       );
 
       expect(find.text('Meldingen'), findsOneWidget);
-      expect(find.text('📋 De opstelling is bekend'), findsOneWidget);
+      expect(find.text('De opstelling is bekend'), findsOneWidget);
       expect(find.text('Oude melding'), findsOneWidget);
       // Licht: een geel labeltje in hoofdletters (bord Meldingen).
       expect(find.text('1 ONGELEZEN'), findsOneWidget);
@@ -106,6 +107,59 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('opnieuw openen haalt de lijst op; bel en lijst gelijk', (
+      tester,
+    ) async {
+      final (container, backend) = await pumpSignedIn(
+        tester,
+        teams: [ApiFixtures.membership(unread: 1)],
+        setup: (http) => http.on(_list, 200, NotificationFixtures.page()),
+      );
+      await tester.pumpAndSettle();
+      final bell = find.byKey(const Key('shell-bell'));
+      await tester.tap(bell);
+      await tester.pumpAndSettle();
+      expect(find.text('Nieuw bericht'), findsNothing);
+      container.read(routerProvider).pop();
+      await tester.pumpAndSettle();
+
+      backend.http
+        ..on(
+          _list,
+          200,
+          NotificationFixtures.page(
+            items: [
+              NotificationFixtures.notification(
+                id: 'new',
+                title: 'Nieuw bericht',
+              ),
+              NotificationFixtures.notification(),
+            ],
+          ),
+        )
+        ..on(
+          'GET /me',
+          200,
+          ApiFixtures.meResponse(teams: [ApiFixtures.membership(unread: 2)]),
+        );
+      await tester.tap(bell);
+      await tester.pump();
+      // De oude lijst staat er meteen, zonder laadscherm.
+      expect(find.byType(NotificationsSkeleton), findsNothing);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('Nieuw bericht')).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('notification-$_id'))).dy,
+        ),
+      );
+      expect(find.text('2 ONGELEZEN'), findsOneWidget);
+      expect(
+        container.read(currentMembershipProvider)?.unreadNotificationsCount,
+        2,
+      );
+    });
+
     testWidgets('tik: als gelezen en naar de app-route van de url', (
       tester,
     ) async {
@@ -127,7 +181,7 @@ void main() {
       router.go(AppRoutes.notifications);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('📋 De opstelling is bekend'));
+      await tester.tap(find.text('De opstelling is bekend'));
       await tester.pumpAndSettle();
 
       expect(
@@ -160,7 +214,7 @@ void main() {
       router.go(AppRoutes.notifications);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('📋 De opstelling is bekend'));
+      await tester.tap(find.text('De opstelling is bekend'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.notifications);
     });
@@ -267,7 +321,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Melding 0'), findsOneWidget);
       expect(find.text('Melding 1'), findsOneWidget);
-      expect(find.text('Verwijderen lukte niet.'), findsOneWidget);
+      expect(find.text('Verwijderen mislukt'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
@@ -340,7 +394,7 @@ void main() {
       api.on(_list, 200, NotificationFixtures.page());
       await tester.tap(find.byKey(const ValueKey('notifications-retry')));
       await tester.pumpAndSettle();
-      expect(find.text('📋 De opstelling is bekend'), findsOneWidget);
+      expect(find.text('De opstelling is bekend'), findsOneWidget);
     });
   });
 
@@ -479,10 +533,11 @@ void main() {
       expect(lineup().value, isFalse);
 
       api.on(_patch, 500, {'message': 'Kapot'});
-      await tester.tap(find.byKey(const ValueKey('pref-lineup')));
+      // The text beside the switch works too.
+      await tester.tap(find.text('Opstelling'));
       await tester.pumpAndSettle();
       expect(lineup().value, isFalse);
-      expect(find.text('Opslaan lukte niet. Probeer opnieuw.'), findsOneWidget);
+      expect(find.text('Opslaan mislukt'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });

@@ -7,7 +7,7 @@
   "profileCancel": "Annuleren",
   "profileDelete": "Verwijderen",
   "profileFieldName": "Naam",
-  "profileFieldEmail": "E-mail",
+  "profileFieldEmail": "E-mailadres",
   "profileFieldBirthdate": "Geboortedatum",
   "profileEmailPlaceholder": "Nog niet ingevuld",
   "profileBirthdatePlaceholder": "Kies een datum",
@@ -21,7 +21,7 @@
       }
     }
   },
-  "profileEmailMissing": "Zonder e-mailadres kom je alleen op dit apparaat binnen. Vul het in en je kunt altijd een inloglink aanvragen.",
+  "profileEmailMissing": "Zonder e-mailadres kom je alleen op dit toestel binnen. Vul het in en je kunt altijd een inlogcode aanvragen.",
   "profileEmailResend": "Stuur opnieuw",
   "profileEmailResent": "Link opnieuw verstuurd",
   "profileEmailClaimTitle": "Bevestig je nieuwe e-mailadres",
@@ -40,7 +40,7 @@
   "profileAvatarSaved": "Profielfoto opgeslagen",
   "profileAvatarRemoved": "Profielfoto verwijderd",
   "profileAvatarFailed": "Uploaden mislukt",
-  "profileAvatarRemoveFailed": "Profielfoto kon niet worden verwijderd",
+  "profileAvatarRemoveFailed": "Verwijderen mislukt",
   "profileAvatarRemoveConfirm": "Profielfoto verwijderen?",
   "profileInjuryQuestion": "Ben je geblesseerd?",
   "profileInjuryActive": "Je staat als geblesseerd",
@@ -50,7 +50,7 @@
   "profileVacationsTitle": "Vakantiemodus",
   "profileVacationsBody": "Datums waarop je weg bent. Toekomstige wedstrijden en trainingen in deze periode staan automatisch op afwezig.",
   "profileVacationsEmpty": "Geen vakanties gepland.",
-  "profileVacationRange": "{from} – {to}",
+  "profileVacationRange": "{from} t/m {to}",
   "@profileVacationRange": {
     "placeholders": {
       "from": {
@@ -61,32 +61,36 @@
       }
     }
   },
-  "profileStandingTitle": "Vaste dagen dat je niet kunt",
+  "profileStandingTitle": "Vaste afwezigheid",
   "profileStandingBody": "Trainingen op deze dagen staan automatisch op afwezig. Kun je een keer wél, tik dat dan gewoon aan bij die training.",
   "profileEditAbsences": "Aanpassen",
   "profileThemeTitle": "Weergave",
   "profileThemeLightHint": "Altijd licht",
   "profileThemeDarkHint": "Altijd donker",
   "profileThemeSystemHint": "Volgt je toestel",
-  "profileNotificationsTitle": "Notificaties",
-  "profileNotificationsBody": "Kies per categorie of je een push-melding wilt.",
+  "profileNotificationsTitle": "Pushmeldingen",
+  "profileNotificationsBody": "Kies per soort of je een pushmelding wilt.",
   "profilePlayerActive": "Speler-profiel actief",
   "profilePlayerActiveBody": "Je staat als speler in dit team. Je kunt aanwezigheid doorgeven en verschijnt in opstelling, statistieken en diensten.",
-  "profilePlayerRemove": "Verwijder",
-  "profilePlayerRemoveConfirm": "Weet je zeker dat je je speler-profiel wilt verwijderen? Aanwezigheid en statistieken blijven bewaard.",
+  "profilePlayerRemove": "Verwijderen",
+  "profilePlayerRemoveConfirm": "Weet je zeker dat je je spelersprofiel wilt verwijderen? Je antwoorden op komende trainingen en wedstrijden vervallen. Je cijfers blijven bewaard.",
   "profilePlayerRemoved": "Speler-profiel verwijderd",
   "profilePlayerJoinTitle": "Speel je mee in dit team?",
-  "profilePlayerJoinBody": "Maak een speler-profiel aan om aanwezigheid te kunnen doorgeven en mee te tellen in opstelling en statistieken.",
+  "profilePlayerJoinBody": "Maak een spelersprofiel aan om aanwezigheid te kunnen doorgeven en mee te tellen in opstelling en statistieken.",
   "profilePlayerActivate": "Activeer",
   "profilePlayerCreateTitle": "Speler-profiel aanmaken",
   "profilePlayerPosition": "Positie",
-  "profilePlayerPositionHint": "Positiecode (bv. CM)",
+  "profilePlayerPositionHint": "Positiecode (bijv. CM)",
   "profilePlayerPositionRequired": "Kies een positie.",
   "profilePlayerShirt": "Rugnummer (optioneel)",
   "profilePlayerShirtInvalid": "Kies een nummer van 1 tot 99.",
   "profilePlayerCreated": "Speler-profiel aangemaakt",
-  "profilePlayerShirtNumber": "#{number}",
-  "@profilePlayerShirtNumber": {
+  "profilePlayerNumber": "Rugnummer",
+  "profilePlayerNoNumber": "Nog niet gekozen",
+  "profilePlayerNumberPick": "Kies",
+  "profilePlayerNumberChange": "Wijzigen",
+  "profilePlayerNumberSaved": "Je hebt nu nummer {number}",
+  "@profilePlayerNumberSaved": {
     "placeholders": {
       "number": {
         "type": "int"
@@ -95,9 +99,9 @@
   },
   "profileTeamTitle": "Team",
   "profileTeamSwitch": "Wissel",
-  "profileDeleteTitle": "Verwijder profiel",
+  "profileDeleteTitle": "Profiel verwijderen",
   "profileDeleteBody": "Verwijder je account permanent. Aanwezigheid en statistieken blijven onder een geanonimiseerd profiel bewaard.",
-  "profileDeleteButton": "Verwijder",
+  "profileDeleteButton": "Verwijderen",
   "profileDeleteConfirmBody": "Weet je het zeker? Dit verwijdert je account permanent. Typ {word} ter bevestiging.",
   "@profileDeleteConfirmBody": {
     "placeholders": {
@@ -129,6 +133,24 @@
     }
   },
   "profileTeamLeaveFailed": "Verlaten mislukt",
+  "profileOnlyTrainerTitle": "Je bent de enige trainer",
+  "profileOnlyTrainerLeave": "Zonder jou kan niemand {team} nog beheren. Maak eerst iemand anders trainer, bij Spelers. Zodra die de uitnodiging heeft bevestigd, kun je het team verlaten.",
+  "@profileOnlyTrainerLeave": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "profileOnlyTrainerToPlayers": "Naar Spelers",
+  "profileOnlyTrainerDelete": "Je bent de enige trainer van {teams}. Zonder jou kan niemand daar nog plannen of de teamlink delen. Maak liever eerst iemand anders trainer, bij Spelers.",
+  "@profileOnlyTrainerDelete": {
+    "placeholders": {
+      "teams": {
+        "type": "String"
+      }
+    }
+  },
   "profileAppIconTitle": "App-icoon",
   "profileAppIconBody": "Kies het icoon op je beginscherm. Het clublogo van {team} wisselt mee als je van team wisselt.",
   "@profileAppIconBody": {
@@ -179,9 +201,11 @@
   },
   "profileNextVacationIntro": "Wedstrijden en trainingen in deze periode staan vanzelf op afwezig.",
   "profileNextVacationNote": "Notitie (optioneel, alleen de trainer ziet het)",
-  "profileNextVacationNoteHint": "Frankrijk",
-  "profileNextVacationAdd": "Periode toevoegen",
+  "profileNextVacationNoteHint": "Bijv. Frankrijk",
+  "profileNextVacationAdd": "Vakantie toevoegen",
   "profileNextStandingBody": "Trainingen op deze dagen staan vanzelf op afwezig. Kun je een keer wél, tik dat dan aan bij die training.",
+  "profileNextPreferencesTitle": "Welke meldingen krijg je?",
+  "profileNextPreferencesBody": "Kies per soort of je telefoon een seintje geeft.",
   "profileNextNotificationsFooter": "Uit betekent geen ping op je telefoon. In de app blijven berichten gewoon zichtbaar.",
   "profileNextPushTitle": "Op dit toestel",
   "profileNextPushLabel": "Pushmeldingen",

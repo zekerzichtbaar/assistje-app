@@ -32,6 +32,12 @@ class _MilestoneWatcherState extends ConsumerState<MilestoneWatcher> {
   Future<void> _check(int userId, List<Milestone> reached) async {
     final signature = reached.map(milestoneId).join(',');
     if (_checkedFor == signature) return;
+    // The numbers can come in late. Never over a sheet or another screen: you
+    // are busy there. Not marked as seen, so it comes the next time.
+    if (ModalRoute.isCurrentOf(context) == false ||
+        !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
     _checkedFor = signature;
     final store = ref.read(milestoneStoreProvider);
     final seen = store.seen(userId, _teamId);

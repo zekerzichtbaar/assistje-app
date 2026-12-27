@@ -42,6 +42,7 @@ class HofCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
             child: Semantics(
+              container: true,
               header: true,
               child: Row(
                 children: [
@@ -52,12 +53,8 @@ class HofCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: t.ink,
-                      ),
+                      title.toUpperCase(),
+                      style: SectionLabel.style(t.ink),
                     ),
                   ),
                 ],
@@ -82,6 +79,7 @@ class HofPodium extends StatefulWidget {
     required this.unit,
     required this.onOpenPlayer,
     this.subvalueOf,
+    this.emptyHint,
     this.glyph,
     this.meId,
   });
@@ -98,6 +96,9 @@ class HofPodium extends StatefulWidget {
   final int Function(HofLeader row) valueOf;
   final String? Function(HofLeader row)? subvalueOf;
   final String unit;
+
+  /// How to get here, when "the most [unit]" does not say it.
+  final String? emptyHint;
   final OpenPlayer onOpenPlayer;
 
   /// Jouw speler-id (uit je profiel): die plek krijgt "Jij" in geel.
@@ -177,6 +178,7 @@ class _HofPodiumState extends State<HofPodium> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Semantics(
+                  container: true,
                   header: true,
                   child: Row(
                     children: [
@@ -199,6 +201,9 @@ class _HofPodiumState extends State<HofPodium> {
                     icon: widget.icon,
                     glyph: widget.glyph,
                     title: l10n.hallOfFameLeaderboardEmpty,
+                    description:
+                        widget.emptyHint ??
+                        l10n.hallOfFameEmptyMost(widget.unit),
                   )
                 else ...[
                   const SizedBox(height: 16),
@@ -332,7 +337,7 @@ class _RestRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       you ? l10n.statsMe : row.name,
-                      maxLines: 1,
+                      maxLines: fitLines(context),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
@@ -416,7 +421,7 @@ class HofTitlesCard extends StatelessWidget {
     required this.heading,
     required this.icon,
     required this.titles,
-    required this.onOpenPlayer,
+    required this.onOpenTitle,
     this.iconColor,
     this.glyph,
   });
@@ -428,40 +433,9 @@ class HofTitlesCard extends StatelessWidget {
   /// De tekening in de kop.
   final GlyphName? glyph;
   final List<HofTitle> titles;
-  final OpenPlayer onOpenPlayer;
 
-  Future<void> _showHolders(BuildContext context, HofTitle title) async {
-    unawaited(Haptics.light());
-    await showAppSheet<void>(
-      context: context,
-      title: '${title.icon} ${title.label}'.trim(),
-      scrollable: true,
-      builder: (sheetContext) => Column(
-        key: const ValueKey('hof-holders-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final holder in title.holders)
-            ListTile(
-              key: ValueKey('hof-holder-${holder.playerId}'),
-              contentPadding: EdgeInsets.zero,
-              leading: AppAvatar(
-                name: holder.name,
-                imageUrl: holder.avatarUrl,
-                size: 32,
-              ),
-              title: Text(holder.name),
-              onTap: holder.playerId == null
-                  ? null
-                  : () {
-                      Navigator.of(sheetContext).pop();
-                      onOpenPlayer(holder.playerId!);
-                    },
-            ),
-          const SizedBox(height: 12),
-        ],
-      ),
-    );
-  }
+  /// Opens the sheet with the explanation and the holders.
+  final ValueChanged<HofTitle> onOpenTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -478,11 +452,7 @@ class HofTitlesCard extends StatelessWidget {
               _TitleRow(
                 key: ValueKey('hof-title-${title.group}-${title.key}'),
                 title: title,
-                onTap: title.isShared
-                    ? () => _showHolders(context, title)
-                    : title.holder?.playerId == null
-                    ? null
-                    : () => onOpenPlayer(title.holder!.playerId!),
+                onTap: () => onOpenTitle(title),
               ),
           ],
         ),
@@ -553,7 +523,7 @@ class _TitleRow extends StatelessWidget {
           Flexible(
             child: Text(
               l10n.hallOfFameSharedShort,
-              maxLines: 1,
+              maxLines: fitLines(context),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
@@ -605,7 +575,7 @@ class _TitleRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 // PWA: `w-32` rechts.
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 128),
+                  constraints: const BoxConstraints(maxWidth: 146),
                   child: trailing,
                 ),
               ],
@@ -624,21 +594,20 @@ class _AvatarStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final shown = people.take(3).toList();
     return SizedBox(
-      width: 32 + (shown.length - 1) * 18,
+      width: 32 + (shown.length - 1) * 24,
       height: 32,
       child: Stack(
         children: [
           for (var i = 0; i < shown.length; i++)
             Positioned(
-              left: i * 18,
+              left: i * 24,
               child: AppAvatar(
                 name: shown[i].name,
+                labelled: true,
                 imageUrl: shown[i].avatarUrl,
                 size: 32,
-                ring: t.surface,
               ),
             ),
         ],
@@ -647,16 +616,32 @@ class _AvatarStack extends StatelessWidget {
   }
 }
 
+/// "7 op rij aanwezig" instead of a bare "7".
+String? hofAwardValue(PeriodAwardWinner award, Map<String, String> captions) {
+  final value = award.value;
+  if (value == null || value.isEmpty) return value;
+  return [
+    value,
+    ?captions[award.titleKey],
+  ].where((part) => part.isNotEmpty).join(' ');
+}
+
 /// De erelijst: per afgesloten periode de winnaars.
 class HofAwardsCard extends StatelessWidget {
   const HofAwardsCard({
     super.key,
     required this.groups,
-    required this.onOpenPlayer,
+    required this.captions,
+    required this.onOpenAward,
   });
 
   final List<PeriodAwardGroup> groups;
-  final OpenPlayer onOpenPlayer;
+
+  /// What the number of an award counts, by title key.
+  final Map<String, String> captions;
+
+  /// Opens the sheet with the explanation and the winner.
+  final ValueChanged<PeriodAwardWinner> onOpenAward;
 
   @override
   Widget build(BuildContext context) {
@@ -685,13 +670,11 @@ class HofAwardsCard extends StatelessWidget {
                 ),
               ),
               for (final winner in group.winners)
-                InkWell(
+                TapInk(
                   key: ValueKey(
                     'hof-award-${group.periodId}-${winner.titleKey}',
                   ),
-                  onTap: winner.playerId == null
-                      ? null
-                      : () => onOpenPlayer(winner.playerId!),
+                  onTap: () => onOpenAward(winner),
                   // Zelfde opbouw als `_TitleRow`: vaste emoji-kolom, titel
                   // met de stand eronder, rechts de winnaar. Zo staat elke
                   // kolom recht onder die van de rij erboven.
@@ -717,7 +700,7 @@ class HofAwardsCard extends StatelessWidget {
                             children: [
                               Text(
                                 winner.label,
-                                maxLines: 1,
+                                maxLines: fitLines(context),
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 14,
@@ -728,7 +711,7 @@ class HofAwardsCard extends StatelessWidget {
                               if (winner.value != null &&
                                   winner.value!.isNotEmpty)
                                 Text(
-                                  winner.value!,
+                                  hofAwardValue(winner, captions)!,
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: t.muted,
@@ -752,7 +735,7 @@ class HofAwardsCard extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   winner.name.split(' ').first,
-                                  maxLines: 1,
+                                  maxLines: fitLines(context),
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
@@ -776,36 +759,78 @@ class HofAwardsCard extends StatelessWidget {
   }
 }
 
-/// Spelers met badges ("Behaalde prestaties").
+/// One achievement with everybody who earned it.
+class HofBadgeGroup {
+  HofBadgeGroup({required this.key, required this.icon, required this.label});
+
+  final String key;
+  final String icon;
+  final String label;
+  final List<({HofPerson person, String? value})> holders = [];
+
+  /// The API gives badges per player, with the score inside the label
+  /// ("Geitje (17)", "Uitblinker ×3"). Turn that into one row per
+  /// achievement and keep the score with the player.
+  static List<HofBadgeGroup> fromPlayers(List<BadgePlayer> players) {
+    final groups = <String, HofBadgeGroup>{};
+    for (final player in players) {
+      for (final badge in player.badges) {
+        final match = _score.firstMatch(badge.label);
+        final group = groups.putIfAbsent(
+          badge.key,
+          () => HofBadgeGroup(
+            key: badge.key,
+            icon: badge.icon,
+            label: match?.group(1) ?? badge.label,
+          ),
+        );
+        group.holders.add((
+          person: HofPerson(
+            playerId: player.playerId,
+            name: player.name,
+            avatarUrl: player.avatarUrl,
+          ),
+          value: match?.group(2) ?? match?.group(3),
+        ));
+      }
+    }
+    return groups.values.toList();
+  }
+
+  /// "Geitje (17)" without the score of one player.
+  static String nameOf(String label) =>
+      _score.firstMatch(label)?.group(1) ?? label;
+
+  static final _score = RegExp(r'^(.+?)\s*(?:(×\d+)|\((\d+)\))$');
+}
+
+/// "Behaalde prestaties": one row per achievement, like the titles above it.
 class HofBadgesCard extends StatelessWidget {
   const HofBadgesCard({
     super.key,
     required this.players,
     required this.emptyText,
-    required this.onOpenPlayer,
+    required this.onOpenBadge,
   });
 
   final List<BadgePlayer> players;
   final String emptyText;
-  final OpenPlayer onOpenPlayer;
+
+  /// Opens the sheet with the explanation and the holders.
+  final ValueChanged<HofBadgeGroup> onOpenBadge;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-
-    const badgeText = TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w500,
-      color: StatusColors.amber900,
-    );
+    final groups = HofBadgeGroup.fromPlayers(players);
     return HofCard(
       key: const ValueKey('hof-badges'),
       title: l10n.hallOfFameBadges,
       icon: PhosphorIconsDuotone.sealCheck,
       glyph: GlyphName.seal,
       iconColor: StatusColors.amber500,
-      child: players.isEmpty
+      child: groups.isEmpty
           ? Padding(
               key: const ValueKey('hof-badges-empty'),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -818,88 +843,66 @@ class HofBadgesCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Column(
                 children: [
-                  for (final player in players)
-                    InkWell(
-                      key: ValueKey('hof-badge-player-${player.playerId}'),
-                      onTap: () => onOpenPlayer(player.playerId),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AppAvatar(
-                              name: player.name,
-                              imageUrl: player.avatarUrl,
-                              size: 32,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    player.name,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: t.ink,
+                  for (final group in groups)
+                    Semantics(
+                      button: true,
+                      child: InkWell(
+                        key: ValueKey('hof-badge-${group.key}'),
+                        onTap: () => onOpenBadge(group),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 32,
+                                child: Center(
+                                  child: TitleIcon(
+                                    titleKey: group.key,
+                                    emoji: group.icon,
+                                    size: 28,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      group.label,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: t.ink,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 4,
-                                    runSpacing: 4,
-                                    children: [
-                                      for (final badge in player.badges)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 2,
-                                          ),
-                                          // Een gele sticker met inkrand
-                                          // (de huisstijl).
-                                          decoration: BoxDecoration(
-                                            color: AssistjeDesign.sun,
-                                            borderRadius: BorderRadius.circular(
-                                              AssistjeTokens.radiusFull,
-                                            ),
-                                            border: Border.all(
-                                              color: AssistjeDesign.ink,
-                                              width: 1.5,
-                                              strokeAlign:
-                                                  BorderSide.strokeAlignOutside,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            key: ValueKey(
-                                              'hof-badge-${player.playerId}-${badge.key}',
-                                            ),
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              TitleIcon(
-                                                titleKey: badge.key,
-                                                emoji: badge.icon,
-                                                size: 14,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Flexible(
-                                                child: Text(
-                                                  badge.label,
-                                                  style: badgeText,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
+                                    Text(
+                                      [
+                                        for (final holder in group.holders)
+                                          holder.person.name.split(' ').first,
+                                      ].join(', '),
+                                      maxLines: fitLines(context),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: t.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              _AvatarStack(
+                                people: [
+                                  for (final holder in group.holders)
+                                    holder.person,
                                 ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

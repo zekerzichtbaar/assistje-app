@@ -1,7 +1,7 @@
 {
   "@@locale": "nl",
   "pmAdd": "Toevoegen",
-  "pmLoadError": "Spelers konden niet geladen worden",
+  "pmLoadError": "Spelers laden mislukt",
   "pmForbiddenTitle": "Alleen voor de trainer",
   "pmForbidden": "Spelersbeheer is alleen voor de trainer van dit team.",
   "pmReadOnlyDemo": "Dit is een demoteam: je kunt rondkijken, maar niets wijzigen.",
@@ -17,18 +17,19 @@
   "pmSectionOther": "Overig",
   "pmSectionGuests": "Gasten",
   "pmSectionSpectators": "Toeschouwers",
-  "pmBadgeAdmin": "admin",
+  "pmBadgeAdmin": "trainer",
   "pmBadgeGuest": "gast",
   "pmBadgeSelf": "jij",
   "pmBadgeCaptain": "aanvoerder",
   "pmBadgeInjured": "geblesseerd",
   "pmBadgeVacation": "vakantie",
-  "pmInviteNone": "Geen account",
+  "pmInviteNone": "Nog niet uitgenodigd",
   "pmInvitePending": "Uitgenodigd",
   "pmInviteAccepted": "Actief",
   "pmPushOn": "Meldingen aan",
   "pmPushInstalled": "App geïnstalleerd, geen meldingen",
-  "pmPushNone": "Nog geen app",
+  "pmPushNone": "Krijgt geen meldingen",
+  "pmPushWeb": "Krijgt meldingen via de website, niet via de app",
   "pmAddTitle": "Teamleden toevoegen",
   "pmAddTabPlayer": "Speler",
   "pmAddTabTrainer": "Trainer",
@@ -39,7 +40,7 @@
   "pmFieldShirt": "Rugnummer",
   "pmFieldPosition": "Positie",
   "pmPositionNone": "Geen",
-  "pmFieldEmail": "E-mail",
+  "pmFieldEmail": "E-mailadres",
   "pmFieldBirthdate": "Geboortedatum",
   "pmFieldStrength": "Sterkte",
   "pmFieldGuest": "Gastspeler",
@@ -53,21 +54,21 @@
   },
   "pmConsentRequired": "Vink aan dat je toestemming hebt.",
   "pmConsentImport": "Ik heb toestemming van deze spelers, of van hun ouders als ze jonger zijn dan 16",
-  "pmSendInviteHint": "Hij krijgt een mail met een link waarmee hij meteen binnen is. Een wachtwoord is er niet.",
-  "pmTrainerHint": "Krijgt een inloglink per mail en kan daarna het team mee beheren.",
+  "pmSendInviteHint": "Krijgt een mail met een link en is daarmee meteen binnen. Een wachtwoord is er niet.",
+  "pmTrainerHint": "Krijgt een mail om in te loggen en kan daarna het team mee beheren.",
   "pmSpectatorHint": "Kijkt mee zonder spelersprofiel: ziet de agenda, maar meldt zich niet aan of af.",
   "pmAddPlayerSubmit": "Speler toevoegen",
-  "pmAddTrainerSubmit": "Trainer toevoegen",
+  "pmAddTrainerSubmit": "Trainer uitnodigen",
   "pmAddSpectatorSubmit": "Toeschouwer uitnodigen",
   "pmPlayerAdded": "Speler toegevoegd",
-  "pmTrainerAdded": "Trainer toegevoegd",
+  "pmTrainerAdded": "Trainer uitgenodigd",
   "pmSpectatorAdded": "Toeschouwer uitgenodigd",
   "pmNameRequired": "Vul een naam in.",
   "pmEmailRequired": "Vul een e-mailadres in.",
   "pmEmailInvalid": "Dit is geen geldig e-mailadres.",
   "pmViewProfile": "Spelerpagina",
   "pmEdit": "Bewerken",
-  "pmDelete": "Verwijder",
+  "pmDelete": "Verwijderen",
   "pmDeleteTitle": "{name} verwijderen?",
   "@pmDeleteTitle": {
     "placeholders": {
@@ -76,14 +77,52 @@
       }
     }
   },
-  "pmDeleteMessage": "Dit kan niet ongedaan worden gemaakt. Statistieken blijven bewaard.",
+  "pmDeleteMessage": "Deze speler verdwijnt uit de agenda, de diensten en Statistieken.",
+  "pmDeleteRestorable": "Terughalen kan nog 30 dagen, onderaan bij Spelers.",
+  "pmDeleteForGood": "Terughalen kan niet.",
+  "pmDeleteMessageFines": "Openstaande boetes blijven in de boetepot staan.",
   "pmPlayerDeleted": "Speler verwijderd",
+  "pmSectionRemoved": "Verwijderd",
+  "pmRestoreUntil": "Kan nog tot {date}",
+  "@pmRestoreUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pmRestore": "Haal terug",
+  "pmRestoreTitle": "{name} terughalen?",
+  "@pmRestoreTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pmRestoreMessage": "De statistieken komen mee terug. Het account niet: stuur daarna zelf een uitnodiging.",
+  "pmRestored": "{name} staat weer in het team",
+  "@pmRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pmRestoredNoNumber": "Nummer {number} is intussen van een ander. Kies een nieuw nummer.",
+  "@pmRestoredNoNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "pmCaptain": "Vaste aanvoerder",
   "pmCaptainHint": "Krijgt de C in de opstelling, tenzij je bij een wedstrijd iemand anders kiest.",
-  "pmTrainerRole": "Beheerders-rechten",
+  "pmTrainerRole": "Trainer",
   "pmTrainerRoleHint": "Geeft toegang tot planning, spelers, statistieken en diensten.",
-  "pmTrainerRoleNoAccount": "Deze speler heeft nog geen account. Stuur eerst een uitnodiging om beheerders-rechten te kunnen toekennen.",
-  "pmTrainerGrantConfirm": "{name} beheerders-rechten geven?",
+  "pmTrainerRoleNoAccount": "Deze speler heeft nog geen account. Stuur eerst een uitnodiging, dan kun je van deze speler een trainer maken.",
+  "pmTrainerGrantConfirm": "{name} trainer maken?",
   "@pmTrainerGrantConfirm": {
     "placeholders": {
       "name": {
@@ -91,7 +130,7 @@
       }
     }
   },
-  "pmTrainerRevokeConfirm": "Beheerders-rechten van {name} intrekken?",
+  "pmTrainerRevokeConfirm": "{name} is dan geen trainer meer. Doorgaan?",
   "@pmTrainerRevokeConfirm": {
     "placeholders": {
       "name": {
@@ -104,8 +143,8 @@
   "pmAbilityLineupHint": "Opstelling, wissels en het wedstrijdverslag bijhouden.",
   "pmAbilityTrainingPoints": "Trainingspunten geven",
   "pmAbilityTrainingPointsHint": "Uitslagen van partijvormen invoeren.",
-  "pmAbilityFines": "Boetepot beheren",
-  "pmAbilityFinesHint": "Boetes uitschrijven en afvinken wie betaald heeft.",
+  "pmAbilityFines": "Geld beheren",
+  "pmAbilityFinesHint": "Boetepot en spaarpotten: uitdelen, afvinken en afrekenen.",
   "pmAbilityGrantConfirm": "{name} de bevoegdheid \"{ability}\" geven?",
   "@pmAbilityGrantConfirm": {
     "placeholders": {
@@ -137,7 +176,7 @@
       }
     }
   },
-  "pmInviteSend": "Verstuur",
+  "pmInviteSend": "Versturen",
   "pmInviteSent": "Uitnodiging verstuurd",
   "pmInvitePendingTitle": "Uitnodiging nog niet geaccepteerd",
   "pmInvitePendingTo": "Verstuurd naar {email}",
@@ -158,15 +197,44 @@
       }
     }
   },
+  "pmInviteRevoke": "Intrekken",
+  "pmInviteRevokeLabel": "Uitnodiging van {name} intrekken",
+  "@pmInviteRevokeLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pmInviteRevokeConfirm": "De uitnodiging van {name} intrekken?",
+  "@pmInviteRevokeConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pmInviteRevokePlayer": "De link uit de mail werkt dan niet meer. De speler blijft in het team.",
+  "pmInviteRevoked": "Uitnodiging ingetrokken",
+  "pmNameTeamOnly": "Naam en geboortedatum gelden alleen in dit team. Het account van deze speler verandert niet mee.",
+  "pmNamesNote": "Trainers en toeschouwers zonder spelersprofiel wijzigen hun naam zelf, bij Profiel.",
+  "pmEmailClaimSent": "We hebben een link naar {email} gestuurd. Het adres verandert pas na bevestiging.",
+  "@pmEmailClaimSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "pmEditTitle": "Speler bewerken",
   "pmSave": "Opslaan",
   "pmSaved": "Opgeslagen",
-  "pmSaveFailed": "Opslaan lukte niet",
+  "pmSaveFailed": "Opslaan mislukt",
   "pmActionFailed": "Dat lukte niet",
   "pmCancel": "Annuleren",
   "pmConfirm": "Bevestigen",
   "pmRemove": "Verwijderen",
-  "pmRemoveTrainerConfirm": "Weet je zeker dat je beheerder {name} wilt verwijderen?",
+  "pmRemoveTrainerConfirm": "Weet je zeker dat je trainer {name} wilt verwijderen?",
   "@pmRemoveTrainerConfirm": {
     "placeholders": {
       "name": {
@@ -174,7 +242,7 @@
       }
     }
   },
-  "pmRemoveTrainerLabel": "Beheerder {name} verwijderen",
+  "pmRemoveTrainerLabel": "Trainer {name} verwijderen",
   "@pmRemoveTrainerLabel": {
     "placeholders": {
       "name": {
@@ -200,12 +268,12 @@
     }
   },
   "pmSpectatorRemoved": "Toeschouwer verwijderd",
-  "pmTlIntro": "Plak deze link in de groepsapp. Wie hem opent kiest zelf of hij meespeelt of meekijkt, en speelt hij mee dan tikt hij zijn eigen naam aan uit de selectie.",
-  "pmTlCopy": "Kopieer",
+  "pmTlIntro": "Plak deze link in de groepsapp. Iedereen kiest zelf: meespelen of meekijken. Spelers melden zich aan met hun eigen naam.",
+  "pmTlCopy": "Kopiëren",
   "pmTlCopied": "Gekopieerd",
   "pmTlCopiedMessage": "Plak het bericht in de groepsapp.",
-  "pmTlShare": "Delen",
-  "pmTlShowQr": "Toon QR-code",
+  "pmTlShare": "Link delen",
+  "pmTlShowQr": "QR-code",
   "pmTlQrTitle": "QR-code",
   "pmTlQrHint": "Laat dit scherm zien in de kleedkamer. Iedereen scant hem met zijn camera.",
   "pmTlQrLabel": "QR-code naar de teamlink van {team}",
@@ -251,10 +319,10 @@
   "pmTlRevoked": "Teamlink ingetrokken",
   "pmTlJoinedTitle": "Via de link binnengekomen",
   "pmTlJoinedEmpty": "Nog niemand. Zodra iemand zich aanmeldt staat hij hier.",
-  "pmTlJoinedHint": "Spelers die je zelf al hebt toegevoegd claimen hun eigen naam; wie er nog niet staat voegt zichzelf toe.",
+  "pmTlJoinedHint": "Spelers die je zelf al hebt toegevoegd kiezen hun eigen naam; wie er nog niet staat voegt zichzelf toe.",
   "pmTlRolePlayer": "Speler",
   "pmTlRoleSpectator": "Toeschouwer",
-  "pmTlLoadError": "Teamlink kon niet geladen worden",
+  "pmTlLoadError": "Teamlink laden mislukt",
   "pmTlInviteMessage": "Hoi! Wij gebruiken vanaf nu een app voor {team}: trainingen, wedstrijden en wie er komt.\n\n👉 Open deze link en meld je aan:\n{url}",
   "@pmTlInviteMessage": {
     "placeholders": {
@@ -283,7 +351,7 @@
   "pmCsvHelpColumns": "naam en positie zijn verplicht.\nemail, rugnummer en geboortedatum zijn optioneel.",
   "pmCsvHelpPositionsTitle": "Toegestane posities",
   "pmCsvHelpDateTitle": "Datumformaat",
-  "pmCsvHelpDate": "JJJJ-MM-DD of DD-MM-JJJJ (bv. 1995-06-15 of 15-06-1995)",
+  "pmCsvHelpDate": "JJJJ-MM-DD of DD-MM-JJJJ (bijv. 1995-06-15 of 15-06-1995)",
   "pmCsvHelpSeparatorTitle": "Scheidingsteken",
   "pmCsvHelpSeparator": "Komma of puntkomma: wordt automatisch gedetecteerd.",
   "pmCsvHelpExampleTitle": "Voorbeeld",

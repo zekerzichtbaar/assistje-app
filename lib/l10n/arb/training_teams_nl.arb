@@ -1,11 +1,11 @@
 {
   "@@locale": "nl",
-  "trainingTeamsLoadError": "Teams konden niet geladen worden",
+  "trainingTeamsLoadError": "Teams laden mislukt",
   "trainingTeamsForbiddenTitle": "Alleen voor de trainer",
   "trainingTeamsForbidden": "De partijvorm wordt bijgehouden door de trainer of wie trainingspunten mag geven.",
   "trainingTeamsNotFoundTitle": "Geen partijvorm",
   "trainingTeamsNotFound": "Deze training bestaat niet (meer), hoort bij een ander team, of ploegen en trainingspunten staan uit.",
-  "trainingTeamsSaveFailed": "Opslaan lukte niet",
+  "trainingTeamsSaveFailed": "Opslaan mislukt",
   "trainingTeamsSideLabel": "Team {number}",
   "@trainingTeamsSideLabel": {
     "placeholders": {
@@ -34,7 +34,7 @@
   "trainingTeamsBenchTarget": "Tik hier om deze speler uit zijn ploeg te halen.",
   "trainingTeamsRedraw": "Opnieuw",
   "trainingTeamsSetup": "Instellen",
-  "trainingTeamsCopy": "Kopieer",
+  "trainingTeamsCopy": "Kopiëren",
   "trainingTeamsCopied": "Indeling gekopieerd",
   "trainingTeamsCopyHeader": "Teams voor {event}",
   "@trainingTeamsCopyHeader": {
@@ -46,6 +46,10 @@
   },
   "trainingTeamsClear": "Wissen",
   "trainingTeamsClearConfirm": "Indeling wissen?",
+  "trainingTeamsClearBody": "De ploegen worden leeg. Punten die al gegeven zijn blijven staan.",
+  "trainingTeamsRedrawConfirm": "Opnieuw indelen?",
+  "trainingTeamsRedrawBody": "Er staat al een uitslag. Die vervalt, met de punten van de partij.",
+  "trainingTeamsSwapAfterResult": "Heb je na de uitslag nog geruild? Tik de uitslag dan opnieuw aan.",
   "trainingTeamsCancel": "Annuleren",
   "trainingTeamsDrawn": "Teams ingedeeld",
   "trainingTeamsResult": "Uitslag",
@@ -131,8 +135,8 @@
   "trainingTeamsBasisRandomHint": "Loten. Schudden en uitdelen, zonder naar sterkte, linies of de vorige indeling te kijken. Voor als de app niet mee moet denken.",
   "trainingTeamsDoDraw": "Indelen",
   "trainingTeamsStrengthsTitle": "Sterktes",
-  "trainingTeamsStrengthsHintPoints": "Alleen jij ziet dit. Laat je een speler leeg, dan rekent de indeling met zijn resultaten van de afgelopen trainingen. Dat cijfer staat er grijs naast.",
-  "trainingTeamsStrengthsHint": "Alleen jij ziet dit. Zonder cijfer telt een speler als gemiddeld; de indeling let dan verder op keepers, linies en wie vorige week met wie speelde.",
+  "trainingTeamsStrengthsHintPoints": "Dit zie jij, en wie trainingspunten mag geven. Laat je een speler leeg, dan rekent de indeling met de resultaten van de afgelopen trainingen. Dat cijfer staat grijs onder de naam.",
+  "trainingTeamsStrengthsHint": "Dit zie jij, en wie trainingspunten mag geven. Zonder cijfer telt een speler als gemiddeld; de indeling let dan verder op keepers, linies en wie vorige week met wie speelde.",
   "trainingTeamsDerived": "uit de historie: {value}",
   "@trainingTeamsDerived": {
     "placeholders": {

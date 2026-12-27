@@ -40,7 +40,7 @@ class RosterPlayerTile extends StatelessWidget {
 
   /// De marge rond jouw rij.
   static const double mineMarginH = 6;
-  static const double mineMarginV = 2;
+  static const double mineMarginV = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +70,7 @@ class RosterPlayerTile extends StatelessWidget {
                     semanticsLabel: isMe
                         ? '${p.name}, ${l10n.playerDetailSelfBadge}'
                         : null,
-                    maxLines: 1,
+                    maxLines: fitLines(context),
                     overflow: TextOverflow.ellipsis,
                     style: rosterNameStyle(t),
                   ),
@@ -91,7 +91,7 @@ class RosterPlayerTile extends StatelessWidget {
               if (positionLabel != null)
                 Text(
                   positionLabel!,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: rosterDetailStyle(t),
                 ),
@@ -106,7 +106,7 @@ class RosterPlayerTile extends StatelessWidget {
     if (!isMe) {
       return Material(
         type: MaterialType.transparency,
-        child: InkWell(
+        child: TapInk(
           key: ValueKey('roster-player-${p.id}'),
           onTap: onTap,
           child: Padding(
@@ -142,7 +142,7 @@ class RosterPlayerTile extends StatelessWidget {
               width: AssistjeDesign.stickerBorder,
             ),
           ),
-          child: InkWell(
+          child: TapInk(
             key: ValueKey('roster-player-${p.id}'),
             onTap: onTap,
             child: Padding(
@@ -209,7 +209,7 @@ class RosterCoachTile extends StatelessWidget {
                   children: [
                     Text(
                       coach.name,
-                      maxLines: 1,
+                      maxLines: fitLines(context),
                       overflow: TextOverflow.ellipsis,
                       style: rosterNameStyle(t),
                     ),

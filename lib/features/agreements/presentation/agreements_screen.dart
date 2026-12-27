@@ -312,7 +312,7 @@ class _GroupCard extends StatelessWidget {
             children: [
               for (final (index, item) in group.items.indexed) ...[
                 if (index > 0) const StickerDivider(),
-                InkWell(
+                TapInk(
                   key: ValueKey('agreement-${item.id}'),
                   onTap: onEdit == null ? null : () => onEdit(item),
                   child: Padding(

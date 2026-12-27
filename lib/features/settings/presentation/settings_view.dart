@@ -45,6 +45,16 @@ class SettingsView extends ConsumerStatefulWidget {
 class _SettingsViewState extends ConsumerState<SettingsView> {
   SettingsTab _tab = SettingsTab.team;
 
+  /// The open tab says here whether it holds changes that are not saved yet.
+  final _guard = SheetGuard();
+
+  Future<void> _select(SettingsTab tab) async {
+    unawaited(Haptics.selection());
+    if (tab == _tab || !await _guard.mayClose(context) || !mounted) return;
+    _guard.unsaved = () => false;
+    setState(() => _tab = tab);
+  }
+
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
   SettingsController _controller(int teamId) =>
@@ -196,10 +206,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                     buttonLabel: _tabLabel(_tab),
                     sheetTitle: widget.title,
                     selected: _tab,
-                    onSelected: (tab) {
-                      unawaited(Haptics.selection());
-                      setState(() => _tab = tab);
-                    },
+                    onSelected: _select,
                     options: [
                       for (final tab in SettingsTab.values)
                         AppPickerOption(
@@ -250,6 +257,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         return SettingsTeamTab(
           settings: data,
           readOnly: readOnly,
+          guard: _guard,
           webUrl: ref.read(currentMembershipProvider)?.team.url,
           actions: TeamTabActions(
             save: controller.updateTeam,
@@ -273,8 +281,11 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
       case SettingsTab.rsvp:
         return SettingsRsvpTab(
           rsvp: data.rsvp,
-          finesEnabled: data.featureEnabled('fines'),
+          finesEnabled:
+              data.featureEnabled('fines') &&
+              data.automaticFines.missedRsvpMatch,
           readOnly: readOnly,
+          guard: _guard,
           onSave: controller.updateRsvp,
         );
       case SettingsTab.features:

@@ -13,9 +13,12 @@ import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../hall_of_fame/data/models/hall_of_fame_models.dart';
+import '../../hall_of_fame/presentation/widgets/hof_milestone_sheet.dart';
 import '../../player_management/application/player_management_controller.dart';
 import '../../player_management/presentation/manage_player_flow.dart';
 import '../../player_management/presentation/widgets/player_manage_sheet.dart';
+import '../../stats/application/sport_stats_profile.dart';
 import '../../team/application/sport_info.dart';
 import '../../team/presentation/widgets/roster_ui.dart';
 import '../application/player_detail_controller.dart';
@@ -221,7 +224,32 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
       if (detail.canManage && absences != null && absences.choices.isNotEmpty)
         PlayerStandingAbsencesCard(name: player.name, absences: absences),
       if (detail.achievements.isNotEmpty)
-        PlayerAchievementsCard(achievements: detail.achievements),
+        PlayerAchievementsCard(
+          achievements: detail.achievements,
+          onOpen: (a) => unawaited(
+            openMilestoneOf(
+              context,
+              ref,
+              teamId: membership.team.id,
+              profile: SportStatsProfile.fromSport(membership.sport),
+              titleKey: a.key,
+              icon: a.icon,
+              label: a.label,
+              detail: a.detail,
+              holder: HofPerson(
+                playerId: player.id,
+                name: player.name,
+                avatarUrl: player.avatarUrl,
+              ),
+              // Already here: closing the sheet is enough.
+              onOpenPlayer: (id) {
+                if (id != player.id) {
+                  unawaited(context.push(AppRoutes.player(id)));
+                }
+              },
+            ),
+          ),
+        ),
       if (stats != null)
         PlayerStatsSection(
           stats: stats,

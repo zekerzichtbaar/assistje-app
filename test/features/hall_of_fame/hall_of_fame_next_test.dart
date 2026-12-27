@@ -367,7 +367,7 @@ void main() {
     // Prestatie: de medaille in het label, geen emoji meer ervoor.
     expect(
       find.descendant(
-        of: _key('hof-badge-14-hattrick_hero'),
+        of: _key('hof-badge-hattrick_hero'),
         matching: _glyph(GlyphName.medal),
       ),
       findsOneWidget,

@@ -49,6 +49,9 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
   /// overzicht nog niet geladen te worden.
   bool _activated = false;
 
+  /// Being brought back right now, by player id.
+  final Set<int> _restoring = {};
+
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
   PlayerManagementController _controller(int teamId) =>
@@ -70,6 +73,13 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     var openTeamLink = false;
     final kind = await showAddPersonSheet(
       context,
+      players:
+          ref
+              .read(playerManagementControllerProvider(teamId))
+              .value
+              ?.data
+              .players ??
+          const [],
       positions: sport.positions,
       actions: AddPersonActions(
         createPlayer: controller.createPlayer,
@@ -118,10 +128,13 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
 
   Future<void> _removeTrainer(int teamId, ManagedTrainer trainer) async {
     final l10n = _l10n;
+    final pending = trainer.inviteStatus == InviteStatus.pending;
     if (!await confirmPm(
       context,
-      message: l10n.pmRemoveTrainerConfirm(trainer.name),
-      confirmLabel: l10n.pmRemove,
+      message: pending
+          ? l10n.pmInviteRevokeConfirm(trainer.name)
+          : l10n.pmRemoveTrainerConfirm(trainer.name),
+      confirmLabel: pending ? l10n.pmInviteRevoke : l10n.pmRemove,
       destructive: true,
     )) {
       return;
@@ -131,16 +144,22 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     if (error != null) {
       showPmError(context, l10n.pmActionFailed, error);
     } else {
-      showPmSuccess(context, l10n.pmTrainerRemoved);
+      showPmSuccess(
+        context,
+        pending ? l10n.pmInviteRevoked : l10n.pmTrainerRemoved,
+      );
     }
   }
 
   Future<void> _removeSpectator(int teamId, ManagedSpectator spectator) async {
     final l10n = _l10n;
+    final pending = spectator.inviteStatus == InviteStatus.pending;
     if (!await confirmPm(
       context,
-      message: l10n.pmRemoveSpectatorConfirm(spectator.name),
-      confirmLabel: l10n.pmRemove,
+      message: pending
+          ? l10n.pmInviteRevokeConfirm(spectator.name)
+          : l10n.pmRemoveSpectatorConfirm(spectator.name),
+      confirmLabel: pending ? l10n.pmInviteRevoke : l10n.pmRemove,
       destructive: true,
     )) {
       return;
@@ -150,13 +169,47 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     if (error != null) {
       showPmError(context, l10n.pmActionFailed, error);
     } else {
-      showPmSuccess(context, l10n.pmSpectatorRemoved);
+      showPmSuccess(
+        context,
+        pending ? l10n.pmInviteRevoked : l10n.pmSpectatorRemoved,
+      );
     }
   }
 
-  Future<void> _resendSpectator(int teamId, ManagedSpectator spectator) async {
+  Future<void> _restore(int teamId, RemovedPlayer removed) async {
     final l10n = _l10n;
-    final error = await _controller(teamId).resendSpectatorInvite(spectator.id);
+    if (!await confirmPm(
+      context,
+      title: l10n.pmRestoreTitle(removed.name),
+      message: l10n.pmRestoreMessage,
+      confirmLabel: l10n.pmRestore,
+    )) {
+      return;
+    }
+    if (!mounted || !_restoring.add(removed.id)) return;
+    setState(() {});
+    final (:player, :error) = await _controller(
+      teamId,
+    ).restorePlayer(removed.id);
+    if (!mounted) return;
+    setState(() => _restoring.remove(removed.id));
+    if (error != null) {
+      showPmError(context, l10n.pmActionFailed, error);
+      return;
+    }
+    final number = removed.shirtNumber;
+    showPmSuccess(
+      context,
+      l10n.pmRestored(removed.name),
+      message: number != null && player?.shirtNumber == null
+          ? l10n.pmRestoredNoNumber(number)
+          : null,
+    );
+  }
+
+  Future<void> _resend(Future<Object?> Function() send) async {
+    final l10n = _l10n;
+    final error = await send();
     if (!mounted) return;
     if (error != null) {
       showPmError(context, l10n.pmActionFailed, error);
@@ -341,6 +394,13 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
               (
                 ManagedTrainerTile(
                   trainer: trainer,
+                  onResend: readOnly
+                      ? null
+                      : () => _resend(
+                          () => _controller(
+                            teamId,
+                          ).resendTrainerInvite(trainer.id),
+                        ),
                   onRemove: readOnly || trainer.isSelf
                       ? null
                       : () => _removeTrainer(teamId, trainer),
@@ -376,10 +436,35 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
                   spectator: spectator,
                   onResend: readOnly
                       ? null
-                      : () => _resendSpectator(teamId, spectator),
+                      : () => _resend(
+                          () => _controller(
+                            teamId,
+                          ).resendSpectatorInvite(spectator.id),
+                        ),
                   onRemove: readOnly
                       ? null
                       : () => _removeSpectator(teamId, spectator),
+                ),
+                false,
+              ),
+          ]),
+        ),
+      if (!readOnly &&
+          (data.spectators.isNotEmpty ||
+              sections.coaches.any((trainer) => !trainer.isSelf)))
+        PmNotice(key: const ValueKey('pm-names-note'), text: l10n.pmNamesNote),
+      if (data.removedPlayers case final removed? when removed.isNotEmpty)
+        EventSectionCard(
+          key: const ValueKey('pm-section-removed'),
+          title: l10n.pmSectionRemoved,
+          count: removed.length,
+          child: rows([
+            for (final player in removed)
+              (
+                RemovedPlayerTile(
+                  player: player,
+                  busy: _restoring.contains(player.id),
+                  onRestore: readOnly ? null : () => _restore(teamId, player),
                 ),
                 false,
               ),

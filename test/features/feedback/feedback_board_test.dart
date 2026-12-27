@@ -351,10 +351,6 @@ void main() {
         isA<SettingsSaveButton>(),
       );
       expect(tester.getSize(byKey('feedback-compose-send')).height, 52);
-      expect(
-        tester.widget(byKey('feedback-compose-cancel')),
-        isA<SecondaryButton>(),
-      );
       expect(_tilts(tester, _sheet), 0);
       expectNoForbiddenColors(tester, _sheet);
     });

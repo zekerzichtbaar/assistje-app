@@ -86,6 +86,20 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
   }
 
   Future<void> _draw(int teamId, {int? teams}) async {
+    final scores = ref
+        .read(trainingTeamsControllerProvider(_key(teamId)))
+        .value
+        ?.teams
+        .scores;
+    if (scores != null && scores.isNotEmpty) {
+      final go = await confirmTrainingTeams(
+        context,
+        question: _l10n.trainingTeamsRedrawConfirm,
+        body: _l10n.trainingTeamsRedrawBody,
+        confirmLabel: _l10n.trainingTeamsRedraw,
+      );
+      if (!go || !mounted) return;
+    }
     unawaited(Haptics.success());
     setState(() => _picked = null);
     final l10n = _l10n;
@@ -100,6 +114,7 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
     if (!await confirmTrainingTeams(
       context,
       question: l10n.trainingTeamsClearConfirm,
+      body: l10n.trainingTeamsClearBody,
       confirmLabel: l10n.trainingTeamsClear,
     )) {
       return;
@@ -180,7 +195,6 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
     if (membership == null) return const SizedBox.shrink();
     final teamId = membership.team.id;
     final l10n = _l10n;
-    final t = AssistjeTokens.of(context);
     final async = ref.watch(trainingTeamsControllerProvider(_key(teamId)));
     final data = async.value;
     final sport = SportInfo.of(membership);
@@ -231,13 +245,10 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
             if (data != null)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                  child: Text(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: EventCaption(
                     _eventLabel(data),
                     key: const ValueKey('training-teams-event-title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, color: t.muted),
                   ),
                 ),
               ),

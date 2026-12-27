@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/player_management/application/share_service.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'messages_fixtures.dart';
@@ -26,10 +29,12 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? overview,
   void Function(FakeHttpAdapter http)? setup,
+  ShareService share = const ShareService(),
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
     teams: [_trainer],
+    overrides: [shareServiceProvider.overrideWithValue(share)],
     setup: (http) {
       http.on(_index, 200, overview ?? MessagesFixtures.overview());
       setup?.call(http);
@@ -60,6 +65,16 @@ Future<void> _fill(WidgetTester tester, {String title = 'Bal mee'}) async {
   await tester.pumpAndSettle();
 }
 
+class _FakeShare extends ShareService {
+  String? text;
+
+  @override
+  Future<bool> share(String text, {String? subject, Rect? origin}) async {
+    this.text = text;
+    return true;
+  }
+}
+
 void main() {
   testWidgets('toont geschiedenis, instellingen en automatische pushes', (
     tester,
@@ -84,7 +99,7 @@ void main() {
     );
     expect(find.text('Gefeliciteerd Sam!'), findsOneWidget);
     // Alleen-aan/uit-meldingen hebben geen "tekst aanpassen".
-    expect(find.text('Tekst bekijken of aanpassen'), findsOneWidget);
+    expect(find.text('Tekst bekijken of bewerken'), findsOneWidget);
   });
 
   testWidgets('lege geschiedenis', (tester) async {
@@ -142,10 +157,7 @@ void main() {
 
     // Annuleren in de bevestiging verstuurt niets.
     await _tap(tester, find.byKey(const ValueKey('messages-compose-send')));
-    expect(
-      find.text('Verstuur dit bericht als push naar het team?'),
-      findsOneWidget,
-    );
+    expect(find.text('Verstuur dit bericht naar het team?'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('messages-confirm-cancel')));
     expect(http.requestsTo(_store), isEmpty);
 
@@ -171,7 +183,7 @@ void main() {
     expect(http.requestsTo(_index), hasLength(2));
     expect(find.byKey(const ValueKey('messages-compose-title')), findsNothing);
     expect(find.text('Bericht verstuurd'), findsOneWidget);
-    expect(find.text('Naar 18 teamgenoten'), findsOneWidget);
+    expect(find.text('Naar 18 mensen, jijzelf ook'), findsOneWidget);
     expect(find.byKey(const ValueKey('messages-message-32')), findsOneWidget);
   });
 
@@ -182,7 +194,7 @@ void main() {
       find.byKey(const ValueKey('messages-compose-spectators')),
       findsNothing,
     );
-    expect(find.text('Verstuur naar het team'), findsOneWidget);
+    expect(find.text('Versturen naar het team'), findsOneWidget);
   });
 
   testWidgets('ook naar toeschouwers: standaard uit, tekst en verzoek volgen', (
@@ -203,13 +215,11 @@ void main() {
 
     await _tap(tester, toggle);
     expect(tester.widget<StickerSwitch>(toggle).value, isTrue);
-    expect(find.text('Verstuur naar team + toeschouwers'), findsOneWidget);
+    expect(find.text('Versturen naar team + toeschouwers'), findsOneWidget);
 
     await _tap(tester, find.byKey(const ValueKey('messages-compose-send')));
     expect(
-      find.text(
-        'Verstuur dit bericht als push naar het team én de toeschouwers?',
-      ),
+      find.text('Verstuur dit bericht naar het team én de toeschouwers?'),
       findsOneWidget,
     );
     await _tap(tester, find.byKey(const ValueKey('messages-confirm-send')));
@@ -229,6 +239,7 @@ void main() {
     await _fill(tester);
     await _tap(tester, find.byKey(const ValueKey('messages-compose-link')));
     await _tap(tester, find.text('Eigen link…').last);
+    await expectNamedFields(tester);
     await tester.enterText(
       find.byKey(const ValueKey('messages-compose-own-url')),
       '/events/9',
@@ -239,6 +250,50 @@ void main() {
       (http.requestsTo(_store).single.body! as Map<String, dynamic>)['url'],
       '/events/9',
     );
+  });
+
+  testWidgets('opnieuw versturen na een weggevallen verbinding heeft dezelfde '
+      'sleutel, een nieuw bericht een andere', (tester) async {
+    var sent = 0;
+    final (_, http) = await _open(
+      tester,
+      setup: (http) => http.routes[_store] = (request) {
+        if (++sent > 1) return FakeResponse(201, MessagesFixtures.sent());
+        throw DioException(
+          requestOptions: request.options,
+          type: DioExceptionType.receiveTimeout,
+        );
+      },
+    );
+    Future<void> send() async {
+      await _tap(tester, find.byKey(const ValueKey('messages-compose-send')));
+      await _tap(tester, find.byKey(const ValueKey('messages-confirm-send')));
+    }
+
+    await _tap(tester, find.byKey(const ValueKey('messages-compose')));
+    await _fill(tester);
+    await send();
+    expect(
+      find.byKey(const ValueKey('messages-compose-error')),
+      findsOneWidget,
+    );
+    await send();
+    expect(find.byKey(const ValueKey('messages-compose-title')), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.byKey(const ValueKey('messages-compose')));
+    await _fill(tester);
+    await send();
+    final keys = [
+      for (final request in http.requestsTo(_store))
+        request.options.headers['Idempotency-Key'],
+    ];
+    expect(keys, hasLength(3));
+    expect(keys[0], isA<String>());
+    expect(keys[1], keys[0]);
+    expect(keys[2], isNot(keys[0]));
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('422 blijft inline in het formulier', (tester) async {
@@ -343,7 +398,7 @@ void main() {
     );
     await _tap(
       tester,
-      find.byKey(const ValueKey('messages-template-token-{name}')),
+      find.byKey(const ValueKey('messages-template-token-{naam}')),
     );
     await _tap(tester, find.byKey(const ValueKey('messages-template-save')));
 
@@ -353,7 +408,7 @@ void main() {
       // De server bewaart een ongewijzigde standaardtekst als `null`.
       'body_template': 'Vandaag is {name} jarig.',
     });
-    expect(find.text('Tekst bewaard'), findsOneWidget);
+    expect(find.text('Tekst opgeslagen'), findsOneWidget);
   });
 
   testWidgets('standaardtekst: zichtbaar met voorbeeld, en weer terug te '
@@ -364,8 +419,8 @@ void main() {
         tester.widget<TextField>(key(name)).controller!.text;
     await _tap(tester, find.byKey(const ValueKey('messages-setting-birthday')));
 
-    expect(text('title'), '🎂 {name} is jarig!');
-    expect(text('body'), 'Vandaag is {name} jarig.');
+    expect(text('title'), '🎂 {naam} is jarig!');
+    expect(text('body'), 'Vandaag is {naam} jarig.');
     expect(key('is-default'), findsOneWidget);
     expect(key('to-default'), findsNothing);
     expect(
@@ -382,7 +437,7 @@ void main() {
     expect(find.text('Proost op Sam!'), findsOneWidget);
 
     await _tap(tester, key('to-default'));
-    expect(text('body'), 'Vandaag is {name} jarig.');
+    expect(text('body'), 'Vandaag is {naam} jarig.');
     expect(key('is-default'), findsOneWidget);
   });
 
@@ -419,5 +474,81 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('half getikt bericht wegtikken vraagt eerst', (tester) async {
+    await _open(tester);
+    await _tap(tester, find.byKey(const ValueKey('messages-compose')));
+    await _fill(tester);
+
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('sheet-discard-back')));
+    expect(find.text('Bal mee'), findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 20));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('sheet-discard-ok')));
+    expect(find.byKey(const ValueKey('messages-compose-title')), findsNothing);
+  });
+
+  testWidgets('vooraf en achteraf staat er wie het bericht mist', (
+    tester,
+  ) async {
+    final overview = MessagesFixtures.overview();
+    (overview['data'] as Map<String, dynamic>)['missing'] = {
+      'without_account': ['Sam', 'Noor'],
+      'without_push': ['Robin'],
+    };
+    await _open(
+      tester,
+      overview: overview,
+      setup: (http) => http.on(_store, 201, MessagesFixtures.sent()),
+    );
+    await _tap(tester, find.byKey(const ValueKey('messages-compose')));
+    expect(find.textContaining('2 spelers hebben nog geen'), findsOneWidget);
+    await _fill(tester);
+    await _tap(tester, find.byKey(const ValueKey('messages-compose-send')));
+    await _tap(tester, find.byKey(const ValueKey('messages-confirm-send')));
+
+    // Stays until you close it, with the names.
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.textContaining('geen account: Sam, Noor.'), findsOneWidget);
+    expect(find.textContaining('in de app: Robin.'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('messages-sent-done')));
+    expect(find.byKey(const ValueKey('messages-screen')), findsOneWidget);
+  });
+
+  testWidgets('wie het bericht mist: de tekst delen', (tester) async {
+    final overview = MessagesFixtures.overview();
+    (overview['data'] as Map<String, dynamic>)['missing'] = {
+      'without_account': ['Sam'],
+      'without_push': <String>[],
+    };
+    final share = _FakeShare();
+    final (_, http) = await _open(
+      tester,
+      overview: overview,
+      share: share,
+      setup: (http) => http.on(_store, 201, MessagesFixtures.sent()),
+    );
+    await _tap(tester, find.byKey(const ValueKey('messages-compose')));
+    await _fill(tester);
+    await _tap(tester, find.byKey(const ValueKey('messages-compose-send')));
+    await _tap(tester, find.byKey(const ValueKey('messages-confirm-send')));
+    await _tap(tester, find.byKey(const ValueKey('messages-sent-share')));
+    expect(share.text, contains('\n\n'));
+    expect(http.requestsTo(_store), hasLength(1));
+  });
+
+  testWidgets('een kapot invulwoord kun je niet bewaren', (tester) async {
+    final (_, http) = await _open(tester);
+    await _tap(tester, find.byKey(const ValueKey('messages-setting-birthday')));
+    final body = find.byKey(const ValueKey('messages-template-body'));
+    await tester.enterText(body, 'Hoera {nam}');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kent {nam} niet'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('messages-template-save')));
+    expect(http.requestsTo(_settings), isEmpty);
   });
 }

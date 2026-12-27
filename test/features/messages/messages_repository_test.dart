@@ -1,6 +1,7 @@
 import 'package:assistje/core/api/api_client.dart';
 import 'package:assistje/core/api/api_exception.dart';
 import 'package:assistje/features/messages/data/messages_repository.dart';
+import 'package:assistje/features/messages/data/models/messages_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
@@ -44,7 +45,7 @@ void main() {
     final birthday = overview.autoSettings.first;
     expect(birthday.enabled, isTrue);
     expect(birthday.templated, isTrue);
-    expect(birthday.placeholderTokens, ['{name}', '{age}']);
+    expect(birthday.placeholderTokens, ['{naam}', '{age}']);
     expect(birthday.isCustomized, isFalse);
     expect(overview.autoSettings.last.templated, isFalse);
 
@@ -81,7 +82,7 @@ void main() {
     });
     final overview = await repository.fetch(3);
     expect(overview.messages, isEmpty);
-    expect(overview.autoSettings.single.placeholderTokens, ['{name}']);
+    expect(overview.autoSettings.single.placeholderTokens, ['{naam}']);
   });
 
   test('POST stuurt getrimde velden; lege url valt weg', () async {
@@ -169,5 +170,44 @@ void main() {
       throwsA(isA<ForbiddenException>()),
     );
     await expectLater(repository.fetch(3), throwsA(isA<NotFoundException>()));
+  });
+
+  group('invulwoorden', () {
+    AutoMessageSetting setting() => AutoMessageSetting.fromJson(
+      MessagesFixtures.setting(placeholders: ['name', 'kind', 'title']),
+    );
+
+    test('Nederlands op het scherm, die van de server bij bewaren', () {
+      const server = '{kind}: {title} voor {name} {other}';
+      const shown = '{soort}: {titel} voor {naam} {other}';
+      expect(setting().toDutch(server), shown);
+      expect(setting().toServer(shown), server);
+      // Someone who types the server word keeps it.
+      expect(setting().toServer(server), server);
+      expect(setting().preview('Hoi {naam}'), 'Hoi Sam');
+    });
+
+    test('een woord dat niet bestaat of niet af is, wordt gevonden', () {
+      expect(setting().brokenWord('Hoi {naam}, {soort}'), isNull);
+      expect(setting().brokenWord('Hoi {name}'), isNull);
+      expect(setting().brokenWord('Hoi {knd}'), '{knd}');
+      expect(setting().brokenWord('Hoi {naam'), '{naam');
+      expect(setting().brokenWord('Hoi naam}'), 'naam}');
+      expect(setting().brokenWord('Hoi {}'), '{}');
+      expect(setting().brokenWord('Hoi { naam }'), '{');
+    });
+  });
+
+  test('wie het mist: leeg bij een oudere server', () {
+    final old = MessagesOverview.fromJson(const {});
+    expect(old.missing.withoutAccount, isEmpty);
+    final overview = MessagesOverview.fromJson(const {
+      'missing': {
+        'without_account': ['Sam'],
+        'without_push': ['Noor'],
+      },
+    });
+    expect(overview.missing.withoutAccount, ['Sam']);
+    expect(overview.missing.withoutPush, ['Noor']);
   });
 }

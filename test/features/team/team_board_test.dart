@@ -132,10 +132,7 @@ void main() {
         expectFlatCard(tester, byKey(key), reason: key);
       }
       // Spelersrijen tikken door naar het detail, coaches niet.
-      expect(
-        tester.widget<InkWell>(byKey('roster-player-14')).onTap,
-        isNotNull,
-      );
+      expect(tester.widget<TapInk>(byKey('roster-player-14')).onTap, isNotNull);
       expect(
         inside(byKey('roster-section-coaches'), find.byType(InkWell)),
         findsNothing,
@@ -175,12 +172,6 @@ void main() {
       );
       expect(chevron.size, 14);
       expect(chevron.color, AssistjeDesign.ink);
-      // Avatars als sticker met inkrand.
-      final avatar = tester.widget<AppAvatar>(
-        inside(byKey('roster-player-14'), find.byType(AppAvatar)),
-      );
-      expect(avatar.ring, AssistjeDesign.ink);
-      expect(avatar.ringWidth, AssistjeDesign.stickerBorder);
     });
 
     testWidgets('jouw rij: zon-gele sticker met schaduw 2 en marge 2/6, '
@@ -352,11 +343,13 @@ void main() {
           roster: _fullRoster(),
           size: const Size(320, 568),
           textScale: scale,
+          // The names take more lines, so only the first section is built.
+          waitFor: 'roster-section-coaches',
         );
         expect(tester.takeException(), isNull);
         for (final key in [
-          'roster-player-15',
           'roster-player-16',
+          'roster-player-15',
           'roster-player-31',
         ]) {
           await tester.scrollUntilVisible(

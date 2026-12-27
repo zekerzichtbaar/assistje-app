@@ -99,7 +99,17 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
     final now = _current;
     if (now == null) return Future.value(const NotFoundException());
     if (!now.teams.mayAssign) return Future.value(const ForbiddenException());
-    return _write(() => _repository.draw(teamId, eventId, teams: teams));
+    final scores = now.teams.scores;
+    return _write(() async {
+      final drawn = await _repository.draw(teamId, eventId, teams: teams);
+      // The old result belongs to the old teams: the points would end up
+      // scattered over the new ones.
+      if (scores.isEmpty) return drawn;
+      _set(drawn);
+      return _repository.setScores(teamId, eventId, {
+        for (final side in scores.keys) side: null,
+      });
+    });
   }
 
   /// De indeling leeg (iedereen op de bank).

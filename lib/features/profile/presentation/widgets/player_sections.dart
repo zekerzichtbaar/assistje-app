@@ -113,27 +113,36 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
         _positionError ?? profileFieldError(_error, 'position');
     final shirtError = _shirtError ?? profileFieldError(_error, 'shirt_number');
 
+    // Een label zoals in de velden van het profiel (cond 12).
+    Widget title(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text.toUpperCase(),
+        style: SettingsFieldRow.boardLabelStyle(t),
+      ),
+    );
+    final positionTitle = title(l10n.profilePlayerPosition);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Een label zoals in de velden van het profiel (cond 12).
-          Text(
-            l10n.profilePlayerPosition.toUpperCase(),
-            style: SettingsFieldRow.boardLabelStyle(t),
-          ),
-          const SizedBox(height: 8),
           if (widget.positions.isEmpty)
-            TextField(
-              key: const ValueKey('profile-player-position-free'),
-              controller: _freePosition,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                hintText: l10n.profilePlayerPositionHint,
+            NamedField(
+              name: l10n.profilePlayerPosition,
+              title: positionTitle,
+              field: TextField(
+                key: const ValueKey('profile-player-position-free'),
+                controller: _freePosition,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  hintText: l10n.profilePlayerPositionHint,
+                ),
               ),
             )
-          else
+          else ...[
+            positionTitle,
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -151,23 +160,27 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
                   ),
               ],
             ),
+          ],
           if (positionError != null) ...[
             const SizedBox(height: 4),
             Text(positionError, style: SettingsHint.boardErrorStyle(context)),
           ],
           const SizedBox(height: 16),
-          TextField(
-            key: const ValueKey('profile-player-shirt'),
-            controller: _shirt,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(2),
-            ],
-            decoration: InputDecoration(
-              hintText: l10n.profilePlayerShirt,
-              errorText: shirtError,
-              errorStyle: SettingsHint.boardErrorStyle(context),
+          NamedField(
+            name: l10n.profilePlayerShirt,
+            title: title(l10n.profilePlayerShirt),
+            field: TextField(
+              key: const ValueKey('profile-player-shirt'),
+              controller: _shirt,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
+              ],
+              decoration: InputDecoration(
+                errorText: shirtError,
+                errorStyle: SettingsHint.boardErrorStyle(context),
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -177,10 +190,6 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
             expand: true,
             loading: _busy,
             onPressed: _busy ? null : _submit,
-          ),
-          TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            child: Text(l10n.profileCancel),
           ),
         ],
       ),

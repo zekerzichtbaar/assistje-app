@@ -140,7 +140,7 @@ class TrainingBoardCard extends StatelessWidget {
           Flexible(
             child: Text(
               label.toUpperCase(),
-              maxLines: 1,
+              maxLines: fitLines(context),
               overflow: TextOverflow.ellipsis,
               style: trainingSmallHeading(context).copyWith(color: t.ink),
             ),
@@ -192,7 +192,7 @@ class TrainingBoardCard extends StatelessWidget {
         fill: selected ? AssistjeDesign.sun : null,
         child: Text(
           p.name,
-          maxLines: 1,
+          maxLines: fitLines(context),
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 14,
@@ -369,13 +369,6 @@ class TrainingBoardCard extends StatelessWidget {
                   icon: PhosphorIconsBold.trash,
                   sticker: SoftSticker.secondary,
                   onPressed: busy ? null : onClear,
-                )
-              else if (mayAssign)
-                TextButton(
-                  key: const ValueKey('training-clear'),
-                  onPressed: busy ? null : onClear,
-                  style: TextButton.styleFrom(foregroundColor: t.muted),
-                  child: Text(l10n.trainingTeamsClear),
                 ),
             ],
           ),
@@ -512,7 +505,10 @@ class TrainingResultCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           child: Text(
-            l10n.trainingTeamsResultHint,
+            [
+              if (anyScored) l10n.trainingTeamsSwapAfterResult,
+              l10n.trainingTeamsResultHint,
+            ].join(' '),
             style: TextStyle(fontSize: 12, color: t.muted),
           ),
         ),
@@ -670,7 +666,7 @@ class _ScoringTile extends StatelessWidget {
               children: [
                 Text(
                   row.name,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,

@@ -11,6 +11,9 @@ import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../hall_of_fame/data/models/hall_of_fame_models.dart';
+import '../../hall_of_fame/presentation/widgets/hof_milestone_sheet.dart';
+import '../../team/application/sport_info.dart';
 import '../application/sport_stats_profile.dart';
 import '../application/stats_controller.dart';
 import '../application/stats_csv_sharer.dart';
@@ -143,7 +146,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         content = [
           SliverReveal(
             sliver: SliverMainAxisGroup(
-              slivers: _content(teamId, state, profile, sorts),
+              slivers: _content(
+                teamId,
+                state,
+                profile,
+                sorts,
+                SportInfo.of(membership),
+              ),
             ),
           ),
         ];
@@ -153,13 +162,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             tapKey: const ValueKey('stats-export'),
             label: l10n.statsExport,
             icon: _exporting
-                ? SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: t.ink,
-                    ),
-                  )
+                ? AppSpinner(size: 18, color: t.ink)
                 : Icon(
                     PhosphorIconsBold.downloadSimple,
                     size: 20,
@@ -222,6 +225,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     StatsState state,
     SportStatsProfile profile,
     List<StatsSort> sorts,
+    SportInfo sport,
   ) {
     final l10n = AppLocalizations.of(context);
 
@@ -233,7 +237,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ? SeasonPickerButton(
             seasons: stats.seasons,
             selectedId: stats.seasonId,
-            enabled: !state.switching,
             compact: true,
             onSelected: (id) =>
                 _afterSwitch(_controller(teamId).selectSeason(id)),
@@ -248,7 +251,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       buttonLabel: l10n.statsScopeButton(scopeLabel),
       chipLabel: scopeLabel,
       sheetTitle: l10n.statsScopePickerTitle,
-      enabled: !state.switching,
       selected: state.scope,
       onSelected: (scope) =>
           unawaited(_afterSwitch(_controller(teamId).selectScope(scope))),
@@ -316,7 +318,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     return [
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 12 - LateProgress.height),
           child: Wrap(
             key: const ValueKey('stats-filters'),
             spacing: 8,
@@ -325,16 +327,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
         ),
       ),
-      if (state.switching)
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: LinearProgressIndicator(
-              key: ValueKey('stats-switching'),
-              minHeight: 2,
-            ),
-          ),
+      SliverToBoxAdapter(
+        child: LateProgress(
+          key: const ValueKey('stats-switching'),
+          active: state.switching,
         ),
+      ),
       if (rows.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
@@ -344,7 +342,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             description: l10n.statsEmptyDescription,
           ),
         )
-      else
+      else ...[
+        if (sort == StatsSort.overview &&
+            rows.any((row) => row.recentForm.isNotEmpty))
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: StatsFormLegend(
+                key: const ValueKey('stats-form-legend'),
+                rows: rows,
+              ),
+            ),
+          ),
         SliverList.builder(
           itemCount: rows.length,
           itemBuilder: (context, index) {
@@ -357,16 +366,40 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 sort: sort,
                 rank: index + 1,
                 isMe: row.playerId == stats.myPlayerId,
+                positionLabel: sport.positionLabel(row.position),
                 onTap: () {
                   unawaited(Haptics.light());
-                  unawaited(context.push(AppRoutes.player(row.playerId)));
+                  _openPlayer(row.playerId);
                 },
+                onOpenTitle: (title) => unawaited(
+                  openMilestoneOf(
+                    context,
+                    ref,
+                    teamId: teamId,
+                    // The titles on a card always count the whole season.
+                    seasonId: stats.seasonId,
+                    profile: profile,
+                    titleKey: title.key,
+                    icon: title.icon,
+                    label: title.label,
+                    holder: HofPerson(
+                      playerId: row.playerId,
+                      name: row.name,
+                      avatarUrl: row.avatarUrl,
+                    ),
+                    onOpenPlayer: _openPlayer,
+                  ),
+                ),
               ),
             );
           },
         ),
+      ],
     ];
   }
+
+  void _openPlayer(int playerId) =>
+      unawaited(context.push(AppRoutes.player(playerId)));
 
   static String _sortLabel(
     AppLocalizations l10n,

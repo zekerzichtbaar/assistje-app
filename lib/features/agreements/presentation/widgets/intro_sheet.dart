@@ -19,16 +19,20 @@ Future<bool?> showIntroSheet(
   required Future<Object?> Function(String intro) onSave,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
     title: l10n.agreementsIntroTitle,
     scrollable: true,
-    builder: (context) => IntroForm(intro: intro, onSave: onSave),
+    guard: guard,
+    builder: (context) => IntroForm(intro: intro, onSave: onSave, guard: guard),
   );
 }
 
 class IntroForm extends StatefulWidget {
-  const IntroForm({super.key, this.intro, required this.onSave});
+  const IntroForm({super.key, this.intro, required this.onSave, this.guard});
+
+  final SheetGuard? guard;
 
   final String? intro;
   final Future<Object?> Function(String intro) onSave;
@@ -41,6 +45,12 @@ class _IntroFormState extends State<IntroForm> {
   late final _intro = TextEditingController(text: widget.intro ?? '');
   bool _busy = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.guard?.unsaved = () => _intro.text != (widget.intro ?? '');
+  }
 
   @override
   void dispose() {
@@ -91,20 +101,23 @@ class _IntroFormState extends State<IntroForm> {
               inSheet: true,
             ),
           ),
-        TextField(
-          key: const ValueKey('intro-form-text'),
-          controller: _intro,
-          maxLength: 2000,
-          minLines: 5,
-          maxLines: 10,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.agreementsIntroHint,
-            hintMaxLines: 4,
-            errorText: fieldError,
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        Semantics(
+          label: l10n.agreementsIntroTitle,
+          child: TextField(
+            key: const ValueKey('intro-form-text'),
+            controller: _intro,
+            maxLength: 2000,
+            minLines: 5,
+            maxLines: 10,
+            textCapitalization: TextCapitalization.sentences,
+            buildCounter: nearLimitCounter,
+            decoration: InputDecoration(
+              hintText: l10n.agreementsIntroHint,
+              hintMaxLines: 4,
+              errorText: fieldError,
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -113,13 +126,6 @@ class _IntroFormState extends State<IntroForm> {
           label: l10n.agreementsSave,
           loading: _busy,
           onPressed: _busy ? null : _save,
-        ),
-        const SizedBox(height: 10),
-        SecondaryButton(
-          key: const ValueKey('intro-form-cancel'),
-          label: l10n.agreementsCancel,
-          expand: true,
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
         ),
         const SizedBox(height: 8),
       ],

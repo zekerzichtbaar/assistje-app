@@ -2,8 +2,8 @@
   "@@locale": "nl",
   "wrappedMissingTitle": "Nog geen terugblik",
   "wrappedMissingText": "Zodra jouw seizoen klaarstaat, krijg je een melding.",
-  "wrappedLoadError": "Je terugblik laden lukte niet",
-  "wrappedShareFailed": "Delen lukte niet",
+  "wrappedLoadError": "Terugblik laden mislukt",
+  "wrappedShareFailed": "Delen mislukt",
   "wrappedCardTitle": "{title} staat klaar",
   "@wrappedCardTitle": {
     "placeholders": { "title": { "type": "String" } }

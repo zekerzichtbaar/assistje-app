@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/agreements_repository.dart';
 import '../data/models/agreements_models.dart';
@@ -22,6 +23,8 @@ class AgreementsController extends AsyncNotifier<AgreementsOverview> {
   Future<AgreementsOverview> build() {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een verse lijst.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     return ref.watch(agreementsRepositoryProvider).fetch(teamId);
   }
 
@@ -71,8 +74,8 @@ class AgreementsController extends AsyncNotifier<AgreementsOverview> {
 
 /// De afspraken per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final agreementsControllerProvider =
-    AsyncNotifierProvider.family<AgreementsController, AgreementsOverview, int>(
+final agreementsControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<AgreementsController, AgreementsOverview, int>(
       AgreementsController.new,
       retry: (retryCount, error) => null,
     );

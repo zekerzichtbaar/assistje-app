@@ -46,7 +46,7 @@ void main() {
       find.byKey(const ValueKey('roster-section-coaches')),
       findsOneWidget,
     );
-    expect(find.text('COACH'), findsOneWidget);
+    expect(find.text('TRAINER'), findsOneWidget);
     expect(find.byKey(const ValueKey('roster-coach-3')), findsOneWidget);
     expect(find.text('Trainer Tom'), findsOneWidget);
 

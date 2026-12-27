@@ -7,9 +7,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/router/app_routes.dart';
+import '../../../../core/shell/shell_insets.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/profile_controller.dart';
@@ -34,10 +37,14 @@ class NextAccountGroup extends ConsumerStatefulWidget {
     super.key,
     required this.teamId,
     required this.account,
+    this.emailFocus,
   });
 
   final int teamId;
   final ProfileAccount account;
+
+  /// Zet de cursor in het e-mailveld (vanuit de vraag bij uitloggen).
+  final FocusNode? emailFocus;
 
   @override
   ConsumerState<NextAccountGroup> createState() => _NextAccountGroupState();
@@ -53,6 +60,21 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
   bool _avatarBusy = false;
   bool _resending = false;
 
+  final _guard = SheetGuard();
+
+  void _typed() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _changed {
+    final account = widget.account;
+    return !_saving &&
+        (_name.text.trim() != account.name ||
+            _email.text.trim() !=
+                (account.email ?? account.pendingEmail ?? '') ||
+            _birthdate != account.birthdate);
+  }
+
   ProfileController get _controller =>
       ref.read(profileControllerProvider(widget.teamId).notifier);
 
@@ -62,6 +84,9 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
     _name = TextEditingController();
     _email = TextEditingController();
     _reset();
+    _name.addListener(_typed);
+    _email.addListener(_typed);
+    _guard.unsaved = () => _changed;
   }
 
   @override
@@ -99,7 +124,7 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
       unawaited(Haptics.error());
       return;
     }
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _saving = true;
       _nameError = null;
@@ -148,7 +173,7 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
 
   Future<void> _pickBirthdate() async {
     unawaited(Haptics.selection());
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final current = parseProfileDate(_birthdate);
@@ -166,27 +191,23 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
   Future<void> _newAvatar() async {
     final l10n = AppLocalizations.of(context);
     unawaited(Haptics.light());
-    final source = await showAppSheet<AvatarSource>(
+    final source = await showAppActionSheet<AvatarSource>(
       context: context,
       title: l10n.profileAvatarUpload,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            key: const ValueKey('profile-avatar-camera'),
-            leading: const Icon(PhosphorIconsRegular.camera),
-            title: Text(l10n.profileAvatarCamera),
-            onTap: () => Navigator.of(context).pop(AvatarSource.camera),
-          ),
-          ListTile(
-            key: const ValueKey('profile-avatar-gallery'),
-            leading: const Icon(PhosphorIconsRegular.image),
-            title: Text(l10n.profileAvatarGallery),
-            onTap: () => Navigator.of(context).pop(AvatarSource.gallery),
-          ),
-        ],
-      ),
+      actions: [
+        AppAction(
+          key: const ValueKey('profile-avatar-camera'),
+          value: AvatarSource.camera,
+          icon: PhosphorIconsDuotone.camera,
+          label: l10n.profileAvatarCamera,
+        ),
+        AppAction(
+          key: const ValueKey('profile-avatar-gallery'),
+          value: AvatarSource.gallery,
+          icon: PhosphorIconsDuotone.image,
+          label: l10n.profileAvatarGallery,
+        ),
+      ],
     );
     if (source == null || !mounted) return;
     setState(() => _avatarBusy = true);
@@ -272,81 +293,95 @@ class _NextAccountGroupState extends ConsumerState<NextAccountGroup> {
       footer = null;
     }
 
-    return Column(
-      key: const ValueKey('profile-account'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsGroup(
-          footer: footer,
-          children: [
-            _BoardAccountTop(
-              name: account.name,
-              url: account.avatarUrl,
-              busy: _avatarBusy,
-              onPick: _newAvatar,
-              onRemove: _removeAvatar,
-            ),
-            SettingsFieldRow(
-              label: l10n.profileFieldName,
-              textField: true,
-              error: _nameError ?? profileFieldError(_error, 'name'),
-              child: TextField(
-                key: const ValueKey('profile-name'),
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                style: fieldStyle,
-                decoration: _bare(context, null, placeholderStyle),
+    return LeaveGuard(
+      guard: _guard,
+      unsaved: _changed,
+      fallback: AppRoutes.home,
+      child: Column(
+        key: const ValueKey('profile-account'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsGroup(
+            footer: footer,
+            children: [
+              _BoardAccountTop(
+                name: account.name,
+                url: account.avatarUrl,
+                busy: _avatarBusy,
+                onPick: _newAvatar,
+                onRemove: _removeAvatar,
               ),
-            ),
-            SettingsFieldRow(
-              label: l10n.profileFieldEmail,
-              textField: true,
-              error: profileFieldError(_error, 'email'),
-              child: TextField(
-                key: const ValueKey('profile-email'),
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-                textInputAction: TextInputAction.done,
-                style: fieldStyle,
-                decoration: _bare(
-                  context,
-                  l10n.profileEmailPlaceholder,
-                  placeholderStyle,
+              SettingsFieldRow(
+                label: l10n.profileFieldName,
+                textField: true,
+                error: _nameError ?? profileFieldError(_error, 'name'),
+                child: TextField(
+                  key: const ValueKey('profile-name'),
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  style: fieldStyle,
+                  decoration: _bare(context, null, placeholderStyle),
                 ),
               ),
-            ),
-            SettingsFieldRow(
-              key: const ValueKey('profile-birthdate-row'),
-              label: l10n.profileFieldBirthdate,
-              error: profileFieldError(_error, 'birthdate'),
-              onTap: _pickBirthdate,
-              child: Text(
-                birthdate == null
-                    ? l10n.profileBirthdatePlaceholder
-                    : formatProfileLongDate(birthdate),
-                key: const ValueKey('profile-birthdate'),
-                style: birthdate == null ? placeholderStyle : fieldStyle,
+              SettingsFieldRow(
+                label: l10n.profileFieldEmail,
+                textField: true,
+                error: profileFieldError(_error, 'email'),
+                child: TextField(
+                  key: const ValueKey('profile-email'),
+                  controller: _email,
+                  focusNode: widget.emailFocus,
+                  // Coming from the logout row far below: stop under the
+                  // floating top bar, with the label still in view.
+                  scrollPadding: EdgeInsets.fromLTRB(
+                    20,
+                    ShellInsets.top(context) + 40,
+                    20,
+                    20,
+                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.done,
+                  style: fieldStyle,
+                  decoration: _bare(
+                    context,
+                    l10n.profileEmailPlaceholder,
+                    placeholderStyle,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
-        // Bord: 14 tussen de groep en de knop.
-        const SizedBox(height: 14),
-        // Bord: 52 hoog. De knop zelf is `md` (44) en groeit hier mee; de
-        // letter (15/700) blijft die van [PrimaryButton].
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: PrimaryButton(
-            key: const ValueKey('profile-save'),
-            label: l10n.profileSave,
-            expand: true,
-            loading: _saving,
-            onPressed: _saving ? null : _save,
+              SettingsFieldRow(
+                key: const ValueKey('profile-birthdate-row'),
+                label: l10n.profileFieldBirthdate,
+                error: profileFieldError(_error, 'birthdate'),
+                onTap: _pickBirthdate,
+                child: Text(
+                  birthdate == null
+                      ? l10n.profileBirthdatePlaceholder
+                      : formatProfileLongDate(birthdate),
+                  key: const ValueKey('profile-birthdate'),
+                  style: birthdate == null ? placeholderStyle : fieldStyle,
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          // Bord: 14 tussen de groep en de knop.
+          const SizedBox(height: 14),
+          // Bord: 52 hoog. De knop zelf is `md` (44) en groeit hier mee; de
+          // letter (15/700) blijft die van [PrimaryButton].
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: PrimaryButton(
+              key: const ValueKey('profile-save'),
+              label: l10n.profileSave,
+              expand: true,
+              loading: _saving,
+              onPressed: _saving ? null : _save,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -408,7 +443,7 @@ class _BoardAccountTop extends StatelessWidget {
     final avatar = Semantics(
       button: true,
       label: l10n.profileNextAvatarPick,
-      child: GestureDetector(
+      child: TapArea(
         key: const ValueKey('profile-avatar'),
         onTap: busy ? null : onPick,
         child: Container(
@@ -475,30 +510,33 @@ class _BoardAccountTop extends StatelessWidget {
           Text(
             name,
             key: const ValueKey('profile-account-name'),
-            maxLines: 2,
+            maxLines: fitLines(context, 2),
             overflow: TextOverflow.ellipsis,
             style: DesignType.wide(fontSize: 22, color: t.ink, height: 1.1),
           ),
           if (hasPhoto)
-            GestureDetector(
-              key: const ValueKey('profile-avatar-remove'),
-              behavior: HitTestBehavior.opaque,
-              onTap: busy ? null : onRemove,
-              // Tikvlak van 44 pt; de tekst staat waar het bord hem zet
-              // (2 onder de naam, gecentreerd in 28), de rest van het
-              // tikvlak loopt eronder door.
-              child: Container(
-                constraints: const BoxConstraints(minHeight: _tap),
-                alignment: AlignmentDirectional.topStart,
-                padding: const EdgeInsets.only(top: 7),
-                child: Text(
-                  l10n.profileNextAvatarRemove,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: t.muted,
-                    decoration: TextDecoration.underline,
-                    decorationColor: t.muted,
+            Semantics(
+              button: true,
+              child: TapArea(
+                key: const ValueKey('profile-avatar-remove'),
+                behavior: HitTestBehavior.opaque,
+                onTap: busy ? null : onRemove,
+                // Tikvlak van 44 pt; de tekst staat waar het bord hem zet
+                // (2 onder de naam, gecentreerd in 28), de rest van het
+                // tikvlak loopt eronder door.
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: _tap),
+                  alignment: AlignmentDirectional.topStart,
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Text(
+                    l10n.profileNextAvatarRemove,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: t.muted,
+                      decoration: TextDecoration.underline,
+                      decorationColor: t.muted,
+                    ),
                   ),
                 ),
               ),
@@ -572,7 +610,7 @@ class _BoardCameraStickerState extends State<_BoardCameraSticker> {
     final enabled = widget.onTap != null;
     final pressed = _pressed && enabled;
     final offset = design.pressedOffset(StickerLift.dot);
-    return GestureDetector(
+    return TapArea(
       key: const ValueKey('profile-avatar-sticker'),
       behavior: HitTestBehavior.opaque,
       onTapDown: enabled ? (_) => _set(true) : null,
@@ -639,7 +677,7 @@ class _StickerCameraButtonState extends State<_StickerCameraButton> {
     final t = AssistjeTokens.of(context);
     final enabled = widget.onTap != null;
     final pressed = _pressed;
-    return GestureDetector(
+    return TapArea(
       key: const ValueKey('profile-avatar-sticker'),
       behavior: HitTestBehavior.opaque,
       onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,

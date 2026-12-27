@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/models/stats_models.dart';
 import '../data/stats_repository.dart';
@@ -74,10 +75,18 @@ class StatsController extends AsyncNotifier<StatsState> {
 
   StatsRepository get _repository => ref.read(statsRepositoryProvider);
 
+  /// Number of the newest request. An older answer that arrives later is
+  /// ignored, so tapping twice always ends on the last choice.
+  int _request = 0;
+
   @override
   Future<StatsState> build() async {
     // Een andere gebruiker (uit- en weer inloggen) krijgt verse cijfers.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
+    // A switch that still runs belongs to the previous session.
+    _request++;
     final stats = await ref.watch(statsRepositoryProvider).fetchStats(teamId);
     return StatsState(
       stats: stats,
@@ -98,6 +107,7 @@ class StatsController extends AsyncNotifier<StatsState> {
         return error;
       }
     }
+    final request = _request;
     try {
       final stats = await _repository.fetchStats(
         teamId,
@@ -105,6 +115,8 @@ class StatsController extends AsyncNotifier<StatsState> {
         seasonId: current.selectedSeasonId,
         periodId: current.periodId,
       );
+      // Switched in the meantime: that request brings newer numbers.
+      if (request != _request) return null;
       state = AsyncData((state.value ?? current).copyWith(stats: stats));
       return null;
     } on Object catch (error) {
@@ -120,6 +132,7 @@ class StatsController extends AsyncNotifier<StatsState> {
   Future<Object?> selectScope(StatsScope scope) {
     final current = state.value;
     if (current == null || current.scope == scope) {
+      _keepCurrent();
       return Future.value();
     }
     return _switch(scope, current.selectedSeasonId);
@@ -130,12 +143,22 @@ class StatsController extends AsyncNotifier<StatsState> {
   Future<Object?> selectSeason(int seasonId) {
     final current = state.value;
     if (current == null || current.stats.seasonId == seasonId) {
+      _keepCurrent();
       return Future.value();
     }
     return _switch(StatsScope.window(current.window), seasonId);
   }
 
+  /// Back to what is already on screen: drop a switch that is still running.
+  void _keepCurrent() {
+    final current = state.value;
+    if (current == null || !current.switching) return;
+    _request++;
+    state = AsyncData(current.copyWith(switching: false));
+  }
+
   Future<Object?> _switch(StatsScope scope, int? seasonId) async {
+    final request = ++_request;
     final current = state.value!;
     state = AsyncData(current.copyWith(switching: true));
     try {
@@ -145,6 +168,7 @@ class StatsController extends AsyncNotifier<StatsState> {
         seasonId: seasonId,
         periodId: scope.periodId,
       );
+      if (request != _request) return null;
       state = AsyncData(
         StatsState(
           stats: stats,
@@ -157,6 +181,7 @@ class StatsController extends AsyncNotifier<StatsState> {
       );
       return null;
     } on Object catch (error) {
+      if (request != _request) return null;
       state = AsyncData((state.value ?? current).copyWith(switching: false));
       return error;
     }
@@ -165,8 +190,8 @@ class StatsController extends AsyncNotifier<StatsState> {
 
 /// De statistieken per team-id. Geen automatische retry: het scherm toont
 /// een fout met "Opnieuw proberen".
-final statsControllerProvider =
-    AsyncNotifierProvider.family<StatsController, StatsState, int>(
+final statsControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<StatsController, StatsState, int>(
       StatsController.new,
       retry: (retryCount, error) => null,
     );

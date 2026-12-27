@@ -65,7 +65,7 @@ class StatsScreenTitle extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-      child: Semantics(header: true, child: title),
+      child: Semantics(container: true, header: true, child: title),
     );
   }
 }

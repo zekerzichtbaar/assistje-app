@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_exception.dart';
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/messages_repository.dart';
 import '../data/models/messages_models.dart';
@@ -21,6 +23,8 @@ class MessagesController extends AsyncNotifier<MessagesOverview> {
   Future<MessagesOverview> build() {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een vers overzicht.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     return ref.watch(messagesRepositoryProvider).fetch(teamId);
   }
 
@@ -71,6 +75,8 @@ class MessagesController extends AsyncNotifier<MessagesOverview> {
     try {
       await request();
     } on Object catch (error) {
+      // Sent the previous time after all: show it.
+      if (error is ConflictException) await refresh();
       return error;
     }
     await refresh();
@@ -80,8 +86,8 @@ class MessagesController extends AsyncNotifier<MessagesOverview> {
 
 /// De berichten per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final messagesControllerProvider =
-    AsyncNotifierProvider.family<MessagesController, MessagesOverview, int>(
+final messagesControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<MessagesController, MessagesOverview, int>(
       MessagesController.new,
       retry: (retryCount, error) => null,
     );

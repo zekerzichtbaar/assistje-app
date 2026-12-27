@@ -142,12 +142,12 @@ void main() {
     );
     expect(_key('hof-awards'), findsOneWidget);
     expect(_key('hof-award-1-top_scorer'), findsOneWidget);
-    expect(_key('hof-badge-player-14'), findsOneWidget);
+    expect(_key('hof-badge-hattrick_hero'), findsOneWidget);
     expect(find.text('Hattrick hero'), findsOneWidget);
 
     // Gedeelde titel: lijst van houders.
     await _tap(tester, _key('hof-title-now-iron_man'));
-    expect(_key('hof-holders-sheet'), findsOneWidget);
+    expect(_key('hof-milestone-sheet'), findsOneWidget);
     expect(_key('hof-holder-22'), findsOneWidget);
     await tester.tapAt(const Offset(0, 10));
     await tester.pumpAndSettle();
@@ -166,9 +166,97 @@ void main() {
     expect(http.requestsTo(_hof).last.options.uri.queryParameters, {
       'period': '2',
     });
-    expect(find.text('Titels · Blok 1'), findsOneWidget);
+    expect(find.text('TITELS · BLOK 1'), findsOneWidget);
     expect(_key('hof-titles-now'), findsNothing);
     expect(_key('hof-awards'), findsNothing);
+  });
+
+  testWidgets('elke titel en prestatie opent het venster met uitleg', (
+    tester,
+  ) async {
+    Map<String, dynamic> title(String key, {bool held = true}) => {
+      'key': key,
+      'label': key,
+      'icon': '⚽',
+      'group': 'season',
+      'holder': held ? {'player_id': 14, 'name': 'Sam de Vries'} : null,
+      'holders': <Object>[],
+      'value': held ? '4' : null,
+      'caption': 'trainingen',
+      'minimum': 3,
+    };
+    final (container, _) = await _open(
+      tester,
+      data: HallOfFameFixtures.rich({
+        'titles': [title('trainingsbeest'), title('streak', held: false)],
+        'players_with_badges': [
+          {
+            'player_id': 14,
+            'name': 'Sam de Vries',
+            'badges': [
+              {'key': 'geitje', 'icon': '🐐', 'label': 'Geitje (17)'},
+            ],
+          },
+          {
+            'player_id': 22,
+            'name': 'Joris Bakker',
+            'badges': [
+              {'key': 'geitje', 'icon': '🐐', 'label': 'Geitje (15)'},
+              {'key': 'motm', 'icon': '🎖️', 'label': 'Uitblinker ×2'},
+            ],
+          },
+        ],
+      }),
+    );
+    await _tap(tester, find.text('MIJLPALEN'));
+
+    Future<void> close() async {
+      await tester.tapAt(const Offset(0, 10));
+      await tester.pumpAndSettle();
+      expect(_key('hof-milestone-sheet'), findsNothing);
+    }
+
+    // One holder: no jump to the profile, but the explanation and the name.
+    await _tap(tester, _key('hof-title-season-trainingsbeest'));
+    expect(
+      find.text(
+        'Voor wie in het seizoen bij de meeste trainingen aanwezig is. '
+        'Telt vanaf 3 keer.',
+      ),
+      findsOneWidget,
+    );
+    expect(_key('hof-holder-14'), findsOneWidget);
+    expect(find.text('4 trainingen'), findsOneWidget);
+    await close();
+
+    // Nobody yet: still explained.
+    await _tap(tester, _key('hof-title-season-streak'));
+    expect(_key('hof-explanation'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: _key('hof-milestone-sheet'),
+        matching: find.text('Nog niemand'),
+      ),
+      findsOneWidget,
+    );
+    await close();
+
+    // The roll of honour.
+    await _tap(tester, _key('hof-award-1-top_scorer'));
+    expect(_key('hof-holder-22'), findsOneWidget);
+    await close();
+
+    // An achievement: one row, everybody who has it, each with a score.
+    expect(find.text('Geitje'), findsOneWidget);
+    expect(find.text('Uitblinker'), findsOneWidget);
+    await _tap(tester, _key('hof-badge-geitje'));
+    expect(find.text('Maak in het seizoen minstens 15 goals.'), findsOneWidget);
+    expect(find.text('17'), findsOneWidget);
+    expect(find.text('15'), findsOneWidget);
+
+    // Only a name opens the player.
+    await _tap(tester, _key('hof-holder-22'));
+    expect(container.read(routerProvider).state.uri.path, '/players/22');
   });
 
   testWidgets('seizoen kiezen en trainingspunten-tab', (tester) async {
@@ -206,5 +294,22 @@ void main() {
 
     expect(_key('hof-error'), findsNothing);
     expect(_key('hof-top-scorers'), findsOneWidget);
+  });
+
+  testWidgets('flaggers rank on minutes, an empty podium says how to get on', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(
+      find.descendant(of: _key('hof-top-flaggers'), matching: find.text('90')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: _key('hof-top-assisters'),
+        matching: find.textContaining('Hier komt'),
+      ),
+      findsOneWidget,
+    );
   });
 }

@@ -142,4 +142,44 @@ void main() {
     expect(card(), findsNothing);
     expect(backend.http.requestsTo(_profile), isEmpty);
   });
+
+  testWidgets('bezette nummers staan niet in het wieltje', (tester) async {
+    await pump(
+      tester,
+      player: _noNumber()..['taken_shirt_numbers'] = [9, 10, 11],
+    );
+    await tester.tap(find.byKey(const ValueKey('shirt-ask-pick')));
+    await tester.pumpAndSettle();
+    expect(find.text('10'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('picker-done')));
+    await frames(tester);
+    expect(backend.http.requestsTo(_patch).single.body, {'shirt_number': 12});
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('net door een ander gekozen: zegt van wie, kaartje blijft', (
+    tester,
+  ) async {
+    await pump(tester);
+    backend.http.on(_patch, 422, {
+      'message': 'Nummer 10 is al van Joris. Kies een ander nummer.',
+      'errors': {
+        'shirt_number': ['Nummer 10 is al van Joris. Kies een ander nummer.'],
+      },
+    });
+    await tester.tap(find.byKey(const ValueKey('shirt-ask-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('picker-done')));
+    await frames(tester);
+    expect(
+      find.text('Nummer 10 is al van Joris. Kies een ander nummer.'),
+      findsOneWidget,
+    );
+    expect(card(), findsOneWidget);
+    // The taken numbers are fetched again for the next try.
+    expect(backend.http.requestsTo(_profile), hasLength(2));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
 }

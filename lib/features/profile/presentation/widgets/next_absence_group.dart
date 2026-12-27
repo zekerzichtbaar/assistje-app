@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../absences/application/absences_controller.dart';
@@ -22,6 +23,16 @@ String _short(String iso) {
   final date = parseProfileDate(iso);
   if (date == null) return iso;
   return DateFormat('d MMM', 'nl').format(date).replaceAll('.', '');
+}
+
+/// The end of a period; with the year when that is not simply the next time
+/// this date comes round ("26 dec – 26 dec 2029").
+String _shortEnd(String startsOn, String endsOn) {
+  final start = parseProfileDate(startsOn);
+  final end = parseProfileDate(endsOn);
+  final long =
+      start != null && end != null && end.difference(start).inDays > 330;
+  return long ? _long(endsOn) : _short(endsOn);
 }
 
 /// "20 dec 2026".
@@ -91,19 +102,22 @@ class NextInjuryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return SettingsRow(
-      key: const ValueKey('profile-injury'),
-      leading: const Glyph(GlyphName.injury, size: 26),
-      tone: injured ? SettingsRowTone.alert : SettingsRowTone.normal,
-      title: injured ? l10n.profileInjuryActive : l10n.profileInjuryLabel,
-      detail: l10n.profileNextInjuryBody,
-      trailing: Semantics(
-        label: l10n.profileInjuryLabel,
-        child: appSwitch(
-          context,
-          key: const ValueKey('profile-injury-switch'),
-          value: injured,
-          onChanged: onChanged,
+    return SwitchRowTap(
+      onTap: () => onChanged(!injured),
+      child: SettingsRow(
+        key: const ValueKey('profile-injury'),
+        leading: const Glyph(GlyphName.injury, size: 26),
+        tone: injured ? SettingsRowTone.alert : SettingsRowTone.normal,
+        title: injured ? l10n.profileInjuryActive : l10n.profileInjuryLabel,
+        detail: l10n.profileNextInjuryBody,
+        trailing: Semantics(
+          label: l10n.profileInjuryLabel,
+          child: appSwitch(
+            context,
+            key: const ValueKey('profile-injury-switch'),
+            value: injured,
+            onChanged: onChanged,
+          ),
         ),
       ),
     );
@@ -133,7 +147,7 @@ class NextVacationRow extends StatelessWidget {
       final first = sorted.first;
       final range = l10n.profileVacationRange(
         _short(first.startsOn),
-        _short(first.endsOn),
+        _shortEnd(first.startsOn, first.endsOn),
       );
       summary = sorted.length > 1
           ? l10n.profileNextVacationMore(range, sorted.length - 1)
@@ -153,11 +167,14 @@ class NextVacationRow extends StatelessWidget {
     } else {
       final first = sorted.first;
       final range = l10n
-          .profileVacationRange(_short(first.startsOn), _short(first.endsOn))
+          .profileVacationRange(
+            _short(first.startsOn),
+            _shortEnd(first.startsOn, first.endsOn),
+          )
           .toUpperCase();
       pill = sorted.length > 1 ? '$range +${sorted.length - 1}' : range;
     }
-    return InkWell(
+    return TapInk(
       key: const ValueKey('profile-vacations'),
       onTap: open,
       child: ConstrainedBox(
@@ -285,7 +302,7 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
 
   Future<void> _pick({required bool start}) async {
     unawaited(Haptics.selection());
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final current = parseProfileDate(start ? _startsOn : _endsOn);
@@ -322,7 +339,7 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
       setState(() => _formError = l10n.absencesVacationEndBeforeStart);
       return;
     }
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _busy = true;
       _formError = null;
@@ -382,17 +399,6 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
         ref.watch(absencesControllerProvider(widget.teamId)).value?.vacations ??
         const <ProfileVacation>[];
 
-    // Zoals het invoerveld van het thema (crème, inkrand, 14).
-    final fieldRadius = BorderRadius.circular(AssistjeDesign.buttonRadius);
-    final inputDecoration = BoxDecoration(
-      color: t.raised,
-      borderRadius: fieldRadius,
-      border: Border.all(
-        color: AssistjeDesign.ink,
-        width: AssistjeDesign.stickerBorder,
-      ),
-    );
-
     Widget dateField({
       required Key key,
       required String label,
@@ -402,31 +408,20 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
     }) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label.toUpperCase(), style: SettingsFieldRow.boardLabelStyle(t)),
-        const SizedBox(height: 6),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: key,
-            onTap: _busy ? null : onTap,
-            borderRadius: fieldRadius,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: inputDecoration,
-              child: Text(
-                value == null
-                    ? l10n.absencesVacationPickDate
-                    : formatProfileDate(value),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
-                  color: value == null ? t.muted : t.ink,
-                ),
-              ),
-            ),
+        ExcludeSemantics(
+          child: Text(
+            label.toUpperCase(),
+            style: SettingsFieldRow.boardLabelStyle(t),
           ),
+        ),
+        const SizedBox(height: 6),
+        AppPickerField(
+          key: key,
+          label: label,
+          icon: PhosphorIconsBold.calendarBlank,
+          value: value == null ? null : formatProfileDate(value),
+          placeholder: l10n.absencesVacationPickDate,
+          onTap: _busy ? null : onTap,
         ),
         if (error != null)
           Padding(
@@ -476,44 +471,40 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
           ),
           const SizedBox(height: 20),
         ],
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: dateField(
-                key: const ValueKey('profile-vacation-from'),
-                label: l10n.absencesVacationFrom,
-                value: _startsOn,
-                error: absencesFieldError(_error, 'starts_on'),
-                onTap: () => _pick(start: true),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: dateField(
-                key: const ValueKey('profile-vacation-to'),
-                label: l10n.absencesVacationTo,
-                value: _endsOn,
-                error: absencesFieldError(_error, 'ends_on'),
-                onTap: () => _pick(start: false),
-              ),
-            ),
-          ],
+        dateField(
+          key: const ValueKey('profile-vacation-from'),
+          label: l10n.absencesVacationFrom,
+          value: _startsOn,
+          error: absencesFieldError(_error, 'starts_on'),
+          onTap: () => _pick(start: true),
         ),
         const SizedBox(height: 12),
-        Text(
-          l10n.profileNextVacationNote,
-          style: TextStyle(fontSize: 13, color: t.muted),
+        dateField(
+          key: const ValueKey('profile-vacation-to'),
+          label: l10n.absencesVacationTo,
+          value: _endsOn,
+          error: absencesFieldError(_error, 'ends_on'),
+          onTap: () => _pick(start: false),
         ),
-        const SizedBox(height: 4),
-        TextField(
-          key: const ValueKey('profile-vacation-note'),
-          controller: _note,
-          maxLength: 80,
-          enabled: !_busy,
-          decoration: InputDecoration(
-            hintText: l10n.profileNextVacationNoteHint,
-            counterText: '',
+        const SizedBox(height: 12),
+        NamedField(
+          name: l10n.profileNextVacationNote,
+          title: Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              l10n.profileNextVacationNote.toUpperCase(),
+              style: SettingsFieldRow.boardLabelStyle(t),
+            ),
+          ),
+          field: TextField(
+            key: const ValueKey('profile-vacation-note'),
+            controller: _note,
+            maxLength: 80,
+            enabled: !_busy,
+            decoration: InputDecoration(
+              hintText: l10n.profileNextVacationNoteHint,
+              counterText: '',
+            ),
           ),
         ),
         if (_formError != null || isFormLevelValidation(_error))
@@ -591,7 +582,11 @@ class _VacationLine extends StatelessWidget {
               key: ValueKey('profile-vacation-remove-${vacation.id}'),
               tooltip: l10n.absencesDelete,
               onPressed: onRemove,
-              icon: Icon(PhosphorIconsRegular.trash, size: 18, color: t.muted),
+              icon: Icon(
+                PhosphorIconsBold.trash,
+                size: 18,
+                color: AssistjeDesign.of(context).danger,
+              ),
             ),
         ],
       ),
@@ -675,7 +670,7 @@ class _StandingRowState extends ConsumerState<_StandingRow> {
     toggled: on,
     child: Opacity(
       opacity: _busy != null ? 0.6 : 1,
-      child: GestureDetector(
+      child: TapArea(
         key: ValueKey('profile-standing-$weekday'),
         behavior: HitTestBehavior.opaque,
         onTap: _busy != null ? null : () => _toggle(weekday),

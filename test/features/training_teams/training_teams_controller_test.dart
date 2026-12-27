@@ -66,6 +66,26 @@ void main() {
     }
   });
 
+  test('opnieuw indelen na een uitslag wist die uitslag', () async {
+    final controller = await start((http) {
+      http
+        ..on(_index, 200, TrainingTeamsFixtures.screen(scores: {'a': 2}))
+        ..on('POST $_base/draw', 200, TrainingTeamsFixtures.screen())
+        ..on(
+          'POST $_base/points',
+          200,
+          TrainingTeamsFixtures.screen(scores: const {}),
+        );
+    });
+
+    expect(await controller.draw(), isNull);
+
+    expect(backend.http.requestsTo('POST $_base/points').single.body, {
+      'points': {'a': null},
+    });
+    expect(current().teams.scores, isEmpty);
+  });
+
   test('indelen zet het scherm van de server neer', () async {
     final controller = await start((http) {
       http
@@ -74,6 +94,7 @@ void main() {
           200,
           TrainingTeamsFixtures.screen(
             players: TrainingTeamsFixtures.benchPlayers(),
+            scores: const {},
           ),
         )
         ..on('POST $_base/draw', 200, TrainingTeamsFixtures.screen());

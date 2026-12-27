@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/feedback_repository.dart';
 import '../data/models/feedback_models.dart';
@@ -23,6 +24,8 @@ class FeedbackController extends AsyncNotifier<List<FeedbackItem>> {
   Future<List<FeedbackItem>> build() {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een verse lijst.
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     return ref.watch(feedbackRepositoryProvider).fetch(teamId);
   }
 
@@ -81,8 +84,8 @@ class FeedbackController extends AsyncNotifier<List<FeedbackItem>> {
 
 /// De meldingen per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final feedbackControllerProvider =
-    AsyncNotifierProvider.family<FeedbackController, List<FeedbackItem>, int>(
+final feedbackControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<FeedbackController, List<FeedbackItem>, int>(
       FeedbackController.new,
       retry: (retryCount, error) => null,
     );

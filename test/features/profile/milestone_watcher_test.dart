@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:assistje/core/session/models/team_membership.dart';
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/features/profile/application/milestones.dart';
@@ -28,6 +30,7 @@ void main() {
     required Map<String, dynamic> career,
     List<String>? seen,
     String role = 'player',
+    bool withSheet = false,
   }) async {
     final profile = ProfileFixtures.profile();
     ((profile['data'] as Map)['personal_stats'] as Map)['career'] = career;
@@ -61,6 +64,14 @@ void main() {
         ),
       ),
     );
+    if (withSheet) {
+      unawaited(
+        showModalBottomSheet<void>(
+          context: tester.element(find.byType(MilestoneWatcher)),
+          builder: (_) => const Text('bezig'),
+        ),
+      );
+    }
     await _frames(tester);
   }
 
@@ -88,6 +99,19 @@ void main() {
     expect(seen(), contains('matches:50'));
     await tester.tap(find.text('Lekker!'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('someone is busy in a sheet: not now, but next time', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      career: {'matches_played': 50, 'goals': 0},
+      seen: ['matches:10', 'matches:25'],
+      withSheet: true,
+    );
+    expect(find.text('50 wedstrijden!'), findsNothing);
+    expect(seen(), isNot(contains('matches:50')));
   });
 
   testWidgets('toeschouwers krijgen niets', (tester) async {

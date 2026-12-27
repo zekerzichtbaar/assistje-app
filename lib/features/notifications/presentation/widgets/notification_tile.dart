@@ -62,14 +62,20 @@ class NotificationTile extends StatelessWidget {
     final unread = !notification.read;
 
     return Semantics(
-      button: onTap != null,
       label: unread ? l10n.notificationsUnreadLabel : null,
       child: _light(context),
     );
   }
 
-  String get _title =>
-      notification.title.isNotEmpty ? notification.title : notification.body;
+  /// The push needs the emoji it starts with; here the drawing is next to it.
+  static final RegExp _leadingEmoji = RegExp(
+    r'^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+',
+    unicode: true,
+  );
+
+  String get _title => notification.title.isNotEmpty
+      ? notification.title.replaceFirst(_leadingEmoji, '')
+      : notification.body;
 
   String get _body => notification.title.isNotEmpty ? notification.body : '';
 
@@ -105,8 +111,6 @@ class NotificationTile extends StatelessWidget {
                 if (body.isNotEmpty)
                   Text(
                     body,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.4,
@@ -171,7 +175,7 @@ class NotificationTile extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: TapInk(
         onTap: onTap,
         highlightColor: cupertino ? t.ink.withValues(alpha: 0.05) : null,
         child: content,

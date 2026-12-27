@@ -8,11 +8,11 @@
   "@notificationsAllReadDone": {
     "description": "Toast na alles als gelezen markeren"
   },
-  "notificationsMarkAllReadFailed": "Alles als gelezen markeren lukte niet.",
+  "notificationsMarkAllReadFailed": "Alles als gelezen markeren mislukt",
   "@notificationsMarkAllReadFailed": {
     "description": "Toast als read-all mislukt"
   },
-  "notificationsMarkReadFailed": "Als gelezen markeren lukte niet.",
+  "notificationsMarkReadFailed": "Als gelezen markeren mislukt",
   "@notificationsMarkReadFailed": {
     "description": "Toast als een melding niet als gelezen gemarkeerd kon worden"
   },
@@ -20,7 +20,7 @@
   "@notificationsDeleted": {
     "description": "Toast na het wegvegen van een melding"
   },
-  "notificationsDeleteFailed": "Verwijderen lukte niet.",
+  "notificationsDeleteFailed": "Verwijderen mislukt",
   "@notificationsDeleteFailed": {
     "description": "Toast als weghalen mislukt (bv. demo-team)"
   },
@@ -32,7 +32,7 @@
   "@notificationsDeleteAllConfirm": {
     "description": "Bevestigingsvraag voor alles verwijderen"
   },
-  "notificationsDeleteAllConfirmOk": "Verwijder alles",
+  "notificationsDeleteAllConfirmOk": "Alles verwijderen",
   "@notificationsDeleteAllConfirmOk": {
     "description": "Destructieve knop in de bevestiging voor alles verwijderen"
   },
@@ -48,11 +48,11 @@
   "@notificationsEmptyDescription": {
     "description": "Lege inbox: uitleg"
   },
-  "notificationsLoadError": "De meldingen konden niet geladen worden.",
+  "notificationsLoadError": "Meldingen laden mislukt",
   "@notificationsLoadError": {
     "description": "Foutmelding bij laden van de inbox"
   },
-  "notificationsLoadMoreError": "Oudere meldingen laden lukte niet.",
+  "notificationsLoadMoreError": "Oudere meldingen laden mislukt",
   "@notificationsLoadMoreError": {
     "description": "Foutmelding bij bijladen van de volgende pagina"
   },
@@ -72,11 +72,11 @@
   "@notificationsPreferencesIntro": {
     "description": "Uitleg boven de pushvoorkeuren"
   },
-  "notificationsPreferencesLoadError": "De pushvoorkeuren konden niet geladen worden.",
+  "notificationsPreferencesLoadError": "Voorkeuren laden mislukt",
   "@notificationsPreferencesLoadError": {
     "description": "Foutmelding bij laden van de pushvoorkeuren"
   },
-  "notificationsPreferencesSaveFailed": "Opslaan lukte niet. Probeer opnieuw.",
+  "notificationsPreferencesSaveFailed": "Opslaan mislukt",
   "@notificationsPreferencesSaveFailed": {
     "description": "Toast als een voorkeur niet opgeslagen kon worden"
   },

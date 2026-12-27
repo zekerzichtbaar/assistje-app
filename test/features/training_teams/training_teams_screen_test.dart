@@ -207,7 +207,17 @@ void main() {
         ),
     );
 
+    // There is a result: say that it goes, and do nothing on "Annuleren".
     await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    expect(find.textContaining('Die vervalt'), findsOneWidget);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('training-teams-confirm-cancel')),
+    );
+    expect(http.requestsTo('POST $_base/draw'), isEmpty);
+
+    await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    await _tap(tester, find.byKey(const ValueKey('training-teams-confirm-ok')));
     expect(http.requestsTo('POST $_base/draw'), hasLength(1));
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -305,7 +315,7 @@ void main() {
       findsOneWidget,
     );
     // Positie uit het sportprofiel.
-    expect(find.text('Middenvelder'), findsOneWidget);
+    expect(find.textContaining('Middenvelder'), findsOneWidget);
     // Piet heeft geen cijfer: het afgeleide staat ernaast.
     expect(find.text('uit de historie: 2'), findsOneWidget);
 

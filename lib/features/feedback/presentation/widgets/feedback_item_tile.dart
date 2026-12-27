@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../profile/presentation/widgets/settings_group.dart';
@@ -212,7 +213,7 @@ class FeedbackImageThumb extends ConsumerWidget {
       AsyncData(:final value) => Semantics(
         image: true,
         label: l10n.feedbackImageAlt,
-        child: GestureDetector(
+        child: TapArea(
           key: ValueKey('feedback-image-$itemId'),
           onTap: () {
             unawaited(Haptics.light());
@@ -321,7 +322,7 @@ class _ConversationState extends State<_Conversation> {
   Future<void> _send() async {
     if (_busy || _body.text.trim().isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _busy = true;
       _error = null;
@@ -410,22 +411,25 @@ class _ConversationState extends State<_Conversation> {
                 key: ValueKey('feedback-reply-error-$id'),
                 inline: true,
               ),
-            TextField(
-              key: ValueKey('feedback-reply-body-$id'),
-              controller: _body,
-              enabled: !_busy,
-              autofocus: true,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 2000,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                counterText: '',
-                hintText: l10n.feedbackReplyHint,
-                errorText: fieldError,
-                errorStyle: SettingsHint.boardErrorStyle(context),
-                errorMaxLines: 3,
+            Semantics(
+              label: l10n.feedbackReply,
+              child: TextField(
+                key: ValueKey('feedback-reply-body-$id'),
+                controller: _body,
+                enabled: !_busy,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 2000,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: l10n.feedbackReplyHint,
+                  errorText: fieldError,
+                  errorStyle: SettingsHint.boardErrorStyle(context),
+                  errorMaxLines: 3,
+                ),
               ),
             ),
             const SizedBox(height: 10),

@@ -393,6 +393,11 @@ _TeamSettings _$TeamSettingsFromJson(Map<String, dynamic> json) =>
       period: json['period'] == null
           ? const PeriodSettings()
           : PeriodSettings.fromJson(json['period'] as Map<String, dynamic>),
+      automaticFines: json['automatic_fines'] == null
+          ? const AutomaticFines()
+          : AutomaticFines.fromJson(
+              json['automatic_fines'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$TeamSettingsToJson(_TeamSettings instance) =>
@@ -409,4 +414,5 @@ Map<String, dynamic> _$TeamSettingsToJson(_TeamSettings instance) =>
       'guests': instance.guests.toJson(),
       'training_points': instance.trainingPoints.toJson(),
       'period': instance.period.toJson(),
+      'automatic_fines': instance.automaticFines.toJson(),
     };

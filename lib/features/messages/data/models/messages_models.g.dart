@@ -107,6 +107,26 @@ Map<String, dynamic> _$LinkTargetGroupToJson(_LinkTargetGroup instance) =>
       'options': instance.options.map((e) => e.toJson()).toList(),
     };
 
+_MessagesMissing _$MessagesMissingFromJson(Map<String, dynamic> json) =>
+    _MessagesMissing(
+      withoutAccount:
+          (json['without_account'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
+      withoutPush:
+          (json['without_push'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
+    );
+
+Map<String, dynamic> _$MessagesMissingToJson(_MessagesMissing instance) =>
+    <String, dynamic>{
+      'without_account': instance.withoutAccount,
+      'without_push': instance.withoutPush,
+    };
+
 _MessagesOverview _$MessagesOverviewFromJson(Map<String, dynamic> json) =>
     _MessagesOverview(
       messages:
@@ -132,6 +152,9 @@ _MessagesOverview _$MessagesOverviewFromJson(Map<String, dynamic> json) =>
               .toList() ??
           const <LinkTargetGroup>[],
       spectatorsCount: (json['spectators_count'] as num?)?.toInt() ?? 0,
+      missing: json['missing'] == null
+          ? const MessagesMissing()
+          : MessagesMissing.fromJson(json['missing'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$MessagesOverviewToJson(_MessagesOverview instance) =>
@@ -141,4 +164,5 @@ Map<String, dynamic> _$MessagesOverviewToJson(_MessagesOverview instance) =>
       'auto_history': instance.autoHistory.map((e) => e.toJson()).toList(),
       'link_targets': instance.linkTargets.map((e) => e.toJson()).toList(),
       'spectators_count': instance.spectatorsCount,
+      'missing': instance.missing.toJson(),
     };

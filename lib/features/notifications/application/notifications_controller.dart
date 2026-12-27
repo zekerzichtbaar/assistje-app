@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../data/models/notification_models.dart';
 import '../data/notifications_repository.dart';
@@ -59,15 +63,71 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
 
   final int teamId;
 
+  /// Wat er nu in beeld is; `null` als deze provider al weg is.
+  NotificationsState? get _current => ref.mounted ? state.value : null;
+
   NotificationsRepository get _repository =>
       ref.read(notificationsRepositoryProvider);
+
+  /// How many pages are loaded: a quiet refresh fetches as many again, so the
+  /// list does not jump.
+  int _pages = 1;
+
+  /// Counts your own changes: a list fetched before one is fetched again.
+  int _writeSeq = 0;
 
   @override
   Future<NotificationsState> build() async {
     // Andere gebruiker = verse inbox.
     ref.watch(authControllerProvider);
-    final page = await ref.watch(notificationsRepositoryProvider).fetch(teamId);
-    return _fromPage(page);
+    // Every time you open it: the previous list right away, then the new one.
+    ref.cacheFor(kScreenCacheDuration, staleAfter: Duration.zero);
+    ref.refreshOnAppResume();
+    final repository = ref.watch(notificationsRepositoryProvider);
+    NotificationsState loaded;
+    int seq;
+    do {
+      seq = _writeSeq;
+      loaded = _fromPage(await repository.fetch(teamId));
+      while (loaded.page < _pages && loaded.hasMore) {
+        loaded = _append(
+          loaded,
+          await repository.fetch(teamId, page: loaded.page + 1),
+        );
+      }
+    } while (ref.mounted && seq != _writeSeq);
+    if (ref.mounted) _syncBell(loaded.unreadCount);
+    return loaded;
+  }
+
+  /// The bell counts from `/me`; refresh that when the list says otherwise.
+  void _syncBell(int unread) {
+    final teams = ref.read(meProvider).value?.teams;
+    for (final m in teams ?? const <TeamMembership>[]) {
+      if (m.team.id == teamId && m.unreadNotificationsCount != unread) {
+        unawaited(ref.read(meProvider.notifier).refreshQuietly());
+      }
+    }
+  }
+
+  /// [page] onder [current], zonder dubbele id's.
+  static NotificationsState _append(
+    NotificationsState current,
+    NotificationsPage page,
+  ) {
+    final seen = {for (final n in current.items) n.id};
+    return current.copyWith(
+      items: [
+        ...current.items,
+        for (final n in page.items)
+          if (!seen.contains(n.id)) n,
+      ],
+      page: page.meta.currentPage,
+      lastPage: page.meta.lastPage,
+      total: page.meta.total,
+      unreadCount: page.meta.unreadCount,
+      loadingMore: false,
+    );
   }
 
   static NotificationsState _fromPage(NotificationsPage page) =>
@@ -94,7 +154,10 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     }
     try {
       final page = await _repository.fetch(teamId);
+      if (!ref.mounted) return null;
+      _pages = 1;
       state = AsyncData(_fromPage(page));
+      _syncBell(page.meta.unreadCount);
       return null;
     } on Object catch (error) {
       return error;
@@ -111,25 +174,13 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     state = AsyncData(current.copyWith(loadingMore: true));
     try {
       final page = await _repository.fetch(teamId, page: current.page + 1);
-      final latest = state.value ?? current;
-      final seen = {for (final n in latest.items) n.id};
-      state = AsyncData(
-        latest.copyWith(
-          items: [
-            ...latest.items,
-            for (final n in page.items)
-              if (!seen.contains(n.id)) n,
-          ],
-          page: page.meta.currentPage,
-          lastPage: page.meta.lastPage,
-          total: page.meta.total,
-          unreadCount: page.meta.unreadCount,
-          loadingMore: false,
-        ),
-      );
+      if (!ref.mounted) return null;
+      final loaded = _append(state.value ?? current, page);
+      _pages = loaded.page;
+      state = AsyncData(loaded);
       return null;
     } on Object catch (error) {
-      final latest = state.value;
+      final latest = _current;
       if (latest != null) {
         state = AsyncData(latest.copyWith(loadingMore: false));
       }
@@ -144,13 +195,14 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     if (current == null || before == null) return const NotFoundException();
     if (before.read) return null;
 
+    _writeSeq++;
     _replace(
       before.copyWith(read: true, readAt: DateTime.now()),
       unreadDelta: -1,
     );
     try {
       final result = await _repository.markRead(teamId, id);
-      final latest = state.value;
+      final latest = _current;
       if (latest != null) {
         state = AsyncData(
           latest.copyWith(
@@ -165,7 +217,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
       _refreshBell();
       return null;
     } on Object catch (error) {
-      final latest = state.value;
+      final latest = _current;
       // Alleen terugzetten als de melding er nog (als gelezen) staat.
       if (latest != null && (_find(latest, id)?.read ?? false)) {
         _replace(before, unreadDelta: 1);
@@ -179,6 +231,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     final current = state.value;
     if (current == null) return null;
     final now = DateTime.now();
+    _writeSeq++;
     state = AsyncData(
       current.copyWith(
         items: [
@@ -190,14 +243,15 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     );
     try {
       final unread = await _repository.markAllRead(teamId);
-      final latest = state.value;
+      final latest = _current;
       if (latest != null) {
         state = AsyncData(latest.copyWith(unreadCount: unread));
       }
       _refreshBell();
       return null;
     } on Object catch (error) {
-      final latest = state.value ?? current;
+      final latest = _current;
+      if (latest == null) return error;
       final previous = {for (final n in current.items) n.id: n};
       state = AsyncData(
         latest.copyWith(
@@ -217,6 +271,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     final index = current.items.indexWhere((n) => n.id == id);
     if (index < 0) return const NotFoundException();
     final removed = current.items[index];
+    _writeSeq++;
 
     state = AsyncData(
       current.copyWith(
@@ -230,7 +285,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
       _refreshBell();
       return null;
     } on Object catch (error) {
-      final latest = state.value;
+      final latest = _current;
       if (latest != null && !latest.items.any((n) => n.id == id)) {
         final items = [...latest.items];
         items.insert(index.clamp(0, items.length), removed);
@@ -251,6 +306,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
   Future<Object?> deleteAll() async {
     final current = state.value;
     if (current == null) return null;
+    _writeSeq++;
     state = AsyncData(
       current.copyWith(
         items: const [],
@@ -265,12 +321,14 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
       _refreshBell();
       return null;
     } on Object catch (error) {
-      state = AsyncData(current);
+      if (ref.mounted) state = AsyncData(current);
       return error;
     }
   }
 
-  void _refreshBell() => ref.invalidate(meProvider);
+  void _refreshBell() {
+    if (ref.mounted) ref.invalidate(meProvider);
+  }
 
   static AppNotification? _find(NotificationsState state, String id) {
     for (final n in state.items) {
@@ -299,11 +357,11 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
   }
 }
 
-/// De inbox per team-id. Geen automatische retry: het scherm toont een fout
-/// met "Opnieuw proberen".
-final notificationsControllerProvider =
-    AsyncNotifierProvider.family<
-      NotificationsController,
-      NotificationsState,
-      int
-    >(NotificationsController.new, retry: (retryCount, error) => null);
+/// De inbox per team-id; nog even bewaard na het sluiten (`cacheFor`), en weg
+/// na uitloggen of wisselen van gebruiker. Geen automatische retry: het
+/// scherm toont een fout met "Opnieuw proberen".
+final notificationsControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<NotificationsController, NotificationsState, int>(
+      NotificationsController.new,
+      retry: (retryCount, error) => null,
+    );

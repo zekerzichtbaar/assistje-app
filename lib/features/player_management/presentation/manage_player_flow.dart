@@ -43,15 +43,33 @@ Future<PlayerManageResult?> managePlayer(
     case PlayerManageResult.edit:
       final provider = playerManagementControllerProvider(teamId);
       final latest = ref.read(provider).value?.player(player.id) ?? player;
+      String? emailClaimSentTo;
       final saved = await showPlayerEditSheet(
         context,
         player: latest,
+        players: ref.read(provider).value?.data.players ?? const [],
         positions: sport.positions,
-        onSave: (update) =>
-            ref.read(provider.notifier).updatePlayer(player.id, update),
+        onSave: (update) async {
+          final result = await ref
+              .read(provider.notifier)
+              .updatePlayer(player.id, update);
+          emailClaimSentTo = result.emailClaimSentTo;
+          return result.error;
+        },
       );
       if ((saved ?? false) && context.mounted) {
-        showPmSuccess(context, l10n.pmSaved);
+        final now = ref.read(provider).value?.player(player.id);
+        final invited =
+            latest.inviteStatus == InviteStatus.none &&
+            now?.inviteStatus == InviteStatus.pending;
+        showPmSuccess(
+          context,
+          l10n.pmSaved,
+          message: switch (emailClaimSentTo) {
+            final email? => l10n.pmEmailClaimSent(email),
+            null => invited ? l10n.pmInviteSent : null,
+          },
+        );
       }
     case PlayerManageResult.profile || null:
       break;

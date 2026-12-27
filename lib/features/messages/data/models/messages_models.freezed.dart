@@ -1425,11 +1425,296 @@ as List<LinkTarget>,
 
 
 /// @nodoc
+mixin _$MessagesMissing {
+
+/// Players without an account: they get nothing at all.
+ List<String> get withoutAccount;/// Members without a notification on their phone: it waits in the app.
+ List<String> get withoutPush;
+/// Create a copy of MessagesMissing
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MessagesMissingCopyWith<MessagesMissing> get copyWith => _$MessagesMissingCopyWithImpl<MessagesMissing>(this as MessagesMissing, _$identity);
+
+  /// Serializes this MessagesMissing to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessagesMissing&&const DeepCollectionEquality().equals(other.withoutAccount, withoutAccount)&&const DeepCollectionEquality().equals(other.withoutPush, withoutPush));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(withoutAccount),const DeepCollectionEquality().hash(withoutPush));
+
+@override
+String toString() {
+  return 'MessagesMissing(withoutAccount: $withoutAccount, withoutPush: $withoutPush)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MessagesMissingCopyWith<$Res>  {
+  factory $MessagesMissingCopyWith(MessagesMissing value, $Res Function(MessagesMissing) _then) = _$MessagesMissingCopyWithImpl;
+@useResult
+$Res call({
+ List<String> withoutAccount, List<String> withoutPush
+});
+
+
+
+
+}
+/// @nodoc
+class _$MessagesMissingCopyWithImpl<$Res>
+    implements $MessagesMissingCopyWith<$Res> {
+  _$MessagesMissingCopyWithImpl(this._self, this._then);
+
+  final MessagesMissing _self;
+  final $Res Function(MessagesMissing) _then;
+
+/// Create a copy of MessagesMissing
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? withoutAccount = null,Object? withoutPush = null,}) {
+  return _then(_self.copyWith(
+withoutAccount: null == withoutAccount ? _self.withoutAccount : withoutAccount // ignore: cast_nullable_to_non_nullable
+as List<String>,withoutPush: null == withoutPush ? _self.withoutPush : withoutPush // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [MessagesMissing].
+extension MessagesMissingPatterns on MessagesMissing {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _MessagesMissing value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _MessagesMissing() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _MessagesMissing value)  $default,){
+final _that = this;
+switch (_that) {
+case _MessagesMissing():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _MessagesMissing value)?  $default,){
+final _that = this;
+switch (_that) {
+case _MessagesMissing() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<String> withoutAccount,  List<String> withoutPush)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _MessagesMissing() when $default != null:
+return $default(_that.withoutAccount,_that.withoutPush);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<String> withoutAccount,  List<String> withoutPush)  $default,) {final _that = this;
+switch (_that) {
+case _MessagesMissing():
+return $default(_that.withoutAccount,_that.withoutPush);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<String> withoutAccount,  List<String> withoutPush)?  $default,) {final _that = this;
+switch (_that) {
+case _MessagesMissing() when $default != null:
+return $default(_that.withoutAccount,_that.withoutPush);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _MessagesMissing implements MessagesMissing {
+  const _MessagesMissing({final  List<String> withoutAccount = const <String>[], final  List<String> withoutPush = const <String>[]}): _withoutAccount = withoutAccount,_withoutPush = withoutPush;
+  factory _MessagesMissing.fromJson(Map<String, dynamic> json) => _$MessagesMissingFromJson(json);
+
+/// Players without an account: they get nothing at all.
+ final  List<String> _withoutAccount;
+/// Players without an account: they get nothing at all.
+@override@JsonKey() List<String> get withoutAccount {
+  if (_withoutAccount is EqualUnmodifiableListView) return _withoutAccount;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_withoutAccount);
+}
+
+/// Members without a notification on their phone: it waits in the app.
+ final  List<String> _withoutPush;
+/// Members without a notification on their phone: it waits in the app.
+@override@JsonKey() List<String> get withoutPush {
+  if (_withoutPush is EqualUnmodifiableListView) return _withoutPush;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_withoutPush);
+}
+
+
+/// Create a copy of MessagesMissing
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MessagesMissingCopyWith<_MessagesMissing> get copyWith => __$MessagesMissingCopyWithImpl<_MessagesMissing>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$MessagesMissingToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessagesMissing&&const DeepCollectionEquality().equals(other._withoutAccount, _withoutAccount)&&const DeepCollectionEquality().equals(other._withoutPush, _withoutPush));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_withoutAccount),const DeepCollectionEquality().hash(_withoutPush));
+
+@override
+String toString() {
+  return 'MessagesMissing(withoutAccount: $withoutAccount, withoutPush: $withoutPush)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MessagesMissingCopyWith<$Res> implements $MessagesMissingCopyWith<$Res> {
+  factory _$MessagesMissingCopyWith(_MessagesMissing value, $Res Function(_MessagesMissing) _then) = __$MessagesMissingCopyWithImpl;
+@override @useResult
+$Res call({
+ List<String> withoutAccount, List<String> withoutPush
+});
+
+
+
+
+}
+/// @nodoc
+class __$MessagesMissingCopyWithImpl<$Res>
+    implements _$MessagesMissingCopyWith<$Res> {
+  __$MessagesMissingCopyWithImpl(this._self, this._then);
+
+  final _MessagesMissing _self;
+  final $Res Function(_MessagesMissing) _then;
+
+/// Create a copy of MessagesMissing
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? withoutAccount = null,Object? withoutPush = null,}) {
+  return _then(_MessagesMissing(
+withoutAccount: null == withoutAccount ? _self._withoutAccount : withoutAccount // ignore: cast_nullable_to_non_nullable
+as List<String>,withoutPush: null == withoutPush ? _self._withoutPush : withoutPush // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$MessagesOverview {
 
  List<TeamMessage> get messages; List<AutoMessageSetting> get autoSettings; List<AutoHistoryEntry> get autoHistory; List<LinkTargetGroup> get linkTargets;/// Hoeveel toeschouwers het team heeft; bij `0` valt er bij
 /// `include_spectators` niets te kiezen.
- int get spectatorsCount;
+ int get spectatorsCount;/// Who does not get a message; empty with an older server.
+ MessagesMissing get missing;
 /// Create a copy of MessagesOverview
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1442,16 +1727,16 @@ $MessagesOverviewCopyWith<MessagesOverview> get copyWith => _$MessagesOverviewCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessagesOverview&&const DeepCollectionEquality().equals(other.messages, messages)&&const DeepCollectionEquality().equals(other.autoSettings, autoSettings)&&const DeepCollectionEquality().equals(other.autoHistory, autoHistory)&&const DeepCollectionEquality().equals(other.linkTargets, linkTargets)&&(identical(other.spectatorsCount, spectatorsCount) || other.spectatorsCount == spectatorsCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessagesOverview&&const DeepCollectionEquality().equals(other.messages, messages)&&const DeepCollectionEquality().equals(other.autoSettings, autoSettings)&&const DeepCollectionEquality().equals(other.autoHistory, autoHistory)&&const DeepCollectionEquality().equals(other.linkTargets, linkTargets)&&(identical(other.spectatorsCount, spectatorsCount) || other.spectatorsCount == spectatorsCount)&&(identical(other.missing, missing) || other.missing == missing));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(messages),const DeepCollectionEquality().hash(autoSettings),const DeepCollectionEquality().hash(autoHistory),const DeepCollectionEquality().hash(linkTargets),spectatorsCount);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(messages),const DeepCollectionEquality().hash(autoSettings),const DeepCollectionEquality().hash(autoHistory),const DeepCollectionEquality().hash(linkTargets),spectatorsCount,missing);
 
 @override
 String toString() {
-  return 'MessagesOverview(messages: $messages, autoSettings: $autoSettings, autoHistory: $autoHistory, linkTargets: $linkTargets, spectatorsCount: $spectatorsCount)';
+  return 'MessagesOverview(messages: $messages, autoSettings: $autoSettings, autoHistory: $autoHistory, linkTargets: $linkTargets, spectatorsCount: $spectatorsCount, missing: $missing)';
 }
 
 
@@ -1462,11 +1747,11 @@ abstract mixin class $MessagesOverviewCopyWith<$Res>  {
   factory $MessagesOverviewCopyWith(MessagesOverview value, $Res Function(MessagesOverview) _then) = _$MessagesOverviewCopyWithImpl;
 @useResult
 $Res call({
- List<TeamMessage> messages, List<AutoMessageSetting> autoSettings, List<AutoHistoryEntry> autoHistory, List<LinkTargetGroup> linkTargets, int spectatorsCount
+ List<TeamMessage> messages, List<AutoMessageSetting> autoSettings, List<AutoHistoryEntry> autoHistory, List<LinkTargetGroup> linkTargets, int spectatorsCount, MessagesMissing missing
 });
 
 
-
+$MessagesMissingCopyWith<$Res> get missing;
 
 }
 /// @nodoc
@@ -1479,17 +1764,27 @@ class _$MessagesOverviewCopyWithImpl<$Res>
 
 /// Create a copy of MessagesOverview
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? messages = null,Object? autoSettings = null,Object? autoHistory = null,Object? linkTargets = null,Object? spectatorsCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? messages = null,Object? autoSettings = null,Object? autoHistory = null,Object? linkTargets = null,Object? spectatorsCount = null,Object? missing = null,}) {
   return _then(_self.copyWith(
 messages: null == messages ? _self.messages : messages // ignore: cast_nullable_to_non_nullable
 as List<TeamMessage>,autoSettings: null == autoSettings ? _self.autoSettings : autoSettings // ignore: cast_nullable_to_non_nullable
 as List<AutoMessageSetting>,autoHistory: null == autoHistory ? _self.autoHistory : autoHistory // ignore: cast_nullable_to_non_nullable
 as List<AutoHistoryEntry>,linkTargets: null == linkTargets ? _self.linkTargets : linkTargets // ignore: cast_nullable_to_non_nullable
 as List<LinkTargetGroup>,spectatorsCount: null == spectatorsCount ? _self.spectatorsCount : spectatorsCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,missing: null == missing ? _self.missing : missing // ignore: cast_nullable_to_non_nullable
+as MessagesMissing,
   ));
 }
-
+/// Create a copy of MessagesOverview
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MessagesMissingCopyWith<$Res> get missing {
+  
+  return $MessagesMissingCopyWith<$Res>(_self.missing, (value) {
+    return _then(_self.copyWith(missing: value));
+  });
+}
 }
 
 
@@ -1571,10 +1866,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<TeamMessage> messages,  List<AutoMessageSetting> autoSettings,  List<AutoHistoryEntry> autoHistory,  List<LinkTargetGroup> linkTargets,  int spectatorsCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<TeamMessage> messages,  List<AutoMessageSetting> autoSettings,  List<AutoHistoryEntry> autoHistory,  List<LinkTargetGroup> linkTargets,  int spectatorsCount,  MessagesMissing missing)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MessagesOverview() when $default != null:
-return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTargets,_that.spectatorsCount);case _:
+return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTargets,_that.spectatorsCount,_that.missing);case _:
   return orElse();
 
 }
@@ -1592,10 +1887,10 @@ return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTa
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<TeamMessage> messages,  List<AutoMessageSetting> autoSettings,  List<AutoHistoryEntry> autoHistory,  List<LinkTargetGroup> linkTargets,  int spectatorsCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<TeamMessage> messages,  List<AutoMessageSetting> autoSettings,  List<AutoHistoryEntry> autoHistory,  List<LinkTargetGroup> linkTargets,  int spectatorsCount,  MessagesMissing missing)  $default,) {final _that = this;
 switch (_that) {
 case _MessagesOverview():
-return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTargets,_that.spectatorsCount);case _:
+return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTargets,_that.spectatorsCount,_that.missing);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1612,10 +1907,10 @@ return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTa
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<TeamMessage> messages,  List<AutoMessageSetting> autoSettings,  List<AutoHistoryEntry> autoHistory,  List<LinkTargetGroup> linkTargets,  int spectatorsCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<TeamMessage> messages,  List<AutoMessageSetting> autoSettings,  List<AutoHistoryEntry> autoHistory,  List<LinkTargetGroup> linkTargets,  int spectatorsCount,  MessagesMissing missing)?  $default,) {final _that = this;
 switch (_that) {
 case _MessagesOverview() when $default != null:
-return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTargets,_that.spectatorsCount);case _:
+return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTargets,_that.spectatorsCount,_that.missing);case _:
   return null;
 
 }
@@ -1627,7 +1922,7 @@ return $default(_that.messages,_that.autoSettings,_that.autoHistory,_that.linkTa
 @JsonSerializable()
 
 class _MessagesOverview extends MessagesOverview {
-  const _MessagesOverview({final  List<TeamMessage> messages = const <TeamMessage>[], final  List<AutoMessageSetting> autoSettings = const <AutoMessageSetting>[], final  List<AutoHistoryEntry> autoHistory = const <AutoHistoryEntry>[], final  List<LinkTargetGroup> linkTargets = const <LinkTargetGroup>[], this.spectatorsCount = 0}): _messages = messages,_autoSettings = autoSettings,_autoHistory = autoHistory,_linkTargets = linkTargets,super._();
+  const _MessagesOverview({final  List<TeamMessage> messages = const <TeamMessage>[], final  List<AutoMessageSetting> autoSettings = const <AutoMessageSetting>[], final  List<AutoHistoryEntry> autoHistory = const <AutoHistoryEntry>[], final  List<LinkTargetGroup> linkTargets = const <LinkTargetGroup>[], this.spectatorsCount = 0, this.missing = const MessagesMissing()}): _messages = messages,_autoSettings = autoSettings,_autoHistory = autoHistory,_linkTargets = linkTargets,super._();
   factory _MessagesOverview.fromJson(Map<String, dynamic> json) => _$MessagesOverviewFromJson(json);
 
  final  List<TeamMessage> _messages;
@@ -1661,6 +1956,8 @@ class _MessagesOverview extends MessagesOverview {
 /// Hoeveel toeschouwers het team heeft; bij `0` valt er bij
 /// `include_spectators` niets te kiezen.
 @override@JsonKey() final  int spectatorsCount;
+/// Who does not get a message; empty with an older server.
+@override@JsonKey() final  MessagesMissing missing;
 
 /// Create a copy of MessagesOverview
 /// with the given fields replaced by the non-null parameter values.
@@ -1675,16 +1972,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessagesOverview&&const DeepCollectionEquality().equals(other._messages, _messages)&&const DeepCollectionEquality().equals(other._autoSettings, _autoSettings)&&const DeepCollectionEquality().equals(other._autoHistory, _autoHistory)&&const DeepCollectionEquality().equals(other._linkTargets, _linkTargets)&&(identical(other.spectatorsCount, spectatorsCount) || other.spectatorsCount == spectatorsCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessagesOverview&&const DeepCollectionEquality().equals(other._messages, _messages)&&const DeepCollectionEquality().equals(other._autoSettings, _autoSettings)&&const DeepCollectionEquality().equals(other._autoHistory, _autoHistory)&&const DeepCollectionEquality().equals(other._linkTargets, _linkTargets)&&(identical(other.spectatorsCount, spectatorsCount) || other.spectatorsCount == spectatorsCount)&&(identical(other.missing, missing) || other.missing == missing));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_messages),const DeepCollectionEquality().hash(_autoSettings),const DeepCollectionEquality().hash(_autoHistory),const DeepCollectionEquality().hash(_linkTargets),spectatorsCount);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_messages),const DeepCollectionEquality().hash(_autoSettings),const DeepCollectionEquality().hash(_autoHistory),const DeepCollectionEquality().hash(_linkTargets),spectatorsCount,missing);
 
 @override
 String toString() {
-  return 'MessagesOverview(messages: $messages, autoSettings: $autoSettings, autoHistory: $autoHistory, linkTargets: $linkTargets, spectatorsCount: $spectatorsCount)';
+  return 'MessagesOverview(messages: $messages, autoSettings: $autoSettings, autoHistory: $autoHistory, linkTargets: $linkTargets, spectatorsCount: $spectatorsCount, missing: $missing)';
 }
 
 
@@ -1695,11 +1992,11 @@ abstract mixin class _$MessagesOverviewCopyWith<$Res> implements $MessagesOvervi
   factory _$MessagesOverviewCopyWith(_MessagesOverview value, $Res Function(_MessagesOverview) _then) = __$MessagesOverviewCopyWithImpl;
 @override @useResult
 $Res call({
- List<TeamMessage> messages, List<AutoMessageSetting> autoSettings, List<AutoHistoryEntry> autoHistory, List<LinkTargetGroup> linkTargets, int spectatorsCount
+ List<TeamMessage> messages, List<AutoMessageSetting> autoSettings, List<AutoHistoryEntry> autoHistory, List<LinkTargetGroup> linkTargets, int spectatorsCount, MessagesMissing missing
 });
 
 
-
+@override $MessagesMissingCopyWith<$Res> get missing;
 
 }
 /// @nodoc
@@ -1712,18 +2009,28 @@ class __$MessagesOverviewCopyWithImpl<$Res>
 
 /// Create a copy of MessagesOverview
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? messages = null,Object? autoSettings = null,Object? autoHistory = null,Object? linkTargets = null,Object? spectatorsCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? messages = null,Object? autoSettings = null,Object? autoHistory = null,Object? linkTargets = null,Object? spectatorsCount = null,Object? missing = null,}) {
   return _then(_MessagesOverview(
 messages: null == messages ? _self._messages : messages // ignore: cast_nullable_to_non_nullable
 as List<TeamMessage>,autoSettings: null == autoSettings ? _self._autoSettings : autoSettings // ignore: cast_nullable_to_non_nullable
 as List<AutoMessageSetting>,autoHistory: null == autoHistory ? _self._autoHistory : autoHistory // ignore: cast_nullable_to_non_nullable
 as List<AutoHistoryEntry>,linkTargets: null == linkTargets ? _self._linkTargets : linkTargets // ignore: cast_nullable_to_non_nullable
 as List<LinkTargetGroup>,spectatorsCount: null == spectatorsCount ? _self.spectatorsCount : spectatorsCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,missing: null == missing ? _self.missing : missing // ignore: cast_nullable_to_non_nullable
+as MessagesMissing,
   ));
 }
 
-
+/// Create a copy of MessagesOverview
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MessagesMissingCopyWith<$Res> get missing {
+  
+  return $MessagesMissingCopyWith<$Res>(_self.missing, (value) {
+    return _then(_self.copyWith(missing: value));
+  });
+}
 }
 
 // dart format on

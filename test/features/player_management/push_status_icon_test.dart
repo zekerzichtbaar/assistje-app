@@ -25,7 +25,17 @@ void main() {
       const PushStatusIcon(status: PushStatus.push, hasNativeApp: false),
     );
     expect(find.byKey(const ValueKey('pm-no-app')), findsOneWidget);
-    expect(find.bySemanticsLabel('Nog geen app'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Krijgt meldingen via de website, niet via de app'),
+      findsOneWidget,
+    );
+
+    // Refusing notifications is not the same as not having the app.
+    await _pump(
+      tester,
+      const PushStatusIcon(status: PushStatus.none, hasNativeApp: false),
+    );
+    expect(find.bySemanticsLabel('Krijgt geen meldingen'), findsOneWidget);
   });
 
   testWidgets('op de native app of zonder account niets', (tester) async {

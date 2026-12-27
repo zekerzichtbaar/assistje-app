@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -33,12 +34,14 @@ Future<bool?> showFeedbackComposeSheet(
   required Future<Object?> Function(FeedbackDraft draft) onSubmit,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
     title: l10n.feedbackSheetTitle,
     scrollable: true,
+    guard: guard,
     builder: (context) =>
-        FeedbackComposeForm(picker: picker, onSubmit: onSubmit),
+        FeedbackComposeForm(picker: picker, onSubmit: onSubmit, guard: guard),
   );
 }
 
@@ -47,7 +50,10 @@ class FeedbackComposeForm extends StatefulWidget {
     super.key,
     required this.picker,
     required this.onSubmit,
+    this.guard,
   });
+
+  final SheetGuard? guard;
 
   final FeedbackImagePicker picker;
   final Future<Object?> Function(FeedbackDraft draft) onSubmit;
@@ -65,6 +71,13 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
   String? _imageProblem;
   bool _busy = false;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.guard?.unsaved = () =>
+        _body.text.trim().isNotEmpty || _image != null;
+  }
 
   @override
   void dispose() {
@@ -102,7 +115,7 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
 
   Future<void> _send() async {
     if (!_canSend) return;
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _busy = true;
       _error = null;
@@ -169,22 +182,26 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
         if (feedbackFieldError(error, 'kind') case final kindError?)
           SettingsHint(kindError, error: true),
         divider,
-        TextField(
-          key: const ValueKey('feedback-compose-body'),
+        HintNamedField(
+          name: l10n.feedbackBodyHint,
           controller: _body,
-          enabled: !_busy,
-          autofocus: true,
-          maxLength: feedbackBodyMaxLength,
-          minLines: 4,
-          maxLines: 10,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.feedbackBodyHint,
-            errorText: feedbackFieldError(error, 'body'),
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+          field: TextField(
+            key: const ValueKey('feedback-compose-body'),
+            controller: _body,
+            enabled: !_busy,
+            autofocus: true,
+            maxLength: feedbackBodyMaxLength,
+            minLines: 4,
+            maxLines: 10,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            buildCounter: nearLimitCounter,
+            decoration: InputDecoration(
+              hintText: l10n.feedbackBodyHint,
+              errorText: feedbackFieldError(error, 'body'),
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         SettingsHint(l10n.feedbackContextNote),
@@ -219,13 +236,6 @@ class _FeedbackComposeFormState extends State<FeedbackComposeForm> {
           label: l10n.feedbackSend,
           loading: _busy,
           onPressed: _canSend ? _send : null,
-        ),
-        const SizedBox(height: 10),
-        SecondaryButton(
-          key: const ValueKey('feedback-compose-cancel'),
-          label: l10n.feedbackCancel,
-          expand: true,
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
         ),
         const SizedBox(height: 8),
       ],
@@ -346,6 +356,7 @@ class _BoardImagePreview extends StatelessWidget {
           Expanded(
             child: Text(
               image.name,
+              maxLines: fitLines(context),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 14,

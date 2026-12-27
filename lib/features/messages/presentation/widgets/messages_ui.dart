@@ -98,9 +98,11 @@ class MessagesFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: SettingsDaan(text: message, inSheet: true),
+    return ScrollIntoView(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: true),
+      ),
     );
   }
 }
@@ -108,12 +110,13 @@ class MessagesFormError extends StatelessWidget {
 /// Label boven een formulierveld. De smalle hoofdletter van 12 in inkt
 /// ([SettingsFieldLabel]).
 class MessagesFieldLabel extends StatelessWidget {
-  const MessagesFieldLabel(this.text, {super.key});
+  const MessagesFieldLabel(this.text, {super.key, this.field});
 
   final String text;
+  final Widget? field;
 
   @override
   Widget build(BuildContext context) {
-    return SettingsFieldLabel(text);
+    return SettingsFieldLabel(text, field: field);
   }
 }

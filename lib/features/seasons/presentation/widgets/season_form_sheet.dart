@@ -19,18 +19,28 @@ Future<bool?> showSeasonFormSheet(
   BuildContext context, {
   required Season season,
   required Future<Object?> Function(SeasonUpdate update) onSubmit,
-}) => showAppSheet<bool>(
-  context: context,
-  title: AppLocalizations.of(context).seasonsSeasonFormTitle,
-  scrollable: true,
-  builder: (context) => _SeasonForm(season: season, onSubmit: onSubmit),
-);
+}) {
+  final guard = SheetGuard();
+  return showAppSheet<bool>(
+    context: context,
+    title: AppLocalizations.of(context).seasonsSeasonFormTitle,
+    scrollable: true,
+    guard: guard,
+    builder: (context) =>
+        _SeasonForm(season: season, onSubmit: onSubmit, guard: guard),
+  );
+}
 
 class _SeasonForm extends StatefulWidget {
-  const _SeasonForm({required this.season, required this.onSubmit});
+  const _SeasonForm({
+    required this.season,
+    required this.onSubmit,
+    required this.guard,
+  });
 
   final Season season;
   final Future<Object?> Function(SeasonUpdate update) onSubmit;
+  final SheetGuard guard;
 
   @override
   State<_SeasonForm> createState() => _SeasonFormState();
@@ -46,6 +56,16 @@ class _SeasonFormState extends State<_SeasonForm> {
   String? _datesError;
   Object? _error;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final season = widget.season;
+    widget.guard.unsaved = () =>
+        _label.text != season.label ||
+        _from != parseSeasonDate(season.startsOn) ||
+        _to != parseSeasonDate(season.endsOn);
+  }
 
   @override
   void dispose() {
@@ -145,18 +165,20 @@ class _SeasonFormState extends State<_SeasonForm> {
               formError,
               key: const ValueKey('season-form-error'),
             ),
-          SettingsFieldLabel(l10n.seasonsLabel),
-          TextField(
-            key: const ValueKey('season-label'),
-            controller: _label,
-            enabled: !_busy,
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(seasonLabelMaxLength),
-            ],
-            decoration: InputDecoration(
-              hintText: l10n.seasonsLabelHint,
-              errorText: labelError,
-              errorStyle: SettingsHint.boardErrorStyle(context),
+          SettingsFieldLabel(
+            l10n.seasonsLabel,
+            field: TextField(
+              key: const ValueKey('season-label'),
+              controller: _label,
+              enabled: !_busy,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(seasonLabelMaxLength),
+              ],
+              decoration: InputDecoration(
+                hintText: l10n.seasonsLabelHint,
+                errorText: labelError,
+                errorStyle: SettingsHint.boardErrorStyle(context),
+              ),
             ),
           ),
           gap,
@@ -196,10 +218,6 @@ class _SeasonFormState extends State<_SeasonForm> {
             label: l10n.seasonsSave,
             loading: _busy,
             onPressed: _busy ? null : _submit,
-          ),
-          SeasonsCancelButton(
-            key: const ValueKey('season-cancel'),
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           ),
         ],
       ),

@@ -96,7 +96,7 @@ class _AppIconOption extends StatelessWidget {
       container: true,
       onTap: selected ? null : onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: selected ? null : onTap,
         child: AnimatedContainer(
@@ -143,7 +143,10 @@ class _AppIconOption extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
-                      maxLines: 1,
+                      maxLines: fitLines(context),
+                      textScaler: MediaQuery.textScalerOf(
+                        context,
+                      ).clamp(maxScaleFactor: 1.4),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,

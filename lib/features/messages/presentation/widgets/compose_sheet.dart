@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/api/api_client.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -36,15 +38,20 @@ Future<bool?> showComposeSheet(
   required List<LinkTargetGroup> linkTargets,
   required Future<Object?> Function(MessageDraft draft) onSend,
   int spectatorsCount = 0,
+  MessagesMissing missing = const MessagesMissing(),
 }) {
+  final guard = SheetGuard();
   final l10n = AppLocalizations.of(context);
   return showAppSheet<bool>(
     context: context,
     title: l10n.messagesComposeSheetTitle,
     scrollable: true,
+    guard: guard,
     builder: (context) => ComposeMessageForm(
       linkTargets: linkTargets,
       spectatorsCount: spectatorsCount,
+      missing: missing,
+      guard: guard,
       onSend: onSend,
     ),
   );
@@ -56,7 +63,14 @@ class ComposeMessageForm extends StatefulWidget {
     required this.linkTargets,
     required this.onSend,
     this.spectatorsCount = 0,
+    this.missing = const MessagesMissing(),
+    this.guard,
   });
+
+  final SheetGuard? guard;
+
+  /// Who will not get this message.
+  final MessagesMissing missing;
 
   final List<LinkTargetGroup> linkTargets;
   final int spectatorsCount;
@@ -70,11 +84,25 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _ownUrl = TextEditingController();
+  final _titleKey = GlobalKey();
+  final _bodyKey = GlobalKey();
   String _choice = _noLink;
   bool _includeSpectators = false;
   bool _busy = false;
   bool _tried = false;
   Object? _error;
+
+  /// One per form: the very same message can be sent again on purpose.
+  final _onceKey = newOnceKey();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.guard?.unsaved = () =>
+        _title.text.trim().isNotEmpty ||
+        _body.text.trim().isNotEmpty ||
+        _ownUrl.text.trim().isNotEmpty;
+  }
 
   @override
   void dispose() {
@@ -109,8 +137,11 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
 
   Future<void> _send() async {
     setState(() => _tried = true);
-    if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) return;
-    FocusScope.of(context).unfocus();
+    if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) {
+      showFirstFormError(_title.text.trim().isEmpty ? _titleKey : _bodyKey);
+      return;
+    }
+    closeKeyboard();
     if (!await _confirm() || !mounted) return;
 
     setState(() {
@@ -123,6 +154,7 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
         body: _body.text,
         url: _url,
         includeSpectators: _withSpectators,
+        onceKey: _onceKey,
       ),
     );
     if (!mounted) return;
@@ -172,77 +204,90 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
             messagesErrorText(l10n, error),
             key: const ValueKey('messages-compose-error'),
           ),
-        MessagesFieldLabel(l10n.messagesFieldTitle),
-        TextField(
-          key: const ValueKey('messages-compose-title'),
-          controller: _title,
-          enabled: !_busy,
-          maxLength: titleMaxLength,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: l10n.messagesFieldTitleHint,
-            errorText:
-                messagesFieldError(error, 'title') ??
-                (_tried && _title.text.trim().isEmpty
-                    ? l10n.messagesFieldTitleRequired
-                    : null),
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        MessagesFieldLabel(
+          l10n.messagesFieldTitle,
+          key: _titleKey,
+          field: TextField(
+            key: const ValueKey('messages-compose-title'),
+            controller: _title,
+            enabled: !_busy,
+            maxLength: titleMaxLength,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: l10n.messagesFieldTitleHint,
+              errorText:
+                  messagesFieldError(error, 'title') ??
+                  (_tried && _title.text.trim().isEmpty
+                      ? l10n.messagesFieldTitleRequired
+                      : null),
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        MessagesFieldLabel(l10n.messagesFieldBody),
-        TextField(
-          key: const ValueKey('messages-compose-body'),
-          controller: _body,
-          enabled: !_busy,
-          maxLength: bodyMaxLength,
-          minLines: 3,
-          maxLines: 8,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: l10n.messagesBodyCounter(_body.text.length),
-            hintText: l10n.messagesFieldBodyHint,
-            errorText:
-                messagesFieldError(error, 'body') ??
-                (_tried && _body.text.trim().isEmpty
-                    ? l10n.messagesFieldBodyRequired
-                    : null),
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        MessagesFieldLabel(
+          l10n.messagesFieldBody,
+          key: _bodyKey,
+          field: TextField(
+            key: const ValueKey('messages-compose-body'),
+            controller: _body,
+            enabled: !_busy,
+            maxLength: bodyMaxLength,
+            minLines: 3,
+            maxLines: 8,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              counterText: l10n.messagesBodyCounter(_body.text.length),
+              hintText: l10n.messagesFieldBodyHint,
+              errorText:
+                  messagesFieldError(error, 'body') ??
+                  (_tried && _body.text.trim().isEmpty
+                      ? l10n.messagesFieldBodyRequired
+                      : null),
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         divider,
-        MessagesFieldLabel(l10n.messagesFieldLink),
-        AppSelectField<String>(
-          key: const ValueKey('messages-compose-link'),
-          value: _choice,
-          sheetTitle: l10n.messagesFieldLink,
-          options: _linkOptions(),
-          onChanged: _busy ? null : (value) => setState(() => _choice = value),
-          errorText: _choice == _ownLink
-              ? null
-              : messagesFieldError(error, 'url'),
+        MessagesFieldLabel(
+          l10n.messagesFieldLink,
+          field: AppSelectField<String>(
+            key: const ValueKey('messages-compose-link'),
+            value: _choice,
+            sheetTitle: l10n.messagesFieldLink,
+            options: _linkOptions(),
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _choice = value),
+            errorText: _choice == _ownLink
+                ? null
+                : messagesFieldError(error, 'url'),
+          ),
         ),
         if (_choice == _ownLink) ...[
           const SizedBox(height: 10),
-          TextField(
-            key: const ValueKey('messages-compose-own-url'),
-            controller: _ownUrl,
-            enabled: !_busy,
-            maxLength: 255,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: InputDecoration(
-              counterText: '',
-              hintText: l10n.messagesLinkOwnHint,
-              errorText: messagesFieldError(error, 'url'),
-              errorStyle: SettingsHint.boardErrorStyle(context),
-              errorMaxLines: 3,
+          Semantics(
+            label: l10n.messagesLinkOwn,
+            child: TextField(
+              key: const ValueKey('messages-compose-own-url'),
+              controller: _ownUrl,
+              enabled: !_busy,
+              maxLength: 255,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: l10n.messagesLinkOwnHint,
+                errorText: messagesFieldError(error, 'url'),
+                errorStyle: SettingsHint.boardErrorStyle(context),
+                errorMaxLines: 3,
+              ),
             ),
           ),
         ],
@@ -262,6 +307,15 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
                   },
           ),
         ],
+        if (widget.missing.withoutAccount.length case final count
+            when count > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SettingsHint(
+              l10n.messagesMissWithoutAccount(count),
+              key: const ValueKey('messages-compose-missing'),
+            ),
+          ),
         const SizedBox(height: 20),
         SettingsSaveButton(
           key: const ValueKey('messages-compose-send'),
@@ -270,13 +324,6 @@ class _ComposeMessageFormState extends State<ComposeMessageForm> {
               : l10n.messagesSend,
           loading: _busy,
           onPressed: _busy ? null : _send,
-        ),
-        const SizedBox(height: 10),
-        SecondaryButton(
-          key: const ValueKey('messages-compose-cancel'),
-          label: l10n.messagesCancel,
-          expand: true,
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
         ),
         const SizedBox(height: 8),
       ],

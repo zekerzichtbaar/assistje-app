@@ -142,13 +142,14 @@ void main() {
         PmFixtures.data({...PmFixtures.linda(), 'name': 'Linda Langer'}),
       );
 
-      final player = await repository.updatePlayer(
+      final (:player, :emailClaimSentTo) = await repository.updatePlayer(
         3,
         12,
         const PlayerUpdate(name: 'Linda Langer', email: '', strength: 4),
       );
 
       expect(player.name, 'Linda Langer');
+      expect(emailClaimSentTo, isNull);
       expect(body('PATCH /teams/3/players/12'), {
         'name': 'Linda Langer',
         'shirt_number': null,

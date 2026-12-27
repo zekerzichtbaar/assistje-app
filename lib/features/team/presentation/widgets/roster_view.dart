@@ -255,7 +255,7 @@ class _AgreementsLink extends StatelessWidget {
                 ),
                 Text(
                   l10n.rosterAgreementsSubtitle,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: rosterDetailStyle(t),
                 ),

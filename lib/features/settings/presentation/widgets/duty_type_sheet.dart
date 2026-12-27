@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
@@ -41,9 +43,11 @@ Future<bool?> showDutyTypeSheet(
   required Future<Object?> Function(DutyTypeInput input) onSubmit,
 }) {
   final l10n = AppLocalizations.of(context);
+  final guard = SheetGuard();
   return showAppSheet<bool>(
     context: context,
     scrollable: true,
+    guard: guard,
     title: initial == null ? l10n.settingsDutyNew : l10n.settingsDutyEdit,
     builder: (context) => DutyTypeForm(
       initial: initial == null
@@ -53,6 +57,7 @@ Future<bool?> showDutyTypeSheet(
       people: people,
       helpersEnabled: helpersEnabled,
       onSubmit: onSubmit,
+      guard: guard,
     ),
   );
 }
@@ -66,8 +71,10 @@ class DutyTypeForm extends StatefulWidget {
     required this.people,
     required this.helpersEnabled,
     required this.onSubmit,
+    this.guard,
   });
 
+  final SheetGuard? guard;
   final DutyTypeInput initial;
   final bool isNew;
   final List<DutyPerson> people;
@@ -93,6 +100,26 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
   bool _saving = false;
   Object? _error;
   String? _nameError;
+  final _nameKey = GlobalKey();
+
+  DutyTypeInput get _input => DutyTypeInput(
+    name: _name.text.trim(),
+    icon: _icon,
+    mode: _mode,
+    scope: _scope,
+    awayOnly: _awayOnly,
+    autoRotate: _autoRotate,
+    onUnavailable: _onUnavailable,
+    pool: _pool,
+    poolMembers: _members,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = jsonEncode(_input.toJson());
+    widget.guard?.unsaved = () => jsonEncode(_input.toJson()) != saved;
+  }
 
   @override
   void dispose() {
@@ -150,6 +177,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _nameError = l10n.settingsDutyNameRequired);
+      showFirstFormError(_nameKey);
       return;
     }
     setState(() {
@@ -157,19 +185,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
       _error = null;
       _nameError = null;
     });
-    final error = await widget.onSubmit(
-      DutyTypeInput(
-        name: name,
-        icon: _icon,
-        mode: _mode,
-        scope: _scope,
-        awayOnly: _awayOnly,
-        autoRotate: _autoRotate,
-        onUnavailable: _onUnavailable,
-        pool: _pool,
-        poolMembers: _members,
-      ),
-    );
+    final error = await widget.onSubmit(_input);
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop(true);
@@ -237,20 +253,23 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
               inSheet: true,
             ),
           ),
-        SettingsFieldLabel(l10n.settingsDutyName),
-        TextField(
-          key: const ValueKey('settings-duty-name'),
-          controller: _name,
-          autofocus: widget.isNew,
-          maxLength: 80,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            isDense: true,
-            counterText: '',
-            hintText: l10n.settingsDutyNameHint,
-            errorText: _nameError,
-            errorStyle: SettingsHint.boardErrorStyle(context),
+        SettingsFieldLabel(
+          l10n.settingsDutyName,
+          key: _nameKey,
+          field: TextField(
+            key: const ValueKey('settings-duty-name'),
+            controller: _name,
+            autofocus: widget.isNew,
+            maxLength: 80,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              isDense: true,
+              counterText: '',
+              hintText: l10n.settingsDutyNameHint,
+              errorText: _nameError,
+              errorStyle: SettingsHint.boardErrorStyle(context),
+            ),
           ),
         ),
         gap,
@@ -266,7 +285,7 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
                 // Hetzelfde getekende icoon als in de agenda.
                 glyph: dutyGlyphFor(key),
                 selected: _icon == key,
-                label: key,
+                label: dutyIconName(key),
                 onTap: () => setState(() => _icon = _icon == key ? null : key),
               ),
           ],
@@ -456,7 +475,7 @@ class _IconChoiceState extends State<_IconChoice> {
       button: true,
       selected: selected,
       label: widget.label,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         onTapDown: (_) => _press(true),

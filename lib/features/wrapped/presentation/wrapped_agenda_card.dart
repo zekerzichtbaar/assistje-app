@@ -52,7 +52,7 @@ class WrappedAgendaCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Semantics(
         button: true,
-        child: GestureDetector(
+        child: TapArea(
           key: const ValueKey('agenda-wrapped-card'),
           behavior: HitTestBehavior.opaque,
           onTap: open,

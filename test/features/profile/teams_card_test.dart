@@ -152,4 +152,90 @@ void main() {
     expect(find.byKey(const ValueKey('profile-teams')), findsOneWidget);
     expect(container.read(currentMembershipProvider)?.team.id, 3);
   });
+
+  group('de enige trainer', () {
+    List<Map<String, dynamic>> teams({bool? only = true}) => [
+      ApiFixtures.membership(),
+      ApiFixtures.membership(
+        teamId: 9,
+        name: 'Zwaluwen VR1',
+        role: 'trainer',
+        onlyTrainer: only,
+      ),
+    ];
+    final leave = find.byKey(const ValueKey('profile-teams-leave-9'));
+    const title = 'Je bent de enige trainer';
+
+    testWidgets('verlaten: eerst iemand anders trainer maken', (tester) async {
+      final (container, http) = await _open(tester, teams: teams());
+      await _tap(tester, leave);
+      expect(find.text(title), findsOneWidget);
+      expect(find.textContaining('niemand Zwaluwen VR1 nog'), findsOneWidget);
+      expect(find.text('Zwaluwen VR1 verlaten?'), findsNothing);
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('profile-only-trainer-players')),
+      );
+      expect(http.requestsTo(_leave9), isEmpty);
+      expect(container.read(currentTeamIdProvider), 9);
+      expect(container.read(routerProvider).state.uri.path, AppRoutes.players);
+    });
+
+    testWidgets('intussen een medetrainer: de gewone vraag', (tester) async {
+      final (_, http) = await _open(tester, teams: teams());
+      http.on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(teams: teams(only: false)),
+      );
+      await _tap(tester, leave);
+      expect(find.text(title), findsNothing);
+      expect(find.text('Zwaluwen VR1 verlaten?'), findsOneWidget);
+    });
+
+    testWidgets('oude server zonder only_trainer: de gewone vraag', (
+      tester,
+    ) async {
+      await _open(tester, teams: teams(only: null));
+      await _tap(tester, leave);
+      expect(find.text('Zwaluwen VR1 verlaten?'), findsOneWidget);
+    });
+
+    testWidgets('account verwijderen waarschuwt met het team, en mag', (
+      tester,
+    ) async {
+      final (_, http) = await _open(
+        tester,
+        teams: teams(),
+        setup: (http) => http.on('DELETE /profile', 204),
+      );
+      await _tap(tester, find.byKey(const ValueKey('profile-delete-open')));
+      expect(
+        find.textContaining('Je bent de enige trainer van Zwaluwen VR1.'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('profile-delete-confirm')),
+        'VERWIJDER',
+      );
+      await _tap(tester, find.byKey(const ValueKey('profile-delete-submit')));
+      expect(http.requestsTo('DELETE /profile'), hasLength(1));
+    });
+
+    testWidgets('account verwijderen zonder enige trainer: zoals nu', (
+      tester,
+    ) async {
+      await _open(tester, teams: teams(only: false));
+      await _tap(tester, find.byKey(const ValueKey('profile-delete-open')));
+      expect(
+        find.byKey(const ValueKey('profile-delete-confirm')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('profile-delete-only-trainer')),
+        findsNothing,
+      );
+    });
+  });
 }

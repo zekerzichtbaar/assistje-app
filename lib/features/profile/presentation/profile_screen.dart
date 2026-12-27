@@ -19,6 +19,7 @@ import 'widgets/next_settings_groups.dart';
 import 'widgets/player_sections.dart';
 import 'widgets/profile_ui.dart';
 import 'widgets/settings_group.dart';
+import 'widgets/shirt_number_picker.dart';
 
 /// De Mij-tab (`Pages/Profile/Edit` in de PWA, tab "Profiel"): je account
 /// (foto, e-mail, naam, geboortedatum), blessure, vakanties en vaste
@@ -35,6 +36,14 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  final _emailFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _emailFocus.dispose();
+    super.dispose();
+  }
+
   ProfileController _controller(int teamId) =>
       ref.read(profileControllerProvider(teamId).notifier);
 
@@ -73,6 +82,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
     if ((done ?? false) && mounted) {
       showProfileSuccess(context, l10n.profilePlayerCreated);
+    }
+  }
+
+  bool _savingNumber = false;
+
+  Future<void> _pickShirtNumber(int teamId, OwnPlayer player) async {
+    unawaited(Haptics.light());
+    final l10n = AppLocalizations.of(context);
+    final number = await showShirtNumberPicker(context, player);
+    if (number == null || number == player.shirtNumber || !mounted) return;
+    setState(() => _savingNumber = true);
+    final error = await _controller(teamId).setShirtNumber(number);
+    if (!mounted) return;
+    setState(() => _savingNumber = false);
+    if (error != null) {
+      showProfileError(context, l10n.profileSaveFailed, error);
+    } else {
+      showProfileSuccess(context, l10n.profilePlayerNumberSaved(number));
     }
   }
 
@@ -179,7 +206,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           standing.choices.isNotEmpty &&
           membership.hasFeature('standing_absences');
       top = [
-        NextAccountGroup(teamId: teamId, account: profile.user),
+        NextAccountGroup(
+          teamId: teamId,
+          account: profile.user,
+          emailFocus: _emailFocus,
+        ),
         if (showInjury || showVacation || showStanding)
           NextAbsenceGroup(
             teamId: teamId,
@@ -197,6 +228,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             positionLabel: sport.positionLabel,
             onActivate: () => _activatePlayer(teamId, sport),
             onRemove: () => _removePlayer(teamId),
+            onShirtNumber: player == null || membership.isSpectator
+                ? null
+                : () => _pickShirtNumber(teamId, player),
+            shirtNumberBusy: _savingNumber,
           ),
       ];
     } else {
@@ -231,6 +266,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (multiTeam) const NextTeamsGroup(),
       const NextAppGroup(),
       NextAccountActionsGroup(
+        onAddEmail: _emailFocus.requestFocus,
         onDelete: teamId != null && profile != null
             ? (confirm) => _controller(teamId).deleteAccount(confirm)
             : null,

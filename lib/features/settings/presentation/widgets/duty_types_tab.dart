@@ -98,7 +98,7 @@ class _DutyTypeTile extends StatelessWidget {
   /// inkrand, naam 700 16, de soorten als labeltjes met inkrand (automatisch =
   /// veldgroen, melden = perzik; nooit amber), de prullenbak in `dangerText`.
   Widget _board(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
-    return InkWell(
+    return TapInk(
       key: ValueKey('settings-duty-${type.id}'),
       onTap: onTap,
       child: Padding(
@@ -151,7 +151,7 @@ class _DutyTypeTile extends StatelessWidget {
             if (onDelete != null)
               IconButton(
                 key: ValueKey('settings-duty-delete-${type.id}'),
-                tooltip: l10n.settingsRemove,
+                tooltip: l10n.settingsDutyRemove(type.name),
                 onPressed: onDelete,
                 icon: PhosphorIcon(
                   PhosphorIconsBold.trash,

@@ -14,6 +14,7 @@ import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../player_management/application/share_service.dart';
 import '../../profile/presentation/widgets/settings_group.dart';
 import '../../settings/presentation/widgets/settings_ui.dart';
 import '../application/messages_controller.dart';
@@ -65,6 +66,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
       context,
       linkTargets: overview.linkTargets,
       spectatorsCount: overview.spectatorsCount,
+      missing: overview.missing,
       onSend: controller.send,
     );
     if ((sent ?? false) && mounted) {
@@ -73,13 +75,41 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
           .value
           ?.messages
           .firstOrNull;
-      showMessagesSuccess(
+      final missing = overview.missing;
+      final body = [
+        if (latest != null) l10n.messagesSentTo(latest.recipientsCount),
+        if (missing.withoutAccount.isNotEmpty)
+          l10n.messagesMissNames(missing.withoutAccount.join(', ')),
+        if (missing.withoutPush.isNotEmpty)
+          l10n.messagesNoPushNames(missing.withoutPush.join(', ')),
+      ].join('\n\n');
+      if (latest == null || missing.withoutAccount.isEmpty) {
+        showMessagesSuccess(context, l10n.messagesSent, body: body);
+        return;
+      }
+      // Someone gets nothing at all: too important for a toast that leaves.
+      unawaited(Haptics.success());
+      final share = await showConfirmDialog(
         context,
-        l10n.messagesSent,
-        body: latest == null
-            ? null
-            : l10n.messagesSentTo(latest.recipientsCount),
+        title: l10n.messagesSent,
+        message: body,
+        confirmLabel: l10n.messagesShareText,
+        cancelLabel: l10n.messagesDone,
+        cancelKey: const ValueKey('messages-sent-done'),
+        confirmKey: const ValueKey('messages-sent-share'),
       );
+      if (!share || !mounted) return;
+      final size = MediaQuery.sizeOf(context);
+      try {
+        await ref
+            .read(shareServiceProvider)
+            .share(
+              '${latest.title}\n\n${latest.body}',
+              origin: Rect.fromLTWH(0, 0, size.width, size.height / 2),
+            );
+      } on Object {
+        // No share sheet: nothing is lost, the message is in the list.
+      }
     }
   }
 
@@ -375,7 +405,7 @@ class _AutoSettingRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final detail = SettingsRow.boardDetailStyle(t);
-    return InkWell(
+    return TapInk(
       key: ValueKey('messages-setting-${setting.key}'),
       onTap: onEdit,
       child: Padding(
@@ -468,7 +498,7 @@ class _MessageRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final detail = SettingsRow.boardDetailStyle(t);
-    return InkWell(
+    return TapInk(
       key: ValueKey('messages-message-${message.id}'),
       onTap: onOpen,
       child: Padding(
@@ -514,6 +544,7 @@ class _MessageRow extends StatelessWidget {
                     Flexible(
                       child: Text(
                         linkLabel ?? link,
+                        maxLines: fitLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,

@@ -54,44 +54,34 @@ class SettingsGroup extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 7),
             child: Semantics(
+              container: true,
               header: true,
               child: Text(
                 label.toUpperCase(),
-                style: DesignType.cond(
-                  fontSize: 14,
-                  color: t.ink,
-                  height: 1,
-                  letterSpacing: 14 * 0.06,
-                ),
+                style: SectionLabel.style(t.ink),
               ),
             ),
           ),
-        // Een sticker zoals een witte [AppCard]: inkrand en schaduw.
-        DecoratedBox(
-          decoration: BoxDecoration(
+        // Een sticker zoals een witte [AppCard]: inkrand, geen schaduw.
+        Container(
+          foregroundDecoration: BoxDecoration(
             borderRadius: radius,
-            boxShadow: AppCard.shadow(context),
+            border: AppCard.border(context),
           ),
-          child: Container(
-            foregroundDecoration: BoxDecoration(
-              borderRadius: radius,
-              border: AppCard.border(context),
-            ),
-            child: ClipRRect(
-              borderRadius: radius,
-              child: Material(
-                color: t.surface,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (index, row) in children.indexed) ...[
-                      // Gestippeld (`.fld`) of een dichte inklijn.
-                      if (index > 0)
-                        inkDividers ? const _InkLine() : const StickerDivider(),
-                      row,
-                    ],
+          child: ClipRRect(
+            borderRadius: radius,
+            child: Material(
+              color: t.surface,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, row) in children.indexed) ...[
+                    // Gestippeld (`.fld`) of een dichte inklijn.
+                    if (index > 0)
+                      inkDividers ? const _InkLine() : const StickerDivider(),
+                    row,
                   ],
-                ),
+                ],
               ),
             ),
           ),
@@ -192,10 +182,13 @@ class SettingsRow extends StatelessWidget {
   /// Het pijltje van een rij die iets opent: inkt, 14.
   static const Widget boardChevron = StickerChevron();
 
-  Widget _board(AssistjeTokens t) {
+  Widget _board(BuildContext context, AssistjeTokens t) {
     final alert = tone == SettingsRowTone.alert;
     final detail = this.detail;
-    final trailing = this.trailing;
+    // With large text a button next to the name breaks that name in the middle
+    // of a word: then the button goes under it. A switch is narrow and stays.
+    final under = this.trailing is SettingsButton && largeText(context);
+    final trailing = under ? null : this.trailing;
     final leading = this.leading;
     final body = Padding(
       padding: boardPadding,
@@ -223,6 +216,14 @@ class SettingsRow extends StatelessWidget {
               ],
             ),
           ),
+          if (under)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: this.trailing,
+              ),
+            ),
           ?child,
         ],
       ),
@@ -231,14 +232,14 @@ class SettingsRow extends StatelessWidget {
         ? ColoredBox(color: AssistjeDesign.chosenAbsent, child: body)
         : body;
     if (onTap == null) return toned;
-    return InkWell(onTap: onTap, child: toned);
+    return TapInk(onTap: onTap, child: toned);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
 
-    return _board(t);
+    return _board(context, t);
   }
 }
 
@@ -285,7 +286,7 @@ class SettingsFieldRow extends StatelessWidget {
     final error = this.error;
     final labelText = Text(
       label.toUpperCase(),
-      maxLines: 1,
+      maxLines: fitLines(context),
       overflow: TextOverflow.ellipsis,
       style: boardLabelStyle(t),
     );
@@ -310,12 +311,12 @@ class SettingsFieldRow extends StatelessWidget {
         children: [
           Stack(
             children: [
-              child,
+              Semantics(label: label, child: child),
               Positioned(
                 left: _boardInset.left,
                 right: _boardInset.right,
                 top: _boardInset.top,
-                child: IgnorePointer(child: labelText),
+                child: ExcludeSemantics(child: IgnorePointer(child: labelText)),
               ),
             ],
           ),
@@ -347,7 +348,7 @@ class SettingsFieldRow extends StatelessWidget {
       ),
     );
     if (onTap == null) return body;
-    return InkWell(onTap: onTap, child: body);
+    return TapInk(onTap: onTap, child: body);
   }
 
   @override

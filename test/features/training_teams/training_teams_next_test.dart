@@ -110,6 +110,7 @@ void main() {
     expect(_sticker('training-won-a'), findsNothing);
 
     await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    await _tap(tester, find.byKey(const ValueKey('training-teams-confirm-ok')));
     expect(http.requestsTo('POST $_base/draw'), hasLength(1));
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();

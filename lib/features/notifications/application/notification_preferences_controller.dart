@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../data/models/notification_models.dart';
 import '../data/notification_preferences_repository.dart';
@@ -18,6 +19,8 @@ class NotificationPreferencesController
   @override
   Future<NotificationPreferences> build() async {
     ref.watch(authControllerProvider);
+    ref.cacheFor(kScreenCacheDuration, refresh: refresh);
+    ref.refreshOnAppResume(refresh: refresh);
     _inFlight.clear();
     return ref.watch(notificationPreferencesRepositoryProvider).fetch();
   }
@@ -76,7 +79,7 @@ class NotificationPreferencesController
 }
 
 final notificationPreferencesControllerProvider =
-    AsyncNotifierProvider<
+    AsyncNotifierProvider.autoDispose<
       NotificationPreferencesController,
       NotificationPreferences
     >(

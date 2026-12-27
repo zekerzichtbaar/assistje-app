@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../agenda/application/agenda_controller.dart';
+import '../../event/application/event_detail_controller.dart';
 import '../data/models/player_detail_models.dart';
 import '../data/player_detail_repository.dart';
 
@@ -61,6 +63,10 @@ class PlayerDetailController extends AsyncNotifier<PlayerDetail> {
           .read(playerDetailRepositoryProvider)
           .setInjury(key.teamId, key.playerId, injured: injured);
       state = AsyncData(withInjury(result));
+      // The server changes the player's answers along with it.
+      ref
+        ..invalidate(agendaControllerProvider(key.teamId))
+        ..invalidate(eventDetailControllerProvider);
       return null;
     } on Object catch (error) {
       state = AsyncData(withInjury(!injured));

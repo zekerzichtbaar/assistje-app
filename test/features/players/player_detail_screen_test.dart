@@ -51,7 +51,7 @@ void main() {
     expect(currentTitle(tester), 'Speler');
     expect(_text(tester, 'player-name'), 'Sam de Vries');
     expect(_text(tester, 'player-position'), 'Centrale middenvelder');
-    expect(find.byKey(const ValueKey('player-shirt-number')), findsOneWidget);
+    expect(find.byType(ShirtBadge), findsOneWidget);
     expect(find.byKey(const ValueKey('player-captain')), findsOneWidget);
     expect(find.byKey(const ValueKey('player-guest')), findsNothing);
 
@@ -120,7 +120,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('dinsdag'), findsOneWidget);
-    expect(find.text('donderdag'), findsOneWidget);
+    // Not off on Thursday: showing it here would read as off too.
+    expect(find.text('donderdag'), findsNothing);
   });
 
   testWidgets('trainer: speler beheren opent bewerken, hier en nu', (
@@ -366,5 +367,48 @@ void main() {
     expect(statGlyph('assists').name, GlyphName.target);
     expect(statGlyph('clean-sheets').name, GlyphName.shield);
     expect(statGlyph('motm').name, GlyphName.medal);
+  });
+
+  testWidgets('a tap on an achievement explains it and shows who has it', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: RosterFixtures.membership(),
+      setup: (http) => http
+        ..on(_detail, 200, RosterFixtures.playerDetail())
+        ..on('GET /teams/3/hall-of-fame', 200, {
+          'data': {
+            'players_with_badges': [
+              for (final (id, name) in [
+                (14, 'Sam de Vries'),
+                (22, 'Joris Bakker'),
+              ])
+                {
+                  'player_id': id,
+                  'name': name,
+                  'badges': [
+                    {
+                      'key': 'hattrick_hero',
+                      'icon': '🥇',
+                      'label': 'Hattrick hero',
+                    },
+                  ],
+                },
+            ],
+          },
+        }),
+    );
+    final badge = find.byKey(
+      const ValueKey('player-achievement-hattrick_hero'),
+    );
+    await tester.ensureVisible(badge);
+    await tester.pumpAndSettle();
+    await tester.tap(badge);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('hof-explanation')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hof-holder-14')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hof-holder-22')), findsOneWidget);
   });
 }

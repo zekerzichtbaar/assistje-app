@@ -59,6 +59,7 @@ class _TeamColorPickerState extends State<TeamColorPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          slider: true,
           label: l10n.settingsColorPickerShade,
           value: hex,
           increasedValue: _hex(
@@ -81,6 +82,7 @@ class _TeamColorPickerState extends State<TeamColorPicker> {
         ),
         const SizedBox(height: 4),
         Semantics(
+          slider: true,
           label: l10n.settingsColorPickerHue,
           value: hex,
           increasedValue: _hex(_hsv.withHue((_hsv.hue + 15) % 360).toColor()),
@@ -125,6 +127,7 @@ class _ShadePlane extends StatelessWidget {
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, _height);
         return GestureDetector(
+          excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
           onTapDown: (d) => _pick(d.localPosition, size),
           onPanStart: (d) => _pick(d.localPosition, size),
@@ -207,6 +210,7 @@ class _HueBar extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         return GestureDetector(
+          excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
           onTapDown: (d) => _pick(d.localPosition, width),
           onPanStart: (d) => _pick(d.localPosition, width),

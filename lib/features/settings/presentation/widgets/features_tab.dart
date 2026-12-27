@@ -239,6 +239,11 @@ class SettingsFeaturesTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!readOnly)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: SettingsHint(l10n.settingsSavedAtOnce),
+          ),
         for (var i = 0; i < sections.length; i++) ...[
           if (i > 0) SizedBox(height: gap),
           sections[i],

@@ -146,12 +146,14 @@ void showTrainingTeamsSuccess(BuildContext context, String title) {
 Future<bool> confirmTrainingTeams(
   BuildContext context, {
   required String question,
+  required String body,
   required String confirmLabel,
 }) async {
   final l10n = AppLocalizations.of(context);
   return showConfirmDialog(
     context,
-    message: question,
+    title: question,
+    message: body,
     confirmLabel: confirmLabel,
     cancelLabel: l10n.trainingTeamsCancel,
     destructive: true,
@@ -273,6 +275,7 @@ class TrainingCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Semantics(
+                    container: true,
                     header: true,
                     child: Text(
                       title.toUpperCase(),

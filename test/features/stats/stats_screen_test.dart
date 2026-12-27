@@ -65,7 +65,7 @@ void main() {
     expect(_tile('flag', 14), findsOneWidget);
     expect(_tile('matches', 14), findsNothing);
     expect(find.text('MIN · 8 W.'), findsOneWidget);
-    expect(find.text('VLAG · 1×'), findsOneWidget);
+    expect(find.text('MIN VLAG · 1×'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('stats-title-top_scorer')),
       findsOneWidget,
@@ -180,7 +180,7 @@ void main() {
         tester.getTopLeft(find.byKey(ValueKey('stats-row-$id'))).dy;
     await _tap(tester, find.byKey(const ValueKey('stats-sort-picker')));
     final sort = find.byKey(const ValueKey('stats-sort-minutesPerMatch'));
-    expect(find.text('Min. per wedstrijd'), findsOneWidget);
+    expect(find.text('Minste speeltijd'), findsOneWidget);
     await _tap(tester, sort);
 
     expect(top(22), lessThan(top(14)));

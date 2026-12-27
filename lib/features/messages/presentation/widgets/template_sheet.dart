@@ -26,15 +26,27 @@ Future<bool?> showTemplateSheet(
   BuildContext context, {
   required AutoMessageSetting setting,
   required Future<Object?> Function(String title, String body) onSave,
-}) => showAppSheet<bool>(
-  context: context,
-  title: setting.label,
-  scrollable: true,
-  builder: (context) => TemplateForm(setting: setting, onSave: onSave),
-);
+}) {
+  final guard = SheetGuard();
+  return showAppSheet<bool>(
+    context: context,
+    title: setting.label,
+    scrollable: true,
+    guard: guard,
+    builder: (context) =>
+        TemplateForm(setting: setting, onSave: onSave, guard: guard),
+  );
+}
 
 class TemplateForm extends StatefulWidget {
-  const TemplateForm({super.key, required this.setting, required this.onSave});
+  const TemplateForm({
+    super.key,
+    required this.setting,
+    required this.onSave,
+    this.guard,
+  });
+
+  final SheetGuard? guard;
 
   final AutoMessageSetting setting;
   final Future<Object?> Function(String title, String body) onSave;
@@ -44,10 +56,22 @@ class TemplateForm extends StatefulWidget {
 }
 
 class _TemplateFormState extends State<TemplateForm> {
-  late final _title = TextEditingController(
-    text: widget.setting.effectiveTitle,
-  );
-  late final _body = TextEditingController(text: widget.setting.effectiveBody);
+  AutoMessageSetting get _setting => widget.setting;
+
+  // The fill-in words are Dutch here and go back to the server's own on save.
+  late final String _savedTitle = _setting.toDutch(_setting.effectiveTitle);
+  late final String _savedBody = _setting.toDutch(_setting.effectiveBody);
+  late final String? _defaultTitle = switch (_setting.defaultTitle) {
+    final text? => _setting.toDutch(text),
+    null => null,
+  };
+  late final String? _defaultBody = switch (_setting.defaultBody) {
+    final text? => _setting.toDutch(text),
+    null => null,
+  };
+
+  late final _title = TextEditingController(text: _savedTitle);
+  late final _body = TextEditingController(text: _savedBody);
   final _titleFocus = FocusNode();
   final _bodyFocus = FocusNode();
 
@@ -59,6 +83,7 @@ class _TemplateFormState extends State<TemplateForm> {
   @override
   void initState() {
     super.initState();
+    widget.guard?.unsaved = () => _dirty;
     _titleFocus.addListener(() {
       if (_titleFocus.hasFocus) _target = _title;
     });
@@ -76,24 +101,27 @@ class _TemplateFormState extends State<TemplateForm> {
     super.dispose();
   }
 
-  bool get _dirty =>
-      _title.text != widget.setting.effectiveTitle ||
-      _body.text != widget.setting.effectiveBody;
+  bool get _dirty => _title.text != _savedTitle || _body.text != _savedBody;
+
+  /// Under the field: a fill-in word that does not exist.
+  String? _wordError(TextEditingController field) {
+    final word = _setting.brokenWord(field.text);
+    return word == null
+        ? null
+        : AppLocalizations.of(context).messagesTemplateBrokenWord(word);
+  }
 
   /// Kent de server een standaardtekst? Oudere antwoorden hebben die niet.
-  bool get _hasDefault => widget.setting.defaultTitle != null;
+  bool get _hasDefault => _defaultTitle != null;
 
   bool get _isDefault =>
-      _title.text == widget.setting.defaultTitle &&
-      _body.text == widget.setting.defaultBody;
+      _title.text == _defaultTitle && _body.text == _defaultBody;
 
-  String get _titleHint => _hasDefault
-      ? widget.setting.defaultTitle!
-      : AppLocalizations.of(context).messagesTemplateDefault;
+  String get _titleHint =>
+      _defaultTitle ?? AppLocalizations.of(context).messagesTemplateDefault;
 
   String get _bodyHint =>
-      widget.setting.defaultBody ??
-      AppLocalizations.of(context).messagesTemplateDefault;
+      _defaultBody ?? AppLocalizations.of(context).messagesTemplateDefault;
 
   /// Voegt [token] in op de cursor van het actieve veld (of achteraan).
   void _insert(String token) {
@@ -112,14 +140,14 @@ class _TemplateFormState extends State<TemplateForm> {
   }
 
   void _reset() {
-    _title.text = widget.setting.effectiveTitle;
-    _body.text = widget.setting.effectiveBody;
+    _title.text = _savedTitle;
+    _body.text = _savedBody;
     setState(() => _error = null);
   }
 
   void _toDefault() {
-    _title.text = widget.setting.defaultTitle ?? '';
-    _body.text = widget.setting.defaultBody ?? '';
+    _title.text = _defaultTitle ?? '';
+    _body.text = _defaultBody ?? '';
     setState(() => _error = null);
   }
 
@@ -138,7 +166,10 @@ class _TemplateFormState extends State<TemplateForm> {
       _busy = true;
       _error = null;
     });
-    final error = await widget.onSave(_title.text, _body.text);
+    final error = await widget.onSave(
+      _setting.toServer(_title.text),
+      _setting.toServer(_body.text),
+    );
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop(true);
@@ -176,39 +207,47 @@ class _TemplateFormState extends State<TemplateForm> {
               style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
             ),
           ),
-        MessagesFieldLabel(l10n.messagesTemplateTitle),
-        TextField(
-          key: const ValueKey('messages-template-title'),
-          controller: _title,
-          focusNode: _titleFocus,
-          enabled: !_busy,
-          maxLength: 200,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: _titleHint,
-            errorText: messagesFieldError(error, 'title_template'),
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        MessagesFieldLabel(
+          l10n.messagesTemplateTitle,
+          field: TextField(
+            key: const ValueKey('messages-template-title'),
+            controller: _title,
+            focusNode: _titleFocus,
+            enabled: !_busy,
+            maxLength: 200,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: _titleHint,
+              errorText:
+                  _wordError(_title) ??
+                  messagesFieldError(error, 'title_template'),
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        MessagesFieldLabel(l10n.messagesTemplateBody),
-        TextField(
-          key: const ValueKey('messages-template-body'),
-          controller: _body,
-          focusNode: _bodyFocus,
-          enabled: !_busy,
-          maxLength: 1000,
-          minLines: 2,
-          maxLines: 6,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: _bodyHint,
-            errorText: messagesFieldError(error, 'body_template'),
-            errorStyle: SettingsHint.boardErrorStyle(context),
-            errorMaxLines: 3,
+        MessagesFieldLabel(
+          l10n.messagesTemplateBody,
+          field: TextField(
+            key: const ValueKey('messages-template-body'),
+            controller: _body,
+            focusNode: _bodyFocus,
+            enabled: !_busy,
+            maxLength: 1000,
+            minLines: 2,
+            maxLines: 6,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: _bodyHint,
+              errorText:
+                  _wordError(_body) ??
+                  messagesFieldError(error, 'body_template'),
+              errorStyle: SettingsHint.boardErrorStyle(context),
+              errorMaxLines: 3,
+            ),
           ),
         ),
         if (tokens.isNotEmpty) ...[
@@ -243,7 +282,13 @@ class _TemplateFormState extends State<TemplateForm> {
           key: const ValueKey('messages-template-save'),
           label: l10n.messagesTemplateSave,
           loading: _busy,
-          onPressed: _busy || !_dirty ? null : _save,
+          onPressed:
+              _busy ||
+                  !_dirty ||
+                  _wordError(_title) != null ||
+                  _wordError(_body) != null
+              ? null
+              : _save,
         ),
         if (_dirty) ...[
           const SizedBox(height: 10),
