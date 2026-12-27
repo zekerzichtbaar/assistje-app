@@ -17,9 +17,11 @@ import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/application/agenda_controller.dart';
+import '../../agenda/application/calendar_feed.dart';
 import '../../agenda/application/rsvp_tip.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/absence_reason_sheet.dart';
+import '../../agenda/presentation/widgets/agenda_b4.dart' show b4MapsUrl;
 import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../report/application/report_controller.dart';
 import '../../report/presentation/widgets/flag_duty_sheet.dart';
@@ -28,7 +30,6 @@ import '../../savings/data/models/savings_models.dart';
 import '../../savings/data/savings_repository.dart';
 import '../../savings/presentation/savings_form_screen.dart';
 import '../../savings/presentation/savings_pot_screen.dart';
-import '../../team/application/sport_info.dart';
 import '../application/event_detail_controller.dart';
 import '../application/match_recap.dart';
 import '../data/models/event_detail_models.dart';
@@ -87,7 +88,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     showAppToast(
       context,
       title: title,
-      message: error is ApiException ? error.message : null,
+      message: _errorText(error),
       variant: AppToastVariant.error,
       closeLabel: AppLocalizations.of(context).close,
     );
@@ -180,6 +181,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     }
   }
 
+  /// The reason that could not be saved, so you need not type it again.
+  String? _unsavedReason;
+
   Future<void> _rsvp(
     TeamMembership membership,
     AttendanceStatus option, {
@@ -196,6 +200,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     if (!mounted) return;
     switch (outcome) {
       case RsvpSaved():
+        _unsavedReason = null;
         unawaited(Haptics.success());
         // De eerste reactie: de Daan-tip in de agenda hoeft niet meer.
         unawaited(markRsvpTipSeen(ref));
@@ -211,6 +216,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           context,
           status: option,
           error: message,
+          initial: _unsavedReason,
           subtitle: event == null
               ? null
               : absenceReasonSubtitle(
@@ -223,6 +229,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         if (given == null || !mounted) return;
         await _rsvp(membership, option, reason: given);
       case RsvpFailed(:final error):
+        _unsavedReason = reason;
         _toastError(l10n.agendaSaveFailed, error);
     }
   }
@@ -295,11 +302,17 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     });
   }
 
+  /// The carpool sheet closes before the server is done.
+  bool _carpoolBusy = false;
+
   Future<void> _saveCarpool(int teamId, CarpoolChoice choice) async {
     final l10n = AppLocalizations.of(context);
+    setState(() => _carpoolBusy = true);
     final error = await _controller(
       teamId,
     ).saveCarpool(choice.mode, seats: choice.seats);
+    if (!mounted) return;
+    setState(() => _carpoolBusy = false);
     if (error != null) {
       _toastError(l10n.eventDetailCarpoolFailed, error);
     } else {
@@ -309,8 +322,33 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   Future<void> _removeCarpool(int teamId) async {
     final l10n = AppLocalizations.of(context);
+    setState(() => _carpoolBusy = true);
     final error = await _controller(teamId).removeCarpool();
+    if (!mounted) return;
+    setState(() => _carpoolBusy = false);
     if (error != null) _toastError(l10n.eventDetailCarpoolRemoveFailed, error);
+  }
+
+  Timer? _liveTimer;
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    super.dispose();
+  }
+
+  /// While the match is on, refresh every 20 seconds (as the agenda does), so
+  /// the score keeps up with the clock.
+  void _syncLiveTimer(int teamId, {required bool live}) {
+    if (!live) {
+      _liveTimer?.cancel();
+      _liveTimer = null;
+    } else {
+      _liveTimer ??= Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => unawaited(_controller(teamId).refresh()),
+      );
+    }
   }
 
   @override
@@ -321,6 +359,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(eventDetailControllerProvider(_key(teamId)));
     final event = async.value;
+    _syncLiveTimer(teamId, live: event?.isLive ?? false);
 
     final List<Widget> content;
     if (event != null) {
@@ -333,17 +372,21 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         ),
       ];
     } else if (async.hasError) {
+      // Removed (an old notification still leads here): trying again is no use.
+      final gone = async.error is NotFoundException;
       content = [
         SliverToBoxAdapter(
           child: EmptyState(
             key: const ValueKey('event-error'),
             icon: PhosphorIconsDuotone.warningCircle,
-            title: l10n.eventDetailLoadError,
+            title: gone ? l10n.eventDetailGoneTitle : l10n.eventDetailLoadError,
             description: _errorText(async.error),
             action: PrimaryButton(
-              key: const ValueKey('event-retry'),
-              label: l10n.retry,
-              onPressed: () => _refresh(teamId),
+              key: ValueKey(gone ? 'event-to-agenda' : 'event-retry'),
+              label: gone ? l10n.eventDetailToAgenda : l10n.retry,
+              onPressed: gone
+                  ? () => context.go(AppRoutes.agenda)
+                  : () => _refresh(teamId),
             ),
           ),
         ),
@@ -371,9 +414,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     // Titel in de topbar; de beheeracties onder de ⋯. Bewerken, afgelasten
     // en verwijderen: alleen de trainer, niet in een demoteam (dat mag niet
     // schrijven).
-    final title = event == null
+    // "Activiteit" is also a kind of event, so not while a match is loading.
+    final title = event != null
+        ? eventDetailTitle(l10n, event)
+        : async.hasError
         ? l10n.screenEvent
-        : eventDetailTitle(l10n, event);
+        : '';
     final titleKey = event == null
         ? const Key('placeholder-title')
         : const ValueKey('event-detail-title');
@@ -404,22 +450,21 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         .length;
     // Bij een activiteit telt ook de staf mee: daar gaat het om wie er komt,
     // niet om wie er kan spelen.
-    final staffPresent = event.type == EventType.activity
-        ? event.players
-              .where(
-                (p) =>
-                    p.kind == EventPlayerKind.staff &&
-                    p.status == AttendanceStatus.present,
-              )
-              .length
-        : 0;
+    int present(EventPlayerKind kind) => event.players
+        .where((p) => p.kind == kind && p.status == AttendanceStatus.present)
+        .length;
 
     // Een wedstrijd opent met het veld, zodat dit dezelfde wedstrijd is als
     // de kaart in de agenda waar je op tikte.
     final hero = event.isMatch;
     final canOpenLive = event.isLive || event.hasEnded;
     final recap = event.hasRun(now)
-        ? MatchRecap.of(event, teamName: membership.team.name)
+        ? MatchRecap.of(
+            event,
+            teamName: membership.team.name,
+            sport: membership.sportKey,
+            now: now,
+          )
         : null;
 
     final children = <Widget>[
@@ -427,9 +472,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         EventMatchHero(
           event: event,
           teamName: membership.team.name,
+          sport: membership.sport,
           logoUrl: membership.team.logoUrl,
           logoFills: membership.team.logoFills,
-          kickoffWord: SportInfo(membership.sport).term('kickoff'),
           onOpenLive: canOpenLive
               ? () => context.push('${AppRoutes.event(event.id)}/live')
               : null,
@@ -441,6 +486,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           membership.hasFeature('motm') &&
           motm != null &&
           event.hasRun(now) &&
+          // Voting is for after the match; the hero already shows it is on.
+          !event.isLive &&
           !(hero && (recap?.motm.isNotEmpty ?? false)))
         EventMotmSection(
           motm: motm,
@@ -449,6 +496,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         ),
       EventInfoCard(
         event: event,
+        onRoute: (venue) => unawaited(
+          ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
+        ),
         children: [
           if (event.canRsvp && !event.isCancelled)
             EventRsvpSection(
@@ -483,7 +533,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         counts: event.counts,
         playerCounts: event.playerCounts,
         guestsPresent: guestsPresent,
-        staffPresent: staffPresent,
+        staffPresent: present(EventPlayerKind.staff),
+        staffCounts: event.type == EventType.activity,
+        spectatorsPresent: present(EventPlayerKind.spectator),
         // De trainer kan Daan laten porren wie nog open staat.
         footer:
             membership.isTrainer &&
@@ -495,6 +547,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 teamId: teamId,
                 eventId: event.id,
                 open: event.playerCounts.pending,
+                nudge: event.nudge,
               )
             : null,
       ),
@@ -523,6 +576,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           offers != null)
         EventCarpoolSection(
           offers: offers,
+          busy: _carpoolBusy,
           onSave: (choice) => _saveCarpool(teamId, choice),
           onRemove: () => _removeCarpool(teamId),
         ),

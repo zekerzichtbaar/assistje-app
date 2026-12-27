@@ -152,4 +152,39 @@ void main() {
     expect(parseClockTime('x'), isNull);
     expect(formatClockTime((hour: 7, minute: 5)), '07:05');
   });
+
+  test('a weekly series knows how many trainings it becomes', () {
+    final v = ScheduleFormValues(
+      type: ScheduleType.training,
+      // Over the change to summer time, where a day has 23 hours.
+      date: DateTime(2027, 3, 23),
+      recurring: true,
+    );
+    expect(v.recurCount, isNull);
+    expect(v.earliestRecurUntil, DateTime(2027, 3, 30));
+    v.recurUntil = DateTime(2027, 3, 30);
+    expect(v.recurCount, 2);
+    v.recurUntil = DateTime(2027, 4, 5);
+    expect(v.recurCount, 2);
+    v.recurUntil = DateTime(2027, 4, 6);
+    expect(v.recurCount, 3);
+    v.recurring = false;
+    expect(v.recurCount, isNull);
+  });
+
+  test('the usual training time only fills in a training', () {
+    final v = ScheduleFormValues.initial(options);
+    expect(v.start, (hour: 19, minute: 0));
+    v.chooseType(ScheduleType.match, isEdit: false);
+    expect(v.start, isNull);
+    v.chooseType(ScheduleType.training, isEdit: false);
+    expect(v.start, (hour: 19, minute: 0));
+    // A time the trainer picked stays.
+    v
+      ..start = (hour: 14, minute: 30)
+      ..chooseType(ScheduleType.match, isEdit: false);
+    expect(v.start, (hour: 14, minute: 30));
+    v.meet = (hour: 14, minute: 45);
+    expect(v.meetsTooLate, isTrue);
+  });
 }

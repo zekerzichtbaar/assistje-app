@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/shell/shell_bar.dart';
+import '../../../../core/shell/shell_insets.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../schedule/application/schedule_controller.dart';
 import '../../../schedule/presentation/widgets/schedule_fields.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/event_detail_controller.dart';
 import '../../data/models/event_detail_models.dart';
 
@@ -59,6 +62,12 @@ class _EventTrainerActionsState extends ConsumerState<EventTrainerActions> {
   Future<void> _toggleCancel() async {
     final l10n = AppLocalizations.of(context);
     final cancelled = widget.event.isCancelled;
+    final lapsing =
+        ref
+            .read(scheduleEventProvider(widget.eventKey))
+            .value
+            ?.finesLapsingOnCancel ??
+        0;
     final ok = await confirmSchedule(
       context,
       title: cancelled
@@ -66,7 +75,10 @@ class _EventTrainerActionsState extends ConsumerState<EventTrainerActions> {
           : l10n.scheduleCancelConfirmTitle,
       message: cancelled
           ? l10n.scheduleUncancelConfirmBody
-          : l10n.scheduleCancelConfirmBody,
+          : [
+              l10n.scheduleCancelConfirmBody,
+              if (lapsing > 0) l10n.scheduleCancelConfirmFines(lapsing),
+            ].join(' '),
       confirmLabel: cancelled
           ? l10n.scheduleUncancelConfirm
           : l10n.scheduleActionCancel,
@@ -96,26 +108,95 @@ class _EventTrainerActionsState extends ConsumerState<EventTrainerActions> {
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
-    final ok = await confirmSchedule(
-      context,
-      title: l10n.scheduleDeleteConfirmTitle,
-      message: l10n.scheduleDeleteConfirmBody,
-      confirmLabel: l10n.scheduleActionDelete,
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
+    final event = widget.event;
+    // Nobody is told about something already played or already cancelled.
+    final message = [
+      l10n.scheduleDeleteConfirmBody,
+      if (!event.isCancelled && event.startsAt.isAfter(DateTime.now()))
+        l10n.scheduleDeleteNotifies,
+    ].join(' ');
+    final series =
+        ref
+            .read(scheduleEventProvider(widget.eventKey))
+            .value
+            ?.followingCount ??
+        0;
+    final bool following;
+    if (series > 0) {
+      final choice = await _askSeries(message, series);
+      if (choice == null) return;
+      following = choice;
+    } else {
+      final ok = await confirmSchedule(
+        context,
+        title: l10n.scheduleDeleteConfirmTitle,
+        message: message,
+        confirmLabel: l10n.scheduleActionDelete,
+        destructive: true,
+      );
+      if (!ok) return;
+      following = false;
+    }
+    if (!mounted) return;
     setState(() => _busy = true);
     final error = await ref
         .read(scheduleWriterProvider)
-        .delete(_teamId, _eventId);
+        .delete(_teamId, _eventId, following: following);
     if (!mounted) return;
-    setState(() => _busy = false);
     if (error != null) {
+      setState(() => _busy = false);
       showScheduleError(context, l10n.scheduleDeleteFailed, error);
       return;
     }
-    showScheduleSuccess(context, l10n.scheduleDeleted);
+    // Stays busy until the agenda is there.
+    showScheduleSuccess(
+      context,
+      following
+          ? l10n.scheduleDeletedFollowing(series + 1)
+          : l10n.scheduleDeleted,
+    );
     context.go(AppRoutes.agenda);
+  }
+
+  /// Only this training (`false`), the later ones too (`true`), or neither.
+  Future<bool?> _askSeries(String message, int count) {
+    final l10n = AppLocalizations.of(context);
+    final starts = widget.event.startsAt.toLocal();
+    return showAppSheet<bool>(
+      context: context,
+      title: l10n.scheduleDeleteConfirmTitle,
+      scrollable: true,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsHint(
+            '${l10n.scheduleDeleteFollowingBody(count, l10n.scheduleSlot(DateFormat('EEEE', 'nl').format(starts), DateFormat('HH:mm', 'nl').format(starts)))}'
+            ' $message',
+          ),
+          const SizedBox(height: 20),
+          DangerButton(
+            key: const ValueKey('schedule-delete-this'),
+            label: l10n.scheduleDeleteOnlyThis,
+            expand: true,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          const SizedBox(height: 10),
+          DangerButton(
+            key: const ValueKey('schedule-delete-following'),
+            label: l10n.scheduleDeleteFollowing(count),
+            expand: true,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          const SizedBox(height: 10),
+          SecondaryButton(
+            label: l10n.scheduleConfirmBack,
+            expand: true,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -160,7 +241,18 @@ class _EventTrainerActionsState extends ConsumerState<EventTrainerActions> {
           onTap: enabled ? _delete : null,
         ),
       ],
-      child: widget.child,
+      // The sheet is closed while the server works: show that it does.
+      child: Stack(
+        children: [
+          widget.child,
+          Positioned(
+            top: ShellInsets.top(context) - 8,
+            left: 18,
+            right: 18,
+            child: LateProgress(active: _busy),
+          ),
+        ],
+      ),
     );
   }
 }

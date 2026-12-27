@@ -53,17 +53,6 @@ void reportSheetFailure(BuildContext context, Object error) {
   showReportError(context, AppLocalizations.of(context).reportSaveError, error);
 }
 
-/// "Halley DS1 - Vogels DS1", of de titel zonder "Wedstrijd — ".
-String reportMatchLabel(String title, String? home, String? away) {
-  if ((home ?? '').isNotEmpty && (away ?? '').isNotEmpty) {
-    return '$home - $away';
-  }
-  return title.replaceFirst(
-    RegExp(r'^wedstrijd\s*[—-]\s*', caseSensitive: false),
-    '',
-  );
-}
-
 /// De groep van een statkolom (`serve_errors` → `serve`), of `null` voor de
 /// hoofdcijfers (`points`, `aces`, `blocks`). Alleen bekende voorvoegsels;
 /// een onbekende kolom komt bij de hoofdcijfers.
@@ -157,9 +146,11 @@ class ReportFormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: SettingsDaan(text: message, inSheet: true),
+    return ScrollIntoView(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SettingsDaan(text: message, inSheet: true),
+      ),
     );
   }
 }
@@ -237,6 +228,7 @@ class ReportNumberField extends StatelessWidget {
     this.width = 64,
     this.fontSize = 18,
     this.errorText,
+    this.invalid = false,
     this.semanticLabel,
     this.textInputAction = TextInputAction.next,
   });
@@ -246,6 +238,9 @@ class ReportNumberField extends StatelessWidget {
   final double width;
   final double fontSize;
   final String? errorText;
+
+  /// Only the red border; the text is shown somewhere wider.
+  final bool invalid;
   final String? semanticLabel;
   final TextInputAction textInputAction;
 
@@ -256,7 +251,6 @@ class ReportNumberField extends StatelessWidget {
       width: width,
       child: Semantics(
         label: semanticLabel,
-        textField: true,
         child: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
@@ -278,6 +272,7 @@ class ReportNumberField extends StatelessWidget {
               vertical: 10,
             ),
             errorText: errorText,
+            error: invalid ? const SizedBox.shrink() : null,
             errorStyle: reportFieldErrorStyle(context),
             errorMaxLines: 3,
           ),

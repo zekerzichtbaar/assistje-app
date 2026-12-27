@@ -1,7 +1,7 @@
 {
   "@@locale": "nl",
-  "eventDetailLoadError": "Dit event kon niet geladen worden",
-  "eventDetailNotFound": "Dit event bestaat niet (meer) of hoort bij een ander team.",
+  "eventDetailLoadError": "Laden mislukt",
+  "eventDetailNotFound": "Het is weggehaald, of het hoort bij een ander team.",
   "eventDetailStartsAt": "Start",
   "eventDetailEndsAt": "Eind",
   "eventDetailMeetAt": "Verzamelen",
@@ -95,7 +95,7 @@
   "eventDetailActionTeams": "Teams",
   "eventDetailActionPoints": "Punten",
   "eventDetailMotmTitle": "Speler van de wedstrijd",
-  "eventDetailMotmOpensAfter": "Stemmen opent na de wedstrijd.",
+  "eventDetailMotmOpensAfter": "Stemmen kan na de wedstrijd, als er minstens twee spelers op aanwezig staan.",
   "eventDetailMotmPrompt": "Stem op je uitblinker (niet jezelf):",
   "eventDetailMotmPromptNoSelf": "Stem op de uitblinker:",
   "eventDetailMotmHidden": "De uitslag is zichtbaar zodra de stemming sluit.",
@@ -116,9 +116,9 @@
       }
     }
   },
-  "eventDetailMotmFailed": "Stemmen lukte niet",
-  "eventDetailCarpoolTitle": "Rijden",
-  "eventDetailCarpoolEmpty": "Nog niemand aangemeld.",
+  "eventDetailMotmFailed": "Stemmen mislukt",
+  "eventDetailCarpoolTitle": "Samen rijden",
+  "eventDetailCarpoolEmpty": "Nog niemand rijdt.",
   "eventDetailCarpoolFromClub": "Vanaf de club",
   "eventDetailCarpoolDirect": "Rijdt rechtstreeks",
   "eventDetailCarpoolSeats": "{count, plural, =1{rijdt alleen} other{{count} plekken}}",
@@ -130,8 +130,8 @@
     }
   },
   "eventDetailCarpoolOffer": "+ Ik rijd",
-  "eventDetailCarpoolEdit": "Mijn aanmelding wijzigen",
-  "eventDetailCarpoolRemove": "Verwijder",
+  "eventDetailCarpoolEdit": "Mijn rit bewerken",
+  "eventDetailCarpoolRemove": "Verwijderen",
   "eventDetailCarpoolRemoveConfirm": "Je rit-aanmelding verwijderen?",
   "eventDetailCarpoolRemoveYes": "Verwijderen",
   "eventDetailCancel": "Annuleren",
@@ -143,8 +143,8 @@
   "eventDetailCarpoolSeatsLess": "Minder plekken",
   "eventDetailCarpoolSeatsMore": "Meer plekken",
   "eventDetailCarpoolConfirm": "Bevestigen",
-  "eventDetailCarpoolFailed": "Aanmelden lukte niet",
-  "eventDetailCarpoolRemoveFailed": "Verwijderen lukte niet",
+  "eventDetailCarpoolFailed": "Aanmelden mislukt",
+  "eventDetailCarpoolRemoveFailed": "Verwijderen mislukt",
   "eventDetailLastChanged": "Laatst gewijzigd: {when}",
   "@eventDetailLastChanged": {
     "placeholders": {
@@ -261,7 +261,7 @@
       }
     }
   },
-  "eventNudgeSent": "{count, plural, =1{Gedaan: 1 iemand kreeg een duwtje van me.} other{Gedaan: {count} mensen kregen een duwtje van me.}}",
+  "eventNudgeSent": "{count, plural, =1{Gedaan: 1 speler kreeg een duwtje van me.} other{Gedaan: {count} mensen kregen een duwtje van me.}}",
   "@eventNudgeSent": {
     "placeholders": {
       "count": {
@@ -269,21 +269,28 @@
       }
     }
   },
+  "eventNudgeReachable": "{count, plural, =1{Daan port 1 speler} other{Daan port {count} spelers}}",
+  "@eventNudgeReachable": { "placeholders": { "count": { "type": "int" } } },
+  "eventNudgeWithoutAccount": "{count, plural, =1{1 speler heeft nog geen account en krijgt geen duwtje.} other{{count} spelers hebben nog geen account en krijgen geen duwtje.}}",
+  "@eventNudgeWithoutAccount": { "placeholders": { "count": { "type": "int" } } },
+  "eventNudgeInvite": "Nodig ze uit bij Spelers",
   "eventNudgeNobody": "Iedereen die ik kan porren heeft al gereageerd.",
-  "eventNudgeDone": "Gepord. Over 12 uur mag het weer.",
-  "eventNudgeFailed": "Porren lukte niet",
+  "eventNudgeDone": "Gepord. Dat mag één keer per 12 uur.",
+  "eventNudgeFailed": "Porren mislukt",
   "recapTitle": "Daans nabeschouwing",
   "recapWin": "Gewonnen",
   "recapDraw": "Gelijkgespeeld",
   "recapLoss": "Verloren",
   "recapDaanBigWin": "Wat een middag! Hier mag het hele team trots op zijn.",
-  "recapDaanWin": "Drie punten binnen. Zo zie ik het graag.",
-  "recapDaanGoallessDraw": "Nul-nul. Niet mooi, wel een punt. Volgende week scoren we.",
-  "recapDaanDraw": "Een punt is een punt. Volgende week die andere twee.",
+  "recapDaanWin": "Gewonnen! Zo zie ik het graag.",
+  "recapDaanGoallessDraw": "Nul-nul. Achterin zat het dicht. De volgende keer scoren we.",
+  "recapDaanDraw": "Gelijk gebleven. De volgende keer pakken we de winst.",
   "recapDaanLoss": "Kop op. Van verliezen leer je het meest, en daarna win je weer.",
   "recapDaanBigLoss": "Zo'n dag heeft iedereen. Even uitrusten en dan weer knallen.",
-  "recapShare": "Deel in de groepsapp",
-  "recapShareFailed": "Delen lukte niet",
+  "recapDaanShootoutWin": "Gelijk na de wedstrijd, en dan zo winnen. Wat een zenuwen!",
+  "recapDaanShootoutLoss": "Zo dichtbij, en dan net niet. Kop op, hier mag je trots op zijn.",
+  "recapShare": "Delen in de groepsapp",
+  "recapShareFailed": "Delen mislukt",
   "recapAnd": "en",
   "recapMotmSolo": "Speler van de wedstrijd: {name}. Verdiend! 🏆",
   "@recapMotmSolo": {
@@ -301,12 +308,14 @@
       }
     }
   },
-  "recapScored": "Gescoord door {names} ⚽",
+  "recapScored": "Gescoord door {names}",
   "@recapScored": {
     "placeholders": {
       "names": {
         "type": "String"
       }
     }
-  }
+  },
+  "eventDetailGoneTitle": "Dit staat niet meer in de agenda",
+  "eventDetailToAgenda": "Naar de agenda"
 }

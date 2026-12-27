@@ -24,6 +24,7 @@ class LineupBench extends StatelessWidget {
     required this.onDropFromField,
     required this.names,
     this.tip,
+    this.onFillAttendance,
   });
 
   /// Voornamen van iedereen in de opstelling ([lineupFirstNames]).
@@ -32,6 +33,10 @@ class LineupBench extends StatelessWidget {
   /// Daans tip: wie hier het langst wacht ([Lineup.benchTip]). Tikken pakt
   /// hem op, net als tikken op zijn fotootje.
   final ({LineupPlayer player, int minutes})? tip;
+
+  /// To the attendance list, for when nobody is on it yet; `null` for someone
+  /// who may not fill that in.
+  final VoidCallback? onFillAttendance;
 
   final List<LineupPlayer> bench;
 
@@ -51,15 +56,18 @@ class LineupBench extends StatelessWidget {
   /// Een bankspeler: tikken pakt hem op, vasthouden sleept hem.
   Widget _draggable(LineupPlayer player, Widget card) {
     if (!canEdit) return card;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onPick(player),
-      child: LongPressDraggable<LineupPlayer>(
-        data: player,
-        delay: lineupDragDelay,
-        feedback: lineupDragPreview(player),
-        childWhenDragging: Opacity(opacity: 0.3, child: card),
-        child: card,
+    return Semantics(
+      button: true,
+      child: TapArea(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onPick(player),
+        child: LongPressDraggable<LineupPlayer>(
+          data: player,
+          delay: lineupDragDelay,
+          feedback: lineupDragPreview(player),
+          childWhenDragging: Opacity(opacity: 0.3, child: card),
+          child: card,
+        ),
       ),
     );
   }
@@ -129,12 +137,18 @@ class LineupBench extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                (canEdit
-                        ? l10n.lineupBench(bench.length)
-                        : l10n.lineupSubstitutes(bench.length))
-                    .toUpperCase(),
-                maxLines: 1,
+              Text.rich(
+                TextSpan(
+                  text: (canEdit ? l10n.lineupBench : l10n.lineupSubstitutes)
+                      .toUpperCase(),
+                  children: [
+                    TextSpan(
+                      text: '  ${bench.length}',
+                      style: TextStyle(color: t.muted),
+                    ),
+                  ],
+                ),
+                maxLines: fitLines(context),
                 overflow: TextOverflow.ellipsis,
                 style: DesignType.cond(
                   fontSize: 14,
@@ -147,7 +161,7 @@ class LineupBench extends StatelessWidget {
                 Text(
                   hint,
                   key: const ValueKey('lineup-hint'),
-                  maxLines: 2,
+                  maxLines: fitLines(context, 2),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
@@ -167,10 +181,23 @@ class LineupBench extends StatelessWidget {
     if (bench.isEmpty) {
       list = Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-        child: Text(
-          poolEmpty ? l10n.lineupPoolEmpty : l10n.lineupBenchEmpty,
-          key: const ValueKey('lineup-bench-empty'),
-          style: TextStyle(fontSize: 14, color: t.muted),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              poolEmpty ? l10n.lineupPoolEmpty : l10n.lineupBenchEmpty,
+              key: const ValueKey('lineup-bench-empty'),
+              style: TextStyle(fontSize: 14, color: t.muted),
+            ),
+            if (poolEmpty && onFillAttendance != null) ...[
+              const SizedBox(height: 12),
+              SecondaryButton(
+                key: const ValueKey('lineup-fill-attendance'),
+                label: l10n.lineupFillAttendance,
+                onPressed: onFillAttendance,
+              ),
+            ],
+          ],
         ),
       );
     } else {
@@ -261,7 +288,7 @@ class _BenchTip extends StatelessWidget {
       hint: onTap == null ? null : actionLabel,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
@@ -335,7 +362,7 @@ class _BenchCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                maxLines: 1,
+                maxLines: fitLines(context),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11, color: t.muted, height: 1.2),
               ),

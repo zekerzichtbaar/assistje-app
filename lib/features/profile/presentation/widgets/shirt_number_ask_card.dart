@@ -12,9 +12,9 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/profile_controller.dart';
 import '../../application/shirt_number_ask.dart';
-
-/// Rugnummers 1–99, zoals de server ze toestaat.
-const _numbers = 99;
+import '../../data/models/profile_models.dart';
+import 'profile_ui.dart';
+import 'shirt_number_picker.dart';
 
 /// Bovenaan de agenda: Daan vraagt een speler zonder rugnummer om zijn
 /// nummer. Eén tik op "Kies je nummer" opent het wieltje; het kruisje vraagt
@@ -24,6 +24,24 @@ class ShirtNumberAskCard extends ConsumerStatefulWidget {
   const ShirtNumberAskCard({super.key, required this.membership});
 
   final TeamMembership membership;
+
+  /// Load the profile together with the agenda (call in a build). Loading it
+  /// only once the card is there pushes the agenda down a second later, right
+  /// under your thumb.
+  static void preload(WidgetRef ref, TeamMembership membership) {
+    if (!_mayAsk(ref, membership)) return;
+    ref.listen(profileControllerProvider(membership.team.id), (_, _) {});
+  }
+
+  static bool _mayAsk(WidgetRef ref, TeamMembership membership) {
+    final userId = ref.watch(meProvider).value?.user.id;
+    return userId != null &&
+        !membership.isSpectator &&
+        !membership.team.isDemo &&
+        !ref
+            .read(shirtNumberAskStoreProvider)
+            .isDone(userId, membership.team.id);
+  }
 
   @override
   ConsumerState<ShirtNumberAskCard> createState() => _ShirtNumberAskCardState();
@@ -35,13 +53,6 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
 
   int get _teamId => widget.membership.team.id;
 
-  bool _eligible(int? userId) =>
-      userId != null &&
-      !_hidden &&
-      !widget.membership.isSpectator &&
-      !widget.membership.team.isDemo &&
-      !ref.read(shirtNumberAskStoreProvider).isDone(userId, _teamId);
-
   Future<void> _done(int userId) async {
     setState(() => _hidden = true);
     try {
@@ -51,15 +62,10 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
     }
   }
 
-  Future<void> _pick(int userId) async {
+  Future<void> _pick(int userId, OwnPlayer player) async {
     final l10n = AppLocalizations.of(context);
-    final index = await showAppWheelPicker(
-      context: context,
-      labels: [for (var n = 1; n <= _numbers; n++) '$n'],
-      initialIndex: 9,
-    );
-    if (index == null || !mounted) return;
-    final number = index + 1;
+    final number = await showShirtNumberPicker(context, player);
+    if (number == null || !mounted) return;
     setState(() => _busy = true);
     final error = await ref
         .read(profileControllerProvider(_teamId).notifier)
@@ -67,13 +73,7 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
-      unawaited(Haptics.error());
-      showAppToast(
-        context,
-        title: l10n.errorGeneric,
-        variant: AppToastVariant.error,
-        closeLabel: l10n.close,
-      );
+      showProfileError(context, l10n.profileSaveFailed, error);
       return;
     }
     unawaited(Haptics.success());
@@ -81,10 +81,22 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
     if (mounted) showPresenterNote(context, l10n.shirtAskSaved(number));
   }
 
+  /// Grows and shrinks: what is below it never jumps.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 260),
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.topCenter,
+    child: SizedBox(width: double.infinity, child: _card(context)),
+  );
+
+  Widget _card(BuildContext context) {
+    if (_hidden || !ShirtNumberAskCard._mayAsk(ref, widget.membership)) {
+      return const SizedBox.shrink();
+    }
     final userId = ref.watch(meProvider).value?.user.id;
-    if (!_eligible(userId)) return const SizedBox.shrink();
     final player = ref.watch(profileControllerProvider(_teamId)).value?.player;
     if (player == null || player.shirtNumber != null) {
       return const SizedBox.shrink();
@@ -140,7 +152,7 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
                     label: l10n.shirtAskPick,
                     size: AppButtonSize.sm,
                     loading: _busy,
-                    onPressed: _busy ? null : () => _pick(userId!),
+                    onPressed: _busy ? null : () => _pick(userId!, player),
                   ),
                 ],
               ),

@@ -1,4 +1,5 @@
 import 'package:assistje/app.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/application/calendar_feed.dart';
 import 'package:assistje/features/player_management/application/share_service.dart';
 import 'package:flutter/material.dart';
@@ -122,7 +123,9 @@ void main() {
     expect(find.text('Alleen jouw wasbeurt-beurten'), findsOneWidget);
     expect(find.text('Alleen waar ik bij ben'), findsOneWidget);
     expect(
-      find.text('Je agenda werkt vanzelf bij als er iets verandert.'),
+      find.text(
+        'Je agenda werkt vanzelf bij als er iets verandert. Activiteiten, zoals een teamuitje, gaan niet mee.',
+      ),
       findsOneWidget,
     );
   });
@@ -195,7 +198,7 @@ void main() {
     expect(share.copied, isEmpty);
     expect(
       tester
-          .widget<TextButton>(find.byKey(const ValueKey('calendar-copy')))
+          .widget<SecondaryButton>(find.byKey(const ValueKey('calendar-copy')))
           .onPressed,
       isNull,
     );

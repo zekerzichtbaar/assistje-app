@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -9,11 +11,12 @@ import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../fines/application/money.dart';
+import '../../fines/data/fines_repository.dart';
 import '../../team/application/sport_info.dart';
 import '../application/live_controller.dart';
 import '../application/live_share.dart';
@@ -146,8 +149,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
     // reageren, en voor wie bijhoudt weghalen.
     final choice = await showAppSheet<LiveItemChoice>(
       context: context,
+      scrollable: true,
       builder: (sheetContext) => LiveItemSheet(
-        label: liveFeedLabel(l10n, item),
+        label: liveFeedLabel(l10n, item, sport: match.sport),
         icon: liveFeedNode(sheetContext, item, sportVariant: sportVariant),
         emoji: match.reactionEmoji,
         mine: mine,
@@ -158,13 +162,17 @@ class _LiveViewState extends ConsumerState<LiveView> {
     if (choice == null || !mounted) return;
     final picked = choice.emoji;
     if (choice.delete) {
-      await _delete(controller, item);
+      await _delete(controller, match, item);
     } else if (picked != null) {
       await _toggleReaction(controller, item.itemKey, picked);
     }
   }
 
-  Future<void> _delete(LiveController controller, LiveFeedItem item) async {
+  Future<void> _delete(
+    LiveController controller,
+    LiveMatch match,
+    LiveFeedItem item,
+  ) async {
     final l10n = AppLocalizations.of(context);
     final ok = await confirmLive(
       context,
@@ -174,9 +182,47 @@ class _LiveViewState extends ConsumerState<LiveView> {
       destructive: true,
     );
     if (!ok || !mounted) return;
-    await _run(
-      () => controller.deleteItem(item),
-      errorTitle: l10n.liveDeleteError,
+    var gone = false;
+    await _run(() async {
+      final error = await controller.deleteItem(item);
+      // Someone else was first: that is what you wanted, so no error.
+      if (error is! NotFoundException) return error;
+      gone = true;
+      return controller.refresh();
+    }, errorTitle: l10n.liveDeleteError);
+    if (gone && mounted) {
+      showAppToast(
+        context,
+        title: l10n.liveAlreadyDeleted,
+        variant: AppToastVariant.info,
+        closeLabel: l10n.close,
+      );
+      return;
+    }
+    _noteKeptScore(controller, match);
+  }
+
+  /// Outside a running match the score only follows the timeline if the two
+  /// matched (and never on an older server). A goal came or went and the score
+  /// stayed: say where to change it.
+  void _noteKeptScore(LiveController controller, LiveMatch before) {
+    if (!mounted || before.clock.isLive) return;
+    final after = ref.read(liveControllerProvider(controller.key)).value;
+    if (after == null || after.goals.length == before.goals.length) return;
+    final (home, away) = (after.event.homeScore, after.event.awayScore);
+    if (home != before.event.homeScore || away != before.event.awayScore) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    showAppToast(
+      context,
+      title: home == null || away == null
+          ? l10n.liveScoreNone
+          : l10n.liveScoreKept('$home-$away'),
+      message: l10n.liveScoreKeptBody,
+      variant: AppToastVariant.info,
+      duration: const Duration(seconds: 6),
+      closeLabel: l10n.close,
     );
   }
 
@@ -188,9 +234,14 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final now = DateTime.now();
     final clock = match.clock;
     // Tijdens de wedstrijd de klok als voorgevulde minuut, maar in de
-    // blessuretijd op de grens (die klemt de server toch).
+    // blessuretijd op de grens (die klemt de server toch). Na het eindsignaal
+    // het einde van de wedstrijd, niet minuut 0.
     final end = clock.periodEnd;
-    var minute = clock.inPlay ? clock.minuteAt(now) : 0;
+    var minute = clock.inPlay
+        ? clock.minuteAt(now)
+        : clock.isEnded
+        ? clock.periodEnds.lastOrNull ?? 0
+        : 0;
     if (clock.inPlay && end != null && clock.stoppageAt(now) > 0) minute = end;
     final added = await showLiveAddEventSheet(
       context,
@@ -200,6 +251,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
       sportProfile: membership.sport,
     );
     if (added == LiveAdded.goal) unawaited(Haptics.success());
+    if (added != null) _noteKeptScore(controller, match);
   }
 
   Future<void> _retry(LiveController controller) async {
@@ -312,6 +364,33 @@ class _LiveViewState extends ConsumerState<LiveView> {
     return detail?.competition == 'cup';
   }
 
+  /// The fines the server hands out at the final whistle: per goal against, or
+  /// for keeping a clean sheet. Who gets them is up to the server, so this
+  /// names the kind and the amount. No answer soon: a sentence that is always
+  /// true, because nobody should wait for this at the final whistle.
+  Future<String?> _stopFines(int teamId, LiveEvent event) async {
+    final l10n = AppLocalizations.of(context);
+    final against = (event.weAreHome ? event.awayScore : event.homeScore) ?? 0;
+    try {
+      final overview = await ref
+          .read(finesRepositoryProvider)
+          .fetchOverview(teamId)
+          .timeout(const Duration(seconds: 3));
+      final trigger = against > 0 ? 'conceded_goal' : 'clean_sheet';
+      for (final type in overview.fineTypes) {
+        if (type.trigger != trigger || type.archived) continue;
+        if (type.defaultCents == 0) return null;
+        return l10n.liveConfirmStopFines(
+          type.label,
+          formatCents(type.defaultCents * max(against, 1)),
+        );
+      }
+      return null;
+    } on Object {
+      return l10n.liveConfirmStopFinesMaybe;
+    }
+  }
+
   Widget _errorState(LiveController controller, Object? error) {
     final l10n = AppLocalizations.of(context);
     return switch (error) {
@@ -351,7 +430,11 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final t = AssistjeTokens.of(context);
 
     final feed = buildLiveFeed(match);
-    final title = match.event.title;
+    final title = matchLabel(
+      match.event.title,
+      match.event.homeTeam,
+      match.event.awayTeam,
+    );
     final variant = membership.sport['field_variant'];
     final sportVariant = variant is String ? variant : null;
     final event = match.event;
@@ -367,8 +450,8 @@ class _LiveViewState extends ConsumerState<LiveView> {
         startsAt == null ||
         !startsAt.isAfter(_now);
     return [
-      // Bord wedstrijd: de wedstrijd in hoofdletters met het zwarte LIVE-label
-      // erachter zolang er gespeeld wordt.
+      // De wedstrijd, met het zwarte LIVE-label erachter zolang er gespeeld
+      // wordt.
       if (title.isNotEmpty || inPlay)
         SliverToBoxAdapter(
           child: Padding(
@@ -378,14 +461,10 @@ class _LiveViewState extends ConsumerState<LiveView> {
                 Expanded(
                   child: title.isEmpty
                       ? const SizedBox.shrink()
-                      : Text(
-                          title.toUpperCase(),
+                      : EventCaption(
+                          title,
                           key: const ValueKey('live-event-title'),
-                          style: DesignType.cond(
-                            fontSize: 15,
-                            color: t.ink,
-                            letterSpacing: 0.9,
-                          ),
+                          maxLines: 2,
                         ),
                 ),
                 if (inPlay) ...[
@@ -395,86 +474,94 @@ class _LiveViewState extends ConsumerState<LiveView> {
               ],
             ),
           ),
-        )
-      else if (title.isNotEmpty)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-            child: Text(
-              title,
-              key: const ValueKey('live-event-title'),
-              style: TextStyle(fontSize: 14, color: t.muted),
-            ),
-          ),
         ),
       SliverToBoxAdapter(
-        child: LiveScoreboard(
-          match: match,
-          now: _now,
-          onToggleFollow: liveOn ? () => _toggleFollow(controller) : null,
-          teamName: membership.team.name,
-          logoUrl: membership.team.logoUrl,
-          logoFills: membership.team.logoFills,
-          kickoffWord: SportInfo(membership.sport).term('kickoff'),
-          footer: [
-            // Strafschoppen: iedereen kijkt mee, wie bijhoudt legt vast.
-            if (match.clock.shootout != null)
-              LiveShootoutBoard(
-                match: match,
-                busy: _busy,
-                onKick: canClock
-                    ? (side, scored, playerId) => _run(
-                        () => controller.shootoutKick(
-                          side: side,
-                          scored: scored,
-                          playerId: playerId,
-                        ),
-                        errorTitle: l10n.liveShootoutError,
-                      )
-                    : null,
-                onUndo: canClock
-                    ? () => _run(
-                        controller.undoShootoutKick,
-                        errorTitle: l10n.liveShootoutError,
-                      )
-                    : null,
-                onClear: canClock
-                    ? () => _run(
-                        controller.clearShootout,
-                        errorTitle: l10n.liveShootoutError,
-                      )
-                    : null,
-              ),
-            // Delen mag iedereen, niet alleen wie de klok bedient.
-            if (canShareLive(match.event))
-              LiveShareRow(event: match.event, teamName: membership.team.name),
-            if (canClock)
-              LiveClockControls(
-                match: match,
-                now: _now,
-                controller: controller,
-                run: _run,
-                busy: _busy,
-                isCup: isCup,
-              ),
-            // Vóór de aftrap valt er nog niets vast te leggen (als het web).
-            if (match.canManage && hasRun)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: LiveButton(
-                  key: const ValueKey('live-add'),
-                  label: l10n.liveAddEvent,
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                  background: t.primary.withValues(alpha: 0.12),
-                  foreground: t.primary,
-                  tone: LiveTone.primary,
-                  expand: true,
-                  onPressed: _busy
-                      ? null
-                      : () => _add(controller, match, membership),
+        child: ValueListenableBuilder(
+          valueListenable: controller.staleSince,
+          builder: (_, since, _) => LiveScoreboard(
+            match: match,
+            now: _now,
+            onToggleFollow: liveOn ? () => _toggleFollow(controller) : null,
+            teamName: membership.team.name,
+            logoUrl: membership.team.logoUrl,
+            logoFills: membership.team.logoFills,
+            kickoffWord: SportInfo(membership.sport).kickoffWord(l10n),
+            lead: [
+              if (since != null)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: LiveNotice(
+                    key: const ValueKey('live-stale'),
+                    text: l10n.liveStale(DateFormat('HH:mm').format(since)),
+                  ),
                 ),
-              ),
-          ],
+              // Strafschoppen: iedereen kijkt mee, wie bijhoudt legt vast.
+              if (match.clock.shootout != null)
+                LiveShootoutBoard(
+                  match: match,
+                  busy: _busy,
+                  onKick: canClock
+                      ? (side, scored, playerId) => _run(
+                          () => controller.shootoutKick(
+                            side: side,
+                            scored: scored,
+                            playerId: playerId,
+                          ),
+                          errorTitle: l10n.liveShootoutError(match.sport),
+                        )
+                      : null,
+                  onUndo: canClock
+                      ? () => _run(
+                          controller.undoShootoutKick,
+                          errorTitle: l10n.liveShootoutError(match.sport),
+                        )
+                      : null,
+                  onClear: canClock
+                      ? () => _run(
+                          controller.clearShootout,
+                          errorTitle: l10n.liveShootoutError(match.sport),
+                        )
+                      : null,
+                ),
+              // Vóór de aftrap valt er nog niets vast te leggen (als het web).
+              if (match.canManage && hasRun)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: LiveButton(
+                    key: const ValueKey('live-add'),
+                    label: l10n.liveAddEvent,
+                    icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                    background: t.primary.withValues(alpha: 0.12),
+                    foreground: t.primaryText,
+                    tone: LiveTone.primary,
+                    expand: true,
+                    onPressed: _busy
+                        ? null
+                        : () => _add(controller, match, membership),
+                  ),
+                ),
+              if (canClock)
+                LiveClockControls(
+                  match: match,
+                  now: _now,
+                  controller: controller,
+                  run: _run,
+                  busy: _busy,
+                  isCup: isCup,
+                  stopFines: membership.hasFeature('fines')
+                      ? () => _stopFines(membership.team.id, match.event)
+                      : null,
+                ),
+            ],
+            footer: [
+              // Delen mag iedereen, niet alleen wie de klok bedient.
+              if (canShareLive(match.event))
+                LiveShareRow(
+                  event: match.event,
+                  teamName: membership.team.name,
+                ),
+            ],
+          ),
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 14)),
@@ -487,6 +574,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
           onOpenPicker: (item) =>
               _openPicker(controller, match, item, sportVariant: sportVariant),
           sportVariant: sportVariant,
+          sport: match.sport,
           opponentName: event.weAreHome ? event.awayTeam : event.homeTeam,
         ),
       ),

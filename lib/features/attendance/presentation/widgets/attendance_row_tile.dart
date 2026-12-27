@@ -66,27 +66,19 @@ class AttendanceAnswerTile extends StatelessWidget {
         onPick: (status) => onAnswer?.call(status),
         // De trainer zet hier andermans antwoord.
         ownAnswer: false,
+        who: row.name,
       ),
     );
 
     final who = Row(
       children: [
         // Het rugnummer op de foto, zoals op de bank van de opstelling.
-        SizedBox(
-          width: 46,
-          height: 42,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              AppAvatar(name: row.name, imageUrl: row.avatarUrl),
-              if (number != null)
-                Positioned(
-                  left: -2,
-                  top: -4,
-                  child: ShirtBadge(number: number, size: 18),
-                ),
-            ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 2, 2, 0),
+          child: AppAvatar(
+            name: row.name,
+            imageUrl: row.avatarUrl,
+            shirtNumber: number,
           ),
         ),
         const SizedBox(width: 10),
@@ -99,7 +91,7 @@ class AttendanceAnswerTile extends StatelessWidget {
                   Flexible(
                     child: Text(
                       row.name,
-                      maxLines: 1,
+                      maxLines: fitLines(context, 2),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15,
@@ -128,7 +120,7 @@ class AttendanceAnswerTile extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
                     positionLabel,
-                    maxLines: 1,
+                    maxLines: fitLines(context),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, color: t.muted),
                   ),
@@ -145,17 +137,7 @@ class AttendanceAnswerTile extends StatelessWidget {
             onTap: onRemove,
             icon: PhosphorIcon(PhosphorIconsBold.trash, size: 18, color: t.ink),
           ),
-        ] else if (onRemove != null)
-          IconButton(
-            key: ValueKey('attendance-remove-${row.key}'),
-            tooltip: l10n.attendanceRemoveGuest,
-            onPressed: onRemove,
-            icon: PhosphorIcon(
-              PhosphorIconsRegular.trash,
-              size: 18,
-              color: t.muted,
-            ),
-          ),
+        ],
       ],
     );
 
@@ -192,7 +174,7 @@ class AttendanceAnswerTile extends StatelessWidget {
     // Jouw rij: de marge gaat van de binnenruimte af, zodat de namen
     // recht onder elkaar blijven staan; de rand kost geen ruimte.
     const marginH = 6.0;
-    const marginV = 2.0;
+    const marginV = 6.0;
     final radius = BorderRadius.circular(12);
     return Container(
       key: key,
@@ -237,7 +219,7 @@ List<Widget> _boardBadges(BuildContext context, AttendanceRow row) {
     if (row.isGuest)
       EventStickerTag(
         label: l10n.attendanceGuestBadge,
-        background: AssistjeDesign.sun,
+        background: AssistjeDesign.peach,
         small: true,
       ),
     if (row.isStaff)

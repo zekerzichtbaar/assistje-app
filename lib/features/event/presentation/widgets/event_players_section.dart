@@ -214,11 +214,12 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
         StatusSticker.injured(label: l10n.eventDetailInjuredBadge)
       else if (p.isOnVacation && personal)
         StatusSticker.vacation(label: l10n.eventDetailVacationBadge),
-      // Een klein wit stickerlabel.
+      // Perzik, zoals een gast overal is; geel is voor jou.
       if (p.isGuest || p.kind == EventPlayerKind.guest)
         EventStickerTag(
           key: ValueKey('event-player-guest-badge-${p.rowKey ?? p.id}'),
           label: l10n.eventDetailGuestBadge,
+          background: AssistjeDesign.peach,
           small: true,
         ),
       if (p.kind == EventPlayerKind.spectator)
@@ -229,7 +230,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
     // De sticker van jouw rij: de marge gaat van de binnenruimte af (de
     // rand van een [Material] ligt óver de inhoud en kost geen ruimte).
     const marginH = 6.0;
-    const marginV = 2.0;
+    const marginV = 6.0;
     const border = AssistjeDesign.stickerBorder;
     final rowKey = p.rowKey ?? '${p.kind.name}-${p.id}';
     final row = Padding(
@@ -241,19 +242,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
           : const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          SizedBox(
-            width: 22,
-            child: Text(
-              p.shirtNumber?.toString() ?? '',
-              textAlign: TextAlign.center,
-              style: DesignType.cond(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: t.ink,
-                height: 1.1,
-              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-          ),
+          StickerShirtNumber(p.shirtNumber, color: t.ink),
           const SizedBox(width: 10),
           AppAvatar(name: p.name, imageUrl: p.avatarUrl),
           const SizedBox(width: 12),
@@ -266,7 +255,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
                     Flexible(
                       child: Text(
                         p.isMe ? l10n.eventDetailYou : p.name,
-                        maxLines: 1,
+                        maxLines: fitLines(context, 2),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 15,
@@ -283,7 +272,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       p.reason!,
-                      maxLines: 1,
+                      maxLines: fitLines(context, 3),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: t.muted),
                     ),
@@ -341,7 +330,7 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
       children: [
         Semantics(
           expanded: _open,
-          child: InkWell(
+          child: TapInk(
             key: ValueKey('event-player-toggle-$rowKey'),
             onTap: () => setState(() => _open = !_open),
             child: row,

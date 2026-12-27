@@ -357,10 +357,7 @@ void main() {
       expect(face.borderRadius, BorderRadius.circular(12));
       _expectLift(face.boxShadow, 1);
       _expectInk((box.foregroundDecoration! as BoxDecoration).border);
-      expect(
-        box.margin,
-        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      );
+      expect(box.margin, const EdgeInsets.all(6));
       // De namen staan recht onder elkaar.
       expect(
         tester.getTopLeft(find.text('Sam Trainer')).dx,

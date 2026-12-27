@@ -205,7 +205,7 @@ void main() {
 
       expect(inside(_form, find.byType(StickerDivider)), findsWidgets);
       expectCond(tester.widget<Text>(find.text('DATUM')).style);
-      expectCond(tester.widget<Text>(find.text('LOCATIE')).style);
+      expectCond(tester.widget<Text>(find.text('LOCATIE (OPTIONEEL)')).style);
 
       await tester.ensureVisible(byKey('schedule-submit'));
       await tester.pumpAndSettle();
@@ -303,6 +303,29 @@ void main() {
       expectNoForbiddenColors(tester, _form);
     });
 
+    testWidgets('automatische boetes uit: per soort uitleg in plaats van de '
+        'schakelaar', (tester) async {
+      final options = ScheduleFixtures.options();
+      (options['data'] as Map<String, dynamic>)['automatic_fines'] = {
+        'conceded_goal': false,
+        'clean_sheet': false,
+        'missed_rsvp_training': false,
+        'missed_rsvp_match': true,
+      };
+      await _open(
+        tester,
+        setup: (http) => http.on('GET /teams/3/schedule/options', 200, options),
+      );
+      expect(byKey('schedule-rsvp-fines'), findsNothing);
+      expect(byKey('schedule-rsvp-fines-off'), findsOneWidget);
+      expect(find.textContaining('Beheer → Boetesoorten'), findsOneWidget);
+      await _tap(tester, 'schedule-type-match');
+      expect(byKey('schedule-rsvp-fines'), findsOneWidget);
+      expect(byKey('schedule-rsvp-fines-off'), findsNothing);
+      await _tap(tester, 'schedule-type-activity');
+      expect(byKey('schedule-rsvp-fines-off'), findsOneWidget);
+    });
+
     testWidgets('wijzigen: geldt voor deze of ook alle volgende', (
       tester,
     ) async {
@@ -325,10 +348,7 @@ void main() {
       expect(byKey('schedule-form-daan'), findsNothing);
       expect(_daans(_form), 1);
       expect(
-        inside(
-          byKey('schedule-form-error'),
-          find.text('Kies een datum en starttijd.'),
-        ),
+        inside(byKey('schedule-form-error'), find.text('Kies een datum.')),
         findsOneWidget,
       );
       expect(
@@ -362,11 +382,12 @@ void main() {
         'Het einde ligt voor het begin.',
         'De titel is te lang.',
       ]) {
-        final style = tester.widget<Text>(find.text(message)).style;
+        // The last one: Daan says the first error too, above the fields.
+        final style = tester.widget<Text>(find.text(message).last).style;
         expect(style?.color, AssistjeDesign.dangerText);
         expect(style?.fontSize, 13);
       }
-      expect(byKey('schedule-form-error'), findsNothing);
+      expect(byKey('schedule-form-error'), findsOneWidget);
       expect(_daans(_form), 1);
       expectNoForbiddenColors(tester, _form);
     });

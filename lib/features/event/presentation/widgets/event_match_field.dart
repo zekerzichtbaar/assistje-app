@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/tap_area.dart';
 import '../../../../core/widgets/tilted_tile.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import 'light_team_mark.dart';
@@ -90,8 +91,7 @@ class EventMatchField extends StatelessWidget {
   /// Alleen als het iets toevoegt (beker, oefen).
   final String? label;
 
-  /// Boven het bordje: de speeltijd, "Eindstand" of "Afgelast". Zonder
-  /// stand en zonder [above] staat er "Aftrap".
+  /// Boven het bordje: de speeltijd, "Eindstand", "Afgelast" of "Aftrap".
   final String? above;
 
   /// Onder het bordje, bijvoorbeeld "na verlenging".
@@ -111,11 +111,11 @@ class EventMatchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final design = AssistjeDesign.of(context);
+    final l10n = AppLocalizations.of(context);
     final s = score;
     final aboveText =
-        above ?? (s == null ? kickoffWord ?? l10n.agendaB4Kickoff : null);
+        above ?? (s == null ? kickoffWord ?? l10n.agendaB4Kickoff('') : null);
     return _board(context, design, aboveText);
   }
 
@@ -184,7 +184,7 @@ class EventMatchField extends StatelessWidget {
     if (tap != null) {
       board = Semantics(
         button: true,
-        child: GestureDetector(
+        child: TapArea(
           key: const ValueKey('match-field-tap'),
           behavior: HitTestBehavior.opaque,
           onTap: tap,

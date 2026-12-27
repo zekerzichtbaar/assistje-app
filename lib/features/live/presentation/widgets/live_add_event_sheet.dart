@@ -32,7 +32,6 @@ Future<LiveAdded?> showLiveAddEventSheet(
   return showAppSheet<LiveAdded>(
     context: context,
     title: l10n.liveAddTitle,
-    scrollable: true,
     builder: (_) => LiveAddEventForm(
       match: match,
       minute: minute,
@@ -146,9 +145,47 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     LiveAddType.sub => _off != null && _on != null && _off != _on,
   };
 
+  /// Is this goal on the timeline already? Two people often keep the same
+  /// match, and then a goal is easily entered twice.
+  bool get _sameGoal {
+    final goals = (widget.controller.current ?? widget.match).goals.where(
+      (g) => g.minute == _minute,
+    );
+    final player = _player;
+    return switch (_type) {
+      LiveAddType.goal when _opponentOwnGoal => goals.any(
+        (g) => g.isOurs && g.opponentOwnGoal,
+      ),
+      LiveAddType.goal => goals.any(
+        (g) => g.isOurs && g.scorer == _plainName(player),
+      ),
+      LiveAddType.opponent when player == null => goals.any(
+        (g) => !g.isOurs && !g.isOwnGoal,
+      ),
+      LiveAddType.opponent => goals.any(
+        (g) => g.isOwnGoal && g.scorer == _plainName(player),
+      ),
+      _ => false,
+    };
+  }
+
+  String? _plainName(int? id) => [
+    ..._pickers.present,
+    ..._pickers.allPlayers,
+  ].where((p) => p.id == id).firstOrNull?.name;
+
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     final c = widget.controller;
+    if (_sameGoal) {
+      final ok = await confirmLive(
+        context,
+        title: l10n.liveSameGoalTitle,
+        message: l10n.liveSameGoalBody,
+        confirmLabel: l10n.liveSameGoalConfirm,
+      );
+      if (!ok || !mounted) return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -217,7 +254,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
   }
 
   Future<void> _pick({
-    required String key,
+    required String title,
     required int? current,
     required void Function(int?) onPicked,
     required bool benchFirst,
@@ -225,8 +262,11 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     String? noneLabel,
   }) async {
     final l10n = AppLocalizations.of(context);
+    // Otherwise the keyboard of the minute comes back after picking.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showAppSheet<_Picked>(
       context: context,
+      title: title,
       scrollable: true,
       builder: (_) => _PlayerList(
         pickers: _pickers,
@@ -297,7 +337,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             : _nameOf(value),
         empty: value == null,
         onTap: () => _pick(
-          key: fieldKey,
+          title: label,
           current: value,
           onPicked: onPicked,
           benchFirst: benchFirst,
@@ -366,7 +406,7 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
               onChanged: (v) => setState(() => _penalty = v),
               contentPadding: EdgeInsets.zero,
               title: Text(
-                l10n.livePenaltyToggle,
+                l10n.livePenaltyToggle(widget.match.sport),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -428,7 +468,12 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
               for (final kind in kinds)
                 choice(
                   key: ValueKey('live-kind-${kind.type}'),
-                  label: kind.label.isEmpty ? kind.type : kind.label,
+                  label: liveMomentText(
+                    l10n,
+                    widget.match.sport,
+                    kind.type,
+                    kind.label,
+                  ),
                   selected: _otherKind == kind.type,
                   onTap: () => setState(() {
                     _otherKind = kind.type;
@@ -497,6 +542,8 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
       children: [
         if (_types.length > 1)
           AppTabPills<LiveAddType>(
+            // Four tabs side by side, also on the narrowest iPhone.
+            fullWidth: true,
             tabs: [
               for (final type in _types)
                 AppTabPill(
@@ -513,40 +560,50 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
             onChanged: _choose,
           ),
         const SizedBox(height: 16),
-        if (daan != null)
-          Padding(
-            key: _daanKey,
-            padding: const EdgeInsets.only(bottom: 14),
-            child: SettingsDaan(
-              key: const ValueKey('live-add-daan'),
-              text: daan,
-              inSheet: true,
-            ),
-          ),
-        _Field(
-          label: l10n.liveMinute,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: LiveMinuteField(
-              key: const ValueKey('live-add-minute'),
-              value: _minute,
-              onChanged: (v) => _minute = v,
+        Flexible(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (daan != null)
+                  Padding(
+                    key: _daanKey,
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: SettingsDaan(
+                      key: const ValueKey('live-add-daan'),
+                      text: daan,
+                      inSheet: true,
+                    ),
+                  ),
+                _Field(
+                  label: l10n.liveMinute,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: LiveMinuteField(
+                      key: const ValueKey('live-add-minute'),
+                      value: _minute,
+                      onChanged: (v) => _minute = v,
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 14, bottom: 2),
+                  child: StickerDivider(),
+                ),
+                for (final w in body) ...[const SizedBox(height: 12), w],
+              ],
             ),
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: 14, bottom: 2),
-          child: StickerDivider(),
-        ),
-        for (final w in body) ...[const SizedBox(height: 12), w],
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         SettingsSaveButton(
           key: const ValueKey('live-add-submit'),
           label: l10n.liveAddSubmit,
           loading: _busy,
           onPressed: _busy || !_canSubmit ? null : () => unawaited(_submit()),
         ),
-        const SizedBox(height: 8),
       ],
     );
   }
@@ -565,7 +622,7 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [SettingsFieldLabel(label), child],
+      children: [SettingsFieldLabel(label, field: child)],
     );
   }
 }

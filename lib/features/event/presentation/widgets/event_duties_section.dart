@@ -237,7 +237,7 @@ class _RowBody extends StatelessWidget {
                         ),
                     ],
                   ),
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: t.muted),
                 ),
@@ -246,7 +246,7 @@ class _RowBody extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       detail,
-                      maxLines: 1,
+                      maxLines: fitLines(context),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: t.muted),
                     ),
@@ -261,7 +261,7 @@ class _RowBody extends StatelessWidget {
         ],
       ),
     );
-    return onTap == null ? body : InkWell(onTap: onTap, child: body);
+    return onTap == null ? body : TapInk(onTap: onTap, child: body);
   }
 }
 
@@ -391,7 +391,6 @@ class _AssignListState extends ConsumerState<_AssignList> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final detail = ref.watch(eventDetailControllerProvider(widget.eventKey));
     final row =
         detail.value?.duties
@@ -411,121 +410,52 @@ class _AssignListState extends ConsumerState<_AssignList> {
       );
     }
 
-    Widget option({
+    OptionRow option({
       required String keyName,
       required String? pickKey,
       required String title,
       required bool selected,
       String? kind,
       String? subtitle,
-      bool quiet = false,
-    }) {
-      final loading = _busyKey == (pickKey ?? '');
-      return InkWell(
-        key: ValueKey(keyName),
-        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-        onTap: _busy ? null : () => _pick(row, pickKey),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        text: title,
-                        children: [
-                          if (kind != null)
-                            TextSpan(
-                              text: '  $kind',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: t.muted,
-                              ),
-                            ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: quiet ? FontWeight.w400 : FontWeight.w500,
-                        color: quiet ? t.muted : t.ink,
-                      ),
-                    ),
-                    if (subtitle != null && subtitle.isNotEmpty)
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: t.muted),
-                      ),
-                  ],
-                ),
-              ),
-              if (loading)
-                const AppSpinner(size: 16)
-              else if (selected)
-                // Het groene vinkje van de stemming, met inkrand.
-                Container(
-                  key: const ValueKey('event-duty-option-check'),
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: AssistjeDesign.grass,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    ),
-                  ),
-                  child: const Icon(
-                    PhosphorIconsBold.check,
-                    size: 13,
-                    color: AssistjeDesign.ink,
-                  ),
-                )
-              else if (selected)
-                const Icon(
-                  PhosphorIconsBold.check,
-                  key: ValueKey('event-duty-option-check'),
-                  size: 18,
-                  color: StatusColors.emerald600,
-                ),
-            ],
-          ),
-        ),
-      );
-    }
+    }) => OptionRow(
+      key: ValueKey(keyName),
+      label: title,
+      kind: kind,
+      subtitle: subtitle,
+      selected: selected,
+      exclusive: !row.isMulti,
+      loading: _busyKey == (pickKey ?? ''),
+      onTap: _busy ? null : () => _pick(row, pickKey),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        option(
-          keyName: 'event-duty-option-none',
-          pickKey: null,
-          title: l10n.dutiesEventNone,
-          selected: row.nobodyPicked,
-          quiet: true,
+        OptionCard(
+          options: [
+            option(
+              keyName: 'event-duty-option-none',
+              pickKey: null,
+              title: l10n.dutiesEventNone,
+              selected: row.nobodyPicked,
+            ),
+            for (final opt in row.options)
+              option(
+                keyName: 'event-duty-option-${opt.key}',
+                pickKey: opt.key,
+                title: opt.name,
+                selected: row.isPicked(opt.key),
+                kind: switch (opt.kind) {
+                  'staff' => l10n.dutiesKindStaff,
+                  'spectator' => l10n.dutiesKindSpectator,
+                  'guest' => l10n.dutiesKindGuest,
+                  _ => null,
+                },
+                subtitle: opt.members.join(', '),
+              ),
+          ],
         ),
-        for (final opt in row.options)
-          option(
-            keyName: 'event-duty-option-${opt.key}',
-            pickKey: opt.key,
-            title: opt.name,
-            selected: row.isPicked(opt.key),
-            kind: switch (opt.kind) {
-              'staff' => l10n.dutiesKindStaff,
-              'spectator' => l10n.dutiesKindSpectator,
-              'guest' => l10n.dutiesKindGuest,
-              _ => null,
-            },
-            subtitle: opt.members.join(', '),
-          ),
         const SizedBox(height: 8),
       ],
     );

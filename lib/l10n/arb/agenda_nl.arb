@@ -3,6 +3,27 @@
   "agendaTabUpcoming": "Aankomend",
   "agendaTabPast": "Verleden",
   "agendaTabTasks": "Mijn taken",
+  "agendaCopyToday": "Geen verbinding. Bijgewerkt om {time}.",
+  "@agendaCopyToday": {
+    "description": "Boven de agenda die op het toestel bewaard is; time = 14:05",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaCopyEarlier": "Geen verbinding. Bijgewerkt op {day} om {time}.",
+  "@agendaCopyEarlier": {
+    "description": "Als agendaCopyToday, van een eerdere dag; day = za 20 dec",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "rsvpPresent": "Aanwezig",
   "@rsvpPresent": {
     "description": "RSVP-knop"
@@ -105,8 +126,8 @@
   "agendaEmptyTitle": "Nog niets gepland",
   "agendaEmptyPlayer": "Zodra je trainer wedstrijden of trainingen inplant, staan ze hier.",
   "agendaEmptyTrainer": "Zet je eerste wedstrijd of training erbij, of haal het hele programma in één keer binnen.",
-  "agendaNoEvents": "Geen events",
-  "agendaNoTasks": "Geen openstaande taken",
+  "agendaNoEvents": "Er is nog niets geweest.",
+  "agendaNoTasks": "Geen diensten voor jou. Moet je rijden, wassen of de kantine doen, dan staat het hier.",
   "agendaShowMore": "Nog {count} tonen",
   "@agendaShowMore": {
     "placeholders": {
@@ -123,8 +144,8 @@
       }
     }
   },
-  "agendaLoadError": "De agenda kon niet geladen worden.",
-  "agendaSaveFailed": "Opslaan mislukt. Probeer opnieuw.",
+  "agendaLoadError": "Agenda laden mislukt",
+  "agendaSaveFailed": "Opslaan mislukt",
   "agendaOpenEvent": "Open {type} {date}",
   "@agendaOpenEvent": {
     "description": "Toegankelijkheidslabel van een agendakaart",
@@ -144,13 +165,17 @@
   "reasonQuickSick": "Ziek",
   "reasonQuickVacation": "Vakantie",
   "reasonOwnLabel": "Of typ het zelf",
-  "reasonOwnHint": "Bijvoorbeeld: bruiloft van m'n zus",
+  "reasonOwnHint": "Bijv. bruiloft van m'n zus",
   "reasonSubmit": "Afmelden",
   "reasonDaanSays": "Balen! Wat is er?",
   "reasonTitleOther": "Waarom is {name} er niet?",
   "@reasonTitleOther": {
     "description": "Redensheet als de trainer iemand anders afmeldt",
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "reasonDaanSaysOther": "Weet je waarom? Zet het erbij.",
   "reasonQuickLate": "Te laat afgemeld",
@@ -159,9 +184,9 @@
   "@reasonDaanSays": {
     "description": "Daans ballon boven de afmeld-sheet"
   },
-  "agendaCalendarButton": "Zet in agenda",
+  "agendaCalendarButton": "In agenda zetten",
   "agendaCalendarButtonLabel": "In je agenda zetten",
-  "agendaCalendarTitle": "Zet in agenda",
+  "agendaCalendarTitle": "In agenda zetten",
   "agendaCalendarMatches": "Wedstrijden",
   "agendaCalendarMatchesHint": "Het hele programma van je team",
   "agendaCalendarTrainings": "Trainingen",
@@ -177,11 +202,11 @@
   },
   "agendaCalendarOnlyMine": "Alleen waar ik bij ben",
   "agendaCalendarOnlyMineHint": "Afgemeld verdwijnt uit je agenda, nog niet gereageerd krijgt een ?",
-  "agendaCalendarSubscribe": "Zet in agenda",
+  "agendaCalendarSubscribe": "In agenda zetten",
   "agendaCalendarCopy": "Of kopieer de link (Google Agenda)",
   "agendaCalendarCopied": "Link gekopieerd",
   "agendaCalendarOpenFailed": "Agenda-app niet geopend — de link staat op je klembord",
-  "agendaCalendarFootnote": "Je agenda werkt vanzelf bij als er iets verandert.",
+  "agendaCalendarFootnote": "Je agenda werkt vanzelf bij als er iets verandert. Activiteiten, zoals een teamuitje, gaan niet mee.",
   "agendaSignpostEyebrow": "Hier ben je",
   "agendaSignpostTitle": "Je trainingen staan er, de wedstrijden nog niet",
   "agendaSignpostBody": "Zet het wedstrijdprogramma erbij, dan zie je bij elke wedstrijd wie er komt en wie afzegt.",
@@ -215,9 +240,17 @@
   "@agendaB4YouNotYet": {
     "description": "Nieuwe stijl: je hebt nog niet gereageerd"
   },
-  "agendaB4Complete": "compleet",
-  "@agendaB4Complete": {
-    "description": "Nieuwe stijl: iedereen heeft gereageerd"
+  "agendaFineWarning": "Reageer vóór {when}, anders {amount} boete",
+  "@agendaFineWarning": {
+    "description": "Bij de antwoordknoppen (agenda en eventpagina) zolang je niet gereageerd hebt en dat geld kost; when is bv. za 14:30 of za 3 okt 14:30",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "agendaB4Open": "{count} open",
   "@agendaB4Open": {
@@ -246,7 +279,14 @@
       }
     }
   },
-  "agendaB4Kickoff": "Aftrap",
+  "agendaB4Kickoff": "{sport, select, hockey{Aanvang} korfball{Aanvang} volleyball{Aanvang} other{Aftrap}}",
+  "@agendaB4Kickoff": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "agendaB4Final": "Eindstand",
   "agendaB4Route": "Route",
   "agendaB4FollowLive": "Volg live",
@@ -392,10 +432,21 @@
       }
     }
   },
-  "agendaRsvpTipBody": "Ben je erbij? Tik op het vinkje. Kun je niet? Tik op het kruisje. Zo weet je trainer op tijd wie er komt.",
+  "agendaRsvpTipBody": "Ben je erbij? Tik op het vinkje. Kun je niet? Tik op het kruisje. Kom je alleen kijken? Tik op het oogje. Zo weet je trainer op tijd wie er komt.",
   "agendaRsvpTipDismiss": "Begrepen",
   "agendaBreakWrapped": "Bekijk jouw winterstop",
   "@agendaBreakWrapped": {
     "description": "Knop in de winterstoptegel naar de terugblik op de eerste seizoenshelft"
+  },
+  "reasonDaanSaysNonplay": "Leuk dat je komt kijken.",
+  "reasonSubmitNonplay": "Doorgeven",
+  "agendaB4Staff": "{count} staf",
+  "@agendaB4Staff": {
+    "description": "Aanwezige staf achter het reactiebalkje",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

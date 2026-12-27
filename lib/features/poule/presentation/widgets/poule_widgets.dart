@@ -279,7 +279,11 @@ class _StandingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return _sticker(context, l10n);
+    // A table keeps its columns: large text grows with it up to a limit.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Builder(builder: (context) => _sticker(context, l10n)),
+    );
   }
 
   /// Een rij van het bord Poule: 48 hoog, alles in inkt. Onze rij is een
@@ -311,10 +315,9 @@ class _StandingRow extends StatelessWidget {
           PouleLogo(team: row.team, url: row.logo, size: 30, own: own),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: _TeamName(
               row.team,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.start,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: own ? FontWeight.w800 : FontWeight.w600,
@@ -505,7 +508,12 @@ class _MatchRow extends StatelessWidget {
   final ValueChanged<int> onOpenEvent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: Builder(builder: _build),
+  );
+
+  Widget _build(BuildContext context) {
     final t = AssistjeTokens.onFill(
       context,
       _isOurs(match) ? AssistjeDesign.sun : null,
@@ -618,7 +626,7 @@ class _MatchRow extends StatelessWidget {
             ),
             child: eventId == null
                 ? Daylight(child: row)
-                : InkWell(
+                : TapInk(
                     onTap: () => onOpenEvent(eventId),
                     child: Daylight(child: row),
                   ),
@@ -628,7 +636,7 @@ class _MatchRow extends StatelessWidget {
     }
 
     if (eventId == null) return row;
-    return InkWell(
+    return TapInk(
       onTap: () => onOpenEvent(eventId),
       borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
       child: row,
@@ -747,7 +755,7 @@ class _TeamName extends StatelessWidget {
     if (scaler.scale(base) > base * 1.3) {
       return Text(
         name,
-        maxLines: 2,
+        maxLines: fitLines(context, 2),
         overflow: TextOverflow.ellipsis,
         textAlign: textAlign,
         style: style,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/session/session_providers.dart';
+import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -307,7 +308,11 @@ class _VacationLine extends StatelessWidget {
               label: l10n.absencesVacationRemoveLabel,
               // `_remove` trilt zelf al.
               haptic: false,
-              icon: Icon(PhosphorIconsBold.trash, size: 20, color: t.ink),
+              icon: Icon(
+                PhosphorIconsBold.trash,
+                size: 18,
+                color: AssistjeDesign.of(context).danger,
+              ),
               onTap: onRemove,
             ),
         ],

@@ -19,23 +19,11 @@
   "lineupSaving": "opslaan…",
   "lineupSaved": "opgeslagen",
   "lineupFormations": "Formatie",
-  "lineupBench": "Bij Daan op de bank ({count})",
-  "@lineupBench": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "lineupSubstitutes": "Wisselspelers ({count})",
-  "@lineupSubstitutes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "lineupBench": "Bij Daan op de bank",
+  "lineupSubstitutes": "Wisselspelers",
   "lineupHintPlace": "Tik op een positie",
+  "lineupHintPlayerFirst": "Kies eerst een speler, en tik dan op de positie",
+  "lineupFillAttendance": "Aanwezigheid invullen",
   "lineupHintCaptain": "Tik op C voor aanvoerder",
   "lineupBenchEmpty": "Alle aanwezige spelers staan op het veld.",
   "lineupPoolEmpty": "Nog niemand staat op aanwezig voor deze wedstrijd.",
@@ -51,7 +39,7 @@
   "lineupCaptain": "Aanvoerder",
   "lineupMakeCaptain": "Maak aanvoerder",
   "lineupRemoveCaptain": "Geen aanvoerder meer",
-  "lineupRemoveFromField": "Verwijder uit opstelling",
+  "lineupRemoveFromField": "Uit opstelling verwijderen",
   "lineupEmptySlot": "Lege positie {label}",
   "@lineupEmptySlot": {
     "placeholders": {
@@ -60,15 +48,7 @@
       }
     }
   },
-  "lineupTitleVs": "Opstelling tegen {opponent}",
-  "@lineupTitleVs": {
-    "placeholders": {
-      "opponent": {
-        "type": "String"
-      }
-    }
-  },
-  "lineupShare": "Deel met het team",
+  "lineupShare": "Delen met het team",
   "lineupShareAgain": "Opnieuw delen",
   "lineupSharedState": "Gedeeld met het team",
   "lineupSharing": "Delen…",
@@ -80,14 +60,14 @@
       }
     }
   },
-  "lineupChangedSinceShare": "Aangepast na het delen. Het team ziet nog de oude opstelling.",
+  "lineupChangedSinceShare": "Aangepast. Het team ziet dit, maar zonder bericht.",
   "lineupShareConfirmTitle": "Opstelling delen?",
-  "lineupShareConfirmBody": "Iedereen in het team krijgt een melding en kan de opstelling bekijken. Bewerken kan alleen jij.",
-  "lineupShareConfirmYes": "Ja, delen",
+  "lineupShareConfirmBody": "Iedereen in het team krijgt een melding en kan de opstelling bekijken. Bewerken kan alleen wie de opstelling mag maken.",
+  "lineupShareConfirmYes": "Delen",
   "lineupShareAgainConfirmTitle": "Opnieuw delen?",
   "lineupShareAgainConfirmBody": "Iedereen in het team krijgt opnieuw een melding dat de opstelling is aangepast.",
-  "lineupShareAgainConfirmYes": "Ja, opnieuw delen",
-  "lineupShareConfirmNo": "Nee",
+  "lineupShareAgainConfirmYes": "Opnieuw delen",
+  "lineupShareConfirmNo": "Annuleren",
   "lineupSharedToast": "Opstelling gedeeld",
   "lineupShareError": "Delen mislukt",
   "lineupSaveError": "Opslaan mislukt",
@@ -113,5 +93,7 @@
     }
   },
   "lineupTipTitle": "Hier zet je je opstelling neer.",
-  "lineupTipBody": "Sleep spelers op het veld en deel de opstelling met je team. Tijdens de wedstrijd houd je live de stand bij."
+  "lineupTipBody": "Sleep spelers op het veld en deel de opstelling met je team. Tijdens de wedstrijd houd je live de stand bij.",
+  "lineupTipBodySets": "Sleep spelers op het veld en deel de opstelling met je team. De setstanden en statistieken vul je na afloop in.",
+  "lineupTipBodyNoLive": "Sleep spelers op het veld en deel de opstelling met je team. Wil je live de stand bijhouden? Zet het aan bij Instellingen."
 }

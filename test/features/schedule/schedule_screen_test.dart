@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import 'schedule_fixtures.dart';
@@ -43,6 +45,13 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 void main() {
+  testWidgets('"Wedstrijd inplannen" begint met Wedstrijd gekozen', (
+    tester,
+  ) async {
+    await _open(tester, path: AppRoutes.scheduleMatch);
+    expect(find.byKey(const ValueKey('schedule-opponent')), findsOneWidget);
+  });
+
   testWidgets('nieuw: training op een gekozen dag; terug naar de agenda', (
     tester,
   ) async {
@@ -58,7 +67,7 @@ void main() {
       ),
     );
 
-    expect(currentTitle(tester), 'Nieuw event');
+    expect(currentTitle(tester), 'Nieuw in de agenda');
     expect(find.text('Training'), findsWidgets);
     expect(find.text('19:00'), findsOneWidget);
     // Nieuwe training: wekelijks herhalen, geen "alle volgende".
@@ -98,7 +107,7 @@ void main() {
 
     // Terug op de agenda, met een melding.
     expect(container.read(routerProvider).state.uri.path, AppRoutes.agenda);
-    expect(find.text('Event aangemaakt'), findsOneWidget);
+    expect(find.text('Training staat in de agenda'), findsOneWidget);
   });
 
   testWidgets('wekelijks herhalen vraagt een einddatum', (tester) async {
@@ -113,7 +122,44 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-recur-until')), findsOneWidget);
 
     await _tap(tester, 'schedule-submit');
-    expect(find.text('Kies tot wanneer de training herhaalt.'), findsOneWidget);
+    // At the field and said by Daan, because the field can be out of view.
+    expect(
+      find.text('Kies tot wanneer de training herhaalt.'),
+      findsNWidgets(2),
+    );
+    expect(http.requestsTo(_create), isEmpty);
+  });
+
+  testWidgets('noemt alles wat ontbreekt en gaat naar het eerste foute veld', (
+    tester,
+  ) async {
+    final (_, http) = await _open(tester);
+    tester.view.physicalSize = const Size(375 * 3, 500 * 3);
+    await _tap(tester, 'schedule-type-match');
+    await _tap(tester, 'schedule-submit');
+
+    String? daan() => tester
+        .widget<SettingsDaan>(find.byKey(const ValueKey('schedule-form-error')))
+        .text;
+    expect(daan(), contains('Kies een datum'));
+    expect(daan(), contains('tegen wie jullie spelen'));
+    expect(
+      find.byKey(const ValueKey('schedule-date')).hitTestable(),
+      findsOneWidget,
+    );
+
+    await _tap(tester, 'schedule-date');
+    await tester.tap(find.text('15'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'schedule-start');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'schedule-submit');
+    expect(
+      find.byKey(const ValueKey('schedule-opponent')).hitTestable(),
+      findsOneWidget,
+    );
     expect(http.requestsTo(_create), isEmpty);
   });
 
@@ -182,7 +228,7 @@ void main() {
         ),
     );
 
-    expect(currentTitle(tester), 'Event bewerken');
+    expect(currentTitle(tester), 'Training bewerken');
     expect(find.text('Conditie'), findsOneWidget);
     expect(find.text('Veld 3'), findsOneWidget);
     expect(find.text('Bidon mee'), findsOneWidget);
@@ -246,7 +292,16 @@ void main() {
 
     await _tap(tester, 'schedule-home-false');
     await _tap(tester, 'schedule-competition-cup');
+    await expectNamedFields(tester);
     await tester.enterText(find.byKey(const ValueKey('schedule-opponent')), '');
+    await _tap(tester, 'schedule-submit');
+    // Without an opponent nothing is sent.
+    expect(find.text('Vul in tegen wie jullie spelen.'), findsNWidgets(2));
+    expect(http.requestsTo('PATCH /teams/3/schedule/512'), isEmpty);
+    await tester.enterText(
+      find.byKey(const ValueKey('schedule-opponent')),
+      'X',
+    );
     await _tap(tester, 'schedule-submit');
 
     final body =
@@ -254,8 +309,8 @@ void main() {
     expect(body['is_home'], isFalse);
     expect(body['competition'], 'cup');
     expect(body['away_team'], 'Valleivogels 3');
-    expect(body['home_team'], isNull);
-    expect(find.text('De tegenstander is verplicht.'), findsOneWidget);
+    expect(body['home_team'], 'X');
+    expect(find.text('De tegenstander is verplicht.'), findsNWidgets(2));
     expect(find.byKey(const ValueKey('schedule-form')), findsOneWidget);
   });
 
@@ -273,5 +328,44 @@ void main() {
     backend.http.on(_options, 200, ScheduleFixtures.options());
     await tester.tap(find.byKey(const ValueKey('schedule-retry')));
     await pumpUntilFound(tester, find.byKey(const ValueKey('schedule-form')));
+  });
+
+  testWidgets('leaving a filled-in form asks first, whichever way you leave', (
+    tester,
+  ) async {
+    final (container, http) = await _open(tester);
+    String path() => container.read(routerProvider).state.uri.path;
+    final discard = find.text('Wijzigingen weggooien?');
+
+    // Only looking at the types is nothing to lose.
+    await _tap(tester, 'schedule-type-match');
+    await tester.tap(find.byKey(const Key('shell-back')));
+    await tester.pumpAndSettle();
+    expect(discard, findsNothing);
+    expect(path(), AppRoutes.agenda);
+
+    unawaited(container.read(routerProvider).push(AppRoutes.schedule));
+    await pumpUntilFound(tester, find.byKey(const ValueKey('schedule-form')));
+    await tester.enterText(
+      find.byKey(const ValueKey('schedule-venue')),
+      'Veld 3',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shell-back')));
+    await tester.pumpAndSettle();
+    expect(discard, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sheet-discard-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Veld 3'), findsOneWidget);
+
+    // The Android button.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(discard, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sheet-discard-ok')));
+    await tester.pumpAndSettle();
+    expect(path(), AppRoutes.agenda);
+    expect(http.requestsTo(_create), isEmpty);
   });
 }

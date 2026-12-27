@@ -32,7 +32,11 @@ String _tile(WidgetTester tester, String key) => tester
     .widget<Text>(find.descendant(of: _key(key), matching: find.byType(Text)))
     .data!;
 
-Future<void> _pump(WidgetTester tester, EventDetail event) async {
+Future<void> _pump(
+  WidgetTester tester,
+  EventDetail event, {
+  Map<String, dynamic> sport = const {},
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light('#006837'),
@@ -40,7 +44,7 @@ Future<void> _pump(WidgetTester tester, EventDetail event) async {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: Scaffold(
-        body: EventMatchHero(event: event, teamName: 'Vogels 3'),
+        body: EventMatchHero(event: event, teamName: 'Vogels 3', sport: sport),
       ),
     ),
   );
@@ -68,6 +72,64 @@ EventDetail _match({
 
 void main() {
   setUpAll(() => initializeDateFormatting('nl'));
+
+  testWidgets('onder de klok staat het deel dat gespeeld wordt', (
+    tester,
+  ) async {
+    Future<String> below(int period, int regular, {bool running = true}) async {
+      await _pump(
+        tester,
+        _match(
+          homeScore: 0,
+          awayScore: 0,
+          live: LiveState(
+            isLive: true,
+            running: running,
+            startedAt: DateTime.now(),
+            period: period,
+            periodEnds: const [45, 90],
+            regularPeriods: regular,
+          ),
+        ),
+        sport: {
+          'key': 'x',
+          'periods': {'label': regular == 4 ? 'Kwart' : 'Helft'},
+        },
+      );
+      // De klok tikt: haal hem weg zodat er geen timer blijft staan.
+      final text = tester.widget<Text>(_key('match-field-below')).data!;
+      await tester.pumpWidget(const SizedBox());
+      return text;
+    }
+
+    expect(await below(2, 2), '2E HELFT');
+    expect(await below(1, 2, running: false), 'RUST');
+    expect(await below(3, 4), '3E KWART');
+    expect(await below(1, 4, running: false), 'PAUZE');
+    expect(await below(2, 4, running: false), 'RUST');
+    expect(await below(3, 2), '1E VERLENGING');
+  });
+
+  testWidgets('sets: de punten per set onder de uitslag, en Begin in plaats '
+      'van Aftrap', (tester) async {
+    const sport = {'key': 'volleyball'};
+    await _pump(tester, _match(), sport: sport);
+    expect(tester.widget<Text>(_key('match-field-above')).data, 'AANVANG');
+    await _pump(
+      tester,
+      _match(homeScore: 1, awayScore: 1).copyWith(
+        sets: const [
+          EventSet(homePoints: 25, awayPoints: 20),
+          EventSet(homePoints: 22, awayPoints: 25),
+        ],
+      ),
+      sport: sport,
+    );
+    expect(
+      tester.widget<Text>(_key('match-field-below')).data,
+      '25–20 · 22–25',
+    );
+  });
 
   testWidgets('vóór de aftrap: de aftraptijd in één tegel', (tester) async {
     await _pump(tester, _match());

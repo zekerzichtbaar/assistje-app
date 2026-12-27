@@ -16,8 +16,8 @@
       }
     }
   },
-  "liveFollowOn": "Aan",
-  "liveFollowOff": "Meldingen aan",
+  "liveFollowOn": "Meldingen: aan",
+  "liveFollowOff": "Meldingen: uit",
   "liveFollowError": "Meldingen aanpassen mislukt",
   "liveHome": "Thuis",
   "liveAway": "Uit",
@@ -38,7 +38,14 @@
   "liveTimelineTitle": "Tijdlijn",
   "liveTimelineEmpty": "Nog geen gebeurtenissen.",
   "liveOwnGoalBadge": "e.d.",
-  "livePenalty": "Strafschop",
+  "livePenalty": "{sport, select, hockey{Strafbal} korfball{Strafworp} other{Strafschop}}",
+  "@livePenalty": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "liveAssistBy": "Voorzet: {name}",
   "@liveAssistBy": {
     "placeholders": {
@@ -57,7 +64,7 @@
   "liveAddEvent": "Gebeurtenis",
   "liveAddTitle": "Gebeurtenis toevoegen",
   "liveTabGoal": "Goal",
-  "liveTabOpponent": "Tegengoal",
+  "liveTabOpponent": "Tegen",
   "liveTabSub": "Wissel",
   "liveTabOther": "Overige",
   "liveMinute": "Minuut",
@@ -65,14 +72,31 @@
   "liveAssistLabel": "Voorzet (optioneel)",
   "liveChoosePlayer": "Kies speler",
   "liveNone": "Geen",
-  "livePenaltyToggle": "Uit een strafschop",
-  "liveOwnGoalHint": "Eigen doelpunt? Die leg je vast onder Tegengoal.",
+  "livePenaltyToggle": "{sport, select, hockey{Uit een strafbal} korfball{Uit een strafworp} other{Uit een strafschop}}",
+  "@livePenaltyToggle": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
+  "liveOwnGoalHint": "Eigen doelpunt? Dat leg je vast onder Tegen.",
   "liveOwnGoalOf": "Eigen doelpunt van (optioneel)",
   "liveOwnGoalNone": "Niemand, gewoon tegendoelpunt",
   "liveOwnGoalExplain": "Telt als eigen doelpunt. Het punt gaat naar de tegenstander en staat aan hun kant van de tijdlijn, met de naam erbij.",
-  "liveOpponentExplain": "Voegt een doelpunt voor de tegenstander toe (stand +1).",
+  "liveOpponentExplain": "Voegt een doelpunt voor de tegenstander toe.",
+  "liveScoreNone": "Er staat nog geen uitslag",
+  "liveScoreKept": "De uitslag blijft {score}",
+  "@liveScoreKept": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "liveScoreKeptBody": "Klopt dat niet? Pas hem aan bij Uitslag, op de pagina van de wedstrijd.",
   "liveOpponentOwnGoalToggle": "Eigen doelpunt van de tegenstander",
-  "liveOpponentOwnGoalExplain": "Telt voor ons (stand +1), zonder maker of assist. Het telt voor niemand in de statistieken.",
+  "liveOpponentOwnGoalExplain": "Telt voor ons, zonder maker of assist. Het telt voor niemand in de statistieken.",
   "liveSubOff": "Eruit",
   "liveSubOn": "Erin",
   "liveCard": "Kaart",
@@ -82,7 +106,7 @@
   "liveNoName": "Geen naam erbij",
   "liveMomentExplain": "Gaat als melding naar wie de wedstrijd volgt. Telt niet mee in de stand en in geen enkele statistiek.",
   "liveAddSubmit": "Toevoegen",
-  "liveAddError": "Toevoegen mislukt. Check de gegevens.",
+  "liveAddError": "Toevoegen mislukt",
   "liveOnField": "Op het veld",
   "liveBench": "Bank",
   "livePlayers": "Spelers",
@@ -95,18 +119,35 @@
       }
     }
   },
-  "liveStartMatch": "Aftrap",
+  "liveStartMatch": "{sport, select, hockey{Begin de wedstrijd} korfball{Begin de wedstrijd} volleyball{Begin de wedstrijd} other{Aftrap}}",
+  "@liveStartMatch": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "liveLateStart": "Klok stond te laat aan",
   "liveFromMinute": "Vanaf minuut",
-  "liveKickoffPassed": "De aftrap was om {time}, maar de klok loopt nog niet.",
+  "liveKickoffPassed": "{sport, select, hockey{De wedstrijd zou om {time} beginnen, maar de klok loopt nog niet.} korfball{De wedstrijd zou om {time} beginnen, maar de klok loopt nog niet.} volleyball{De wedstrijd zou om {time} beginnen, maar de klok loopt nog niet.} other{De aftrap was om {time}, maar de klok loopt nog niet.}}",
   "@liveKickoffPassed": {
     "placeholders": {
+      "sport": {
+        "type": "String"
+      },
       "time": {
         "type": "String"
       }
     }
   },
-  "liveConfirmStartTitle": "Aftrap?",
+  "liveConfirmStartTitle": "{sport, select, hockey{Beginnen?} korfball{Beginnen?} volleyball{Beginnen?} other{Aftrap?}}",
+  "@liveConfirmStartTitle": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "liveConfirmStartBody": "De klok begint te lopen en het team krijgt bericht dat de wedstrijd is begonnen.",
   "liveConfirmStartFrom": "De klok begint te lopen vanaf {minute} minuten.",
   "@liveConfirmStartFrom": {
@@ -185,7 +226,20 @@
   },
   "liveStop": "Wedstrijd beëindigen",
   "liveConfirmStopTitle": "Wedstrijd beëindigen?",
+  "liveConfirmStopBodyTied": "Het staat gelijk. Hierna kies je hoe het verder gaat; stemmen op de speler van de wedstrijd kan pas na de beslissing.",
   "liveConfirmStopBody": "De eindstand gaat naar de volgers en de stemming voor speler van de wedstrijd opent.",
+  "liveConfirmStopFines": "Er gaan ook meteen boetes uit: {label}, {amount} per persoon.",
+  "@liveConfirmStopFines": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "liveConfirmStopFinesMaybe": "Staan er automatische boetes aan voor de uitslag, dan gaan die ook meteen uit.",
   "liveConfirmStopLabel": "Beëindigen",
   "liveMisfire": "Per ongeluk gestart? Wedstrijd herstellen",
   "liveRestoreTitle": "Wedstrijd herstellen",
@@ -270,7 +324,7 @@
   "liveClockError": "Klok-actie mislukt",
   "liveShareLivePrompt": "Laat het team live meekijken",
   "liveShareEndedPrompt": "Deel de uitslag met het team",
-  "liveShareButton": "Deel",
+  "liveShareButton": "Delen",
   "liveShareError": "Delen mislukt",
   "liveShareLiveMessage": "Volg {who} live!\n\nBekijk de stand en het verloop realtime (geen app nodig):\n{url}",
   "@liveShareLiveMessage": {
@@ -345,11 +399,32 @@
       }
     }
   },
-  "liveShootout": "Strafschoppen",
-  "liveConfirmShootoutTitle": "Strafschoppen?",
+  "liveShootout": "{sport, select, hockey{Shoot-outs} other{Strafschoppen}}",
+  "@liveShootout": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
+  "liveConfirmShootoutTitle": "{sport, select, hockey{Shoot-outs?} other{Strafschoppen?}}",
+  "@liveConfirmShootoutTitle": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "liveConfirmShootoutBody": "De volgers krijgen bij elk schot een melding. De stand van de wedstrijd blijft staan.",
   "liveConfirmShootoutLabel": "Beginnen",
-  "liveShootoutError": "Strafschoppen bijwerken mislukt",
+  "liveShootoutError": "{sport, select, hockey{Shoot-outs bijwerken mislukt} other{Strafschoppen bijwerken mislukt}}",
+  "@liveShootoutError": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "liveShootoutScored": "Raak",
   "liveShootoutMissed": "Mis",
   "liveShootoutKickScored": "Schot {number}: raak",
@@ -379,31 +454,67 @@
       }
     }
   },
-  "liveShootoutShooter": "Nemer (hoeft niet)",
-  "liveShootoutWinUs": "🏆 {team} wint na strafschoppen",
+  "liveShootoutShooter": "Nemer (optioneel)",
+  "liveShootoutWinUs": "{sport, select, hockey{🏆 {team} wint na shoot-outs} other{🏆 {team} wint na strafschoppen}}",
   "@liveShootoutWinUs": {
     "placeholders": {
+      "sport": {
+        "type": "String"
+      },
       "team": {
         "type": "String"
       }
     }
   },
-  "liveShootoutWinThem": "{team} wint na strafschoppen",
+  "liveShootoutWinThem": "{sport, select, hockey{{team} wint na shoot-outs} other{{team} wint na strafschoppen}}",
   "@liveShootoutWinThem": {
     "placeholders": {
+      "sport": {
+        "type": "String"
+      },
       "team": {
         "type": "String"
       }
     }
   },
+  "liveNotBreakYet": "Toch nog geen {part}",
+  "@liveNotBreakYet": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "liveStale": "Geen verbinding. Dit is de stand van {time}.",
+  "@liveStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSameGoalTitle": "Nog een keer?",
+  "liveSameGoalBody": "Dit doelpunt staat al in de tijdlijn, in dezelfde minuut. Misschien heeft iemand anders het net vastgelegd.",
+  "liveSameGoalConfirm": "Toch toevoegen",
+  "liveAlreadyDeleted": "Dit was al weggehaald",
   "liveShootoutUndo": "Laatste schot terug",
-  "liveShootoutClear": "Strafschoppen wissen",
+  "liveShootoutClear": "{sport, select, hockey{Shoot-outs wissen} other{Strafschoppen wissen}}",
+  "@liveShootoutClear": {
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
   "liveShootoutClearBody": "Alle schoten gaan weg. De stand van de wedstrijd blijft staan.",
   "liveShootoutClearLabel": "Wissen",
   "liveAfterExtraTime": "na verlenging",
-  "liveAfterShootout": "{score} na strafschoppen",
+  "liveAfterShootout": "{sport, select, hockey{{score} na shoot-outs} other{{score} na strafschoppen}}",
   "@liveAfterShootout": {
     "placeholders": {
+      "sport": {
+        "type": "String"
+      },
       "score": {
         "type": "String"
       }

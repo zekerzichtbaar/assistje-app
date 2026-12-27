@@ -1,5 +1,6 @@
 import 'package:assistje/core/api/api_exception.dart';
 import 'package:assistje/features/event/application/event_detail_controller.dart';
+import 'package:assistje/features/fines/application/fines_controller.dart';
 import 'package:assistje/features/report/application/report_controller.dart';
 import 'package:assistje/features/report/data/models/report_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/test_app.dart';
+import '../fines/fines_fixtures.dart';
 import 'report_fixtures.dart';
 
+const _fines = 'GET /teams/3/fines';
 const ReportKey _key = (teamId: 3, eventId: 412);
 
 void main() {
@@ -60,29 +63,33 @@ void main() {
     );
   });
 
-  test(
-    'saveScore neemt het teruggegeven verslag over en ververst het event',
-    () async {
-      final controller = await start(
-        data: ReportFixtures.goalsData(),
-        setup: (http) => http.on(
+  test('saveScore neemt het teruggegeven verslag over en ververst het event '
+      'en de boetepot', () async {
+    final controller = await start(
+      data: ReportFixtures.goalsData(),
+      setup: (http) => http
+        ..on(
           ReportFixtures.score,
           200,
           ReportFixtures.wrap(ReportFixtures.goalsData(home: 4, away: 0)),
-        ),
-      );
-      container.listen(eventDetailControllerProvider(_key), (_, _) {});
-      await pumpEventQueue();
-      final before = eventFetches();
+        )
+        ..on(_fines, 200, FinesFixtures.overview()),
+    );
+    container
+      ..listen(eventDetailControllerProvider(_key), (_, _) {})
+      ..listen(finesControllerProvider(_key.teamId), (_, _) {});
+    await pumpEventQueue();
+    final before = eventFetches();
+    final finesBefore = backend.http.requestsTo(_fines).length;
 
-      expect(await controller.saveScore(4, 0), isNull);
+    expect(await controller.saveScore(4, 0), isNull);
 
-      expect(current().homeScore, 4);
-      expect(current().awayScore, 0);
-      await pumpEventQueue();
-      expect(eventFetches(), before + 1);
-    },
-  );
+    expect(current().homeScore, 4);
+    expect(current().awayScore, 0);
+    await pumpEventQueue();
+    expect(eventFetches(), before + 1);
+    expect(backend.http.requestsTo(_fines).length, finesBefore + 1);
+  });
 
   test('een mislukte write houdt de stand en geeft de fout terug', () async {
     final controller = await start(

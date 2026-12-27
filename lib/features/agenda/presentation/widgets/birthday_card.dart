@@ -108,7 +108,7 @@ class _BirthdayCardState extends State<BirthdayCard> {
                         children: [
                           Text(
                             b.name,
-                            maxLines: 1,
+                            maxLines: fitLines(context),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontWeight: FontWeight.w500,

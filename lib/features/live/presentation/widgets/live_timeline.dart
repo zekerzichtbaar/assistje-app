@@ -32,6 +32,7 @@ class LiveTimeline extends StatelessWidget {
     required this.onOpenPicker,
     this.sportVariant,
     this.opponentName,
+    this.sport = '',
   });
 
   final LiveMatch match;
@@ -45,24 +46,17 @@ class LiveTimeline extends StatelessWidget {
   /// De tegenstander, onder een tegendoelpunt ("De Buren · 1–1").
   final String? opponentName;
 
+  /// The sport key, for the words that differ per sport.
+  final String sport;
+
   @override
   Widget build(BuildContext context) {
     return _light(context);
   }
 
   Widget _light(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final heading = Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 14),
-      child: Semantics(
-        header: true,
-        child: Text(
-          l10n.liveTimelineTitle,
-          style: DesignType.wide(fontSize: 22, color: t.ink),
-        ),
-      ),
-    );
+    final heading = SectionLabel(l10n.liveTimelineTitle);
     if (feed.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,6 +83,7 @@ class LiveTimeline extends StatelessWidget {
             match: match,
             sportVariant: sportVariant,
             opponentName: opponentName,
+            sport: sport,
             onOpen: tappable ? () => onOpenPicker(feed[i]) : null,
             onToggleReaction: (emoji) =>
                 onToggleReaction(feed[i].itemKey, emoji),
@@ -180,6 +175,7 @@ class _LightRow extends StatefulWidget {
     required this.onToggleReaction,
     this.sportVariant,
     this.opponentName,
+    this.sport = '',
   });
 
   final LiveFeedItem item;
@@ -188,6 +184,9 @@ class _LightRow extends StatefulWidget {
   final ValueChanged<String> onToggleReaction;
   final String? sportVariant;
   final String? opponentName;
+
+  /// The sport key, for the words that differ per sport.
+  final String sport;
 
   @override
   State<_LightRow> createState() => _LightRowState();
@@ -243,7 +242,11 @@ class _LightRowState extends State<_LightRow> {
                     Flexible(
                       child: Text(
                         title,
-                        maxLines: 1,
+                        // Two names need the room.
+                        maxLines: fitLines(
+                          context,
+                          item.kind == LiveFeedKind.sub ? 2 : 1,
+                        ),
                         overflow: TextOverflow.ellipsis,
                         style: DesignType.wide(
                           fontSize: 16,
@@ -261,7 +264,7 @@ class _LightRowState extends State<_LightRow> {
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    maxLines: 2,
+                    maxLines: fitLines(context, 2),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, height: 1.3, color: t.muted),
                   ),
@@ -275,7 +278,7 @@ class _LightRowState extends State<_LightRow> {
       body = Semantics(
         button: true,
         label: l10n.liveItemReact(liveFeedLabel(l10n, item)),
-        child: GestureDetector(
+        child: TapArea(
           key: ValueKey('live-row-${item.itemKey}'),
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => _set(true),
@@ -348,7 +351,7 @@ class _LightRowState extends State<_LightRow> {
           return (
             goal.scorer ?? l10n.liveMomentUs,
             joined([
-              if (goal.penalty) l10n.livePenalty,
+              if (goal.penalty) l10n.livePenalty(widget.sport),
               if (goal.assist != null) l10n.liveAssistjeBy(goal.assist!),
               score,
             ]),
@@ -361,7 +364,7 @@ class _LightRowState extends State<_LightRow> {
           l10n.liveOpponentGoal,
           joined([
             widget.opponentName,
-            if (goal.penalty) l10n.livePenalty,
+            if (goal.penalty) l10n.livePenalty(widget.sport),
             score,
           ]),
         );
@@ -384,7 +387,12 @@ class _LightRowState extends State<_LightRow> {
             : (player, label);
       case LiveFeedKind.moment:
         final moment = item.moment!;
-        final label = moment.label.isEmpty ? moment.type : moment.label;
+        final label = liveMomentText(
+          l10n,
+          widget.sport,
+          moment.type,
+          moment.label,
+        );
         final player = moment.player;
         return player == null || player.isEmpty
             ? (label, null)
@@ -483,35 +491,38 @@ class _LightReactions extends StatelessWidget {
       spacing: 2,
       children: [
         for (final r in reactions)
-          GestureDetector(
-            key: ValueKey('live-reaction-$itemKey-${r.emoji}'),
-            behavior: HitTestBehavior.opaque,
-            onTap: enabled ? () => onToggle(r.emoji) : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(6, 1, 8, 1),
-                  decoration: BoxDecoration(
-                    color: r.mine
-                        ? AssistjeDesign.sun
-                        : AssistjeDesign.of(context).chip,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
+          Semantics(
+            button: enabled,
+            child: TapArea(
+              key: ValueKey('live-reaction-$itemKey-${r.emoji}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: enabled ? () => onToggle(r.emoji) : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(6, 1, 8, 1),
+                    decoration: BoxDecoration(
+                      color: r.mine
+                          ? AssistjeDesign.sun
+                          : AssistjeDesign.of(context).chip,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AssistjeDesign.ink,
+                        width: AssistjeDesign.stickerBorder,
+                      ),
+                      boxShadow: r.mine
+                          ? design.shadow(StickerLift.dot)
+                          : const [],
                     ),
-                    boxShadow: r.mine
-                        ? design.shadow(StickerLift.dot)
-                        : const [],
-                  ),
-                  child: Text(
-                    '${r.emoji} ${r.count}',
-                    style: DesignType.cond(
-                      fontSize: 13,
-                      color: r.mine ? AssistjeDesign.ink : t.ink,
+                    child: Text(
+                      '${r.emoji} ${r.count}',
+                      style: DesignType.cond(
+                        fontSize: 13,
+                        color: r.mine ? AssistjeDesign.ink : t.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -525,7 +536,11 @@ class _LightReactions extends StatelessWidget {
 
 /// Waar gaat de regel over? De kop van de sheet ("12' Bram Visser"), zodat
 /// die niet los van zijn gebeurtenis staat (`feedLabel` in de PWA).
-String liveFeedLabel(AppLocalizations l10n, LiveFeedItem item) {
+String liveFeedLabel(
+  AppLocalizations l10n,
+  LiveFeedItem item, {
+  String sport = '',
+}) {
   final minute = "${item.minute}'";
   switch (item.kind) {
     case LiveFeedKind.goal:
@@ -537,7 +552,7 @@ String liveFeedLabel(AppLocalizations l10n, LiveFeedItem item) {
       return '$minute ${item.card!.player ?? ''}';
     case LiveFeedKind.moment:
       final moment = item.moment!;
-      final label = moment.label.isEmpty ? moment.type : moment.label;
+      final label = liveMomentText(l10n, sport, moment.type, moment.label);
       final player = moment.player;
       return player == null || player.isEmpty
           ? '$minute $label'
@@ -567,7 +582,7 @@ class _PressableRowState extends State<_PressableRow> {
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    return GestureDetector(
+    return TapArea(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _set(true),
       onTapUp: (_) => _set(false),
@@ -649,7 +664,7 @@ class LiveItemSheet extends StatelessWidget {
           Row(
             children: [
               for (var i = 0; i < emoji.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
+                if (i > 0) const SizedBox(width: 4),
                 Expanded(
                   child: _EmojiSticker(emoji: emoji[i], mine: emoji[i] == mine),
                 ),
@@ -708,7 +723,7 @@ class _EmojiSticker extends StatelessWidget {
       label: l10n.liveReactWith(emoji),
       onTap: pick,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         key: ValueKey('live-emoji-$emoji'),
         behavior: HitTestBehavior.opaque,
         onTap: pick,

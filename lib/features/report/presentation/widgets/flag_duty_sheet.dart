@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -99,7 +100,7 @@ class _FlagDutyFormState extends State<FlagDutyForm> {
   }
 
   Future<void> _save() async {
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     // Alleen beurten met een naam: een half ingevulde rij is nog geen
     // toewijzing.
     final sent = <int>[];
@@ -261,6 +262,7 @@ class _ShiftCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Semantics(
+                  container: true,
                   header: true,
                   child: Text(
                     (first
@@ -296,7 +298,6 @@ class _ShiftCard extends StatelessWidget {
                       width: 120,
                       child: Semantics(
                         label: l10n.reportFlagFromMinute,
-                        textField: true,
                         child: TextField(
                           key: ValueKey('report-flag-minute-$index'),
                           controller: draft.minute,
@@ -312,14 +313,18 @@ class _ShiftCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                 ],
-                SettingsFieldLabel(personLabel),
-                AppSelectField<String>(
-                  key: ValueKey('report-flag-person-$index'),
-                  value: pool.any((c) => c.key == draft.key) ? draft.key : null,
-                  hint: l10n.reportFlagChoose,
-                  sheetTitle: personLabel,
-                  options: _options(l10n),
-                  onChanged: onPerson,
+                SettingsFieldLabel(
+                  personLabel,
+                  field: AppSelectField<String>(
+                    key: ValueKey('report-flag-person-$index'),
+                    value: pool.any((c) => c.key == draft.key)
+                        ? draft.key
+                        : null,
+                    hint: l10n.reportFlagChoose,
+                    sheetTitle: personLabel,
+                    options: _options(l10n),
+                    onChanged: onPerson,
+                  ),
                 ),
                 // De veldfout klein eronder, in dangerText (nooit het rood
                 // van het thema).

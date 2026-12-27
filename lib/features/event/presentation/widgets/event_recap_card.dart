@@ -191,11 +191,12 @@ class _RecapSticker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final word = switch (recap.result) {
+    final result = switch (recap.result) {
       RecapResult.win => l10n.recapWin,
       RecapResult.draw => l10n.recapDraw,
       RecapResult.loss => l10n.recapLoss,
     };
+    final word = [result, ?recap.shootoutLine(l10n)].join(' · ');
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(

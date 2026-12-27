@@ -44,7 +44,12 @@ class LiveClockControls extends StatefulWidget {
     required this.run,
     required this.busy,
     this.isCup = false,
+    this.stopFines,
   });
+
+  /// What to say about the automatic fines for this score, asked right before
+  /// the whistle; `null` = there are none.
+  final Future<String?> Function()? stopFines;
 
   final LiveMatch match;
   final DateTime now;
@@ -62,6 +67,8 @@ class LiveClockControls extends StatefulWidget {
 }
 
 class _LiveClockControlsState extends State<LiveClockControls> {
+  /// Looking up [LiveClockControls.stopFines] before the question appears.
+  bool _asking = false;
   bool _lateStart = false;
   int _startMinute = 0;
   int? _nextMinute;
@@ -101,7 +108,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final minute = _startMinute;
     final ok = await confirmLive(
       context,
-      title: l10n.liveConfirmStartTitle,
+      title: l10n.liveConfirmStartTitle(_match.sport),
       message: minute > 0
           ? l10n.liveConfirmStartFrom(minute)
           : l10n.liveConfirmStartBody,
@@ -146,13 +153,26 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     if (mounted) setState(() => _nextMinute = null);
   }
 
+  /// A tied cup match: extra time or a shootout may follow the whistle.
+  bool get _mayContinue =>
+      _match.event.competition == 'cup' &&
+      (_match.event.homeScore ?? 0) == (_match.event.awayScore ?? 0) &&
+      _match.rules.hasShootout;
+
   Future<void> _stop() async {
     final l10n = AppLocalizations.of(context);
     if (widget.busy) return;
+    setState(() => _asking = true);
+    final fines = await widget.stopFines?.call();
+    if (!mounted) return;
+    setState(() => _asking = false);
     final ok = await confirmLive(
       context,
       title: l10n.liveConfirmStopTitle,
-      message: l10n.liveConfirmStopBody,
+      message: [
+        _mayContinue ? l10n.liveConfirmStopBodyTied : l10n.liveConfirmStopBody,
+        ?fines,
+      ].join('\n\n'),
       confirmLabel: l10n.liveConfirmStopLabel,
     );
     if (!ok || !mounted) return;
@@ -269,12 +289,15 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     if (widget.busy) return;
     final ok = await confirmLive(
       context,
-      title: l10n.liveConfirmShootoutTitle,
+      title: l10n.liveConfirmShootoutTitle(_match.sport),
       message: l10n.liveConfirmShootoutBody,
       confirmLabel: l10n.liveConfirmShootoutLabel,
     );
     if (!ok || !mounted) return;
-    await widget.run(_c.startShootout, errorTitle: l10n.liveShootoutError);
+    await widget.run(
+      _c.startShootout,
+      errorTitle: l10n.liveShootoutError(_match.sport),
+    );
   }
 
   String _nextLabel(AppLocalizations l10n, LivePeriodNames names) {
@@ -325,7 +348,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             spacing: 10,
             runSpacing: 10,
             children: [
-              Semantics(label: label, textField: true, child: minute),
+              Semantics(label: label, child: minute),
               button,
             ],
           ),
@@ -418,7 +441,11 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
 
-    final names = LivePeriodNames.of(l10n, _match.rules);
+    final names = LivePeriodNames.of(
+      l10n,
+      _match.rules,
+      period: _match.clock.period,
+    );
     final clock = _clock;
     final now = widget.now;
     final busy = widget.busy;
@@ -444,13 +471,14 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           LiveNotice(
             key: const ValueKey('live-kickoff-passed'),
             text: l10n.liveKickoffPassed(
+              _match.sport,
               DateFormat('HH:mm', 'nl').format(startsAt.toLocal()),
             ),
           ),
         _MainButton(
           key: const ValueKey('live-start'),
           label: names.part.isEmpty
-              ? l10n.liveStartMatch
+              ? l10n.liveStartMatch(_match.sport)
               : l10n.liveStartFirst(names.part),
           icon: PhosphorIconsFill.play,
           background: t.primary,
@@ -466,30 +494,19 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             spacing: 10,
             runSpacing: 6,
             children: [
-              Text(
-                l10n.liveFromMinute.toUpperCase(),
-                style: SettingsFieldLabel.boardStyle(context),
+              ExcludeSemantics(
+                child: Text(
+                  l10n.liveFromMinute.toUpperCase(),
+                  style: SettingsFieldLabel.boardStyle(context),
+                ),
               ),
-              LiveMinuteField(
-                key: const ValueKey('live-start-minute'),
-                value: _startMinute,
-                onChanged: (v) => setState(() => _startMinute = v),
-              ),
-            ],
-          )
-        else if (_lateStart)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                l10n.liveFromMinute,
-                style: TextStyle(fontSize: 13, color: t.muted),
-              ),
-              const SizedBox(width: 8),
-              LiveMinuteField(
-                key: const ValueKey('live-start-minute'),
-                value: _startMinute,
-                onChanged: (v) => setState(() => _startMinute = v),
+              Semantics(
+                label: l10n.liveFromMinute,
+                child: LiveMinuteField(
+                  key: const ValueKey('live-start-minute'),
+                  value: _startMinute,
+                  onChanged: (v) => setState(() => _startMinute = v),
+                ),
               ),
             ],
           )
@@ -524,7 +541,18 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                 : LiveTone.secondary,
             onPressed: busy ? null : () => _pause(names, overdue: overdue),
           )
-        else
+        else if (clock.isPaused && hasNextPart) ...[
+          // The next part is what you came for; resuming this one is only for
+          // a break tapped too early.
+          _nextPart(names),
+          // Not between regular time and extra time: that half is over.
+          if (!_inExtraTime(names) || clock.currentPeriod > _regular(names))
+            _correction(
+              key: const ValueKey('live-resume'),
+              label: l10n.liveNotBreakYet(names.breakLabel.toLowerCase()),
+              onTap: busy ? null : () => _run(_c.resume),
+            ),
+        ] else
           _MainButton(
             key: const ValueKey('live-resume'),
             label: l10n.liveResume,
@@ -534,7 +562,6 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             tone: LiveTone.secondary,
             onPressed: busy ? null : () => _run(_c.resume),
           ),
-        if (clock.isPaused && hasNextPart) _nextPart(names),
         if (overtime)
           LiveNotice(
             key: const ValueKey('live-overtime'),
@@ -549,7 +576,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           // Danger is nooit vol rood; na een half uur te lang draagt de
           // melding erboven de urgentie.
           tone: LiveTone.danger,
-          onPressed: busy ? null : _stop,
+          onPressed: busy || _asking ? null : _stop,
         ),
         _correction(
           key: const ValueKey('live-clock-set'),
@@ -564,76 +591,49 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           ),
       ]);
     } else {
-      sections.add(_endedBoard(names));
+      // What comes next goes first, corrections below it.
       if (_match.canDecide(isCup: widget.isCup)) {
         sections.add(
           Column(
             key: const ValueKey('live-decide'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ...[const StickerDivider(), const SizedBox(height: 12)],
               Text(
                 l10n.liveDecidePrompt,
                 style: TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
               ),
               const SizedBox(height: 10),
-              // Wrap: bij grote tekst onder elkaar in plaats van afgekapt.
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final buttons = [
-                    if (_match.canStartExtraTime(isCup: widget.isCup))
-                      LiveButton(
-                        key: const ValueKey('live-extra-time'),
-                        label: l10n.liveExtraTime,
-                        icon: const Glyph(GlyphName.timer, size: 18),
-                        background: t.sunken,
-                        foreground: t.inkSoft,
-                        tone: LiveTone.secondary,
-                        expand: true,
-                        onPressed: busy ? null : () => _extraTime(names),
-                      ),
-                    LiveButton(
-                      key: const ValueKey('live-shootout-start'),
-                      label: l10n.liveShootout,
-                      icon: const AppIcon(
-                        PhosphorIconsDuotone.soccerBall,
-                        size: 16,
-                      ),
-                      background: t.primary,
-                      foreground: t.primaryContrast,
-                      tone: LiveTone.primary,
-                      expand: true,
-                      onPressed: busy ? null : _shootout,
-                    ),
-                  ];
-                  final stacked =
-                      MediaQuery.textScalerOf(context).scale(14) > 20 ||
-                      constraints.maxWidth < 280;
-                  if (stacked) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < buttons.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 10),
-                          buttons[i],
-                        ],
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      for (var i = 0; i < buttons.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        Expanded(child: buttons[i]),
-                      ],
-                    ],
-                  );
-                },
+              // Under each other: side by side "Strafschoppen" does not fit on
+              // a phone.
+              if (_match.canStartExtraTime(isCup: widget.isCup)) ...[
+                LiveButton(
+                  key: const ValueKey('live-extra-time'),
+                  label: l10n.liveExtraTime,
+                  icon: const Glyph(GlyphName.timer, size: 18),
+                  background: t.sunken,
+                  foreground: t.inkSoft,
+                  tone: LiveTone.secondary,
+                  expand: true,
+                  onPressed: busy ? null : () => _extraTime(names),
+                ),
+                const SizedBox(height: 10),
+              ],
+              LiveButton(
+                key: const ValueKey('live-shootout-start'),
+                label: l10n.liveShootout(_match.sport),
+                background: t.primary,
+                foreground: t.primaryContrast,
+                tone: LiveTone.primary,
+                expand: true,
+                onPressed: busy ? null : _shootout,
               ),
+              const SizedBox(height: 14),
+              const StickerDivider(),
             ],
           ),
         );
       }
+      sections.add(_endedBoard(names));
     }
 
     return Padding(
@@ -724,7 +724,7 @@ class _LabeledMinute extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       ExcludeSemantics(child: SettingsFieldLabel(label)),
-      Semantics(label: label, textField: true, child: child),
+      Semantics(label: label, child: child),
     ],
   );
 }

@@ -42,12 +42,18 @@ class LivePeriodNames {
     required this.minutes,
   });
 
-  factory LivePeriodNames.of(AppLocalizations l10n, LiveRules rules) {
+  factory LivePeriodNames.of(
+    AppLocalizations l10n,
+    LiveRules rules, {
+    required int period,
+  }) {
     final periods = rules.periods;
     final count = periods?.count ?? 1;
     return LivePeriodNames(
       part: (periods?.label ?? '').toLowerCase(),
-      breakLabel: count == 2 ? l10n.liveBreak : l10n.livePause,
+      // Halfway is "rust", also with four quarters. In the last part the clock
+      // can still stop, but that is a pause.
+      breakLabel: period * 2 == count ? l10n.liveBreak : l10n.livePause,
       count: count,
       minutes: periods?.minutes,
     );
@@ -65,13 +71,49 @@ class LivePeriodNames {
 
 /// De uitslag-toevoeging voluit: `n.v.` → "na verlenging", `4–3 n.s.` →
 /// "4–3 na strafschoppen" (zoals het scorebord in de PWA); `null` zonder.
-String? liveResultSuffixText(AppLocalizations l10n, String? suffix) {
+String? liveResultSuffixText(
+  AppLocalizations l10n,
+  String? suffix, {
+  String sport = '',
+}) {
   if (suffix == null || suffix.trim().isEmpty) return null;
   if (suffix == 'n.v.') return l10n.liveAfterExtraTime;
   if (suffix.endsWith(' n.s.')) {
-    return l10n.liveAfterShootout(suffix.substring(0, suffix.length - 5));
+    return l10n.liveAfterShootout(
+      sport,
+      suffix.substring(0, suffix.length - 5),
+    );
   }
   return suffix;
+}
+
+/// The name of a moment (or of its type without a name). An older server says
+/// "Penalty gemist" for every sport; a newer one uses the word of the sport.
+String liveMomentText(
+  AppLocalizations l10n,
+  String sport,
+  String type,
+  String label,
+) => label.isEmpty
+    ? type
+    : label.replaceFirst('Penalty', l10n.livePenalty(sport));
+
+/// Which part is being played: "2e helft", "Rust" while the clock stands
+/// still, "1e verlenging" after the [regular] parts. `null` when the sport or
+/// the server does not say.
+String? livePeriodLabel(
+  AppLocalizations l10n, {
+  required int period,
+  required int regular,
+  required String? part,
+  required bool running,
+}) {
+  if (regular <= 0) return null;
+  // Halfway is "rust", also with four quarters.
+  if (!running) return period * 2 == regular ? l10n.liveBreak : l10n.livePause;
+  if (period > regular) return l10n.liveExtraPeriod(period - regular);
+  if (part == null || part.isEmpty) return null;
+  return l10n.livePeriodOrdinal(period, part.toLowerCase());
 }
 
 /// Kleur van een kaart, op de soort uit de API (geel, rood, groen); een
@@ -149,48 +191,16 @@ Future<bool> confirmLive(
   required String confirmLabel,
   bool destructive = false,
 }) async {
-  final ok = await showAppSheet<bool>(
-    context: context,
+  return showConfirmDialog(
+    context,
     title: title,
-    builder: (sheetContext) {
-      final l10n = AppLocalizations.of(sheetContext);
-      final t = AssistjeTokens.of(sheetContext);
-      return Column(
-        key: const ValueKey('live-confirm'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(message, style: TextStyle(fontSize: 15, color: t.inkSoft)),
-          const SizedBox(height: 20),
-          if (destructive)
-            LiveButton(
-              key: const ValueKey('live-confirm-ok'),
-              label: confirmLabel,
-              onPressed: () => Navigator.of(sheetContext).pop(true),
-              background: StatusColors.red600,
-              foreground: Colors.white,
-              tone: LiveTone.danger,
-              expand: true,
-            )
-          else
-            PrimaryButton(
-              key: const ValueKey('live-confirm-ok'),
-              label: confirmLabel,
-              onPressed: () => Navigator.of(sheetContext).pop(true),
-              expand: true,
-            ),
-          const SizedBox(height: 8),
-          SecondaryButton(
-            key: const ValueKey('live-confirm-cancel'),
-            label: l10n.liveCancel,
-            onPressed: () => Navigator.of(sheetContext).pop(false),
-            expand: true,
-          ),
-        ],
-      );
-    },
+    message: message,
+    confirmLabel: confirmLabel,
+    cancelLabel: AppLocalizations.of(context).liveCancel,
+    destructive: destructive,
+    cancelKey: const ValueKey('live-confirm-cancel'),
+    confirmKey: const ValueKey('live-confirm-ok'),
   );
-  return ok ?? false;
 }
 
 /// Een klein getalveld voor een minuut (0–[max]).
@@ -371,7 +381,7 @@ class LiveNotice extends StatelessWidget {
     if (onTap == null) return box;
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: box,

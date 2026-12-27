@@ -38,6 +38,7 @@ _LiveState _$LiveStateFromJson(Map<String, dynamic> json) => _LiveState(
           ?.map((e) => (e as num).toInt())
           .toList() ??
       const <int>[],
+  regularPeriods: (json['regular_periods'] as num?)?.toInt() ?? 0,
   resultSuffix: json['result_suffix'] as String?,
 );
 
@@ -50,6 +51,7 @@ Map<String, dynamic> _$LiveStateToJson(_LiveState instance) =>
       'ended_at': instance.endedAt?.toIso8601String(),
       'period': instance.period,
       'period_ends': instance.periodEnds,
+      'regular_periods': instance.regularPeriods,
       'result_suffix': instance.resultSuffix,
     };
 
@@ -122,6 +124,9 @@ _AgendaEvent _$AgendaEventFromJson(Map<String, dynamic> json) => _AgendaEvent(
   carpool: json['carpool'] == null
       ? null
       : AgendaCarpool.fromJson(json['carpool'] as Map<String, dynamic>),
+  fineWarning: json['fine_warning'] == null
+      ? null
+      : FineWarning.fromJson(json['fine_warning'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AgendaEventToJson(_AgendaEvent instance) =>
@@ -154,6 +159,7 @@ Map<String, dynamic> _$AgendaEventToJson(_AgendaEvent instance) =>
       'is_home': instance.isHome,
       'opponent_logo': instance.opponentLogo,
       'carpool': instance.carpool?.toJson(),
+      'fine_warning': instance.fineWarning?.toJson(),
     };
 
 const _$EventTypeEnumMap = {

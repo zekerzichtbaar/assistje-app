@@ -27,6 +27,7 @@ class LiveScoreboard extends StatelessWidget {
     required this.match,
     required this.now,
     required this.onToggleFollow,
+    this.lead = const [],
     this.footer = const [],
     this.teamName,
     this.logoUrl,
@@ -38,7 +39,11 @@ class LiveScoreboard extends StatelessWidget {
   final DateTime now;
   final VoidCallback? onToggleFollow;
 
-  /// Extra secties onder de stand (klokbediening, "Gebeurtenis").
+  /// Directly under the score: what you need during the match ("Gebeurtenis"
+  /// and the clock for who keeps it, the shootout for everyone).
+  final List<Widget> lead;
+
+  /// Extra secties onder de stand (delen).
   final List<Widget> footer;
 
   /// Het eigen team op het veld: de naam als de wedstrijd geen ploegnamen
@@ -71,11 +76,20 @@ class LiveScoreboard extends StatelessWidget {
     final kickoff = startsAt == null
         ? '–'
         : DateFormat('HH:mm').format(startsAt.toLocal());
-    final below = !inPlay && hasScore
-        ? liveResultSuffixText(l10n, clock.resultSuffix)
+    final below = inPlay
+        ? livePeriodLabel(
+            l10n,
+            period: clock.currentPeriod,
+            regular: clock.regularPeriods,
+            part: match.rules.periods?.label,
+            running: clock.running,
+          )
+        : hasScore
+        ? liveResultSuffixText(l10n, clock.resultSuffix, sport: match.sport)
         : null;
 
     final sections = [
+      ...lead,
       if (inPlay) _LightWatchRow(match: match, onToggleFollow: onToggleFollow),
       ...footer,
     ];
@@ -98,7 +112,7 @@ class LiveScoreboard extends StatelessWidget {
               ? clock.mmssAt(now)
               : hasScore
               ? l10n.agendaB4Final
-              : kickoffWord ?? l10n.agendaB4Kickoff,
+              : kickoffWord ?? l10n.agendaB4Kickoff(match.sport),
           below: below,
           sets: [
             for (final set in event.sets) '${set.homePoints}-${set.awayPoints}',
@@ -143,7 +157,7 @@ class _FollowButton extends StatelessWidget {
       toggled: following,
       child: AppButtonBase(
         key: const ValueKey('live-follow'),
-        label: l10n.liveFollowOff,
+        label: following ? l10n.liveFollowOn : l10n.liveFollowOff,
         icon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

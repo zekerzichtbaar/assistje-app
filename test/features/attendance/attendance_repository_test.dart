@@ -335,8 +335,9 @@ void main() {
     });
 
     test('training of wedstrijd: staf telt niet mee', () {
-      expect(build('training').staffPresent, 0);
-      expect(build('match').staffPresent, 0);
+      expect(build('activity').staffCounts, isTrue);
+      expect(build('training').staffCounts, isFalse);
+      expect(build('match').staffCounts, isFalse);
     });
   });
 }

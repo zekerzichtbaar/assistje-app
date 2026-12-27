@@ -152,6 +152,9 @@ abstract class EventGoal with _$EventGoal {
     String? scorer,
     String? scorerAvatar,
     String? assist,
+
+    /// An own goal by the opponent: ours, but nobody here scored it.
+    @Default(false) bool opponentOwnGoal,
   }) = _EventGoal;
 
   factory EventGoal.fromJson(Map<String, dynamic> json) =>
@@ -310,6 +313,33 @@ abstract class FlagDuty with _$FlagDuty {
       _$FlagDutyFromJson(json);
 }
 
+/// The points of one set.
+@freezed
+abstract class EventSet with _$EventSet {
+  const factory EventSet({
+    @Default(0) int homePoints,
+    @Default(0) int awayPoints,
+  }) = _EventSet;
+
+  factory EventSet.fromJson(Map<String, dynamic> json) =>
+      _$EventSetFromJson(json);
+}
+
+/// Who still has to answer and can get a nudge from Daan.
+@freezed
+abstract class EventNudge with _$EventNudge {
+  const factory EventNudge({
+    /// Open players with an account; the others get nothing.
+    @Default(0) int reachable,
+
+    /// Not again before this moment; `null`: now is fine.
+    DateTime? nextAt,
+  }) = _EventNudge;
+
+  factory EventNudge.fromJson(Map<String, dynamic> json) =>
+      _$EventNudgeFromJson(json);
+}
+
 /// Het event-detail (`GET teams/{team}/events/{event}`). Alleen de velden
 /// die de app toont; onbekende sleutels worden genegeerd.
 @freezed
@@ -337,6 +367,10 @@ abstract class EventDetail with _$EventDetail {
     String? opponentLogo,
     int? homeScore,
     int? awayScore,
+
+    /// Points per set for a sport played in sets; [homeScore] and [awayScore]
+    /// are sets won then.
+    @Default(<EventSet>[]) List<EventSet> sets,
     DateTime? cancelledAt,
     LiveState? live,
     @JsonKey(unknownEnumValue: AttendanceStatus.pending)
@@ -350,10 +384,16 @@ abstract class EventDetail with _$EventDetail {
     @JsonKey(unknownEnumValue: AttendanceStatus.pending)
     AttendanceStatus? myStatus,
     String? myReason,
+
+    /// The deadline and the fine, as long as you have not answered.
+    FineWarning? fineWarning,
     @Default(false) bool canRsvp,
     @Default(false) bool canChange,
     @Default(AttendanceCounts()) AttendanceCounts counts,
     @Default(AttendanceCounts()) AttendanceCounts playerCounts,
+
+    /// Trainer only: who Daan can nudge. `null` with an older server.
+    EventNudge? nudge,
     @Default(<EventPlayer>[]) List<EventPlayer> players,
     @Default(false) bool hasLineup,
     @Default(false) bool lineupShared,

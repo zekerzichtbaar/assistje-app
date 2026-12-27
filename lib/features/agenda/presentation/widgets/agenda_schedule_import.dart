@@ -32,7 +32,7 @@ Future<void> openScheduleImport(
     context,
     teamId: membership.team.id,
     federation: FederationImport.fromSport(membership.sport),
-    onPlan: () => unawaited(router.push(AppRoutes.schedule)),
+    onPlan: () => unawaited(router.push(AppRoutes.scheduleMatch)),
   );
 }
 
@@ -145,92 +145,91 @@ class _AgendaScheduleSignpostState extends ConsumerState<AgendaScheduleSignpost>
       buttonLabel = l10n.agendaScheduleAdd;
     }
 
-    return Container(
+    return Padding(
       key: const ValueKey('agenda-schedule-signpost'),
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(AssistjeTokens.radius2xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                margin: const EdgeInsets.only(top: 2),
-                decoration: BoxDecoration(
-                  color: t.raised,
-                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
+      padding: const EdgeInsets.only(bottom: 6),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  margin: const EdgeInsets.only(top: 2),
+                  decoration: BoxDecoration(
+                    color: t.raised,
+                    borderRadius: BorderRadius.circular(
+                      AssistjeTokens.radiusXl,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIcon(
+                    PhosphorIconsDuotone.trophy,
+                    size: 24,
+                    color: t.muted,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: AppIcon(
-                  PhosphorIconsDuotone.trophy,
-                  size: 24,
-                  color: t.muted,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.agendaSignpostEyebrow.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                        color: t.muted,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.agendaSignpostEyebrow.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                          color: t.muted,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
+                      const SizedBox(height: 2),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: t.ink,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      body,
-                      style: TextStyle(fontSize: 14, color: t.inkSoft),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        body,
+                        style: TextStyle(fontSize: 14, color: t.inkSoft),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (request == ScheduleRequestState.pending)
-            Text(
-              l10n.scheduleRequestPending,
-              key: const ValueKey('agenda-schedule-pending'),
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: t.inkSoft,
-              ),
-            )
-          else
-            PrimaryButton(
-              key: const ValueKey('agenda-schedule-signpost-button'),
-              label: buttonLabel,
-              expand: true,
-              onPressed: requesting
-                  ? null
-                  : request != null
-                  ? () => requestSchedule(widget.membership.team.id)
-                  : () => openScheduleImport(context, widget.membership),
+              ],
             ),
-          if (request != null) _PlanSelfLink(),
-        ],
+            const SizedBox(height: 12),
+            if (request == ScheduleRequestState.pending)
+              Text(
+                l10n.scheduleRequestPending,
+                key: const ValueKey('agenda-schedule-pending'),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: t.inkSoft,
+                ),
+              )
+            else
+              PrimaryButton(
+                key: const ValueKey('agenda-schedule-signpost-button'),
+                label: buttonLabel,
+                expand: true,
+                onPressed: requesting
+                    ? null
+                    : request != null
+                    ? () => requestSchedule(widget.membership.team.id)
+                    : () => openScheduleImport(context, widget.membership),
+              ),
+            if (request != null) _PlanSelfLink(),
+          ],
+        ),
       ),
     );
   }
@@ -329,7 +328,7 @@ class _PlanSelfLink extends StatelessWidget {
       child: Center(
         child: TextButton(
           key: const ValueKey('agenda-plan-self'),
-          onPressed: () => unawaited(context.push(AppRoutes.schedule)),
+          onPressed: () => unawaited(context.push(AppRoutes.scheduleMatch)),
           style: TextButton.styleFrom(foregroundColor: t.inkSoft),
           child: Text(
             AppLocalizations.of(context).agendaPlanSelf,

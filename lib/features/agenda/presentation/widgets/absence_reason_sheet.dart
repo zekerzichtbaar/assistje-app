@@ -34,12 +34,15 @@ String absenceReasonSubtitle(
 /// [forName]: de trainer meldt iemand anders af. Dan is de reden optioneel
 /// ("Zonder reden afmelden" geeft een lege tekst terug), en staan "Te laat
 /// afgemeld" en "Niet komen opdagen" erbij.
+///
+/// [initial]: the reason given just before, when saving it failed.
 Future<String?> showAbsenceReasonSheet(
   BuildContext context, {
   required AttendanceStatus status,
   String? error,
   String? subtitle,
   String? forName,
+  String? initial,
 }) {
   final l10n = AppLocalizations.of(context);
 
@@ -55,7 +58,11 @@ Future<String?> showAbsenceReasonSheet(
       padding: const EdgeInsets.only(left: 22, right: 22),
       child: DaanBubble(
         key: const ValueKey('reason-daan'),
-        title: forName != null ? l10n.reasonDaanSaysOther : l10n.reasonDaanSays,
+        title: forName != null
+            ? l10n.reasonDaanSaysOther
+            : status == AttendanceStatus.nonplay
+            ? l10n.reasonDaanSaysNonplay
+            : l10n.reasonDaanSays,
         size: 104,
         alignment: MainAxisAlignment.end,
       ),
@@ -65,12 +72,18 @@ Future<String?> showAbsenceReasonSheet(
       title: title,
       subtitle: subtitle,
       optional: forName != null,
+      submitLabel: status == AttendanceStatus.nonplay
+          ? l10n.reasonSubmitNonplay
+          : l10n.reasonSubmit,
+      initial: initial,
     ),
   );
 }
 
 class _AbsenceReasonForm extends StatefulWidget {
   const _AbsenceReasonForm({
+    required this.submitLabel,
+    this.initial,
     this.error,
     this.title,
     this.subtitle,
@@ -78,6 +91,8 @@ class _AbsenceReasonForm extends StatefulWidget {
   });
 
   final String? error;
+  final String submitLabel;
+  final String? initial;
 
   /// De trainer voor een ander: de reden mag leeg blijven.
   final bool optional;
@@ -91,7 +106,7 @@ class _AbsenceReasonForm extends StatefulWidget {
 }
 
 class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initial);
 
   /// De gekozen snelle reden; zelf typen haalt hem weg.
   String? _chosen;
@@ -135,6 +150,7 @@ class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
 
+    final perRow = largeText(context) ? 1 : 2;
     final quick = [
       (l10n.reasonQuickInjury, GlyphName.injury),
       (l10n.reasonQuickWork, GlyphName.clipboard),
@@ -153,10 +169,13 @@ class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
       key: ValueKey('reason-quick-${q.$1}'),
       label: q.$1,
       glyph: q.$2,
-      chosen: _chosen == q.$1,
+      chosen: _reason == q.$1,
       onTap: () => _choose(q.$1),
     );
 
+    // One button that says what it does: a second one under it fell off a
+    // small screen.
+    final skip = widget.optional && _reason == null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,7 +213,7 @@ class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
               ),
             ),
           ),
-        for (var row = 0; row < quick.length; row += 2)
+        for (var row = 0; row < quick.length; row += perRow)
           Padding(
             padding: EdgeInsets.only(top: row == 0 ? 0 : 10),
             child: IntrinsicHeight(
@@ -202,58 +221,59 @@ class _AbsenceReasonFormState extends State<_AbsenceReasonForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: chip(quick[row])),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: row + 1 < quick.length
-                        ? chip(quick[row + 1])
-                        : const SizedBox.shrink(),
-                  ),
+                  if (perRow == 2) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: row + 1 < quick.length
+                          ? chip(quick[row + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         const SizedBox(height: 16),
-        Text(
-          l10n.reasonOwnLabel.toUpperCase(),
-          style: DesignType.cond(
-            fontSize: 13,
-            color: t.ink,
-            letterSpacing: 13 * 0.06,
+        NamedField(
+          name: l10n.reasonOwnLabel,
+          title: Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              l10n.reasonOwnLabel.toUpperCase(),
+              style: DesignType.cond(
+                fontSize: 13,
+                color: t.ink,
+                letterSpacing: 13 * 0.06,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          key: const ValueKey('reason-input'),
-          controller: _controller,
-          maxLength: 120,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(
-            hintText: l10n.reasonOwnHint,
-            counterText: '',
+          field: TextField(
+            key: const ValueKey('reason-input'),
+            controller: _controller,
+            maxLength: 120,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              hintText: l10n.reasonOwnHint,
+              counterText: '',
+            ),
           ),
         ),
         const SizedBox(height: 16),
         AppButtonBase(
           key: const ValueKey('reason-submit'),
-          label: l10n.reasonSubmit,
+          label: skip ? l10n.reasonSkip : widget.submitLabel,
           background: t.primary,
           foreground: t.primaryContrast,
           variant: AppButtonVariant.primary,
           height: 52,
           expand: true,
-          onPressed: _reason == null ? null : _submit,
+          onPressed: skip
+              ? () => Navigator.of(context).pop('')
+              : _reason == null
+              ? null
+              : _submit,
         ),
-        if (widget.optional)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: GhostButton(
-              key: const ValueKey('reason-skip'),
-              label: l10n.reasonSkip,
-              expand: true,
-              onPressed: () => Navigator.of(context).pop(''),
-            ),
-          ),
       ],
     );
   }
@@ -317,7 +337,7 @@ class _ReasonChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: chosen,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: face,

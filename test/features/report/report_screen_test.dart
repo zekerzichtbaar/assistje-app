@@ -4,6 +4,7 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/session/models/team_membership.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/app_theme.dart';
+import 'package:assistje/core/widgets/event_caption.dart';
 import 'package:assistje/features/report/presentation/report_view.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +73,10 @@ void main() {
     );
 
     expect(currentTitle(tester), 'Wedstrijdverslag');
-    expect(_text(tester, 'report-match'), 'VV Vogels 3 - SV Merel 2');
+    expect(
+      tester.widget<EventCaption>(_key('report-match')).text,
+      'VV Vogels 3 - SV Merel 2',
+    );
     expect(_text(tester, 'report-score'), '2 - 1');
     expect(_key('report-sets'), findsNothing);
     expect(_key('report-stats-card'), findsNothing);
@@ -106,12 +110,20 @@ void main() {
     );
 
     await _tap(tester, _key('report-edit-score'));
+    // Eén kant leeg is een vergissing: dat gaat niet naar de server.
     await tester.enterText(_key('report-score-home'), '');
+    await _tap(tester, _key('report-score-save'));
+    expect(
+      find.text('Vul beide kanten in, of laat ze allebei leeg.'),
+      findsOneWidget,
+    );
+    expect(http.requestsTo(ReportFixtures.score), isEmpty);
+    await tester.enterText(_key('report-score-away'), '');
     await _tap(tester, _key('report-score-save'));
 
     expect(http.requestsTo(ReportFixtures.score).single.body, {
       'home_score': null,
-      'away_score': 1,
+      'away_score': null,
     });
     expect(_key('report-score-save'), findsOneWidget);
     expect(find.text('De stand moet tussen 0 en 99 liggen.'), findsOneWidget);
@@ -173,6 +185,16 @@ void main() {
     }
     await tester.pump();
     expect(_text(tester, 'report-sets-filled'), '1 set ingevuld.');
+    // Gelijk of half ingevuld kan niet; Daan noemt de set.
+    await tester.enterText(_key('report-set-2-home'), '25');
+    await _tap(tester, _key('report-sets-save'));
+    expect(find.text('Vul bij set 2 beide kanten in.'), findsOneWidget);
+    await tester.enterText(_key('report-set-2-away'), '25');
+    await _tap(tester, _key('report-sets-save'));
+    expect(find.text('Set 2 kan niet gelijk eindigen.'), findsOneWidget);
+    expect(http.requestsTo(ReportFixtures.sets), isEmpty);
+    await tester.enterText(_key('report-set-2-home'), '');
+    await tester.enterText(_key('report-set-2-away'), '');
     await _tap(tester, _key('report-sets-save'));
 
     final body = http.requestsTo(ReportFixtures.sets).single.body! as Map;
@@ -331,8 +353,8 @@ void main() {
     );
 
     expect(_key('report-flag-card'), findsOneWidget);
-    expect(find.text('Kees Jansen vanaf 0′'), findsOneWidget);
-    expect(find.text('Trainer Tom vanaf 45′'), findsOneWidget);
+    expect(find.text("Kees Jansen vanaf 0'"), findsOneWidget);
+    expect(find.text("Trainer Tom vanaf 45'"), findsOneWidget);
 
     await _tap(tester, _key('report-edit-flag'));
     // Tweede wissel weg, een nieuwe erbij met de gast.
@@ -351,7 +373,7 @@ void main() {
       ],
     });
     expect(_key('report-flag-save'), findsNothing);
-    expect(find.text('Gijs Gast vanaf 60′'), findsOneWidget);
+    expect(find.text("Gijs Gast vanaf 60'"), findsOneWidget);
   });
 
   testWidgets('een toeschouwer kan vlaggen en is herkenbaar in de lijst', (

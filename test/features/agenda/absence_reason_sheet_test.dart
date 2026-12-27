@@ -15,6 +15,7 @@ Future<List<String?>> _open(
   WidgetTester tester, {
   bool dark = false,
   String? subtitle,
+  String? forName,
 }) async {
   final results = <String?>[];
   await tester.pumpWidget(
@@ -34,6 +35,7 @@ Future<List<String?>> _open(
                   context,
                   status: AttendanceStatus.absent,
                   subtitle: subtitle,
+                  forName: forName,
                 ),
               ),
               child: const Text('open'),
@@ -94,6 +96,21 @@ void main() {
         tester.widget<Text>(_key('reason-subtitle')).data,
         'TRAINING · ZATERDAG 12 DECEMBER · 20:00',
       );
+    });
+
+    testWidgets('for someone else the button also works without a reason', (
+      tester,
+    ) async {
+      final results = await _open(tester, forName: 'Sam');
+      expect(find.text('Zonder reden afmelden'), findsOneWidget);
+      await tester.tap(_key('reason-quick-Ziek'));
+      await tester.pumpAndSettle();
+      expect(find.text('Zonder reden afmelden'), findsNothing);
+      await tester.tap(_key('reason-quick-Ziek'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('reason-submit'));
+      await tester.pumpAndSettle();
+      expect(results, ['']);
     });
 
     testWidgets('sheet als sticker: inkrand zonder onderkant, ronding 28', (

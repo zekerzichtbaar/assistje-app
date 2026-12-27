@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -103,7 +104,7 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
 
   Future<void> _read() async {
     final l10n = AppLocalizations.of(context);
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _busy = true;
       _error = null;
@@ -237,7 +238,7 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
                   child: Text(
                     file.name,
                     key: const ValueKey('report-scout-file'),
-                    maxLines: 1,
+                    maxLines: fitLines(context),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
@@ -259,17 +260,19 @@ class _ScoutImportFormState extends State<ScoutImportForm> {
         const SizedBox(height: 16),
         const StickerDivider(),
         const SizedBox(height: 14),
-        SettingsFieldLabel(l10n.reportScoutPaste),
-        TextField(
-          key: const ValueKey('report-scout-text'),
-          controller: _text,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 200000,
-          decoration: InputDecoration(
-            hintText: l10n.reportScoutPasteHint,
-            hintMaxLines: 3,
-            counterText: '',
+        SettingsFieldLabel(
+          l10n.reportScoutPaste,
+          field: TextField(
+            key: const ValueKey('report-scout-text'),
+            controller: _text,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 200000,
+            decoration: InputDecoration(
+              hintText: l10n.reportScoutPasteHint,
+              hintMaxLines: 3,
+              counterText: '',
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -409,19 +412,23 @@ class _ScoutRowTile extends StatelessWidget {
             children: [
               SizedBox(
                 width: 32,
-                child: Text(
-                  row.shirtNumber?.toString() ?? '—',
-                  style: DesignType.wide(
-                    fontSize: 15,
-                    height: 1.3,
-                    color: t.ink,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    row.shirtNumber?.toString() ?? '—',
+                    style: DesignType.wide(
+                      fontSize: 15,
+                      height: 1.3,
+                      color: t.ink,
+                    ),
                   ),
                 ),
               ),
               Expanded(
                 child: Text(
                   row.name,
-                  maxLines: 2,
+                  maxLines: fitLines(context, 2),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,

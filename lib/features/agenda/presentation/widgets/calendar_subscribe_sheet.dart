@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -188,7 +187,7 @@ class _CalendarSubscribeFormState extends ConsumerState<CalendarSubscribeForm> {
         for (final type in data.dutyTypes)
           _FeedRow(
             key: ValueKey('calendar-duty-${type.slug}'),
-            icon: dutyIconFor(type.icon),
+            icon: dutyIconFor(type.icon, type.slug),
             label: type.name,
             description: l10n.agendaCalendarDutyHint(type.name.toLowerCase()),
             checked: _duties.contains(type.slug),
@@ -220,26 +219,11 @@ class _CalendarSubscribeFormState extends ConsumerState<CalendarSubscribeForm> {
           onPressed: url == null ? null : () => _subscribe(url),
         ),
         const SizedBox(height: 8),
-        TextButton(
+        SecondaryButton(
           key: const ValueKey('calendar-copy'),
+          expand: true,
           onPressed: url == null ? null : () => _copy(url),
-          style: TextButton.styleFrom(
-            foregroundColor: t.inkSoft,
-            disabledForegroundColor: t.muted,
-            minimumSize: const Size.fromHeight(44),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            textStyle: const TextStyle(
-              // Een knopstijl erft het lettertype van het thema niet.
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          child: Text(
-            _copied ? l10n.agendaCalendarCopied : l10n.agendaCalendarCopy,
-          ),
+          label: _copied ? l10n.agendaCalendarCopied : l10n.agendaCalendarCopy,
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 8),
@@ -273,32 +257,20 @@ class _FeedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.onFill(
-      context,
-      checked ? AssistjeDesign.chosenPresent : null,
-    );
-
-    // Aangevinkt is een sticker in de "aanwezig"-tint met inkrand en een
-    // vinkje zoals het gekozen RSVP-rondje in de agenda.
-    final background = checked ? AssistjeDesign.chosenPresent : t.raised;
-    const checkFill = AssistjeDesign.grass;
-    const checkEdge = AssistjeDesign.ink;
-    const checkColor = AssistjeDesign.ink;
+    final t = AssistjeTokens.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         toggled: checked,
         button: true,
         child: Material(
-          color: background,
+          color: t.raised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: checked
-                ? const BorderSide(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  )
-                : BorderSide.none,
+            side: const BorderSide(
+              color: AssistjeDesign.ink,
+              width: AssistjeDesign.stickerBorder,
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -338,27 +310,7 @@ class _FeedRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: checked ? checkFill : t.surface,
-                      border: Border.all(
-                        width: 2,
-                        color: checked ? checkEdge : t.line,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: checked
-                        ? const PhosphorIcon(
-                            PhosphorIconsBold.check,
-                            size: 14,
-                            color: checkColor,
-                          )
-                        : null,
-                  ),
+                  StickerCheckBox(value: checked),
                 ],
               ),
             ),

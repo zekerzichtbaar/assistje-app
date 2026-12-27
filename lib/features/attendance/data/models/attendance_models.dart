@@ -119,6 +119,18 @@ abstract class EventAttendance with _$EventAttendance {
       if (r.isGuest) r,
   ];
 
+  /// The players the trainer can put on present in one go: no answer yet, and
+  /// nothing that says they will not be there.
+  List<AttendanceRow> get openPlayers => [
+    for (final r in players)
+      if (r.status == AttendanceStatus.pending &&
+          r.isEditable &&
+          !r.isInjured &&
+          !r.standingAbsent &&
+          r.vacationNote == null)
+        r,
+  ];
+
   /// De breuk: iedereen behalve gasten (die hoeven niet te reageren) —
   /// zelfde getal als op de eventpagina.
   AttendanceCounts get counts => _tally(rows.where((r) => !r.isGuest));
@@ -130,18 +142,19 @@ abstract class EventAttendance with _$EventAttendance {
   AttendanceCounts get playerCounts =>
       _tally(rows.where((r) => !r.isGuest && !r.isStaff && r.position != 'TR'));
 
-  /// Aanwezige staf die bij een activiteit in 'Aanwezig' meetelt, net als op
-  /// de detailpagina; bij andere events 0.
-  int get staffPresent => event.type == 'activity'
-      ? rows
-            .where(
-              (r) =>
-                  !r.isGuest &&
-                  (r.isStaff || r.position == 'TR') &&
-                  r.status == AttendanceStatus.present,
-            )
-            .length
-      : 0;
+  /// Aanwezige staf.
+  int get staffPresent => rows
+      .where(
+        (r) =>
+            !r.isGuest &&
+            (r.isStaff || r.position == 'TR') &&
+            r.status == AttendanceStatus.present,
+      )
+      .length;
+
+  /// Bij een activiteit telt staf mee in 'Aanwezig', net als op de
+  /// detailpagina.
+  bool get staffCounts => event.type == 'activity';
 
   /// Met [row] op [status] gezet (optimistisch).
   EventAttendance withStatus(AttendanceRow row, AttendanceStatus status) =>

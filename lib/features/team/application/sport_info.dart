@@ -1,4 +1,5 @@
 import '../../../core/session/models/team_membership.dart';
+import '../../../l10n/generated/app_localizations.dart';
 
 /// Een linie uit `sport.position_groups` (bv. Keepers, Verdedigers).
 class PositionGroup {
@@ -24,8 +25,17 @@ class SportInfo {
 
   final Map<String, dynamic> raw;
 
-  /// `positions`: code → volledige naam.
+  /// `positions`: code → volledige naam, om uit te kiezen. Een synoniem (bij
+  /// voetbal 'GK' naast 'K') staat er één keer in, zoals op het web.
   Map<String, String> get positions {
+    final seen = <String>{};
+    return {
+      for (final entry in _allPositions.entries)
+        if (seen.add(entry.value)) entry.key: entry.value,
+    };
+  }
+
+  Map<String, String> get _allPositions {
     final value = raw['positions'];
     if (value is! Map) return const {};
     return {
@@ -38,7 +48,7 @@ class SportInfo {
   /// niet kent; `null` zonder positie.
   String? positionLabel(String? code) {
     if (code == null || code.trim().isEmpty) return null;
-    return positions[code] ?? code;
+    return _allPositions[code] ?? code;
   }
 
   /// `position_groups`, in volgorde.
@@ -69,6 +79,11 @@ class SportInfo {
     final value = terms[key];
     return value is String && value.isNotEmpty ? value : null;
   }
+
+  /// The word above the starting time (`terms.kickoff`); an older server does
+  /// not send it, then the app's own word for the sport.
+  String kickoffWord(AppLocalizations l10n) =>
+      term('kickoff') ?? l10n.agendaB4Kickoff('${raw['key'] ?? ''}');
 
   /// Welke veldtekening/bal de sport gebruikt (`field_variant`), of `''`.
   String get fieldVariant {

@@ -3,9 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/models/team_membership.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
@@ -42,6 +44,10 @@ class _LineupViewState extends ConsumerState<LineupView> {
   /// Opgepakte bankspeler (tikken in plaats van slepen).
   int? _pickedId;
 
+  /// Someone tapped an empty position without having a player.
+  bool _playerFirst = false;
+  final _benchKey = GlobalKey();
+
   /// Lopende opslagverzoeken.
   int _saving = 0;
   bool _publishing = false;
@@ -74,6 +80,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
     unawaited(Haptics.success());
     setState(() {
       _selectedSlot = null;
+      _playerFirst = false;
       _pickedId = null;
     });
     unawaited(_save(() => _controller(teamId).place(slotCode, player.id)));
@@ -81,7 +88,15 @@ class _LineupViewState extends ConsumerState<LineupView> {
 
   void _tapSlot(int teamId, String slotCode) {
     final picked = _pickedId;
-    if (picked == null) return;
+    if (picked == null) {
+      // An empty position is the obvious first tap, but it starts below.
+      setState(() {
+        _selectedSlot = null;
+        _playerFirst = true;
+      });
+      showFirstFormError(_benchKey);
+      return;
+    }
     unawaited(Haptics.success());
     setState(() => _pickedId = null);
     unawaited(_save(() => _controller(teamId).place(slotCode, picked)));
@@ -91,6 +106,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
     unawaited(Haptics.light());
     setState(() {
       _selectedSlot = null;
+      _playerFirst = false;
       _pickedId = _pickedId == player.id ? null : player.id;
     });
   }
@@ -139,14 +155,22 @@ class _LineupViewState extends ConsumerState<LineupView> {
     final l10n = AppLocalizations.of(context);
     final again = lineup.isShared;
     unawaited(Haptics.light());
-    final ok = await showAppSheet<bool>(
-      context: context,
+    final ok = await showConfirmDialog(
+      context,
       title: again
           ? l10n.lineupShareAgainConfirmTitle
           : l10n.lineupShareConfirmTitle,
-      builder: (sheetContext) => _ConfirmShare(again: again),
+      message: again
+          ? l10n.lineupShareAgainConfirmBody
+          : l10n.lineupShareConfirmBody,
+      confirmLabel: again
+          ? l10n.lineupShareAgainConfirmYes
+          : l10n.lineupShareConfirmYes,
+      cancelLabel: l10n.lineupShareConfirmNo,
+      cancelKey: const ValueKey('lineup-share-cancel'),
+      confirmKey: const ValueKey('lineup-share-confirm'),
     );
-    if (!(ok ?? false) || !mounted) return;
+    if (!ok || !mounted) return;
     setState(() {
       _publishing = true;
       _selectedSlot = null;
@@ -253,13 +277,23 @@ class _LineupViewState extends ConsumerState<LineupView> {
     };
   }
 
-  /// De regel onder de titel: hoe het met delen staat. Zonder herkenbare
-  /// tegenstander (dan heet de titel alleen "Opstelling") de wedstrijd zelf.
-  Widget? _headerLine(
-    Lineup lineup,
-    FieldChrome chrome, {
-    required String? opponent,
-  }) {
+  /// De wedstrijd onder de titel, zoals op elk scherm van een wedstrijd, en
+  /// als hij gedeeld is hoe het daarmee staat.
+  Widget _header(Lineup lineup, FieldChrome chrome) {
+    final event = lineup.event;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        EventCaption(
+          matchLabel(event.title, event.homeTeam, event.awayTeam),
+          key: const ValueKey('lineup-event-title'),
+        ),
+        ?_sharedLine(lineup, chrome),
+      ],
+    );
+  }
+
+  Widget? _sharedLine(Lineup lineup, FieldChrome chrome) {
     final l10n = AppLocalizations.of(context);
     final style = TextStyle(fontSize: 12, color: chrome.subtle);
     if (lineup.isShared) {
@@ -284,15 +318,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
             : style,
       );
     }
-    if (opponent != null || lineup.event.title.isEmpty) return null;
-    return Text(
-      lineup.event.title,
-      key: const ValueKey('lineup-event-title'),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: style,
-    );
+    return null;
   }
 
   Widget _lineup(TeamMembership membership, Lineup lineup) {
@@ -300,7 +326,11 @@ class _LineupViewState extends ConsumerState<LineupView> {
     final t = AssistjeTokens.of(context);
     final teamId = membership.team.id;
 
-    final painter = fieldPainterFor(lineup.fieldVariant, sticker: true);
+    final painter = fieldPainterFor(
+      lineup.fieldVariant,
+      sticker: true,
+      design: AssistjeDesign.of(context),
+    );
     // Een lichte kop zoals elk scherm, met het veld als sticker eronder
     // (inkrand, net als de wedstrijdkaart).
     final chrome = FieldChrome(
@@ -326,6 +356,8 @@ class _LineupViewState extends ConsumerState<LineupView> {
           ? l10n.lineupHintPlace
           : selectedPlayer != null
           ? l10n.lineupHintCaptain
+          : _playerFirst && bench.isNotEmpty
+          ? l10n.lineupHintPlayerFirst
           : null;
     }
     final names = lineupFirstNames([
@@ -339,7 +371,6 @@ class _LineupViewState extends ConsumerState<LineupView> {
 
     // Titel wit in de topbar; de groene kop loopt door tot boven in beeld,
     // achter de pills langs.
-    final opponent = lineupOpponent(lineup.event, membership.team.name);
     final shared = lineup.isShared;
     final changed = lineup.changedSincePublish;
     final canShare =
@@ -370,12 +401,18 @@ class _LineupViewState extends ConsumerState<LineupView> {
       busy: canEdit && _saving > 0,
     );
     final benchWidget = LineupBench(
+      key: _benchKey,
       bench: bench,
       poolEmpty: lineup.pool.isEmpty && lineup.filled == 0,
       sport: membership.sport,
       canEdit: canEdit,
       pickedId: _pickedId,
       hint: hint,
+      onFillAttendance: canEdit && membership.isTrainer
+          ? () => unawaited(
+              context.push('${AppRoutes.event(widget.eventId)}/attendance'),
+            )
+          : null,
       tip: canEdit ? lineup.benchTip() : null,
       onPick: _pick,
       onDropFromField: (player) => _removePlayer(teamId, lineup, player),
@@ -391,9 +428,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
         : null;
 
     return ShellBar(
-      title: opponent == null
-          ? l10n.screenEventLineup
-          : l10n.lineupTitleVs(opponent),
+      title: l10n.screenEventLineup,
       // Zelfde key als de placeholder (de shell-tests lezen hem).
       titleKey: const Key('placeholder-title'),
       // Delen staat als deelicoon naast de bel (alleen voor wie mag
@@ -418,13 +453,18 @@ class _LineupViewState extends ConsumerState<LineupView> {
       child: Scaffold(
         key: const ValueKey('lineup-screen'),
         body: _stickerBody(
-          headerLine: _headerLine(lineup, chrome, opponent: opponent),
+          headerLine: _header(lineup, chrome),
           // Een nieuwe trainer: eenmalig Daans uitleg boven het veld.
           tip: canEdit && shouldShowScreenTip(ref, ScreenTip.lineup)
               ? DaanTip(
                   key: const ValueKey('lineup-tip'),
                   title: l10n.lineupTipTitle,
-                  text: l10n.lineupTipBody,
+                  text: switch (ref.watch(currentMembershipProvider)) {
+                    final m? when m.sport['supports_live_clock'] == false =>
+                      l10n.lineupTipBodySets,
+                    final m? when m.hasFeature('live') => l10n.lineupTipBody,
+                    _ => l10n.lineupTipBodyNoLive,
+                  },
                   dismissLabel: l10n.screenTipDismiss,
                   onDismiss: _dismissTip,
                   bubbleKey: const ValueKey('lineup-tip-daan'),
@@ -432,7 +472,8 @@ class _LineupViewState extends ConsumerState<LineupView> {
                 )
               : null,
           picker: picker,
-          field: _StickerField(status: fieldStatus, child: field),
+          status: fieldStatus,
+          field: _StickerField(child: field),
           bench: benchWidget,
         ),
       ),
@@ -442,18 +483,23 @@ class _LineupViewState extends ConsumerState<LineupView> {
   /// Bord opstelling: alles 18 van de kant, 14 ertussen, op de grond. Het
   /// veld heeft de verhouding van het bord (350 hoog bij 354 breed) en krimpt
   /// als de bank er anders niet onder past; de ruimte die overblijft valt onder
-  /// de bank. Lager dan [_minFieldHeight] wordt het niet: dan schuift de pagina
-  /// (grote tekst op een klein toestel).
+  /// de bank. Lager dan [_minFieldHeight] wordt het niet: op een telefoon is
+  /// het veld dus hoger dan op het bord, en schuift de pagina als de bank er
+  /// niet onder past.
   Widget _stickerBody({
-    required Widget? headerLine,
+    required Widget headerLine,
     required Widget? tip,
     required Widget? picker,
+    required Widget status,
     required Widget field,
     required Widget bench,
   }) {
     return LayoutBuilder(
       builder: (context, viewport) {
-        final ideal = (viewport.maxWidth - 2 * 18) * 350 / 354;
+        final ideal = math.max(
+          _minFieldHeight,
+          (viewport.maxWidth - 2 * 18) * 350 / 354,
+        );
         return CustomScrollView(
           // Past alles, dan schuift er niets (geen stuiteren onder de
           // vinger die een speler wil slepen).
@@ -466,7 +512,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   18,
-                  ShellInsets.top(context) - 8,
+                  ShellInsets.top(context),
                   18,
                   ShellInsets.bottom(context),
                 ),
@@ -474,17 +520,21 @@ class _LineupViewState extends ConsumerState<LineupView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: ShellInsets.pillTopGap,
-                      ),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: headerLine,
                     ),
                     if (tip != null) ...[tip, const SizedBox(height: 14)],
                     if (picker != null) ...[picker, const SizedBox(height: 14)],
+                    // Above the field, not on it: there it covered a player.
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: status),
+                    ),
+                    const SizedBox(height: 6),
                     Flexible(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: math.min(_minFieldHeight, ideal),
+                          minHeight: _minFieldHeight,
                           maxHeight: ideal,
                         ),
                         // Het veld is een tekening met vaste maten: tekst
@@ -504,17 +554,16 @@ class _LineupViewState extends ConsumerState<LineupView> {
     );
   }
 
-  /// Onder deze hoogte staan de spelers te dicht op elkaar.
-  static const double _minFieldHeight = 230;
+  /// Five players in a row, each 77 high (dot plus name), without covering
+  /// each other. The formations in vogels3 keep a fifth between them.
+  static const double _minFieldHeight = 390;
 }
 
 /// Het veld als eigen sticker (bord Opstelling, licht): inkrand en ronding
-/// 18, zonder schaduw. Rechtsboven, 16 van boven en 14 van de kant, het
-/// statuslabel.
+/// 18, zonder schaduw.
 class _StickerField extends StatelessWidget {
-  const _StickerField({required this.status, required this.child});
+  const _StickerField({required this.child});
 
-  final Widget status;
   final Widget child;
 
   @override
@@ -532,18 +581,15 @@ class _StickerField extends StatelessWidget {
         borderRadius: BorderRadius.circular(
           AssistjeDesign.cardRadius - AssistjeDesign.stickerBorder,
         ),
-        child: Stack(
-          children: [
-            Positioned.fill(child: child),
-            Positioned(top: 16, right: 14, child: IgnorePointer(child: status)),
-          ],
-        ),
+        // Positioned: the page asks for the intrinsic height of the field, which
+        // the LayoutBuilder inside cannot give.
+        child: Stack(children: [Positioned.fill(child: child)]),
       ),
     );
   }
 }
 
-/// Teller en opslagstatus, klein op het veld.
+/// Teller en opslagstatus, klein boven het veld.
 class _FieldStatus extends StatelessWidget {
   const _FieldStatus({
     required this.filled,
@@ -632,65 +678,3 @@ class _FormationPicker extends StatelessWidget {
 }
 
 /// Inhoud van de deel-bevestiging.
-class _ConfirmShare extends StatelessWidget {
-  const _ConfirmShare({required this.again});
-
-  final bool again;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          again
-              ? l10n.lineupShareAgainConfirmBody
-              : l10n.lineupShareConfirmBody,
-          style: TextStyle(fontSize: 15, color: t.inkSoft, height: 1.4),
-        ),
-        const SizedBox(height: 20),
-        PrimaryButton(
-          key: const ValueKey('lineup-share-confirm'),
-          label: again
-              ? l10n.lineupShareAgainConfirmYes
-              : l10n.lineupShareConfirmYes,
-          expand: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-        const SizedBox(height: 8),
-        SecondaryButton(
-          key: const ValueKey('lineup-share-cancel'),
-          label: l10n.lineupShareConfirmNo,
-          expand: true,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-      ],
-    );
-  }
-}
-
-/// De tegenstander van [teamName] in [event], of `null` als niet duidelijk
-/// is welke kant van de wedstrijd het eigen team is. De API geeft bij de
-/// opstelling geen thuis/uit mee, dus op naam ("Valleivogels 3" in
-/// "VRC 2 - Valleivogels 3"); clubprefixen als "VV " mogen ervoor staan.
-String? lineupOpponent(LineupEvent event, String teamName) {
-  String norm(String v) => v.trim().toLowerCase();
-  final team = norm(teamName);
-  if (team.isEmpty) return null;
-  bool isUs(String? side) {
-    if (side == null || side.trim().isEmpty) return false;
-    final n = norm(side);
-    return n == team || n.endsWith(' $team') || team.endsWith(' $n');
-  }
-
-  final home = event.homeTeam?.trim();
-  final away = event.awayTeam?.trim();
-  final weHome = isUs(home);
-  final weAway = isUs(away);
-  if (weHome == weAway) return null; // geen of beide: onduidelijk
-  final other = weHome ? away : home;
-  return other == null || other.isEmpty ? null : other;
-}

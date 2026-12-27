@@ -135,27 +135,47 @@ class _DaanChatState extends State<DaanChat>
           for (final l in widget.lines) l.text.replaceAll('**', ''),
         ].join('\n'),
         excludeSemantics: true,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const PresenterAvatar(presenter: Presenter.daan, size: 46),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: done
+            ? _row(bubbles)
+            // The room for the whole chat is there from the start, so what is
+            // below it (voting) stays put while Daan is typing.
+            : Stack(
                 children: [
-                  for (final (i, b) in bubbles.indexed) ...[
-                    if (i > 0) const SizedBox(height: 5),
-                    b,
-                  ],
-                  const SizedBox(height: 14),
+                  Visibility(
+                    visible: false,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: _row([
+                      for (final line in widget.lines)
+                        _Bubble(tail: false, child: _LineView(line)),
+                    ]),
+                  ),
+                  _row(bubbles),
                 ],
               ),
-            ),
-          ],
-        ),
       );
     },
+  );
+
+  Widget _row(List<Widget> bubbles) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      const PresenterAvatar(presenter: Presenter.daan, size: 46),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, b) in bubbles.indexed) ...[
+              if (i > 0) const SizedBox(height: 5),
+              b,
+            ],
+            const SizedBox(height: 14),
+          ],
+        ),
+      ),
+    ],
   );
 }
 
@@ -242,7 +262,12 @@ class ChatFaces extends StatelessWidget {
           for (final (i, f) in shown.indexed)
             Positioned(
               left: _step * i,
-              child: AppAvatar(name: f.name, imageUrl: f.avatar, size: size),
+              child: AppAvatar(
+                name: f.name,
+                labelled: true,
+                imageUrl: f.avatar,
+                size: size,
+              ),
             ),
         ],
       ),

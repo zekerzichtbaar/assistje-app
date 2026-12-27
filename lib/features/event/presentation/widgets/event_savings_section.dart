@@ -114,7 +114,7 @@ class EventSavingsSection extends StatelessWidget {
     return EventSectionCard(
       key: const ValueKey('event-savings'),
       title: noMoney ? l10n.eventSavingsChecklistTitle : l10n.eventSavingsTitle,
-      child: InkWell(
+      child: TapInk(
         key: const ValueKey('event-savings-pot'),
         onTap: ownOnly ? null : () => onOpen(pot.id),
         child: Padding(
@@ -153,7 +153,7 @@ class EventSavingsSection extends StatelessWidget {
                   children: [
                     Text(
                       headline,
-                      maxLines: 1,
+                      maxLines: fitLines(context),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../agenda/application/agenda_controller.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../fines/application/fines_controller.dart';
+import '../../onboarding/application/onboarding_controller.dart';
 import '../data/models/schedule_models.dart';
 import '../data/schedule_repository.dart';
 
@@ -41,15 +43,24 @@ class ScheduleWriter {
   /// Verwijderen. Geeft de fout terug, of `null`. Het detail wordt bewust
   /// niet ververst (dat zou een 404 geven); het scherm gaat terug naar de
   /// agenda.
-  Future<Object?> delete(int teamId, int eventId) async {
+  Future<Object?> delete(
+    int teamId,
+    int eventId, {
+    bool following = false,
+  }) async {
     try {
-      await _repository.delete(teamId, eventId);
+      await _repository.delete(teamId, eventId, following: following);
     } on Object catch (error) {
       return error;
     }
-    _ref.invalidate(agendaControllerProvider(teamId));
+    _refreshTeam(teamId);
     return null;
   }
+
+  void _refreshTeam(int teamId) => _ref
+    ..invalidate(agendaControllerProvider(teamId))
+    // "Zet de wedstrijden erin" is done with the first match.
+    ..invalidate(onboardingControllerProvider(teamId));
 
   Future<ScheduleOutcome> _run(
     int teamId,
@@ -62,12 +73,14 @@ class ScheduleWriter {
     } on Object catch (error) {
       return (result: null, error: error);
     }
-    _ref.invalidate(agendaControllerProvider(teamId));
+    _refreshTeam(teamId);
     if (eventId != null) {
       final EventKey key = (teamId: teamId, eventId: eventId);
       _ref
         ..invalidate(eventDetailControllerProvider(key))
-        ..invalidate(scheduleEventProvider(key));
+        ..invalidate(scheduleEventProvider(key))
+        // Cancelling, or "not required", makes open fines lapse.
+        ..invalidate(finesControllerProvider(teamId));
     }
     return (result: result, error: null);
   }

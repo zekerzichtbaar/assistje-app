@@ -197,7 +197,7 @@ class EventMotmSection extends StatelessWidget {
                     width: 112,
                     child: Text(
                       byId[r.playerId]?.name ?? '—',
-                      maxLines: 1,
+                      maxLines: fitLines(context),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 14, color: t.inkSoft),
                     ),
@@ -293,7 +293,7 @@ class _DaanAnnouncesState extends State<_DaanAnnounces>
 
   @override
   Widget build(BuildContext context) {
-    final daan = GestureDetector(
+    final daan = TapArea(
       onTap: _again,
       child: const PresenterAvatar(presenter: Presenter.daan, size: 48),
     );
@@ -401,8 +401,6 @@ class _WinnerFaces extends StatelessWidget {
                   name: winners[i].name,
                   imageUrl: winners[i].avatarUrl,
                   size: _size - 4,
-                  // Een inkring zoals de spelers op het veld.
-                  ring: eventStickerInk(context),
                 ),
               ),
             ),
@@ -455,11 +453,6 @@ class _Candidate extends StatelessWidget {
                   AppAvatar(
                     name: candidate.name,
                     imageUrl: candidate.avatarUrl,
-                    ring: mine
-                        ? mine
-                              ? AssistjeDesign.ink
-                              : t.ink
-                        : null,
                   ),
                   if (mine)
                     Positioned(
@@ -477,7 +470,11 @@ class _Candidate extends StatelessWidget {
                             width: AssistjeDesign.stickerBorder,
                           ),
                         ),
-                        child: const Icon(Icons.check, size: 11, color: ink),
+                        child: const Icon(
+                          PhosphorIconsBold.check,
+                          size: 11,
+                          color: ink,
+                        ),
                       ),
                     ),
                 ],
@@ -485,7 +482,7 @@ class _Candidate extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 candidate.name,
-                maxLines: 1,
+                maxLines: fitLines(context),
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(

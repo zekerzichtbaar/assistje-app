@@ -149,20 +149,26 @@ void main() {
       expect(backend.http.requestsTo(_detail).length, greaterThanOrEqualTo(2));
     });
 
-    test('nogmaals je eigen antwoord = terug naar openstaand', () async {
-      final controller = await start((http) {
-        http
-          ..on(_detail, 200, EventFixtures.withMe())
-          ..on(
-            _rsvp,
-            200,
-            ApiFixtures.attendanceResponse(status: 'pending', reason: null),
-          );
-      });
+    test('nogmaals je eigen antwoord doet niets', () async {
+      final controller = await start(
+        (http) => http
+          ..on(_detail, 200, EventFixtures.withMe({'my_status': 'present'}))
+          ..on(_rsvp, 200, ApiFixtures.attendanceResponse()),
+      );
 
-      await controller.rsvp(AttendanceStatus.absent);
+      expect(
+        await controller.rsvp(AttendanceStatus.present),
+        isA<RsvpUnchanged>(),
+      );
+      expect(backend.http.requestsTo(_rsvp), isEmpty);
+      expect(current().myStatus, AttendanceStatus.present);
 
-      expect(backend.http.requestsTo(_rsvp).single.body, {'status': 'pending'});
+      // Ook niet terwijl het eerste antwoord nog wordt opgeslagen.
+      final first = controller.rsvp(AttendanceStatus.absent);
+      final second = controller.rsvp(AttendanceStatus.absent);
+      expect(await second, isA<RsvpUnchanged>());
+      expect(await first, isA<RsvpSaved>());
+      expect(backend.http.requestsTo(_rsvp).single.body, {'status': 'absent'});
     });
 
     test('reden eerst vragen; daarna met reden versturen', () async {

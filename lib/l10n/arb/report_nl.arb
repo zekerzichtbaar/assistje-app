@@ -30,6 +30,24 @@
       }
     }
   },
+  "reportScoreBoth": "Vul beide kanten in, of laat ze allebei leeg.",
+  "reportSetsHint": "Vul dit na afloop in: het team ziet het meteen als eindstand.",
+  "reportSetBoth": "Vul bij set {number} beide kanten in.",
+  "@reportSetBoth": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "reportSetEqual": "Set {number} kan niet gelijk eindigen.",
+  "@reportSetEqual": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "reportSetsFilled": "{count, plural, =0{Vul alleen de sets in die gespeeld zijn.} =1{1 set ingevuld.} other{{count} sets ingevuld.}}",
   "@reportSetsFilled": {
     "placeholders": {
@@ -48,7 +66,7 @@
   "reportStatsPlayer": "Speler",
   "reportStatsEmpty": "Nog niemand aanwezig gemeld. Vul eerst de aanwezigheid in.",
   "reportStatsNoLineup": "Geen opstelling ingevuld. Je vult de statistieken van de aanwezigen in.",
-  "reportStatsFootnote": "Optioneel. Vul je niets in, dan mist alleen de Hall of Fame de prestatietitels. Aanwezigheid, boetes en de stemming lopen gewoon door.",
+  "reportStatsFootnote": "Optioneel. Vul je niets in, dan mist alleen de Ranking de prestatietitels. Aanwezigheid, boetes en de stemming lopen gewoon door.",
   "reportStatsEditHint": "Tik op een speler om de cijfers in te vullen.",
   "reportStatPoints": "Ptn",
   "reportStatAces": "Aces",
@@ -151,7 +169,7 @@
   "reportFlagAdd": "Vlagger toevoegen",
   "reportFlagAddSwitch": "Nog een wissel",
   "reportFlagRemove": "Wissel weghalen",
-  "reportFlagShift": "{name} vanaf {minute}′",
+  "reportFlagShift": "{name} vanaf {minute}'",
   "@reportFlagShift": {
     "placeholders": {
       "name": {

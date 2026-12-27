@@ -51,7 +51,8 @@ class LineupRepository {
     _data(await _api.post('${_path(teamId, eventId)}/publish')),
   );
 
-  /// Wisselt de formatie van het team (geldt voor alle wedstrijden).
+  /// Switches the formation of this match; the server moves players whose
+  /// spot disappears. Older servers switch it for the whole team.
   Future<Lineup> changeFormation(
     int teamId,
     int eventId,

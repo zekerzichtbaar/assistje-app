@@ -6,6 +6,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../agenda/application/agenda_controller.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../lineup/application/lineup_controller.dart';
 import '../data/attendance_repository.dart';
 import '../data/models/attendance_models.dart';
 
@@ -68,6 +69,29 @@ class AttendanceController extends AsyncNotifier<EventAttendance> {
     AttendanceStatus status, {
     String? reason,
   }) async {
+    final error = await _save(row, status, reason: reason);
+    if (error == null) _invalidateOthers();
+    return error;
+  }
+
+  /// Puts [EventAttendance.openPlayers] on present, one after the other. Stops
+  /// at the first error; who was saved by then stays saved.
+  Future<Object?> setOpenPlayersPresent() async {
+    Object? error;
+    for (final row in state.value?.openPlayers ?? const <AttendanceRow>[]) {
+      if (!ref.mounted) return null;
+      error = await _save(row, AttendanceStatus.present);
+      if (error != null) break;
+    }
+    _invalidateOthers();
+    return error;
+  }
+
+  Future<Object?> _save(
+    AttendanceRow row,
+    AttendanceStatus status, {
+    String? reason,
+  }) async {
     final before = state.value;
     if (before == null) return const NotFoundException();
     if (!before.event.canEdit || !row.isEditable) {
@@ -95,7 +119,6 @@ class AttendanceController extends AsyncNotifier<EventAttendance> {
       if (latest != null) _set(latest.withStatus(row, row.status));
       return error;
     }
-    _invalidateOthers();
     return null;
   }
 
@@ -134,6 +157,8 @@ class AttendanceController extends AsyncNotifier<EventAttendance> {
     if (!ref.mounted) return;
     ref
       ..invalidate(eventDetailControllerProvider(key))
+      // Who is present is who can be put on the field.
+      ..invalidate(lineupControllerProvider(key))
       ..invalidate(agendaControllerProvider(teamId));
   }
 }

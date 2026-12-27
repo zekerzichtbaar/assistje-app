@@ -228,7 +228,7 @@ void main() {
       );
       expect(find.byType(DaanBubble), findsOneWidget);
       expect(byKey('absences-intro'), findsNothing);
-      expect(find.text('Geen vakanties gepland.'), findsOneWidget);
+      expect(find.text('Geen vakanties gepland'), findsOneWidget);
       expect(
         find.textContaining('Toekomstige wedstrijden en trainingen'),
         findsOneWidget,
@@ -291,30 +291,22 @@ void main() {
       _expectCondLabel(tester, 'TOT EN MET');
       _expectCondLabel(tester, 'NOTITIE (OPTIONEEL)');
 
-      final faces = inside(form, byKey('vacation-date-face'));
+      final faces = inside(form, find.byType(AppPickerField));
       expect(faces, findsNWidgets(2));
-      final face = tester.widget<Material>(faces.first);
-      expect(face.color, const Color(0xFFFFFEFA));
-      final shape = face.shape! as RoundedRectangleBorder;
-      expect(shape.side.color, AssistjeDesign.ink);
-      expect(shape.side.width, AssistjeDesign.stickerBorder);
-      expect(shape.borderRadius, BorderRadius.circular(14));
       expect(tester.getSize(faces.first).height, greaterThanOrEqualTo(48));
 
       expect(inside(form, find.byType(StickerDivider)), findsOneWidget);
       expect(inside(form, find.byType(DaanBubble)), findsNothing);
       expect(tester.getSize(byKey('vacation-save')).height, 52);
       expect(inside(form, find.byType(TextButton)), findsNothing);
-      final cancel = byKey('vacation-cancel');
-      expect(tester.widget(cancel), isA<SecondaryButton>());
       expectNoForbiddenColors(tester, form);
 
-      await _tap(tester, cancel);
+      await closeSheet(tester);
       expect(form, findsNothing);
     });
 
     testWidgets('sheet: zonder datums een kleine fout in dangerText onder de '
-        'velden; de rand blijft inkt', (tester) async {
+        'velden', (tester) async {
       final (_, http) = await _vacations(tester);
       await _tap(tester, byKey('vacations-add'));
       await _tap(tester, byKey('vacation-save'));
@@ -327,13 +319,6 @@ void main() {
         SettingsHint.boardErrorStyle(
           tester.element(find.byType(Scaffold).first),
         ),
-      );
-      final face = tester.widget<Material>(
-        inside(byKey('vacation-form'), byKey('vacation-date-face')).first,
-      );
-      expect(
-        (face.shape! as RoundedRectangleBorder).side.color,
-        AssistjeDesign.ink,
       );
       expectNoForbiddenColors(tester, byKey('vacation-form'));
     });
@@ -421,12 +406,10 @@ void main() {
 
         await _tap(tester, byKey('vacations-add'));
         expect(tester.takeException(), isNull);
-        final cancel = byKey('vacation-cancel');
-        await tester.ensureVisible(cancel);
+        await tester.ensureVisible(byKey('vacation-save'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(cancel);
-        await tester.pumpAndSettle();
+        await closeSheet(tester);
       });
     }
   });

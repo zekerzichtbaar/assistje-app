@@ -8,6 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/application/agenda_controller.dart';
@@ -147,7 +148,7 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
   Future<void> _saveFeed() async {
     final url = _feedUrl.text.trim();
     if (url.isEmpty) return;
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _savingFeed = true;
       _feedError = null;
@@ -265,18 +266,23 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
               ? l10n.scheduleImportFeedTitleSet
               : l10n.scheduleImportFeedTitleEmpty,
           children: [
-            TextField(
-              key: const ValueKey('schedule-import-feed-url'),
-              controller: _feedUrl,
-              enabled: !_savingFeed,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              textInputAction: TextInputAction.go,
-              onSubmitted: (_) => _saveFeed(),
-              decoration: InputDecoration(
-                hintText:
-                    widget.federation?.example ??
-                    l10n.scheduleImportFeedPlaceholder,
+            Semantics(
+              label: feed.url != null
+                  ? l10n.scheduleImportFeedTitleSet
+                  : l10n.scheduleImportFeedTitleEmpty,
+              child: TextField(
+                key: const ValueKey('schedule-import-feed-url'),
+                controller: _feedUrl,
+                enabled: !_savingFeed,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                textInputAction: TextInputAction.go,
+                onSubmitted: (_) => _saveFeed(),
+                decoration: InputDecoration(
+                  hintText:
+                      widget.federation?.example ??
+                      l10n.scheduleImportFeedPlaceholder,
+                ),
               ),
             ),
             if (_feedError != null)
@@ -441,7 +447,7 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
                   child: Text(
                     file.name,
                     key: const ValueKey('schedule-import-file-name'),
-                    maxLines: 2,
+                    maxLines: fitLines(context, 2),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
@@ -544,6 +550,7 @@ class _BoardSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: Text(
             title,

@@ -6,10 +6,10 @@
   "absencesSave": "Opslaan",
   "absencesCancel": "Annuleren",
   "absencesDelete": "Verwijderen",
-  "absencesNoPlayerTitle": "Geen speler-profiel",
-  "absencesNoPlayerBody": "Activeer je speler-profiel op de Mij-tab om afwezigheid door te geven.",
+  "absencesNoPlayerTitle": "Je bent hier geen speler",
+  "absencesNoPlayerBody": "Zet bij Profiel je spelersprofiel aan, dan kun je hier doorgeven wanneer je er niet bent.",
   "absencesVacationsIntro": "Datums waarop je weg bent. Toekomstige wedstrijden en trainingen in deze periode staan automatisch op afwezig.",
-  "absencesVacationsEmpty": "Geen vakanties gepland.",
+  "absencesVacationsEmpty": "Geen vakanties gepland",
   "absencesVacationsFeatureOff": "Vakantiemodus staat uit voor dit team.",
   "absencesVacationsFeatureOffBody": "Nieuwe vakanties toevoegen kan niet; bestaande kun je nog wel weghalen.",
   "absencesVacationAdd": "Vakantie toevoegen",
@@ -24,7 +24,7 @@
   "absencesVacationRemoved": "Vakantie verwijderd",
   "absencesVacationRemoveConfirm": "Deze vakantie verwijderen? Wedstrijden en trainingen in deze periode gaan terug naar hoe ze stonden.",
   "absencesVacationRemoveLabel": "Vakantie verwijderen",
-  "absencesVacationRange": "{from} – {to}",
+  "absencesVacationRange": "{from} t/m {to}",
   "@absencesVacationRange": {
     "placeholders": {
       "from": {

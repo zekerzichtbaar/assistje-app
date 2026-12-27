@@ -135,6 +135,7 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Semantics(
+        container: true,
         header: true,
         child: Text(
           text.toUpperCase(),
@@ -195,18 +196,20 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
         const StickerDivider(),
         const SizedBox(height: 16),
         heading(l10n.attendanceNewGuest),
-        SettingsFieldLabel(l10n.attendanceGuestName),
-        TextField(
-          key: const ValueKey('guest-name'),
-          controller: _name,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.words,
-          autocorrect: false,
-          enabled: !_busy,
-          decoration: InputDecoration(
-            counterText: '',
-            errorText: _fieldErrors['name'],
-            errorStyle: errorStyle,
+        SettingsFieldLabel(
+          l10n.attendanceGuestName,
+          field: TextField(
+            key: const ValueKey('guest-name'),
+            controller: _name,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.words,
+            autocorrect: false,
+            enabled: !_busy,
+            decoration: InputDecoration(
+              counterText: '',
+              errorText: _fieldErrors['name'],
+              errorStyle: errorStyle,
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -217,21 +220,23 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SettingsFieldLabel(l10n.attendanceGuestShirt),
-                  TextField(
-                    key: const ValueKey('guest-shirt'),
-                    controller: _shirt,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: InputDecoration(
-                      hintText: l10n.attendanceOptional,
-                      errorText: _fieldErrors['shirt_number'],
-                      errorStyle: errorStyle,
-                      errorMaxLines: 3,
+                  SettingsFieldLabel(
+                    l10n.attendanceGuestShirt,
+                    field: TextField(
+                      key: const ValueKey('guest-shirt'),
+                      controller: _shirt,
+                      enabled: !_busy,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      decoration: InputDecoration(
+                        hintText: l10n.attendanceOptional,
+                        errorText: _fieldErrors['shirt_number'],
+                        errorStyle: errorStyle,
+                        errorMaxLines: 3,
+                      ),
                     ),
                   ),
                 ],
@@ -243,25 +248,27 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SettingsFieldLabel(l10n.attendanceGuestPosition),
-                    AppSelectField<String?>(
-                      key: const ValueKey('guest-position'),
-                      value: _position,
-                      sheetTitle: l10n.attendanceGuestPosition,
-                      options: [
-                        AppSelectOption(
-                          value: null,
-                          label: l10n.attendanceGuestPositionNone,
-                        ),
-                        for (final entry in widget.positions.entries)
+                    SettingsFieldLabel(
+                      l10n.attendanceGuestPosition,
+                      field: AppSelectField<String?>(
+                        key: const ValueKey('guest-position'),
+                        value: _position,
+                        sheetTitle: l10n.attendanceGuestPosition,
+                        options: [
                           AppSelectOption(
-                            value: entry.key,
-                            label: '${entry.key} · ${entry.value}',
+                            value: null,
+                            label: l10n.attendanceGuestPositionNone,
                           ),
-                      ],
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() => _position = value),
+                          for (final entry in widget.positions.entries)
+                            AppSelectOption(
+                              value: entry.key,
+                              label: '${entry.key} · ${entry.value}',
+                            ),
+                        ],
+                        onChanged: _busy
+                            ? null
+                            : (value) => setState(() => _position = value),
+                      ),
                     ),
                     // De veldfout klein eronder, in dangerText (nooit het
                     // rood van het thema).
@@ -311,10 +318,6 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final position = option.position?.trim() ?? '';
-    final details = [
-      if (option.shirtNumber != null) '#${option.shirtNumber}',
-      if (position.isNotEmpty) position,
-    ].join(' · ');
     // Een bestaande gast kies je met één tik, dus een sticker.
     return Semantics(
       button: true,
@@ -324,7 +327,11 @@ class _OptionTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
         child: Row(
           children: [
-            AppAvatar(name: option.name, size: 32),
+            AppAvatar(
+              name: option.name,
+              size: 32,
+              shirtNumber: option.shirtNumber,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -332,7 +339,7 @@ class _OptionTile extends StatelessWidget {
                 children: [
                   Text(
                     option.name,
-                    maxLines: 1,
+                    maxLines: fitLines(context),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
@@ -340,9 +347,9 @@ class _OptionTile extends StatelessWidget {
                       color: t.ink,
                     ),
                   ),
-                  if (details.isNotEmpty)
+                  if (position.isNotEmpty)
                     Text(
-                      details,
+                      position,
                       style: TextStyle(fontSize: 12, color: t.muted),
                     ),
                 ],

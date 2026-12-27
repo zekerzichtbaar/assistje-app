@@ -1723,7 +1723,8 @@ as int,
 /// @nodoc
 mixin _$EventGoal {
 
- int get minute; String get type; bool get penalty; String? get scorer; String? get scorerAvatar; String? get assist;
+ int get minute; String get type; bool get penalty; String? get scorer; String? get scorerAvatar; String? get assist;/// An own goal by the opponent: ours, but nobody here scored it.
+ bool get opponentOwnGoal;
 /// Create a copy of EventGoal
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1736,16 +1737,16 @@ $EventGoalCopyWith<EventGoal> get copyWith => _$EventGoalCopyWithImpl<EventGoal>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventGoal&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventGoal&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist)&&(identical(other.opponentOwnGoal, opponentOwnGoal) || other.opponentOwnGoal == opponentOwnGoal));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,minute,type,penalty,scorer,scorerAvatar,assist);
+int get hashCode => Object.hash(runtimeType,minute,type,penalty,scorer,scorerAvatar,assist,opponentOwnGoal);
 
 @override
 String toString() {
-  return 'EventGoal(minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist)';
+  return 'EventGoal(minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist, opponentOwnGoal: $opponentOwnGoal)';
 }
 
 
@@ -1756,7 +1757,7 @@ abstract mixin class $EventGoalCopyWith<$Res>  {
   factory $EventGoalCopyWith(EventGoal value, $Res Function(EventGoal) _then) = _$EventGoalCopyWithImpl;
 @useResult
 $Res call({
- int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist
+ int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist, bool opponentOwnGoal
 });
 
 
@@ -1773,7 +1774,7 @@ class _$EventGoalCopyWithImpl<$Res>
 
 /// Create a copy of EventGoal
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,Object? opponentOwnGoal = null,}) {
   return _then(_self.copyWith(
 minute: null == minute ? _self.minute : minute // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -1781,7 +1782,8 @@ as String,penalty: null == penalty ? _self.penalty : penalty // ignore: cast_nul
 as bool,scorer: freezed == scorer ? _self.scorer : scorer // ignore: cast_nullable_to_non_nullable
 as String?,scorerAvatar: freezed == scorerAvatar ? _self.scorerAvatar : scorerAvatar // ignore: cast_nullable_to_non_nullable
 as String?,assist: freezed == assist ? _self.assist : assist // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,opponentOwnGoal: null == opponentOwnGoal ? _self.opponentOwnGoal : opponentOwnGoal // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -1866,10 +1868,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  bool opponentOwnGoal)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EventGoal() when $default != null:
-return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist);case _:
+return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.opponentOwnGoal);case _:
   return orElse();
 
 }
@@ -1887,10 +1889,10 @@ return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerA
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  bool opponentOwnGoal)  $default,) {final _that = this;
 switch (_that) {
 case _EventGoal():
-return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist);case _:
+return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.opponentOwnGoal);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1907,10 +1909,10 @@ return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerA
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int minute,  String type,  bool penalty,  String? scorer,  String? scorerAvatar,  String? assist,  bool opponentOwnGoal)?  $default,) {final _that = this;
 switch (_that) {
 case _EventGoal() when $default != null:
-return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist);case _:
+return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerAvatar,_that.assist,_that.opponentOwnGoal);case _:
   return null;
 
 }
@@ -1922,7 +1924,7 @@ return $default(_that.minute,_that.type,_that.penalty,_that.scorer,_that.scorerA
 @JsonSerializable()
 
 class _EventGoal implements EventGoal {
-  const _EventGoal({this.minute = 0, this.type = 'goal', this.penalty = false, this.scorer, this.scorerAvatar, this.assist});
+  const _EventGoal({this.minute = 0, this.type = 'goal', this.penalty = false, this.scorer, this.scorerAvatar, this.assist, this.opponentOwnGoal = false});
   factory _EventGoal.fromJson(Map<String, dynamic> json) => _$EventGoalFromJson(json);
 
 @override@JsonKey() final  int minute;
@@ -1931,6 +1933,8 @@ class _EventGoal implements EventGoal {
 @override final  String? scorer;
 @override final  String? scorerAvatar;
 @override final  String? assist;
+/// An own goal by the opponent: ours, but nobody here scored it.
+@override@JsonKey() final  bool opponentOwnGoal;
 
 /// Create a copy of EventGoal
 /// with the given fields replaced by the non-null parameter values.
@@ -1945,16 +1949,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventGoal&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventGoal&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.type, type) || other.type == type)&&(identical(other.penalty, penalty) || other.penalty == penalty)&&(identical(other.scorer, scorer) || other.scorer == scorer)&&(identical(other.scorerAvatar, scorerAvatar) || other.scorerAvatar == scorerAvatar)&&(identical(other.assist, assist) || other.assist == assist)&&(identical(other.opponentOwnGoal, opponentOwnGoal) || other.opponentOwnGoal == opponentOwnGoal));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,minute,type,penalty,scorer,scorerAvatar,assist);
+int get hashCode => Object.hash(runtimeType,minute,type,penalty,scorer,scorerAvatar,assist,opponentOwnGoal);
 
 @override
 String toString() {
-  return 'EventGoal(minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist)';
+  return 'EventGoal(minute: $minute, type: $type, penalty: $penalty, scorer: $scorer, scorerAvatar: $scorerAvatar, assist: $assist, opponentOwnGoal: $opponentOwnGoal)';
 }
 
 
@@ -1965,7 +1969,7 @@ abstract mixin class _$EventGoalCopyWith<$Res> implements $EventGoalCopyWith<$Re
   factory _$EventGoalCopyWith(_EventGoal value, $Res Function(_EventGoal) _then) = __$EventGoalCopyWithImpl;
 @override @useResult
 $Res call({
- int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist
+ int minute, String type, bool penalty, String? scorer, String? scorerAvatar, String? assist, bool opponentOwnGoal
 });
 
 
@@ -1982,7 +1986,7 @@ class __$EventGoalCopyWithImpl<$Res>
 
 /// Create a copy of EventGoal
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? minute = null,Object? type = null,Object? penalty = null,Object? scorer = freezed,Object? scorerAvatar = freezed,Object? assist = freezed,Object? opponentOwnGoal = null,}) {
   return _then(_EventGoal(
 minute: null == minute ? _self.minute : minute // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -1990,7 +1994,8 @@ as String,penalty: null == penalty ? _self.penalty : penalty // ignore: cast_nul
 as bool,scorer: freezed == scorer ? _self.scorer : scorer // ignore: cast_nullable_to_non_nullable
 as String?,scorerAvatar: freezed == scorerAvatar ? _self.scorerAvatar : scorerAvatar // ignore: cast_nullable_to_non_nullable
 as String?,assist: freezed == assist ? _self.assist : assist // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,opponentOwnGoal: null == opponentOwnGoal ? _self.opponentOwnGoal : opponentOwnGoal // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -4010,12 +4015,552 @@ as int?,
 
 
 /// @nodoc
+mixin _$EventSet {
+
+ int get homePoints; int get awayPoints;
+/// Create a copy of EventSet
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EventSetCopyWith<EventSet> get copyWith => _$EventSetCopyWithImpl<EventSet>(this as EventSet, _$identity);
+
+  /// Serializes this EventSet to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventSet&&(identical(other.homePoints, homePoints) || other.homePoints == homePoints)&&(identical(other.awayPoints, awayPoints) || other.awayPoints == awayPoints));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,homePoints,awayPoints);
+
+@override
+String toString() {
+  return 'EventSet(homePoints: $homePoints, awayPoints: $awayPoints)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EventSetCopyWith<$Res>  {
+  factory $EventSetCopyWith(EventSet value, $Res Function(EventSet) _then) = _$EventSetCopyWithImpl;
+@useResult
+$Res call({
+ int homePoints, int awayPoints
+});
+
+
+
+
+}
+/// @nodoc
+class _$EventSetCopyWithImpl<$Res>
+    implements $EventSetCopyWith<$Res> {
+  _$EventSetCopyWithImpl(this._self, this._then);
+
+  final EventSet _self;
+  final $Res Function(EventSet) _then;
+
+/// Create a copy of EventSet
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? homePoints = null,Object? awayPoints = null,}) {
+  return _then(_self.copyWith(
+homePoints: null == homePoints ? _self.homePoints : homePoints // ignore: cast_nullable_to_non_nullable
+as int,awayPoints: null == awayPoints ? _self.awayPoints : awayPoints // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [EventSet].
+extension EventSetPatterns on EventSet {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _EventSet value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _EventSet() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _EventSet value)  $default,){
+final _that = this;
+switch (_that) {
+case _EventSet():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _EventSet value)?  $default,){
+final _that = this;
+switch (_that) {
+case _EventSet() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int homePoints,  int awayPoints)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _EventSet() when $default != null:
+return $default(_that.homePoints,_that.awayPoints);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int homePoints,  int awayPoints)  $default,) {final _that = this;
+switch (_that) {
+case _EventSet():
+return $default(_that.homePoints,_that.awayPoints);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int homePoints,  int awayPoints)?  $default,) {final _that = this;
+switch (_that) {
+case _EventSet() when $default != null:
+return $default(_that.homePoints,_that.awayPoints);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _EventSet implements EventSet {
+  const _EventSet({this.homePoints = 0, this.awayPoints = 0});
+  factory _EventSet.fromJson(Map<String, dynamic> json) => _$EventSetFromJson(json);
+
+@override@JsonKey() final  int homePoints;
+@override@JsonKey() final  int awayPoints;
+
+/// Create a copy of EventSet
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$EventSetCopyWith<_EventSet> get copyWith => __$EventSetCopyWithImpl<_EventSet>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$EventSetToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventSet&&(identical(other.homePoints, homePoints) || other.homePoints == homePoints)&&(identical(other.awayPoints, awayPoints) || other.awayPoints == awayPoints));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,homePoints,awayPoints);
+
+@override
+String toString() {
+  return 'EventSet(homePoints: $homePoints, awayPoints: $awayPoints)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$EventSetCopyWith<$Res> implements $EventSetCopyWith<$Res> {
+  factory _$EventSetCopyWith(_EventSet value, $Res Function(_EventSet) _then) = __$EventSetCopyWithImpl;
+@override @useResult
+$Res call({
+ int homePoints, int awayPoints
+});
+
+
+
+
+}
+/// @nodoc
+class __$EventSetCopyWithImpl<$Res>
+    implements _$EventSetCopyWith<$Res> {
+  __$EventSetCopyWithImpl(this._self, this._then);
+
+  final _EventSet _self;
+  final $Res Function(_EventSet) _then;
+
+/// Create a copy of EventSet
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? homePoints = null,Object? awayPoints = null,}) {
+  return _then(_EventSet(
+homePoints: null == homePoints ? _self.homePoints : homePoints // ignore: cast_nullable_to_non_nullable
+as int,awayPoints: null == awayPoints ? _self.awayPoints : awayPoints // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$EventNudge {
+
+/// Open players with an account; the others get nothing.
+ int get reachable;/// Not again before this moment; `null`: now is fine.
+ DateTime? get nextAt;
+/// Create a copy of EventNudge
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EventNudgeCopyWith<EventNudge> get copyWith => _$EventNudgeCopyWithImpl<EventNudge>(this as EventNudge, _$identity);
+
+  /// Serializes this EventNudge to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventNudge&&(identical(other.reachable, reachable) || other.reachable == reachable)&&(identical(other.nextAt, nextAt) || other.nextAt == nextAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,reachable,nextAt);
+
+@override
+String toString() {
+  return 'EventNudge(reachable: $reachable, nextAt: $nextAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EventNudgeCopyWith<$Res>  {
+  factory $EventNudgeCopyWith(EventNudge value, $Res Function(EventNudge) _then) = _$EventNudgeCopyWithImpl;
+@useResult
+$Res call({
+ int reachable, DateTime? nextAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$EventNudgeCopyWithImpl<$Res>
+    implements $EventNudgeCopyWith<$Res> {
+  _$EventNudgeCopyWithImpl(this._self, this._then);
+
+  final EventNudge _self;
+  final $Res Function(EventNudge) _then;
+
+/// Create a copy of EventNudge
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? reachable = null,Object? nextAt = freezed,}) {
+  return _then(_self.copyWith(
+reachable: null == reachable ? _self.reachable : reachable // ignore: cast_nullable_to_non_nullable
+as int,nextAt: freezed == nextAt ? _self.nextAt : nextAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [EventNudge].
+extension EventNudgePatterns on EventNudge {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _EventNudge value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _EventNudge() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _EventNudge value)  $default,){
+final _that = this;
+switch (_that) {
+case _EventNudge():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _EventNudge value)?  $default,){
+final _that = this;
+switch (_that) {
+case _EventNudge() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int reachable,  DateTime? nextAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _EventNudge() when $default != null:
+return $default(_that.reachable,_that.nextAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int reachable,  DateTime? nextAt)  $default,) {final _that = this;
+switch (_that) {
+case _EventNudge():
+return $default(_that.reachable,_that.nextAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int reachable,  DateTime? nextAt)?  $default,) {final _that = this;
+switch (_that) {
+case _EventNudge() when $default != null:
+return $default(_that.reachable,_that.nextAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _EventNudge implements EventNudge {
+  const _EventNudge({this.reachable = 0, this.nextAt});
+  factory _EventNudge.fromJson(Map<String, dynamic> json) => _$EventNudgeFromJson(json);
+
+/// Open players with an account; the others get nothing.
+@override@JsonKey() final  int reachable;
+/// Not again before this moment; `null`: now is fine.
+@override final  DateTime? nextAt;
+
+/// Create a copy of EventNudge
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$EventNudgeCopyWith<_EventNudge> get copyWith => __$EventNudgeCopyWithImpl<_EventNudge>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$EventNudgeToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventNudge&&(identical(other.reachable, reachable) || other.reachable == reachable)&&(identical(other.nextAt, nextAt) || other.nextAt == nextAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,reachable,nextAt);
+
+@override
+String toString() {
+  return 'EventNudge(reachable: $reachable, nextAt: $nextAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$EventNudgeCopyWith<$Res> implements $EventNudgeCopyWith<$Res> {
+  factory _$EventNudgeCopyWith(_EventNudge value, $Res Function(_EventNudge) _then) = __$EventNudgeCopyWithImpl;
+@override @useResult
+$Res call({
+ int reachable, DateTime? nextAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$EventNudgeCopyWithImpl<$Res>
+    implements _$EventNudgeCopyWith<$Res> {
+  __$EventNudgeCopyWithImpl(this._self, this._then);
+
+  final _EventNudge _self;
+  final $Res Function(_EventNudge) _then;
+
+/// Create a copy of EventNudge
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? reachable = null,Object? nextAt = freezed,}) {
+  return _then(_EventNudge(
+reachable: null == reachable ? _self.reachable : reachable // ignore: cast_nullable_to_non_nullable
+as int,nextAt: freezed == nextAt ? _self.nextAt : nextAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$EventDetail {
 
  int get id;@JsonKey(unknownEnumValue: EventType.unknown) EventType get type; String get title; DateTime get startsAt; DateTime? get endsAt; DateTime? get meetAt; String? get venue; String? get notes; bool? get isHome;/// `league`, `cup`, `friendly` of `null`.
  String? get competition; String? get homeTeam; String? get awayTeam;// Clublogo van de tegenstander (`opponent_logo`, alleen met een
 // Sportlink-koppeling); zonder logo toont het veld de initialen.
- String? get opponentLogo; int? get homeScore; int? get awayScore; DateTime? get cancelledAt; LiveState? get live;@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> get rsvpStatuses; SportlinkInfo? get sportlink;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? get myStatus; String? get myReason; bool get canRsvp; bool get canChange; AttendanceCounts get counts; AttendanceCounts get playerCounts; List<EventPlayer> get players; bool get hasLineup; bool get lineupShared; MotmState? get motm;/// De doelpunten (alleen als ze live of via het verslag zijn ingevoerd).
+ String? get opponentLogo; int? get homeScore; int? get awayScore;/// Points per set for a sport played in sets; [homeScore] and [awayScore]
+/// are sets won then.
+ List<EventSet> get sets; DateTime? get cancelledAt; LiveState? get live;@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> get rsvpStatuses; SportlinkInfo? get sportlink;@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? get myStatus; String? get myReason;/// The deadline and the fine, as long as you have not answered.
+ FineWarning? get fineWarning; bool get canRsvp; bool get canChange; AttendanceCounts get counts; AttendanceCounts get playerCounts;/// Trainer only: who Daan can nudge. `null` with an older server.
+ EventNudge? get nudge; List<EventPlayer> get players; bool get hasLineup; bool get lineupShared; MotmState? get motm;/// De doelpunten (alleen als ze live of via het verslag zijn ingevoerd).
  List<EventGoal> get goals; List<CarpoolOffer>? get carpoolOffers; bool get isTrainer; bool get canAssignTeams;/// Valt er op het scorebord iets te zien of in te vullen, los van de
 /// live-functie? Ontbreekt bij een oudere server: dan `false`.
  bool get hasBoard; List<EventDuty> get duties; FlagDuty? get flag;/// Inleg bij een activiteit (niet voor toeschouwers), of `null`.
@@ -4035,16 +4580,16 @@ $EventDetailCopyWith<EventDetail> get copyWith => _$EventDetailCopyWithImpl<Even
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.live, live) || other.live == live)&&const DeepCollectionEquality().equals(other.rsvpStatuses, rsvpStatuses)&&(identical(other.sportlink, sportlink) || other.sportlink == sportlink)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.myReason, myReason) || other.myReason == myReason)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.canChange, canChange) || other.canChange == canChange)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&const DeepCollectionEquality().equals(other.players, players)&&(identical(other.hasLineup, hasLineup) || other.hasLineup == hasLineup)&&(identical(other.lineupShared, lineupShared) || other.lineupShared == lineupShared)&&(identical(other.motm, motm) || other.motm == motm)&&const DeepCollectionEquality().equals(other.goals, goals)&&const DeepCollectionEquality().equals(other.carpoolOffers, carpoolOffers)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.canAssignTeams, canAssignTeams) || other.canAssignTeams == canAssignTeams)&&(identical(other.hasBoard, hasBoard) || other.hasBoard == hasBoard)&&const DeepCollectionEquality().equals(other.duties, duties)&&(identical(other.flag, flag) || other.flag == flag)&&(identical(other.savingsPot, savingsPot) || other.savingsPot == savingsPot)&&(identical(other.mySavings, mySavings) || other.mySavings == mySavings)&&(identical(other.canStartSavings, canStartSavings) || other.canStartSavings == canStartSavings));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&const DeepCollectionEquality().equals(other.sets, sets)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.live, live) || other.live == live)&&const DeepCollectionEquality().equals(other.rsvpStatuses, rsvpStatuses)&&(identical(other.sportlink, sportlink) || other.sportlink == sportlink)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.myReason, myReason) || other.myReason == myReason)&&(identical(other.fineWarning, fineWarning) || other.fineWarning == fineWarning)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.canChange, canChange) || other.canChange == canChange)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&(identical(other.nudge, nudge) || other.nudge == nudge)&&const DeepCollectionEquality().equals(other.players, players)&&(identical(other.hasLineup, hasLineup) || other.hasLineup == hasLineup)&&(identical(other.lineupShared, lineupShared) || other.lineupShared == lineupShared)&&(identical(other.motm, motm) || other.motm == motm)&&const DeepCollectionEquality().equals(other.goals, goals)&&const DeepCollectionEquality().equals(other.carpoolOffers, carpoolOffers)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.canAssignTeams, canAssignTeams) || other.canAssignTeams == canAssignTeams)&&(identical(other.hasBoard, hasBoard) || other.hasBoard == hasBoard)&&const DeepCollectionEquality().equals(other.duties, duties)&&(identical(other.flag, flag) || other.flag == flag)&&(identical(other.savingsPot, savingsPot) || other.savingsPot == savingsPot)&&(identical(other.mySavings, mySavings) || other.mySavings == mySavings)&&(identical(other.canStartSavings, canStartSavings) || other.canStartSavings == canStartSavings));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,opponentLogo,homeScore,awayScore,cancelledAt,live,const DeepCollectionEquality().hash(rsvpStatuses),sportlink,myStatus,myReason,canRsvp,canChange,counts,playerCounts,const DeepCollectionEquality().hash(players),hasLineup,lineupShared,motm,const DeepCollectionEquality().hash(goals),const DeepCollectionEquality().hash(carpoolOffers),isTrainer,canAssignTeams,hasBoard,const DeepCollectionEquality().hash(duties),flag,savingsPot,mySavings,canStartSavings]);
+int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,opponentLogo,homeScore,awayScore,const DeepCollectionEquality().hash(sets),cancelledAt,live,const DeepCollectionEquality().hash(rsvpStatuses),sportlink,myStatus,myReason,fineWarning,canRsvp,canChange,counts,playerCounts,nudge,const DeepCollectionEquality().hash(players),hasLineup,lineupShared,motm,const DeepCollectionEquality().hash(goals),const DeepCollectionEquality().hash(carpoolOffers),isTrainer,canAssignTeams,hasBoard,const DeepCollectionEquality().hash(duties),flag,savingsPot,mySavings,canStartSavings]);
 
 @override
 String toString() {
-  return 'EventDetail(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, opponentLogo: $opponentLogo, homeScore: $homeScore, awayScore: $awayScore, cancelledAt: $cancelledAt, live: $live, rsvpStatuses: $rsvpStatuses, sportlink: $sportlink, myStatus: $myStatus, myReason: $myReason, canRsvp: $canRsvp, canChange: $canChange, counts: $counts, playerCounts: $playerCounts, players: $players, hasLineup: $hasLineup, lineupShared: $lineupShared, motm: $motm, goals: $goals, carpoolOffers: $carpoolOffers, isTrainer: $isTrainer, canAssignTeams: $canAssignTeams, hasBoard: $hasBoard, duties: $duties, flag: $flag, savingsPot: $savingsPot, mySavings: $mySavings, canStartSavings: $canStartSavings)';
+  return 'EventDetail(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, opponentLogo: $opponentLogo, homeScore: $homeScore, awayScore: $awayScore, sets: $sets, cancelledAt: $cancelledAt, live: $live, rsvpStatuses: $rsvpStatuses, sportlink: $sportlink, myStatus: $myStatus, myReason: $myReason, fineWarning: $fineWarning, canRsvp: $canRsvp, canChange: $canChange, counts: $counts, playerCounts: $playerCounts, nudge: $nudge, players: $players, hasLineup: $hasLineup, lineupShared: $lineupShared, motm: $motm, goals: $goals, carpoolOffers: $carpoolOffers, isTrainer: $isTrainer, canAssignTeams: $canAssignTeams, hasBoard: $hasBoard, duties: $duties, flag: $flag, savingsPot: $savingsPot, mySavings: $mySavings, canStartSavings: $canStartSavings)';
 }
 
 
@@ -4055,11 +4600,11 @@ abstract mixin class $EventDetailCopyWith<$Res>  {
   factory $EventDetailCopyWith(EventDetail value, $Res Function(EventDetail) _then) = _$EventDetailCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, String? opponentLogo, int? homeScore, int? awayScore, DateTime? cancelledAt, LiveState? live,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, SportlinkInfo? sportlink,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, String? myReason, bool canRsvp, bool canChange, AttendanceCounts counts, AttendanceCounts playerCounts, List<EventPlayer> players, bool hasLineup, bool lineupShared, MotmState? motm, List<EventGoal> goals, List<CarpoolOffer>? carpoolOffers, bool isTrainer, bool canAssignTeams, bool hasBoard, List<EventDuty> duties, FlagDuty? flag, EventSavingsPot? savingsPot, EventSavingsPot? mySavings, bool canStartSavings
+ int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, String? opponentLogo, int? homeScore, int? awayScore, List<EventSet> sets, DateTime? cancelledAt, LiveState? live,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, SportlinkInfo? sportlink,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, String? myReason, FineWarning? fineWarning, bool canRsvp, bool canChange, AttendanceCounts counts, AttendanceCounts playerCounts, EventNudge? nudge, List<EventPlayer> players, bool hasLineup, bool lineupShared, MotmState? motm, List<EventGoal> goals, List<CarpoolOffer>? carpoolOffers, bool isTrainer, bool canAssignTeams, bool hasBoard, List<EventDuty> duties, FlagDuty? flag, EventSavingsPot? savingsPot, EventSavingsPot? mySavings, bool canStartSavings
 });
 
 
-$LiveStateCopyWith<$Res>? get live;$SportlinkInfoCopyWith<$Res>? get sportlink;$AttendanceCountsCopyWith<$Res> get counts;$AttendanceCountsCopyWith<$Res> get playerCounts;$MotmStateCopyWith<$Res>? get motm;$FlagDutyCopyWith<$Res>? get flag;$EventSavingsPotCopyWith<$Res>? get savingsPot;$EventSavingsPotCopyWith<$Res>? get mySavings;
+$LiveStateCopyWith<$Res>? get live;$SportlinkInfoCopyWith<$Res>? get sportlink;$AttendanceCountsCopyWith<$Res> get counts;$AttendanceCountsCopyWith<$Res> get playerCounts;$EventNudgeCopyWith<$Res>? get nudge;$MotmStateCopyWith<$Res>? get motm;$FlagDutyCopyWith<$Res>? get flag;$EventSavingsPotCopyWith<$Res>? get savingsPot;$EventSavingsPotCopyWith<$Res>? get mySavings;
 
 }
 /// @nodoc
@@ -4072,7 +4617,7 @@ class _$EventDetailCopyWithImpl<$Res>
 
 /// Create a copy of EventDetail
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? opponentLogo = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? cancelledAt = freezed,Object? live = freezed,Object? rsvpStatuses = null,Object? sportlink = freezed,Object? myStatus = freezed,Object? myReason = freezed,Object? canRsvp = null,Object? canChange = null,Object? counts = null,Object? playerCounts = null,Object? players = null,Object? hasLineup = null,Object? lineupShared = null,Object? motm = freezed,Object? goals = null,Object? carpoolOffers = freezed,Object? isTrainer = null,Object? canAssignTeams = null,Object? hasBoard = null,Object? duties = null,Object? flag = freezed,Object? savingsPot = freezed,Object? mySavings = freezed,Object? canStartSavings = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? opponentLogo = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? sets = null,Object? cancelledAt = freezed,Object? live = freezed,Object? rsvpStatuses = null,Object? sportlink = freezed,Object? myStatus = freezed,Object? myReason = freezed,Object? fineWarning = freezed,Object? canRsvp = null,Object? canChange = null,Object? counts = null,Object? playerCounts = null,Object? nudge = freezed,Object? players = null,Object? hasLineup = null,Object? lineupShared = null,Object? motm = freezed,Object? goals = null,Object? carpoolOffers = freezed,Object? isTrainer = null,Object? canAssignTeams = null,Object? hasBoard = null,Object? duties = null,Object? flag = freezed,Object? savingsPot = freezed,Object? mySavings = freezed,Object? canStartSavings = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -4089,17 +4634,20 @@ as String?,awayTeam: freezed == awayTeam ? _self.awayTeam : awayTeam // ignore: 
 as String?,opponentLogo: freezed == opponentLogo ? _self.opponentLogo : opponentLogo // ignore: cast_nullable_to_non_nullable
 as String?,homeScore: freezed == homeScore ? _self.homeScore : homeScore // ignore: cast_nullable_to_non_nullable
 as int?,awayScore: freezed == awayScore ? _self.awayScore : awayScore // ignore: cast_nullable_to_non_nullable
-as int?,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt // ignore: cast_nullable_to_non_nullable
+as int?,sets: null == sets ? _self.sets : sets // ignore: cast_nullable_to_non_nullable
+as List<EventSet>,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,live: freezed == live ? _self.live : live // ignore: cast_nullable_to_non_nullable
 as LiveState?,rsvpStatuses: null == rsvpStatuses ? _self.rsvpStatuses : rsvpStatuses // ignore: cast_nullable_to_non_nullable
 as List<AttendanceStatus>,sportlink: freezed == sportlink ? _self.sportlink : sportlink // ignore: cast_nullable_to_non_nullable
 as SportlinkInfo?,myStatus: freezed == myStatus ? _self.myStatus : myStatus // ignore: cast_nullable_to_non_nullable
 as AttendanceStatus?,myReason: freezed == myReason ? _self.myReason : myReason // ignore: cast_nullable_to_non_nullable
-as String?,canRsvp: null == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nullable_to_non_nullable
+as String?,fineWarning: freezed == fineWarning ? _self.fineWarning : fineWarning // ignore: cast_nullable_to_non_nullable
+as FineWarning?,canRsvp: null == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nullable_to_non_nullable
 as bool,canChange: null == canChange ? _self.canChange : canChange // ignore: cast_nullable_to_non_nullable
 as bool,counts: null == counts ? _self.counts : counts // ignore: cast_nullable_to_non_nullable
 as AttendanceCounts,playerCounts: null == playerCounts ? _self.playerCounts : playerCounts // ignore: cast_nullable_to_non_nullable
-as AttendanceCounts,players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
+as AttendanceCounts,nudge: freezed == nudge ? _self.nudge : nudge // ignore: cast_nullable_to_non_nullable
+as EventNudge?,players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
 as List<EventPlayer>,hasLineup: null == hasLineup ? _self.hasLineup : hasLineup // ignore: cast_nullable_to_non_nullable
 as bool,lineupShared: null == lineupShared ? _self.lineupShared : lineupShared // ignore: cast_nullable_to_non_nullable
 as bool,motm: freezed == motm ? _self.motm : motm // ignore: cast_nullable_to_non_nullable
@@ -4157,6 +4705,18 @@ $AttendanceCountsCopyWith<$Res> get playerCounts {
   
   return $AttendanceCountsCopyWith<$Res>(_self.playerCounts, (value) {
     return _then(_self.copyWith(playerCounts: value));
+  });
+}/// Create a copy of EventDetail
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$EventNudgeCopyWith<$Res>? get nudge {
+    if (_self.nudge == null) {
+    return null;
+  }
+
+  return $EventNudgeCopyWith<$Res>(_self.nudge!, (value) {
+    return _then(_self.copyWith(nudge: value));
   });
 }/// Create a copy of EventDetail
 /// with the given fields replaced by the non-null parameter values.
@@ -4288,10 +4848,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  String? opponentLogo,  int? homeScore,  int? awayScore,  DateTime? cancelledAt,  LiveState? live, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  SportlinkInfo? sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  String? myReason,  bool canRsvp,  bool canChange,  AttendanceCounts counts,  AttendanceCounts playerCounts,  List<EventPlayer> players,  bool hasLineup,  bool lineupShared,  MotmState? motm,  List<EventGoal> goals,  List<CarpoolOffer>? carpoolOffers,  bool isTrainer,  bool canAssignTeams,  bool hasBoard,  List<EventDuty> duties,  FlagDuty? flag,  EventSavingsPot? savingsPot,  EventSavingsPot? mySavings,  bool canStartSavings)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  String? opponentLogo,  int? homeScore,  int? awayScore,  List<EventSet> sets,  DateTime? cancelledAt,  LiveState? live, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  SportlinkInfo? sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  String? myReason,  FineWarning? fineWarning,  bool canRsvp,  bool canChange,  AttendanceCounts counts,  AttendanceCounts playerCounts,  EventNudge? nudge,  List<EventPlayer> players,  bool hasLineup,  bool lineupShared,  MotmState? motm,  List<EventGoal> goals,  List<CarpoolOffer>? carpoolOffers,  bool isTrainer,  bool canAssignTeams,  bool hasBoard,  List<EventDuty> duties,  FlagDuty? flag,  EventSavingsPot? savingsPot,  EventSavingsPot? mySavings,  bool canStartSavings)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EventDetail() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.live,_that.rsvpStatuses,_that.sportlink,_that.myStatus,_that.myReason,_that.canRsvp,_that.canChange,_that.counts,_that.playerCounts,_that.players,_that.hasLineup,_that.lineupShared,_that.motm,_that.goals,_that.carpoolOffers,_that.isTrainer,_that.canAssignTeams,_that.hasBoard,_that.duties,_that.flag,_that.savingsPot,_that.mySavings,_that.canStartSavings);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.sets,_that.cancelledAt,_that.live,_that.rsvpStatuses,_that.sportlink,_that.myStatus,_that.myReason,_that.fineWarning,_that.canRsvp,_that.canChange,_that.counts,_that.playerCounts,_that.nudge,_that.players,_that.hasLineup,_that.lineupShared,_that.motm,_that.goals,_that.carpoolOffers,_that.isTrainer,_that.canAssignTeams,_that.hasBoard,_that.duties,_that.flag,_that.savingsPot,_that.mySavings,_that.canStartSavings);case _:
   return orElse();
 
 }
@@ -4309,10 +4869,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  String? opponentLogo,  int? homeScore,  int? awayScore,  DateTime? cancelledAt,  LiveState? live, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  SportlinkInfo? sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  String? myReason,  bool canRsvp,  bool canChange,  AttendanceCounts counts,  AttendanceCounts playerCounts,  List<EventPlayer> players,  bool hasLineup,  bool lineupShared,  MotmState? motm,  List<EventGoal> goals,  List<CarpoolOffer>? carpoolOffers,  bool isTrainer,  bool canAssignTeams,  bool hasBoard,  List<EventDuty> duties,  FlagDuty? flag,  EventSavingsPot? savingsPot,  EventSavingsPot? mySavings,  bool canStartSavings)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  String? opponentLogo,  int? homeScore,  int? awayScore,  List<EventSet> sets,  DateTime? cancelledAt,  LiveState? live, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  SportlinkInfo? sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  String? myReason,  FineWarning? fineWarning,  bool canRsvp,  bool canChange,  AttendanceCounts counts,  AttendanceCounts playerCounts,  EventNudge? nudge,  List<EventPlayer> players,  bool hasLineup,  bool lineupShared,  MotmState? motm,  List<EventGoal> goals,  List<CarpoolOffer>? carpoolOffers,  bool isTrainer,  bool canAssignTeams,  bool hasBoard,  List<EventDuty> duties,  FlagDuty? flag,  EventSavingsPot? savingsPot,  EventSavingsPot? mySavings,  bool canStartSavings)  $default,) {final _that = this;
 switch (_that) {
 case _EventDetail():
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.live,_that.rsvpStatuses,_that.sportlink,_that.myStatus,_that.myReason,_that.canRsvp,_that.canChange,_that.counts,_that.playerCounts,_that.players,_that.hasLineup,_that.lineupShared,_that.motm,_that.goals,_that.carpoolOffers,_that.isTrainer,_that.canAssignTeams,_that.hasBoard,_that.duties,_that.flag,_that.savingsPot,_that.mySavings,_that.canStartSavings);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.sets,_that.cancelledAt,_that.live,_that.rsvpStatuses,_that.sportlink,_that.myStatus,_that.myReason,_that.fineWarning,_that.canRsvp,_that.canChange,_that.counts,_that.playerCounts,_that.nudge,_that.players,_that.hasLineup,_that.lineupShared,_that.motm,_that.goals,_that.carpoolOffers,_that.isTrainer,_that.canAssignTeams,_that.hasBoard,_that.duties,_that.flag,_that.savingsPot,_that.mySavings,_that.canStartSavings);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4329,10 +4889,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  String? opponentLogo,  int? homeScore,  int? awayScore,  DateTime? cancelledAt,  LiveState? live, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  SportlinkInfo? sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  String? myReason,  bool canRsvp,  bool canChange,  AttendanceCounts counts,  AttendanceCounts playerCounts,  List<EventPlayer> players,  bool hasLineup,  bool lineupShared,  MotmState? motm,  List<EventGoal> goals,  List<CarpoolOffer>? carpoolOffers,  bool isTrainer,  bool canAssignTeams,  bool hasBoard,  List<EventDuty> duties,  FlagDuty? flag,  EventSavingsPot? savingsPot,  EventSavingsPot? mySavings,  bool canStartSavings)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: EventType.unknown)  EventType type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  String? opponentLogo,  int? homeScore,  int? awayScore,  List<EventSet> sets,  DateTime? cancelledAt,  LiveState? live, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  List<AttendanceStatus> rsvpStatuses,  SportlinkInfo? sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending)  AttendanceStatus? myStatus,  String? myReason,  FineWarning? fineWarning,  bool canRsvp,  bool canChange,  AttendanceCounts counts,  AttendanceCounts playerCounts,  EventNudge? nudge,  List<EventPlayer> players,  bool hasLineup,  bool lineupShared,  MotmState? motm,  List<EventGoal> goals,  List<CarpoolOffer>? carpoolOffers,  bool isTrainer,  bool canAssignTeams,  bool hasBoard,  List<EventDuty> duties,  FlagDuty? flag,  EventSavingsPot? savingsPot,  EventSavingsPot? mySavings,  bool canStartSavings)?  $default,) {final _that = this;
 switch (_that) {
 case _EventDetail() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.cancelledAt,_that.live,_that.rsvpStatuses,_that.sportlink,_that.myStatus,_that.myReason,_that.canRsvp,_that.canChange,_that.counts,_that.playerCounts,_that.players,_that.hasLineup,_that.lineupShared,_that.motm,_that.goals,_that.carpoolOffers,_that.isTrainer,_that.canAssignTeams,_that.hasBoard,_that.duties,_that.flag,_that.savingsPot,_that.mySavings,_that.canStartSavings);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.opponentLogo,_that.homeScore,_that.awayScore,_that.sets,_that.cancelledAt,_that.live,_that.rsvpStatuses,_that.sportlink,_that.myStatus,_that.myReason,_that.fineWarning,_that.canRsvp,_that.canChange,_that.counts,_that.playerCounts,_that.nudge,_that.players,_that.hasLineup,_that.lineupShared,_that.motm,_that.goals,_that.carpoolOffers,_that.isTrainer,_that.canAssignTeams,_that.hasBoard,_that.duties,_that.flag,_that.savingsPot,_that.mySavings,_that.canStartSavings);case _:
   return null;
 
 }
@@ -4344,7 +4904,7 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 @JsonSerializable()
 
 class _EventDetail extends EventDetail {
-  const _EventDetail({required this.id, @JsonKey(unknownEnumValue: EventType.unknown) this.type = EventType.unknown, this.title = '', required this.startsAt, this.endsAt, this.meetAt, this.venue, this.notes, this.isHome, this.competition, this.homeTeam, this.awayTeam, this.opponentLogo, this.homeScore, this.awayScore, this.cancelledAt, this.live, @JsonKey(unknownEnumValue: AttendanceStatus.pending) final  List<AttendanceStatus> rsvpStatuses = const <AttendanceStatus>[AttendanceStatus.present, AttendanceStatus.nonplay, AttendanceStatus.absent], this.sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending) this.myStatus, this.myReason, this.canRsvp = false, this.canChange = false, this.counts = const AttendanceCounts(), this.playerCounts = const AttendanceCounts(), final  List<EventPlayer> players = const <EventPlayer>[], this.hasLineup = false, this.lineupShared = false, this.motm, final  List<EventGoal> goals = const <EventGoal>[], final  List<CarpoolOffer>? carpoolOffers, this.isTrainer = false, this.canAssignTeams = false, this.hasBoard = false, final  List<EventDuty> duties = const <EventDuty>[], this.flag, this.savingsPot, this.mySavings, this.canStartSavings = false}): _rsvpStatuses = rsvpStatuses,_players = players,_goals = goals,_carpoolOffers = carpoolOffers,_duties = duties,super._();
+  const _EventDetail({required this.id, @JsonKey(unknownEnumValue: EventType.unknown) this.type = EventType.unknown, this.title = '', required this.startsAt, this.endsAt, this.meetAt, this.venue, this.notes, this.isHome, this.competition, this.homeTeam, this.awayTeam, this.opponentLogo, this.homeScore, this.awayScore, final  List<EventSet> sets = const <EventSet>[], this.cancelledAt, this.live, @JsonKey(unknownEnumValue: AttendanceStatus.pending) final  List<AttendanceStatus> rsvpStatuses = const <AttendanceStatus>[AttendanceStatus.present, AttendanceStatus.nonplay, AttendanceStatus.absent], this.sportlink, @JsonKey(unknownEnumValue: AttendanceStatus.pending) this.myStatus, this.myReason, this.fineWarning, this.canRsvp = false, this.canChange = false, this.counts = const AttendanceCounts(), this.playerCounts = const AttendanceCounts(), this.nudge, final  List<EventPlayer> players = const <EventPlayer>[], this.hasLineup = false, this.lineupShared = false, this.motm, final  List<EventGoal> goals = const <EventGoal>[], final  List<CarpoolOffer>? carpoolOffers, this.isTrainer = false, this.canAssignTeams = false, this.hasBoard = false, final  List<EventDuty> duties = const <EventDuty>[], this.flag, this.savingsPot, this.mySavings, this.canStartSavings = false}): _sets = sets,_rsvpStatuses = rsvpStatuses,_players = players,_goals = goals,_carpoolOffers = carpoolOffers,_duties = duties,super._();
   factory _EventDetail.fromJson(Map<String, dynamic> json) => _$EventDetailFromJson(json);
 
 @override final  int id;
@@ -4365,6 +4925,17 @@ class _EventDetail extends EventDetail {
 @override final  String? opponentLogo;
 @override final  int? homeScore;
 @override final  int? awayScore;
+/// Points per set for a sport played in sets; [homeScore] and [awayScore]
+/// are sets won then.
+ final  List<EventSet> _sets;
+/// Points per set for a sport played in sets; [homeScore] and [awayScore]
+/// are sets won then.
+@override@JsonKey() List<EventSet> get sets {
+  if (_sets is EqualUnmodifiableListView) return _sets;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sets);
+}
+
 @override final  DateTime? cancelledAt;
 @override final  LiveState? live;
  final  List<AttendanceStatus> _rsvpStatuses;
@@ -4377,10 +4948,14 @@ class _EventDetail extends EventDetail {
 @override final  SportlinkInfo? sportlink;
 @override@JsonKey(unknownEnumValue: AttendanceStatus.pending) final  AttendanceStatus? myStatus;
 @override final  String? myReason;
+/// The deadline and the fine, as long as you have not answered.
+@override final  FineWarning? fineWarning;
 @override@JsonKey() final  bool canRsvp;
 @override@JsonKey() final  bool canChange;
 @override@JsonKey() final  AttendanceCounts counts;
 @override@JsonKey() final  AttendanceCounts playerCounts;
+/// Trainer only: who Daan can nudge. `null` with an older server.
+@override final  EventNudge? nudge;
  final  List<EventPlayer> _players;
 @override@JsonKey() List<EventPlayer> get players {
   if (_players is EqualUnmodifiableListView) return _players;
@@ -4443,16 +5018,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.live, live) || other.live == live)&&const DeepCollectionEquality().equals(other._rsvpStatuses, _rsvpStatuses)&&(identical(other.sportlink, sportlink) || other.sportlink == sportlink)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.myReason, myReason) || other.myReason == myReason)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.canChange, canChange) || other.canChange == canChange)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.hasLineup, hasLineup) || other.hasLineup == hasLineup)&&(identical(other.lineupShared, lineupShared) || other.lineupShared == lineupShared)&&(identical(other.motm, motm) || other.motm == motm)&&const DeepCollectionEquality().equals(other._goals, _goals)&&const DeepCollectionEquality().equals(other._carpoolOffers, _carpoolOffers)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.canAssignTeams, canAssignTeams) || other.canAssignTeams == canAssignTeams)&&(identical(other.hasBoard, hasBoard) || other.hasBoard == hasBoard)&&const DeepCollectionEquality().equals(other._duties, _duties)&&(identical(other.flag, flag) || other.flag == flag)&&(identical(other.savingsPot, savingsPot) || other.savingsPot == savingsPot)&&(identical(other.mySavings, mySavings) || other.mySavings == mySavings)&&(identical(other.canStartSavings, canStartSavings) || other.canStartSavings == canStartSavings));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.opponentLogo, opponentLogo) || other.opponentLogo == opponentLogo)&&(identical(other.homeScore, homeScore) || other.homeScore == homeScore)&&(identical(other.awayScore, awayScore) || other.awayScore == awayScore)&&const DeepCollectionEquality().equals(other._sets, _sets)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.live, live) || other.live == live)&&const DeepCollectionEquality().equals(other._rsvpStatuses, _rsvpStatuses)&&(identical(other.sportlink, sportlink) || other.sportlink == sportlink)&&(identical(other.myStatus, myStatus) || other.myStatus == myStatus)&&(identical(other.myReason, myReason) || other.myReason == myReason)&&(identical(other.fineWarning, fineWarning) || other.fineWarning == fineWarning)&&(identical(other.canRsvp, canRsvp) || other.canRsvp == canRsvp)&&(identical(other.canChange, canChange) || other.canChange == canChange)&&(identical(other.counts, counts) || other.counts == counts)&&(identical(other.playerCounts, playerCounts) || other.playerCounts == playerCounts)&&(identical(other.nudge, nudge) || other.nudge == nudge)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.hasLineup, hasLineup) || other.hasLineup == hasLineup)&&(identical(other.lineupShared, lineupShared) || other.lineupShared == lineupShared)&&(identical(other.motm, motm) || other.motm == motm)&&const DeepCollectionEquality().equals(other._goals, _goals)&&const DeepCollectionEquality().equals(other._carpoolOffers, _carpoolOffers)&&(identical(other.isTrainer, isTrainer) || other.isTrainer == isTrainer)&&(identical(other.canAssignTeams, canAssignTeams) || other.canAssignTeams == canAssignTeams)&&(identical(other.hasBoard, hasBoard) || other.hasBoard == hasBoard)&&const DeepCollectionEquality().equals(other._duties, _duties)&&(identical(other.flag, flag) || other.flag == flag)&&(identical(other.savingsPot, savingsPot) || other.savingsPot == savingsPot)&&(identical(other.mySavings, mySavings) || other.mySavings == mySavings)&&(identical(other.canStartSavings, canStartSavings) || other.canStartSavings == canStartSavings));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,opponentLogo,homeScore,awayScore,cancelledAt,live,const DeepCollectionEquality().hash(_rsvpStatuses),sportlink,myStatus,myReason,canRsvp,canChange,counts,playerCounts,const DeepCollectionEquality().hash(_players),hasLineup,lineupShared,motm,const DeepCollectionEquality().hash(_goals),const DeepCollectionEquality().hash(_carpoolOffers),isTrainer,canAssignTeams,hasBoard,const DeepCollectionEquality().hash(_duties),flag,savingsPot,mySavings,canStartSavings]);
+int get hashCode => Object.hashAll([runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,opponentLogo,homeScore,awayScore,const DeepCollectionEquality().hash(_sets),cancelledAt,live,const DeepCollectionEquality().hash(_rsvpStatuses),sportlink,myStatus,myReason,fineWarning,canRsvp,canChange,counts,playerCounts,nudge,const DeepCollectionEquality().hash(_players),hasLineup,lineupShared,motm,const DeepCollectionEquality().hash(_goals),const DeepCollectionEquality().hash(_carpoolOffers),isTrainer,canAssignTeams,hasBoard,const DeepCollectionEquality().hash(_duties),flag,savingsPot,mySavings,canStartSavings]);
 
 @override
 String toString() {
-  return 'EventDetail(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, opponentLogo: $opponentLogo, homeScore: $homeScore, awayScore: $awayScore, cancelledAt: $cancelledAt, live: $live, rsvpStatuses: $rsvpStatuses, sportlink: $sportlink, myStatus: $myStatus, myReason: $myReason, canRsvp: $canRsvp, canChange: $canChange, counts: $counts, playerCounts: $playerCounts, players: $players, hasLineup: $hasLineup, lineupShared: $lineupShared, motm: $motm, goals: $goals, carpoolOffers: $carpoolOffers, isTrainer: $isTrainer, canAssignTeams: $canAssignTeams, hasBoard: $hasBoard, duties: $duties, flag: $flag, savingsPot: $savingsPot, mySavings: $mySavings, canStartSavings: $canStartSavings)';
+  return 'EventDetail(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, opponentLogo: $opponentLogo, homeScore: $homeScore, awayScore: $awayScore, sets: $sets, cancelledAt: $cancelledAt, live: $live, rsvpStatuses: $rsvpStatuses, sportlink: $sportlink, myStatus: $myStatus, myReason: $myReason, fineWarning: $fineWarning, canRsvp: $canRsvp, canChange: $canChange, counts: $counts, playerCounts: $playerCounts, nudge: $nudge, players: $players, hasLineup: $hasLineup, lineupShared: $lineupShared, motm: $motm, goals: $goals, carpoolOffers: $carpoolOffers, isTrainer: $isTrainer, canAssignTeams: $canAssignTeams, hasBoard: $hasBoard, duties: $duties, flag: $flag, savingsPot: $savingsPot, mySavings: $mySavings, canStartSavings: $canStartSavings)';
 }
 
 
@@ -4463,11 +5038,11 @@ abstract mixin class _$EventDetailCopyWith<$Res> implements $EventDetailCopyWith
   factory _$EventDetailCopyWith(_EventDetail value, $Res Function(_EventDetail) _then) = __$EventDetailCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, String? opponentLogo, int? homeScore, int? awayScore, DateTime? cancelledAt, LiveState? live,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, SportlinkInfo? sportlink,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, String? myReason, bool canRsvp, bool canChange, AttendanceCounts counts, AttendanceCounts playerCounts, List<EventPlayer> players, bool hasLineup, bool lineupShared, MotmState? motm, List<EventGoal> goals, List<CarpoolOffer>? carpoolOffers, bool isTrainer, bool canAssignTeams, bool hasBoard, List<EventDuty> duties, FlagDuty? flag, EventSavingsPot? savingsPot, EventSavingsPot? mySavings, bool canStartSavings
+ int id,@JsonKey(unknownEnumValue: EventType.unknown) EventType type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, String? opponentLogo, int? homeScore, int? awayScore, List<EventSet> sets, DateTime? cancelledAt, LiveState? live,@JsonKey(unknownEnumValue: AttendanceStatus.pending) List<AttendanceStatus> rsvpStatuses, SportlinkInfo? sportlink,@JsonKey(unknownEnumValue: AttendanceStatus.pending) AttendanceStatus? myStatus, String? myReason, FineWarning? fineWarning, bool canRsvp, bool canChange, AttendanceCounts counts, AttendanceCounts playerCounts, EventNudge? nudge, List<EventPlayer> players, bool hasLineup, bool lineupShared, MotmState? motm, List<EventGoal> goals, List<CarpoolOffer>? carpoolOffers, bool isTrainer, bool canAssignTeams, bool hasBoard, List<EventDuty> duties, FlagDuty? flag, EventSavingsPot? savingsPot, EventSavingsPot? mySavings, bool canStartSavings
 });
 
 
-@override $LiveStateCopyWith<$Res>? get live;@override $SportlinkInfoCopyWith<$Res>? get sportlink;@override $AttendanceCountsCopyWith<$Res> get counts;@override $AttendanceCountsCopyWith<$Res> get playerCounts;@override $MotmStateCopyWith<$Res>? get motm;@override $FlagDutyCopyWith<$Res>? get flag;@override $EventSavingsPotCopyWith<$Res>? get savingsPot;@override $EventSavingsPotCopyWith<$Res>? get mySavings;
+@override $LiveStateCopyWith<$Res>? get live;@override $SportlinkInfoCopyWith<$Res>? get sportlink;@override $AttendanceCountsCopyWith<$Res> get counts;@override $AttendanceCountsCopyWith<$Res> get playerCounts;@override $EventNudgeCopyWith<$Res>? get nudge;@override $MotmStateCopyWith<$Res>? get motm;@override $FlagDutyCopyWith<$Res>? get flag;@override $EventSavingsPotCopyWith<$Res>? get savingsPot;@override $EventSavingsPotCopyWith<$Res>? get mySavings;
 
 }
 /// @nodoc
@@ -4480,7 +5055,7 @@ class __$EventDetailCopyWithImpl<$Res>
 
 /// Create a copy of EventDetail
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? opponentLogo = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? cancelledAt = freezed,Object? live = freezed,Object? rsvpStatuses = null,Object? sportlink = freezed,Object? myStatus = freezed,Object? myReason = freezed,Object? canRsvp = null,Object? canChange = null,Object? counts = null,Object? playerCounts = null,Object? players = null,Object? hasLineup = null,Object? lineupShared = null,Object? motm = freezed,Object? goals = null,Object? carpoolOffers = freezed,Object? isTrainer = null,Object? canAssignTeams = null,Object? hasBoard = null,Object? duties = null,Object? flag = freezed,Object? savingsPot = freezed,Object? mySavings = freezed,Object? canStartSavings = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? opponentLogo = freezed,Object? homeScore = freezed,Object? awayScore = freezed,Object? sets = null,Object? cancelledAt = freezed,Object? live = freezed,Object? rsvpStatuses = null,Object? sportlink = freezed,Object? myStatus = freezed,Object? myReason = freezed,Object? fineWarning = freezed,Object? canRsvp = null,Object? canChange = null,Object? counts = null,Object? playerCounts = null,Object? nudge = freezed,Object? players = null,Object? hasLineup = null,Object? lineupShared = null,Object? motm = freezed,Object? goals = null,Object? carpoolOffers = freezed,Object? isTrainer = null,Object? canAssignTeams = null,Object? hasBoard = null,Object? duties = null,Object? flag = freezed,Object? savingsPot = freezed,Object? mySavings = freezed,Object? canStartSavings = null,}) {
   return _then(_EventDetail(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -4497,17 +5072,20 @@ as String?,awayTeam: freezed == awayTeam ? _self.awayTeam : awayTeam // ignore: 
 as String?,opponentLogo: freezed == opponentLogo ? _self.opponentLogo : opponentLogo // ignore: cast_nullable_to_non_nullable
 as String?,homeScore: freezed == homeScore ? _self.homeScore : homeScore // ignore: cast_nullable_to_non_nullable
 as int?,awayScore: freezed == awayScore ? _self.awayScore : awayScore // ignore: cast_nullable_to_non_nullable
-as int?,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt // ignore: cast_nullable_to_non_nullable
+as int?,sets: null == sets ? _self._sets : sets // ignore: cast_nullable_to_non_nullable
+as List<EventSet>,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,live: freezed == live ? _self.live : live // ignore: cast_nullable_to_non_nullable
 as LiveState?,rsvpStatuses: null == rsvpStatuses ? _self._rsvpStatuses : rsvpStatuses // ignore: cast_nullable_to_non_nullable
 as List<AttendanceStatus>,sportlink: freezed == sportlink ? _self.sportlink : sportlink // ignore: cast_nullable_to_non_nullable
 as SportlinkInfo?,myStatus: freezed == myStatus ? _self.myStatus : myStatus // ignore: cast_nullable_to_non_nullable
 as AttendanceStatus?,myReason: freezed == myReason ? _self.myReason : myReason // ignore: cast_nullable_to_non_nullable
-as String?,canRsvp: null == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nullable_to_non_nullable
+as String?,fineWarning: freezed == fineWarning ? _self.fineWarning : fineWarning // ignore: cast_nullable_to_non_nullable
+as FineWarning?,canRsvp: null == canRsvp ? _self.canRsvp : canRsvp // ignore: cast_nullable_to_non_nullable
 as bool,canChange: null == canChange ? _self.canChange : canChange // ignore: cast_nullable_to_non_nullable
 as bool,counts: null == counts ? _self.counts : counts // ignore: cast_nullable_to_non_nullable
 as AttendanceCounts,playerCounts: null == playerCounts ? _self.playerCounts : playerCounts // ignore: cast_nullable_to_non_nullable
-as AttendanceCounts,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
+as AttendanceCounts,nudge: freezed == nudge ? _self.nudge : nudge // ignore: cast_nullable_to_non_nullable
+as EventNudge?,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
 as List<EventPlayer>,hasLineup: null == hasLineup ? _self.hasLineup : hasLineup // ignore: cast_nullable_to_non_nullable
 as bool,lineupShared: null == lineupShared ? _self.lineupShared : lineupShared // ignore: cast_nullable_to_non_nullable
 as bool,motm: freezed == motm ? _self.motm : motm // ignore: cast_nullable_to_non_nullable
@@ -4566,6 +5144,18 @@ $AttendanceCountsCopyWith<$Res> get playerCounts {
   
   return $AttendanceCountsCopyWith<$Res>(_self.playerCounts, (value) {
     return _then(_self.copyWith(playerCounts: value));
+  });
+}/// Create a copy of EventDetail
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$EventNudgeCopyWith<$Res>? get nudge {
+    if (_self.nudge == null) {
+    return null;
+  }
+
+  return $EventNudgeCopyWith<$Res>(_self.nudge!, (value) {
+    return _then(_self.copyWith(nudge: value));
   });
 }/// Create a copy of EventDetail
 /// with the given fields replaced by the non-null parameter values.

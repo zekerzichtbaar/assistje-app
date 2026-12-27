@@ -70,7 +70,7 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
     if (widget.busy || widget.onClear == null) return;
     final ok = await confirmLive(
       context,
-      title: l10n.liveShootoutClear,
+      title: l10n.liveShootoutClear(widget.match.sport),
       message: l10n.liveShootoutClearBody,
       confirmLabel: l10n.liveShootoutClearLabel,
       destructive: true,
@@ -187,15 +187,11 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            container: true,
             header: true,
             child: Text(
-              l10n.liveShootout.toUpperCase(),
-              style: DesignType.cond(
-                fontSize: 13,
-                color: t.ink,
-                height: 1.2,
-                letterSpacing: 13 * 0.06,
-              ),
+              l10n.liveShootout(widget.match.sport).toUpperCase(),
+              style: SectionLabel.style(t.ink),
             ),
           ),
           if (weAreHome) ...[us, opp] else ...[opp, us],
@@ -206,8 +202,8 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
               fill: won ? AssistjeDesign.grass : AssistjeDesign.chosenAbsent,
               child: Text(
                 won
-                    ? l10n.liveShootoutWinUs(ourName)
-                    : l10n.liveShootoutWinThem(theirName),
+                    ? l10n.liveShootoutWinUs(widget.match.sport, ourName)
+                    : l10n.liveShootoutWinThem(widget.match.sport, theirName),
                 textAlign: TextAlign.center,
                 style: DesignType.wide(
                   fontSize: 15,
@@ -247,7 +243,7 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
                 if (widget.onClear != null)
                   LiveQuietSticker(
                     key: const ValueKey('live-shootout-clear'),
-                    label: l10n.liveShootoutClear,
+                    label: l10n.liveShootoutClear(widget.match.sport),
                     danger: true,
                     onTap: busy ? null : _clear,
                   ),
@@ -284,6 +280,12 @@ class _KickRow extends StatelessWidget {
   final List<LiveShootoutKick> kicks;
   final int slots;
   final bool ours;
+
+  /// Who took which kick, as far as noted: "1 Sem · 3 Tim".
+  String get _takers => [
+    for (final (i, k) in kicks.indexed)
+      if (k.player case final name? when name.isNotEmpty) '${i + 1} $name',
+  ].join(' · ');
 
   /// Naam, bolletjes van 24 en het tegeltje. Bij grote tekst de bolletjes op
   /// een eigen regel.
@@ -326,7 +328,7 @@ class _KickRow extends StatelessWidget {
 
     final label = Text(
       name,
-      maxLines: 2,
+      maxLines: fitLines(context, 2),
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 15,
@@ -335,10 +337,26 @@ class _KickRow extends StatelessWidget {
         color: t.ink,
       ),
     );
-    final dots = Wrap(
-      spacing: 5,
-      runSpacing: 5,
-      children: [for (var i = 0; i < slots; i++) dot(i)],
+    final takers = _takers;
+    final dots = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 5,
+          runSpacing: 5,
+          children: [for (var i = 0; i < slots; i++) dot(i)],
+        ),
+        if (takers.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              takers,
+              key: const ValueKey('live-shootout-takers'),
+              style: TextStyle(fontSize: 12, height: 1.3, color: t.inkSoft),
+            ),
+          ),
+      ],
     );
     // Informeert alleen: rand zonder schaduw. Het cijfer breekt nooit.
     final tile = Container(
@@ -403,6 +421,7 @@ class _KickRow extends StatelessWidget {
         kicks[i].scored
             ? l10n.liveShootoutKickScored(i + 1)
             : l10n.liveShootoutKickMissed(i + 1),
+      if (_takers.isNotEmpty) _takers,
     ];
     return Semantics(
       label: [l10n.liveShootoutRow(name, score), ...kickLabels].join(', '),

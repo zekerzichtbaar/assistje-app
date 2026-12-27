@@ -212,6 +212,25 @@ void main() {
     expect(backend.http.requestsTo(LineupFixtures.formation), hasLength(1));
   });
 
+  test('slepen tijdens het wisselen slaat geen oude posities op', () async {
+    final controller = await start(
+      setup: (http) => http.on(
+        LineupFixtures.formation,
+        200,
+        LineupFixtures.response(formation: '4-4-2'),
+      ),
+    );
+    final switching = controller.changeFormation('4-4-2');
+    await controller.place('ST', 11);
+    await switching;
+    expect(backend.http.requestsTo(LineupFixtures.patch), isEmpty);
+    expect(current().formation, '4-4-2');
+
+    // Daarna werkt slepen weer.
+    await controller.remove('GK');
+    expect(backend.http.requestsTo(LineupFixtures.patch), hasLength(1));
+  });
+
   test('delen zet published_at en ververst het event-detail', () async {
     final controller = await start(
       setup: (http) => http

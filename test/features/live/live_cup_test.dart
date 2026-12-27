@@ -222,7 +222,7 @@ void main() {
       {'side': 'opp', 'scored': false, 'player_id': null},
     ]);
     // De nemer is na het schot weer leeg.
-    expect(find.text('Nemer (hoeft niet)'), findsOneWidget);
+    expect(find.text('Nemer (optioneel)'), findsOneWidget);
 
     await _tap(tester, _key('live-shootout-undo'));
     expect(http.requestsTo('DELETE $_event/shootout/kicks/last'), hasLength(1));

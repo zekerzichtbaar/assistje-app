@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,7 +82,7 @@ void main() {
       }),
     );
 
-    expect(find.text('Arnhemia 2 - Vogels 3'), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-full-title')), findsOneWidget);
     expect(find.text('COMPETITIE'), findsOneWidget);
     expect(find.text('UIT'), findsOneWidget);
     expect(find.text('Sportpark Arnhemia'), findsOneWidget);
@@ -102,7 +103,7 @@ void main() {
     await _scrollTo(tester, find.byKey(const ValueKey('event-responses')));
     expect(
       find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == '12 van 16 gereageerd',
+        (w) => w is Semantics && w.properties.label == '11 van 14 gereageerd',
       ),
       findsOneWidget,
     );
@@ -193,13 +194,57 @@ void main() {
     expect(http.requestsTo(_agenda).length, greaterThan(agendaBefore));
   });
 
+  testWidgets('deadline en boete onder de knoppen tot je antwoordt', (
+    tester,
+  ) async {
+    const warning = {
+      'deadline': '2099-10-09T14:30:00+02:00',
+      'amount_cents': 500,
+    };
+    final line = find.byKey(const ValueKey('event-fine-warning'));
+    Map<String, dynamic> detail(Map<String, dynamic> overrides) =>
+        EventFixtures.withMe({
+          'starts_at': _future,
+          'my_reason': null,
+          'fine_warning': warning,
+          ...overrides,
+        });
+
+    final (_, http) = await _open(
+      tester,
+      detail: detail({'my_status': 'pending'}),
+    );
+    expect(line, findsOneWidget);
+    expect(find.textContaining('anders €\u00a05 boete'), findsOneWidget);
+
+    // Answered: gone at once, also when the server still sends it along.
+    http.on(
+      'PATCH /teams/3/events/412/attendance',
+      200,
+      ApiFixtures.attendanceResponse(status: 'present', reason: null),
+    );
+    http.on(_detail, 200, detail({'my_status': 'present'}));
+    await tester.tap(find.byKey(const ValueKey('event-rsvp-present')));
+    await tester.pumpAndSettle();
+    expect(line, findsNothing);
+  });
+
   testWidgets('RSVP vast als can_change uit staat', (tester) async {
     final (_, http) = await _open(
       tester,
-      detail: EventFixtures.withMe({'starts_at': _past, 'can_change': false}),
+      detail: EventFixtures.withMe({
+        'starts_at': _past,
+        'can_change': false,
+        'my_status': 'pending',
+        'fine_warning': {
+          'deadline': '2099-10-09T14:30:00+02:00',
+          'amount_cents': 500,
+        },
+      }),
     );
 
     expect(find.byKey(const ValueKey('event-rsvp-locked')), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-fine-warning')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('event-rsvp-present')));
     await tester.pumpAndSettle();
     expect(http.requestsTo(_rsvp), isEmpty);
@@ -283,7 +328,7 @@ void main() {
       'seats': 3,
     });
     expect(find.text('Ruud de Rijder'), findsOneWidget);
-    expect(find.text('Mijn aanmelding wijzigen'), findsOneWidget);
+    expect(find.text('Mijn rit bewerken'), findsOneWidget);
   });
 
   testWidgets('carpool alleen met de feature', (tester) async {
@@ -398,14 +443,29 @@ void main() {
     expect(find.byKey(const ValueKey('event-rsvp')), findsNothing);
   });
 
-  testWidgets('fout bij laden: melding en opnieuw proberen', (tester) async {
-    final (_, http) = await _open(
+  testWidgets('weggehaald: dat staat er, met een weg naar de agenda', (
+    tester,
+  ) async {
+    final (container, _) = await _open(
       tester,
       detail: EventFixtures.eventDetail(),
       setup: (http) => http.on(_detail, 404, {'message': 'Niet gevonden.'}),
     );
+    expect(find.text('Dit staat niet meer in de agenda'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('event-to-agenda')));
+    await tester.pumpAndSettle();
+    expect(container.read(routerProvider).state.uri.path, AppRoutes.agenda);
+  });
+
+  testWidgets('fout bij laden: melding en opnieuw proberen', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      detail: EventFixtures.eventDetail(),
+      setup: (http) => http.on(_detail, 500, {'message': 'Server Error'}),
+    );
 
     expect(find.byKey(const ValueKey('event-error')), findsOneWidget);
+    expect(find.textContaining('Server Error'), findsNothing);
     expect(currentTitle(tester), 'Activiteit');
 
     http.on(_detail, 200, EventFixtures.eventDetail({'starts_at': _future}));
@@ -413,7 +473,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('event-error')), findsNothing);
-    expect(find.text('Arnhemia 2 - Vogels 3'), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-full-title')), findsOneWidget);
   });
 
   group('trainer: bewerken, afgelasten, verwijderen', () {
@@ -495,6 +555,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('event-trainer-cancel')));
       await tester.pumpAndSettle();
       expect(find.text('Afgelasten?'), findsOneWidget);
+      expect(find.textContaining('boete'), findsNothing);
 
       // Terug: er gebeurt niets.
       await tester.tap(find.byKey(const ValueKey('schedule-confirm-back')));
@@ -532,6 +593,35 @@ void main() {
       );
     });
 
+    for (final type in ['match', 'training']) {
+      testWidgets(
+        'afgelasten ($type): zegt welke boetes vervallen, als de server dat zegt',
+        (tester) async {
+          await _open(
+            tester,
+            membership: trainer,
+            detail: EventFixtures.eventDetail({
+              'type': type,
+              'starts_at': _future,
+              'is_trainer': true,
+              'can_cancel': true,
+              'fines_lapsing_on_cancel': 2,
+            }),
+          );
+          await _openActions(tester);
+          await tester.tap(find.byKey(const ValueKey('event-trainer-cancel')));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.textContaining(
+              'De 2 open boetes voor niet reageren vervallen.',
+            ),
+            findsOneWidget,
+          );
+        },
+      );
+    }
+
     testWidgets('gaat toch door: DELETE …/cancel', (tester) async {
       const uncancel = 'DELETE /teams/3/schedule/412/cancel';
       final (_, http) = await _open(
@@ -554,7 +644,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('event-trainer-uncancel')));
       await tester.pumpAndSettle();
-      expect(find.text('Afgelasting intrekken?'), findsOneWidget);
+      expect(find.text('Gaat het toch door?'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('schedule-confirm-ok')));
       await tester.pumpAndSettle();
 
@@ -577,14 +667,46 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('event-trainer-delete')));
       await tester.pumpAndSettle();
-      expect(find.text('Event verwijderen?'), findsOneWidget);
+      expect(find.text('Uit de agenda halen?'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('schedule-confirm-ok')));
       await tester.pumpAndSettle();
 
       expect(http.requestsTo(delete), hasLength(1));
       expect(container.read(routerProvider).state.uri.path, AppRoutes.agenda);
       expect(http.requestsTo(_agenda).length, greaterThan(agendaBefore));
-      expect(find.text('Event verwijderd'), findsOneWidget);
+      expect(find.text('Uit de agenda gehaald'), findsOneWidget);
+    });
+
+    testWidgets('a training from a series: the later ones can go along', (
+      tester,
+    ) async {
+      const delete = 'DELETE /teams/3/schedule/412';
+      final (container, http) = await _open(
+        tester,
+        membership: trainer,
+        detail: EventFixtures.eventDetail({
+          'type': 'training',
+          'starts_at': '2099-10-13T20:00:00+02:00',
+          'following_count': 6,
+        }),
+        setup: (http) => http.on(delete, 204),
+      );
+      await _openActions(tester);
+      await tester.tap(find.byKey(const ValueKey('event-trainer-delete')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('nog 6 trainingen op dinsdag'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('schedule-delete-following')));
+      await tester.pumpAndSettle();
+
+      expect(
+        http.requestsTo(delete).single.options.uri.queryParameters['following'],
+        '1',
+      );
+      expect(find.text('7 trainingen uit de agenda gehaald'), findsOneWidget);
+      expect(container.read(routerProvider).state.uri.path, AppRoutes.agenda);
     });
 
     testWidgets('verwijderen mislukt: toast, blijft staan', (tester) async {
@@ -604,7 +726,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('schedule-confirm-ok')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Verwijderen lukte niet'), findsOneWidget);
+      expect(find.text('Verwijderen mislukt'), findsOneWidget);
       expect(find.text('Dit kan niet in het demoteam.'), findsOneWidget);
       expect(container.read(routerProvider).state.uri.path, '/events/412');
     });
@@ -627,7 +749,7 @@ void main() {
       final uri = container.read(routerProvider).state.uri;
       expect(uri.path, AppRoutes.schedule);
       expect(uri.queryParameters['event'], '412');
-      expect(currentTitle(tester), 'Event bewerken');
+      expect(currentTitle(tester), 'match bewerken');
       expect(find.text('Sportpark Arnhemia'), findsOneWidget);
     });
   });
@@ -859,7 +981,7 @@ void main() {
         find.descendant(of: row, matching: find.textContaining(' van ')),
         findsNothing,
       );
-      expect(tester.widget<InkWell>(row).onTap, isNull);
+      expect(tester.widget<TapInk>(row).onTap, isNull);
     });
 
     testWidgets('toeschouwer die nog niet is aangemeld ziet wat het kost', (
@@ -888,5 +1010,70 @@ void main() {
       );
       expect(find.text('Geldt als je je aanmeldt.'), findsOneWidget);
     });
+  });
+
+  testWidgets('trainer: de porknop telt alleen wie een account heeft', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: ApiFixtures.membership(role: 'trainer', features: _features),
+      detail: EventFixtures.eventDetail({
+        'starts_at': _future,
+        'is_trainer': true,
+        'nudge': {'reachable': 1, 'next_at': null},
+      }),
+    );
+    await _scrollTo(tester, find.byKey(const ValueKey('event-nudge-invite')));
+    expect(find.text('Daan port 1 speler'), findsOneWidget);
+    expect(find.textContaining('2 spelers hebben nog geen'), findsOneWidget);
+  });
+
+  testWidgets('trainer: niemand te bereiken, dan alleen de weg naar Spelers', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: ApiFixtures.membership(role: 'trainer', features: _features),
+      detail: EventFixtures.eventDetail({
+        'starts_at': _future,
+        'is_trainer': true,
+        'nudge': {'reachable': 0, 'next_at': null},
+      }),
+    );
+    await _scrollTo(tester, find.byKey(const ValueKey('event-nudge-invite')));
+    expect(find.byKey(const ValueKey('event-nudge')), findsNothing);
+  });
+
+  testWidgets('trainer: net gepord blijft staan na opnieuw openen', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      membership: ApiFixtures.membership(role: 'trainer', features: _features),
+      detail: EventFixtures.eventDetail({
+        'starts_at': _future,
+        'is_trainer': true,
+        'nudge': {'reachable': 3, 'next_at': '2099-01-01T08:00:00+01:00'},
+      }),
+    );
+    await _scrollTo(tester, find.byKey(const ValueKey('event-nudge-done')));
+    expect(find.byKey(const ValueKey('event-nudge')), findsNothing);
+  });
+
+  testWidgets('grote letters: Aanwezig, Afwezig en Kijken onder elkaar', (
+    tester,
+  ) async {
+    Rect button(String name) =>
+        tester.getRect(find.byKey(ValueKey('event-rsvp-$name')));
+    await _open(tester, detail: EventFixtures.withMe({'starts_at': _future}));
+    expect(button('present').top, button('absent').top);
+
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final names = ['present', 'absent', 'nonplay'];
+    expect({for (final n in names) button(n).left}, hasLength(1));
+    expect({for (final n in names) button(n).top}, hasLength(3));
   });
 }

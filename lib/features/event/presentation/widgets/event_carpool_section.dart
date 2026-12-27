@@ -21,11 +21,15 @@ class EventCarpoolSection extends StatelessWidget {
     required this.offers,
     required this.onSave,
     required this.onRemove,
+    this.busy = false,
   });
 
   final List<CarpoolOffer> offers;
   final ValueChanged<CarpoolChoice> onSave;
   final VoidCallback onRemove;
+
+  /// Saving or removing: no second tap, and the button shows it.
+  final bool busy;
 
   CarpoolOffer? get _mine {
     for (final o in offers) {
@@ -89,7 +93,7 @@ class EventCarpoolSection extends StatelessWidget {
           Expanded(
             child: Text(
               o.userName,
-              maxLines: 1,
+              maxLines: fitLines(context),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 14,
@@ -146,7 +150,8 @@ class EventCarpoolSection extends StatelessWidget {
                         ? l10n.eventDetailCarpoolOffer
                         : l10n.eventDetailCarpoolEdit,
                     expand: true,
-                    onPressed: () => _open(context),
+                    loading: busy,
+                    onPressed: busy ? null : () => _open(context),
                   ),
                 ),
                 if (mine != null) ...[
@@ -154,7 +159,7 @@ class EventCarpoolSection extends StatelessWidget {
                   DangerButton(
                     key: const ValueKey('carpool-remove'),
                     label: l10n.eventDetailCarpoolRemove,
-                    onPressed: () => _confirmRemove(context),
+                    onPressed: busy ? null : () => _confirmRemove(context),
                   ),
                 ],
               ],
@@ -313,7 +318,7 @@ class _CarpoolFormState extends State<_CarpoolForm> {
                         onPressed: _seats > minSeats
                             ? () => _setSeats(_seats - 1)
                             : null,
-                        icon: const Icon(Icons.remove_circle_outline),
+                        icon: const Icon(PhosphorIconsBold.minusCircle),
                       ),
                       Text(
                         '$_seats',
@@ -333,7 +338,7 @@ class _CarpoolFormState extends State<_CarpoolForm> {
                         onPressed: _seats < maxSeats
                             ? () => _setSeats(_seats + 1)
                             : null,
-                        icon: const Icon(Icons.add_circle_outline),
+                        icon: const Icon(PhosphorIconsBold.plusCircle),
                       ),
                     ],
                   ),

@@ -52,9 +52,10 @@ class ScheduleRepository {
     ),
   );
 
-  /// `DELETE …/schedule/{event}` (`204`).
-  Future<void> delete(int teamId, int eventId) =>
-      _api.delete('${_base(teamId)}/$eventId');
+  /// `DELETE …/schedule/{event}` (`204`). With [following] also the later
+  /// trainings of the series ([ScheduleEvent.followingCount]).
+  Future<void> delete(int teamId, int eventId, {bool following = false}) => _api
+      .delete('${_base(teamId)}/$eventId${following ? '?following=1' : ''}');
 
   /// `POST …/schedule/{event}/cancel`: afgelasten.
   Future<ScheduleWriteResult> cancel(int teamId, int eventId) async =>

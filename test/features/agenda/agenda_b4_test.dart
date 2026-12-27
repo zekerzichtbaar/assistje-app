@@ -14,9 +14,11 @@ import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:assistje/features/agenda/presentation/widgets/duty_card.dart';
 import 'package:assistje/features/agenda/presentation/widgets/duty_icons.dart';
+import 'package:assistje/features/agenda/presentation/widgets/event_card.dart';
 import 'package:assistje/features/agenda/presentation/widgets/rsvp_fx.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -140,8 +142,38 @@ void main() {
     );
   });
 
-  testWidgets('aanwezig tikken telt direct mee', (tester) async {
+  testWidgets('training with large text: buttons below, title unbroken', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 667);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpSignedIn(
+      tester,
+      teams: [player],
+      agenda: ApiFixtures.agendaResponse(
+        upcoming: [
+          ApiFixtures.agendaEvent(type: 'training', title: 'Training'),
+        ],
+        upcomingDuties: const [],
+        birthdays: const [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final title = tester.getRect(_inRow(find.text('Training')));
+    final yes = tester.getRect(
+      _inRow(find.byKey(const ValueKey('b4-rsvp-present'))),
+    );
+    expect(yes.top, greaterThan(title.bottom));
+    // One line, so the word is whole.
+    expect(title.height, lessThan(60));
+  });
+
+  testWidgets('aanwezig tikken telt direct mee', (tester) async {
+    final (_, backend) = await pumpSignedIn(
       tester,
       teams: [player],
       agenda: ApiFixtures.agendaResponse(
@@ -155,6 +187,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Only the tap counts here: the quiet refresh after it gets nothing.
+    backend.http.on('GET /teams/3/agenda', 500);
 
     await tester.tap(_inRow(find.byKey(const ValueKey('b4-rsvp-present'))));
     await tester.pumpAndSettle();
@@ -162,6 +196,12 @@ void main() {
     expect(find.text('9 ERBIJ'), findsOneWidget);
     expect(find.text('Jij moet nog reageren'), findsNothing);
     expect(find.text('4 OPEN'), findsOneWidget);
+    expect(find.text('+ 1 staf'), findsOneWidget);
+    // The screen reader hears the staff too, apart from the players.
+    expect(
+      find.bySemanticsLabel(RegExp(r'4 nog open, \+ 1 staf')),
+      findsOneWidget,
+    );
 
     // De presentator zegt kort iets: jij bent nummer 9, bij een wedstrijd.
     expect(find.byKey(const Key('presenter-note')), findsOneWidget);
@@ -174,6 +214,117 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('presenter-note')), findsNothing);
+  });
+
+  group('deadline en boete (fine_warning)', () {
+    final line = find.byKey(const ValueKey('b4-fine-warning'));
+    final now = DateTime(2099, 10, 7, 12);
+
+    Widget row(Map<String, dynamic> json, {bool showRsvp = true}) => B4EventRow(
+      event: AgendaEvent.fromJson(json),
+      onTap: () {},
+      onRsvp: (_) {},
+      ownTeamName: 'Vogels 3',
+      showRsvp: showRsvp,
+      now: now,
+    );
+
+    testWidgets('weg zodra je antwoordt', (tester) async {
+      final (_, backend) = await pumpSignedIn(
+        tester,
+        teams: [player],
+        agenda: ApiFixtures.agendaResponse(
+          upcomingDuties: const [],
+          birthdays: const [],
+        ),
+        setup: (http) => http.on(
+          _rsvpRoute,
+          200,
+          ApiFixtures.attendanceResponse(status: 'present', reason: null),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Only the tap counts here: the quiet refresh after it gets nothing.
+      backend.http.on('GET /teams/3/agenda', 500);
+      expect(line, findsOneWidget);
+
+      await tester.tap(_inRow(find.byKey(const ValueKey('b4-rsvp-present'))));
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+    });
+
+    testWidgets('niets als het geen geld kost of niet meer kan', (
+      tester,
+    ) async {
+      final base = ApiFixtures.agendaEvent();
+      for (final json in [
+        // Also an older server, that does not send the field.
+        {...base}..remove('fine_warning'),
+        {...base, 'fine_warning': null},
+        {...base, 'my_status': 'absent'},
+        {...base, 'can_rsvp': false},
+        {...base, 'cancelled_at': '2099-10-01T10:00:00+02:00'},
+        {
+          ...base,
+          'fine_warning': {
+            'deadline': now.subtract(const Duration(minutes: 1)).toString(),
+            'amount_cents': 500,
+          },
+        },
+      ]) {
+        await _pumpRow(tester, row(json));
+        expect(line, findsNothing);
+      }
+      await _pumpRow(tester, row(base, showRsvp: false));
+      expect(line, findsNothing);
+    });
+
+    testWidgets('past op een klein scherm, ook met grote tekst', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(375, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final type in ['match', 'training']) {
+        for (final scale in [1.0, 2.0]) {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          await _pumpRow(
+            tester,
+            row({
+              ...ApiFixtures.agendaEvent(type: type),
+              // Without the "5 open" line: in the wide test font that one
+              // already runs out of room by itself.
+              'counts': <String, int>{},
+            }),
+          );
+          expect(tester.takeException(), isNull);
+          final text = tester.renderObject<RenderParagraph>(
+            find.descendant(of: line, matching: find.byType(RichText)),
+          );
+          expect(text.didExceedMaxLines, isFalse);
+        }
+      }
+    });
+
+    testWidgets('dag en tijd, met datum als het verder weg is', (tester) async {
+      await _pumpRow(tester, const SizedBox());
+      final l10n = AppLocalizations.of(tester.element(find.byType(SizedBox)));
+      String? text(DateTime deadline) => fineWarningText(
+        l10n,
+        FineWarning(deadline: deadline, amountCents: 250),
+        null,
+        now,
+      );
+      expect(
+        text(DateTime(2099, 10, 9, 14, 30)),
+        'Reageer vóór vr 14:30, anders €\u00a02,50 boete',
+      );
+      expect(
+        text(DateTime(2099, 10, 16, 14, 30)),
+        'Reageer vóór vr 16 okt 14:30, anders €\u00a02,50 boete',
+      );
+    });
   });
 
   group('is_home en opponent_logo', () {
@@ -523,6 +674,10 @@ void main() {
         expect(find.bySemanticsLabel(RegExp('8 aanwezig')), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('8 ERBIJ')), findsNothing);
         handle.dispose();
+
+        // Wat de app meer weet blijft: wie er nog moet reageren.
+        expect(find.text('5 OPEN'), findsOneWidget);
+        expect(find.text('+ 1 staf'), findsOneWidget);
 
         // Onder de tijd, links uitgelijnd met de titel.
         final turnout = find.byKey(const ValueKey('b4-there'));
@@ -1103,6 +1258,26 @@ void main() {
 
       await tester.tap(find.text('Volg live'));
       expect(taps, 1);
+    });
+
+    testWidgets('iedereen reageerde: "0 open", niet "compleet"', (
+      tester,
+    ) async {
+      await _pumpRow(
+        tester,
+        row(
+          match({
+            'player_counts': {
+              'present': 0,
+              'absent': 14,
+              'nonplay': 0,
+              'pending': 0,
+            },
+          }),
+        ),
+      );
+      expect(find.text('0 OPEN'), findsOneWidget);
+      expect(find.textContaining('COMPLEET'), findsNothing);
     });
 
     testWidgets('witte sticker; tikken gaat naar de wedstrijd, RSVP werkt '

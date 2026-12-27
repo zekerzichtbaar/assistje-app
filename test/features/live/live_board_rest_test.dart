@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
@@ -314,6 +315,7 @@ void main() {
       expect(card.top - field.bottom, moreOrLessEquals(14, epsilon: 1));
 
       expectCond(tester.widget<Text>(find.text('2E HELFT VANAF MINUUT')).style);
+      await expectNamedFields(tester);
       final next = find.ancestor(
         of: byKey('live-next'),
         matching: find.byType(LivePanel),
@@ -364,6 +366,7 @@ void main() {
       );
       expectLift(_face(tester, 'live-late-start').boxShadow, 1);
       await _tap(tester, byKey('live-late-start'));
+      await expectNamedFields(tester);
       expect(byKey('live-start-minute'), findsOneWidget);
       expectCond(tester.widget<Text>(find.text('VANAF MINUUT')).style);
       expectNoForbiddenColors(tester, _panel);
@@ -407,6 +410,7 @@ void main() {
         live: LiveFixtures.response(canManage: true),
       );
       await _tap(tester, byKey('live-clock-set'));
+      await expectNamedFields(tester);
       expect(_daans(_sheet), 1);
       expect(
         tester.getRect(byKey('live-sheet-daan')).bottom,
@@ -437,6 +441,7 @@ void main() {
       await _tap(tester, byKey('live-duration-suggest'));
       expect(inside(_sheet, find.text('90')), findsOneWidget);
       expect(byKey('live-duration-suggest'), findsNothing);
+      await expectNamedFields(tester);
       await _pop(tester, 'live-duration-sheet');
       await _close(tester, container);
     });
@@ -455,6 +460,7 @@ void main() {
       );
       await _tap(tester, byKey('live-overdue'));
       expect(_daans(_sheet), 1);
+      await expectNamedFields(tester);
       for (final side in ['break', 'next']) {
         final box = _panelBox(tester, 'live-overrun-panel-$side');
         expectInkBorder(box.border);
@@ -505,7 +511,7 @@ void main() {
       expect(tester.getSize(byKey('live-add-submit')).height, 52);
       expectNoForbiddenColors(tester, _sheet);
 
-      // Een eigen doelpunt: de sticker brengt je naar Tegengoal, waar Daan
+      // Een eigen doelpunt: de sticker brengt je naar Tegen, waar Daan
       // zegt wat er gebeurt.
       expectLift(_face(tester, 'live-own-goal-hint').boxShadow, 1);
       await _tap(tester, byKey('live-own-goal-hint'));
@@ -616,7 +622,7 @@ void main() {
             }),
       );
       await _tap(tester, byKey('live-add'));
-      await _tap(tester, find.text('TEGENGOAL'));
+      await _tap(tester, find.text('TEGEN'));
       await _tap(tester, byKey('live-add-submit'));
       expect(byKey('live-add-sheet'), findsOneWidget);
       expect(_daans(), 1);

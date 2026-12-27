@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/cache_for.dart';
+import '../../agenda/application/agenda_controller.dart';
+import '../../event/application/event_detail_controller.dart';
 import '../../profile/application/profile_controller.dart';
 import '../../profile/data/models/profile_models.dart';
 import '../data/absences_repository.dart';
@@ -86,6 +89,8 @@ class AbsencesController extends AsyncNotifier<AbsencesState> {
 
   @override
   Future<AbsencesState> build() async {
+    // The profile underneath refreshes itself, and this follows.
+    ref.cacheFor(kScreenCacheDuration);
     final profile = await ref.watch(profileControllerProvider(teamId).future);
     return AbsencesState.fromProfile(profile);
   }
@@ -181,14 +186,18 @@ class AbsencesController extends AsyncNotifier<AbsencesState> {
         return s.copyWith(standing: update(standing));
       });
 
-  /// Profiel (en daarmee de Mij-tab en dit scherm) opnieuw ophalen.
-  void _syncProfile() => ref.invalidate(profileControllerProvider(teamId));
+  /// Profiel (en daarmee de Mij-tab en dit scherm) opnieuw ophalen. De server
+  /// past ook je antwoorden aan, dus agenda's en events gaan mee.
+  void _syncProfile() => ref
+    ..invalidate(profileControllerProvider(teamId))
+    ..invalidate(agendaControllerProvider)
+    ..invalidate(eventDetailControllerProvider);
 }
 
 /// De afwezigheid per team-id. Geen automatische retry: het scherm toont een
 /// fout met "Opnieuw proberen".
-final absencesControllerProvider =
-    AsyncNotifierProvider.family<AbsencesController, AbsencesState, int>(
+final absencesControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<AbsencesController, AbsencesState, int>(
       AbsencesController.new,
       retry: (retryCount, error) => null,
     );

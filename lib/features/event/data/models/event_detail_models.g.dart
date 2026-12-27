@@ -160,6 +160,7 @@ _EventGoal _$EventGoalFromJson(Map<String, dynamic> json) => _EventGoal(
   scorer: json['scorer'] as String?,
   scorerAvatar: json['scorer_avatar'] as String?,
   assist: json['assist'] as String?,
+  opponentOwnGoal: json['opponent_own_goal'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$EventGoalToJson(_EventGoal instance) =>
@@ -170,6 +171,7 @@ Map<String, dynamic> _$EventGoalToJson(_EventGoal instance) =>
       'scorer': instance.scorer,
       'scorer_avatar': instance.scorerAvatar,
       'assist': instance.assist,
+      'opponent_own_goal': instance.opponentOwnGoal,
     };
 
 _MotmState _$MotmStateFromJson(Map<String, dynamic> json) => _MotmState(
@@ -362,6 +364,29 @@ Map<String, dynamic> _$FlagDutyToJson(_FlagDuty instance) => <String, dynamic>{
   'match_minutes': instance.matchMinutes,
 };
 
+_EventSet _$EventSetFromJson(Map<String, dynamic> json) => _EventSet(
+  homePoints: (json['home_points'] as num?)?.toInt() ?? 0,
+  awayPoints: (json['away_points'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$EventSetToJson(_EventSet instance) => <String, dynamic>{
+  'home_points': instance.homePoints,
+  'away_points': instance.awayPoints,
+};
+
+_EventNudge _$EventNudgeFromJson(Map<String, dynamic> json) => _EventNudge(
+  reachable: (json['reachable'] as num?)?.toInt() ?? 0,
+  nextAt: json['next_at'] == null
+      ? null
+      : DateTime.parse(json['next_at'] as String),
+);
+
+Map<String, dynamic> _$EventNudgeToJson(_EventNudge instance) =>
+    <String, dynamic>{
+      'reachable': instance.reachable,
+      'next_at': instance.nextAt?.toIso8601String(),
+    };
+
 _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
   id: (json['id'] as num).toInt(),
   type:
@@ -388,6 +413,11 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
   opponentLogo: json['opponent_logo'] as String?,
   homeScore: (json['home_score'] as num?)?.toInt(),
   awayScore: (json['away_score'] as num?)?.toInt(),
+  sets:
+      (json['sets'] as List<dynamic>?)
+          ?.map((e) => EventSet.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <EventSet>[],
   cancelledAt: json['cancelled_at'] == null
       ? null
       : DateTime.parse(json['cancelled_at'] as String),
@@ -418,6 +448,9 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
     unknownValue: AttendanceStatus.pending,
   ),
   myReason: json['my_reason'] as String?,
+  fineWarning: json['fine_warning'] == null
+      ? null
+      : FineWarning.fromJson(json['fine_warning'] as Map<String, dynamic>),
   canRsvp: json['can_rsvp'] as bool? ?? false,
   canChange: json['can_change'] as bool? ?? false,
   counts: json['counts'] == null
@@ -428,6 +461,9 @@ _EventDetail _$EventDetailFromJson(Map<String, dynamic> json) => _EventDetail(
       : AttendanceCounts.fromJson(
           json['player_counts'] as Map<String, dynamic>,
         ),
+  nudge: json['nudge'] == null
+      ? null
+      : EventNudge.fromJson(json['nudge'] as Map<String, dynamic>),
   players:
       (json['players'] as List<dynamic>?)
           ?.map((e) => EventPlayer.fromJson(e as Map<String, dynamic>))
@@ -483,6 +519,7 @@ Map<String, dynamic> _$EventDetailToJson(_EventDetail instance) =>
       'opponent_logo': instance.opponentLogo,
       'home_score': instance.homeScore,
       'away_score': instance.awayScore,
+      'sets': instance.sets.map((e) => e.toJson()).toList(),
       'cancelled_at': instance.cancelledAt?.toIso8601String(),
       'live': instance.live?.toJson(),
       'rsvp_statuses': instance.rsvpStatuses
@@ -491,10 +528,12 @@ Map<String, dynamic> _$EventDetailToJson(_EventDetail instance) =>
       'sportlink': instance.sportlink?.toJson(),
       'my_status': _$AttendanceStatusEnumMap[instance.myStatus],
       'my_reason': instance.myReason,
+      'fine_warning': instance.fineWarning?.toJson(),
       'can_rsvp': instance.canRsvp,
       'can_change': instance.canChange,
       'counts': instance.counts.toJson(),
       'player_counts': instance.playerCounts.toJson(),
+      'nudge': instance.nudge?.toJson(),
       'players': instance.players.map((e) => e.toJson()).toList(),
       'has_lineup': instance.hasLineup,
       'lineup_shared': instance.lineupShared,

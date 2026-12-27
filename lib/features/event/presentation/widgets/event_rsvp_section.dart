@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/large_text.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 import '../../../agenda/presentation/widgets/agenda_b4.dart'
-    show b4RsvpKindColor;
-import '../../../agenda/presentation/widgets/event_card.dart' show rsvpLabel;
+    show B4LineTone, B4StatusLine, b4RsvpKindColor;
+import '../../../agenda/presentation/widgets/event_card.dart'
+    show fineWarningText, rsvpLabel;
 import '../../data/models/event_detail_models.dart';
 import 'event_sticker.dart';
 
@@ -31,27 +33,55 @@ class EventRsvpSection extends StatelessWidget {
         .toList();
     final locked = !event.canChange;
     final reason = event.myReason;
+    final warning = locked
+        ? null
+        : fineWarningText(
+            l10n,
+            event.fineWarning,
+            event.myStatus,
+            DateTime.now(),
+          );
+
+    final choices = [
+      for (final option in options)
+        _RsvpChoice(
+          key: ValueKey('event-rsvp-${option.name}'),
+          label: rsvpLabel(l10n, option),
+          status: option,
+          selected: event.myStatus == option,
+          onTap: locked ? null : () => onRsvp(option),
+        ),
+    ];
 
     return Column(
       key: const ValueKey('event-rsvp'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < options.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: _RsvpChoice(
-                  key: ValueKey('event-rsvp-${options[i].name}'),
-                  label: rsvpLabel(l10n, options[i]),
-                  status: options[i],
-                  selected: event.myStatus == options[i],
-                  onTap: locked ? null : () => onRsvp(options[i]),
-                ),
-              ),
+        // Large text: below each other, so the words keep their size.
+        if (largeText(context))
+          for (final (i, choice) in choices.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            choice,
+          ]
+        else
+          Row(
+            children: [
+              for (final (i, choice) in choices.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: choice),
+              ],
             ],
-          ],
-        ),
+          ),
+        if (warning != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: B4StatusLine(
+              key: const ValueKey('event-fine-warning'),
+              tone: B4LineTone.open,
+              text: warning,
+              wrap: true,
+            ),
+          ),
         if (reason != null &&
             reason.isNotEmpty &&
             (event.myStatus?.needsReason ?? false))
@@ -113,16 +143,19 @@ class _RsvpChoice extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: selected
-                  ? AssistjeDesign.ink
-                  : AssistjeTokens.of(context).ink,
+          // Three buttons on a narrow phone: smaller, never "Aanwez…".
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: selected
+                    ? AssistjeDesign.ink
+                    : AssistjeTokens.of(context).ink,
+              ),
             ),
           ),
         ),

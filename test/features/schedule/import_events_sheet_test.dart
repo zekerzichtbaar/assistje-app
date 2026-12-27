@@ -7,6 +7,7 @@ import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/field_names.dart';
 import 'schedule_import_fixtures.dart';
 
 const _sheet = ValueKey('schedule-import-sheet');
@@ -256,6 +257,7 @@ void main() {
     // Feed-sport zonder aanvraag: de doorgeef-tekst noemt de agendalink.
     expect(find.textContaining('Vind je de agendalink niet?'), findsOneWidget);
 
+    await expectNamedFields(tester);
     await tester.enterText(
       find.byKey(const ValueKey('schedule-import-feed-url')),
       ScheduleImportFixtures.feedUrl,

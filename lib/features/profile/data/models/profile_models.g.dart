@@ -30,6 +30,11 @@ _OwnPlayer _$OwnPlayerFromJson(Map<String, dynamic> json) => _OwnPlayer(
   id: (json['id'] as num).toInt(),
   name: json['name'] as String? ?? '',
   shirtNumber: (json['shirt_number'] as num?)?.toInt(),
+  takenShirtNumbers:
+      (json['taken_shirt_numbers'] as List<dynamic>?)
+          ?.map((e) => (e as num).toInt())
+          .toList() ??
+      const <int>[],
   position: json['position'] as String?,
   birthdate: json['birthdate'] as String?,
   isInjured: json['is_injured'] as bool? ?? false,
@@ -40,6 +45,7 @@ Map<String, dynamic> _$OwnPlayerToJson(_OwnPlayer instance) =>
       'id': instance.id,
       'name': instance.name,
       'shirt_number': instance.shirtNumber,
+      'taken_shirt_numbers': instance.takenShirtNumbers,
       'position': instance.position,
       'birthdate': instance.birthdate,
       'is_injured': instance.isInjured,

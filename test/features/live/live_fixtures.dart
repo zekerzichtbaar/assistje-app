@@ -296,11 +296,12 @@ abstract final class LiveFixtures {
     bool manager = false,
     String sport = 'football',
     bool live = true,
+    bool fines = false,
   }) => {
     ...ApiFixtures.membership(
       role: manager ? 'trainer' : 'player',
       abilities: manager ? const ['lineup'] : const [],
-      features: {'live': live, 'live_reactions': live},
+      features: {'live': live, 'live_reactions': live, 'fines': fines},
       fieldVariant: sport,
     ),
     'sport': {

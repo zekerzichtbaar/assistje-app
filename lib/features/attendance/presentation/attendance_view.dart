@@ -8,7 +8,6 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
-import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -78,6 +77,32 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       teamId,
     ).setStatus(row, status, reason: reason);
     if (error != null && mounted) {
+      showAttendanceError(context, l10n.attendanceSaveFailed, error);
+    }
+  }
+
+  /// How many players are being put on present right now; keeps the button in
+  /// place (and its number still) until that is done.
+  int? _fillingIn;
+
+  Future<void> _allPresent(int teamId, int count) async {
+    unawaited(Haptics.light());
+    final l10n = _l10n;
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.attendanceAllPresentTitle(count),
+      message: l10n.attendanceAllPresentBody,
+      confirmLabel: l10n.attendanceAllPresentConfirm,
+      cancelLabel: l10n.attendanceCancel,
+      cancelKey: const ValueKey('attendance-confirm-cancel'),
+      confirmKey: const ValueKey('attendance-confirm-ok'),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _fillingIn = count);
+    final error = await _controller(teamId).setOpenPlayersPresent();
+    if (!mounted) return;
+    setState(() => _fillingIn = null);
+    if (error != null) {
       showAttendanceError(context, l10n.attendanceSaveFailed, error);
     }
   }
@@ -214,25 +239,18 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
   /// De naam van het event met de plusknop "Gast toevoegen" ernaast, zoals in
   /// de paginakop op het web (`Attendance.tsx`).
   Widget _header(int teamId, EventAttendance attendance, SportInfo sport) {
-    final t = AssistjeTokens.of(context);
-    final title = attendance.event.title;
+    final title = matchLabel(attendance.event.title);
     final editable = _editable(attendance);
     if (title.isEmpty && !editable) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 0, 12),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: EventCaption(
               title,
               key: const ValueKey('attendance-event-title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: t.ink,
-              ),
+              maxLines: 2,
             ),
           ),
           if (editable)
@@ -262,6 +280,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
         if (s != AttendanceStatus.pending) s,
     ];
     final rows = attendance.rows;
+    final open = _fillingIn ?? attendance.openPlayers.length;
     final meId = ref.watch(meProvider).value?.user.id;
     bool own(int i) => meId != null && rows[i].userId == meId;
 
@@ -287,35 +306,6 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
           text: attendance.event.isCancelled
               ? l10n.attendanceCancelledNotice
               : l10n.attendanceLockedNotice,
-        )
-      else if (!editable)
-        AppCard(
-          key: const ValueKey('attendance-locked'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(
-                attendance.event.isCancelled
-                    ? PhosphorIconsBold.prohibit
-                    : PhosphorIconsBold.lock,
-                size: 18,
-                color: AssistjeDesign.dangerTextDark,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  attendance.event.isCancelled
-                      ? l10n.attendanceCancelledNotice
-                      : l10n.attendanceLockedNotice,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AssistjeDesign.dangerTextDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       EventResponsesCard(
         // De opkomst informeert (plat) in de soortkleuren.
@@ -324,7 +314,20 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
         playerCounts: attendance.playerCounts,
         guestsPresent: attendance.guestsPresent,
         staffPresent: attendance.staffPresent,
+        staffCounts: attendance.staffCounts,
       ),
+      // One by one is fine for a single answer; a new team has nobody with an
+      // account yet, and then it is the whole list.
+      if (editable && open > 1)
+        SecondaryButton(
+          key: const ValueKey('attendance-all-present'),
+          label: l10n.attendanceAllPresent(open),
+          expand: true,
+          loading: _fillingIn != null,
+          onPressed: _fillingIn != null
+              ? null
+              : () => _allPresent(teamId, open),
+        ),
       // Daan zegt dat de lijst leeg is, tenzij hij al over het slot praat
       // (hooguit één Daan per scherm).
       if (rows.isEmpty && editable)

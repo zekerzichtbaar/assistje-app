@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
+import '../fines/fines_fixtures.dart';
 import 'live_fixtures.dart';
 
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
@@ -18,12 +19,18 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   String sport = 'football',
   int status = 200,
   bool feature = true,
+  bool fines = false,
   void Function(FakeHttpAdapter http)? setup,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
     teams: [
-      LiveFixtures.membership(manager: manager, sport: sport, live: feature),
+      LiveFixtures.membership(
+        manager: manager,
+        sport: sport,
+        live: feature,
+        fines: fines,
+      ),
     ],
     setup: (http) {
       http.on(
@@ -259,7 +266,9 @@ void main() {
     });
     // Het antwoord staat er meteen: klok loopt in de tweede helft.
     expect(_text(tester, 'match-field-above'), '45:00');
-    expect(find.text('Rust'), findsOneWidget);
+    // Na de tweede helft komt geen rust meer; stilzetten kan wel.
+    expect(find.text('Rust'), findsNothing);
+    expect(find.text('Pauze'), findsOneWidget);
     expect(_key('live-stop'), findsOneWidget);
 
     await _deleteItem(tester, 'c1840');
@@ -295,8 +304,8 @@ void main() {
     );
 
     expect(_text(tester, 'match-field-above'), '20:00');
-    // Vier delen: de pauze heet pauze.
-    expect(find.text('Pauze'), findsOneWidget);
+    // Vier delen: halverwege heet de pauze gewoon rust.
+    expect(find.text('Rust'), findsOneWidget);
     expect(find.text('Groene kaart'), findsOneWidget);
     expect(_key('live-card-green'), findsOneWidget);
 
@@ -404,6 +413,109 @@ void main() {
     await _close(tester, container);
   });
 
+  group('beëindigen noemt de automatische boetes', () {
+    const route = 'GET /teams/3/fines';
+    Map<String, dynamic> type(
+      String trigger,
+      String label, {
+      bool archived = false,
+    }) => {
+      'id': 1,
+      'value': 1,
+      'label': label,
+      'default_cents': 100,
+      'trigger': trigger,
+      'archived': archived,
+    };
+
+    Future<ProviderContainer> ask(
+      WidgetTester tester, {
+      required int away,
+      bool fines = true,
+      void Function(FakeHttpAdapter http)? setup,
+    }) async {
+      final (container, _) = await _open(
+        tester,
+        manager: true,
+        fines: fines,
+        live: LiveFixtures.response(
+          canManage: true,
+          awayScore: away,
+          live: LiveFixtures.clock(running: true, period: 2, seconds: 5400),
+        ),
+        setup: setup,
+      );
+      await _tap(tester, _key('live-stop'));
+      expect(find.text('Wedstrijd beëindigen?'), findsOneWidget);
+      return container;
+    }
+
+    Future<void> leave(WidgetTester tester, ProviderContainer container) async {
+      await _tap(tester, _key('live-confirm-cancel'));
+      await _close(tester, container);
+    }
+
+    testWidgets('soort en bedrag voor deze stand', (tester) async {
+      final container = await ask(
+        tester,
+        away: 2,
+        setup: (http) => http.on(
+          route,
+          200,
+          FinesFixtures.overview({
+            'fine_types': [
+              type('conceded_goal', 'Tegengoal'),
+              type('clean_sheet', 'De nul'),
+            ],
+          }),
+        ),
+      );
+      expect(
+        find.textContaining('Tegengoal, €\u00A02,00 per persoon'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('De nul'), findsNothing);
+      await leave(tester, container);
+    });
+
+    testWidgets('soort staat uit, of geen boetepot: geen woord', (
+      tester,
+    ) async {
+      final container = await ask(
+        tester,
+        away: 2,
+        setup: (http) => http.on(
+          route,
+          200,
+          FinesFixtures.overview({
+            'fine_types': [type('conceded_goal', 'Tegengoal', archived: true)],
+          }),
+        ),
+      );
+      expect(find.textContaining('boetes'), findsNothing);
+      await leave(tester, container);
+    });
+
+    testWidgets('zonder boetepot wordt er niets opgehaald', (tester) async {
+      final container = await ask(tester, away: 2, fines: false);
+      expect(find.textContaining('boetes'), findsNothing);
+      await leave(tester, container);
+    });
+
+    testWidgets('geen antwoord: een algemene zin', (tester) async {
+      final container = await ask(
+        tester,
+        away: 0,
+        setup: (http) => http.on(route, 500, {'message': 'Kapot'}),
+      );
+      expect(
+        find.textContaining('Staan er automatische boetes aan'),
+        findsOneWidget,
+      );
+      await leave(tester, container);
+    });
+  });
+
   testWidgets('afgelopen: speelduur, heropenen en verslag wissen', (
     tester,
   ) async {
@@ -440,6 +552,199 @@ void main() {
     });
     expect(find.text('Afgelopen · 90:00'), findsOneWidget);
 
+    await _close(tester, container);
+  });
+
+  group('doelpunt na het eindsignaal (B-067)', () {
+    final ended = LiveFixtures.clock(
+      isLive: false,
+      seconds: 3 * 60,
+      endedAt: '2026-10-11T16:20:00+02:00',
+    );
+    Map<String, dynamic> after({
+      required int away,
+      List<Map<String, dynamic>>? goals,
+      Map<String, dynamic>? live,
+    }) => LiveFixtures.response(
+      canManage: true,
+      live: live ?? ended,
+      awayScore: away,
+      goals:
+          goals ??
+          [
+            LiveFixtures.goal(),
+            LiveFixtures.goal(id: 1843, minute: 90, type: 'opponent_goal'),
+          ],
+    );
+    const path = 'POST ${LiveFixtures.event}/opponent-goal';
+    final note = find.text('De uitslag blijft 1-0');
+
+    Future<(ProviderContainer, FakeHttpAdapter)> addAgainst(
+      WidgetTester tester, {
+      required int away,
+      Map<String, dynamic>? live,
+    }) async {
+      final opened = await _open(
+        tester,
+        manager: true,
+        live: LiveFixtures.response(canManage: true, live: live ?? ended),
+        setup: (http) => http
+          ..on(path, 201, after(away: away, live: live))
+          ..on(
+            'DELETE ${LiveFixtures.event}/goals/1834',
+            200,
+            after(away: 0, goals: []),
+          ),
+      );
+      await _tap(tester, _key('live-add'));
+      await _tap(tester, find.text('TEGEN'));
+      expect(
+        find.text('Voegt een doelpunt voor de tegenstander toe.'),
+        findsOneWidget,
+      );
+      await tester.tap(_key('live-add-submit'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      return opened;
+    }
+
+    testWidgets('de stand loopt mee: geen melding, minuut op het einde', (
+      tester,
+    ) async {
+      final (container, http) = await addAgainst(tester, away: 1);
+
+      expect(http.requestsTo(path).single.body, {'minute': 90});
+      expect(_tile(tester, 'match-field-away'), '1');
+      expect(note, findsNothing);
+      await tester.pumpAndSettle();
+      await _close(tester, container);
+    });
+
+    testWidgets('de uitslag blijft staan (ook bij een oude server): de app '
+        'zegt waar je hem aanpast', (tester) async {
+      final (container, _) = await addAgainst(tester, away: 0);
+
+      expect(note, findsOneWidget);
+      expect(find.textContaining('Klopt dat niet?'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(note, findsNothing);
+
+      // Weghalen net zo.
+      await _tap(tester, _key('live-row-g1834'));
+      await _tap(tester, _key('live-item-delete'));
+      await tester.tap(_key('live-confirm-ok'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(note, findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      await _close(tester, container);
+    });
+
+    testWidgets('nog geen uitslag: geen "–-–" in de melding', (tester) async {
+      final clock = LiveFixtures.clock(isLive: false, seconds: 0);
+      Map<String, dynamic> match(List<Map<String, dynamic>> goals) =>
+          LiveFixtures.response(
+            canManage: true,
+            live: clock,
+            homeScore: null,
+            awayScore: null,
+            goals: goals,
+          );
+      final (container, _) = await _open(
+        tester,
+        manager: true,
+        live: match([]),
+        setup: (http) => http.on(
+          path,
+          201,
+          match([LiveFixtures.goal(type: 'opponent_goal')]),
+        ),
+      );
+      await _tap(tester, _key('live-add'));
+      await _tap(tester, find.text('TEGEN'));
+      await tester.tap(_key('live-add-submit'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('Er staat nog geen uitslag'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      await _close(tester, container);
+    });
+  });
+
+  testWidgets('hetzelfde doelpunt nog een keer: eerst vragen', (tester) async {
+    final (container, http) = await _open(
+      tester,
+      manager: true,
+      setup: (http) => http.on(
+        'POST ${LiveFixtures.event}/goals',
+        201,
+        LiveFixtures.response(canManage: true),
+      ),
+    );
+    // Bram scoorde al in de 12e minuut, en daar staat de klok.
+    await _tap(tester, _key('live-add'));
+    await _tap(tester, _key('live-pick-scorer'));
+    await _tap(tester, _key('live-player-20'));
+    await _tap(tester, _key('live-add-submit'));
+    expect(find.text('Nog een keer?'), findsOneWidget);
+    expect(http.requestsTo('POST ${LiveFixtures.event}/goals'), isEmpty);
+    await _tap(tester, _key('live-confirm-ok'));
+    expect(http.requestsTo('POST ${LiveFixtures.event}/goals'), hasLength(1));
+    await _close(tester, container);
+  });
+
+  testWidgets('al weggehaald door een ander: geen fout', (tester) async {
+    final (container, http) = await _open(
+      tester,
+      manager: true,
+      setup: (http) => http.on('DELETE ${LiveFixtures.event}/goals/1834', 404, {
+        'message': 'Niet gevonden.',
+      }),
+    );
+    await _tap(tester, _key('live-row-g1834'));
+    await _tap(tester, _key('live-item-delete'));
+    http.on(
+      LiveFixtures.get,
+      200,
+      LiveFixtures.response(canManage: true, goals: const []),
+    );
+    await tester.tap(_key('live-confirm-ok'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Dit was al weggehaald'), findsOneWidget);
+    expect(_key('live-row-g1834'), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    await _close(tester, container);
+  });
+
+  testWidgets('hockey zegt strafbal en shoot-outs', (tester) async {
+    final (container, _) = await _open(
+      tester,
+      manager: true,
+      live: LiveFixtures.response(
+        canManage: true,
+        sport: 'hockey',
+        rules: LiveFixtures.hockeyRules(),
+        live: LiveFixtures.ended(
+          shootout: LiveFixtures.shootout(
+            us: [true, false],
+            players: ['Sem', null],
+          ),
+        ),
+        moments: [
+          LiveFixtures.moment(type: 'penalty_missed', label: 'Penalty gemist'),
+        ],
+      ),
+    );
+    expect(find.text('SHOOT-OUTS'), findsOneWidget);
+    expect(find.text('Strafbal gemist'), findsOneWidget);
+    // Wie er schoot, als dat is vastgelegd.
+    expect(_text(tester, 'live-shootout-takers'), '1 Sem');
     await _close(tester, container);
   });
 

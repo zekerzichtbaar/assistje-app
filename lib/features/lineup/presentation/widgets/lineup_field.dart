@@ -66,6 +66,8 @@ class LineupField extends StatelessWidget {
   final bool picking;
 
   final void Function(String slotCode, LineupPlayer player) onDrop;
+
+  /// A tap while [picking], or on an empty position.
   final ValueChanged<String> onTapSlot;
   final ValueChanged<String> onSelect;
   final ValueChanged<String> onRemove;
@@ -97,8 +99,14 @@ class LineupField extends StatelessWidget {
                 ),
               ),
             ),
-            for (final slot in slots)
+            // The selected player last, so on top: his buttons must not end up
+            // under a neighbour.
+            for (final slot in [
+              ...slots.where((s) => s.code != selectedSlot),
+              ...slots.where((s) => s.code == selectedSlot),
+            ])
               Positioned(
+                key: ValueKey('lineup-spot-${slot.code}'),
                 left: (slot.x / 100 * width - tokenWidth / 2).clamp(
                   0,
                   width - tokenWidth,
@@ -212,12 +220,12 @@ class _Slot extends StatelessWidget {
         return Semantics(
           label: current == null ? l10n.lineupEmptySlot(slot.label) : null,
           button: true,
-          child: GestureDetector(
+          child: TapArea(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-              if (picking) {
+              if (picking || current == null) {
                 onTap(slot.code);
-              } else if (current != null) {
+              } else {
                 onSelect(slot.code);
               }
             },
@@ -549,7 +557,7 @@ class _RoundButton extends StatelessWidget {
     button: true,
     selected: selected,
     label: label,
-    child: GestureDetector(
+    child: TapArea(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         Haptics.light();

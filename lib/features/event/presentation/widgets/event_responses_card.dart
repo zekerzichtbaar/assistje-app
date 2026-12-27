@@ -12,9 +12,8 @@ import 'event_sticker.dart';
 /// De opkomst (`ResponsesCard` in de PWA): een balk per antwoord, de
 /// legenda met tellers en hoeveel er gereageerd hebben.
 ///
-/// De breuk ("x/y gereageerd") gaat over iedereen die moet reageren, staf
-/// inbegrepen ([counts]). De balk en de legenda tellen alleen spelers
-/// ([playerCounts]): staf is geen speler. Gasten hoeven niet te reageren en
+/// Alles telt alleen spelers ([playerCounts]), ook de breuk ("x/y
+/// gereageerd"), net als de agenda: staf is geen speler. Gasten hoeven niet te reageren en
 /// staan buiten de breuk, maar spelen wél mee: die tellen op in 'Aanwezig',
 /// met een chipje erbij. Bij een activiteit telt ook de aanwezige staf mee
 /// ([staffPresent]) — bij een teamuitje gaat het om wie er komt, niet om wie
@@ -26,6 +25,8 @@ class EventResponsesCard extends StatelessWidget {
     this.playerCounts,
     this.guestsPresent = 0,
     this.staffPresent = 0,
+    this.staffCounts = false,
+    this.spectatorsPresent = 0,
     this.footer,
     this.kindColors = false,
   });
@@ -41,9 +42,13 @@ class EventResponsesCard extends StatelessWidget {
   final AttendanceCounts? playerCounts;
   final int guestsPresent;
 
-  /// Aanwezige staf die bij 'Aanwezig' opgeteld wordt (alleen bij een
-  /// activiteit; de pagina geeft anders 0 mee).
+  /// Aanwezige staf: een chipje achter 'Aanwezig'. Alleen bij een activiteit
+  /// ([staffCounts]) telt die ook op; anders staat er een plus voor.
   final int staffPresent;
+  final bool staffCounts;
+
+  /// Toeschouwers die komen: tellen nooit mee, staan er wel bij.
+  final int spectatorsPresent;
   final Widget? footer;
 
   static const List<AttendanceStatus> order = [
@@ -57,10 +62,9 @@ class EventResponsesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final total = counts.total;
     final heads = playerCounts ?? counts;
     final headsTotal = heads.total;
-    final extraPresent = guestsPresent + staffPresent;
+    final extraPresent = guestsPresent + (staffCounts ? staffPresent : 0);
     // De kleuren van het balkje in de agenda, één balk met een inkrand en
     // stippen met een inkrand in de legenda.
     final kinds = kindColors;
@@ -85,16 +89,16 @@ class EventResponsesCard extends StatelessWidget {
       // "12 van 16 gereageerd".
       trailing: Semantics(
         key: const ValueKey('event-responded'),
-        label: l10n.eventDetailResponded(counts.responded, total),
+        label: l10n.eventDetailResponded(heads.responded, headsTotal),
         excludeSemantics: true,
         child: Text.rich(
           TextSpan(
             children: [
               TextSpan(
-                text: '${counts.responded}',
+                text: '${heads.responded}',
                 style: TextStyle(fontWeight: FontWeight.w700, color: t.ink),
               ),
-              TextSpan(text: l10n.eventDetailRespondedOf(total)),
+              TextSpan(text: l10n.eventDetailRespondedOf(headsTotal)),
             ],
           ),
           style: TextStyle(
@@ -130,7 +134,16 @@ class EventResponsesCard extends StatelessWidget {
                         if (s == AttendanceStatus.present && staffPresent > 0)
                           EventStickerTag(
                             key: const ValueKey('event-count-staff-chip'),
-                            label: l10n.eventDetailStaffPresent(staffPresent),
+                            label:
+                                '${staffCounts ? '' : '+ '}${l10n.eventDetailStaffPresent(staffPresent)}',
+                            small: true,
+                          ),
+                        if (s == AttendanceStatus.present &&
+                            spectatorsPresent > 0)
+                          EventStickerTag(
+                            key: const ValueKey('event-count-spectators-chip'),
+                            label:
+                                '+ ${l10n.agendaB4Spectators(spectatorsPresent)}',
                             small: true,
                           ),
                         if (s == AttendanceStatus.present && guestsPresent > 0)

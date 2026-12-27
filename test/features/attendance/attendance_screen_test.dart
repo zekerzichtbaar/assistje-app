@@ -272,7 +272,7 @@ void main() {
       tester,
       find.byKey(const ValueKey('attendance-remove-player-88')),
     );
-    expect(find.text('Gerrit Gast verwijderen uit dit event?'), findsOneWidget);
+    expect(find.text('Gerrit Gast van de lijst halen?'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('attendance-confirm-cancel')));
     expect(http.requestsTo('DELETE $_base/guests/88'), isEmpty);
 
@@ -338,5 +338,91 @@ void main() {
 
     expect(find.byKey(const ValueKey('event-count-staff-chip')), findsNothing);
     expect(find.byKey(const ValueKey('event-count-guests-chip')), findsWidgets);
+  });
+
+  group('iedereen die nog open staat op aanwezig', () {
+    Map<String, dynamic> list() => AttendanceFixtures.attendance(
+      rows: [
+        AttendanceFixtures.row(
+          playerId: 1,
+          name: 'Al Afwezig',
+          status: 'absent',
+        ),
+        AttendanceFixtures.row(playerId: 2, name: 'Bas Open'),
+        AttendanceFixtures.row(playerId: 3, name: 'Cas Open'),
+        AttendanceFixtures.row(
+          playerId: 4,
+          name: 'Dirk Dag',
+          standingAbsent: true,
+        ),
+        AttendanceFixtures.row(playerId: 5, name: 'Eva Eerst', isInjured: true),
+        AttendanceFixtures.row(
+          playerId: 6,
+          name: 'Fem Fijn',
+          vacationNote: 'Weg',
+        ),
+        AttendanceFixtures.row(kind: 'staff', userId: 51, name: 'Trainer Tom'),
+      ],
+    );
+    final button = find.byKey(const ValueKey('attendance-all-present'));
+
+    testWidgets('na bevestigen, en alleen wie niets had gezegd', (
+      tester,
+    ) async {
+      final (_, http) = await _open(
+        tester,
+        setup: (http) {
+          http.on(_index, 200, list());
+          for (var i = 1; i <= 6; i++) {
+            http.on(
+              'PATCH $_base/attendance/$i',
+              200,
+              AttendanceFixtures.saved(playerId: i),
+            );
+          }
+        },
+      );
+      List<String> saved() => [
+        for (final r in http.requests)
+          if (r.method == 'PATCH') r.path.split('/').last,
+      ];
+
+      expect(find.text('Wie nog open staat: aanwezig (2)'), findsOneWidget);
+      await _tap(tester, button);
+      expect(find.text('2 spelers op aanwezig zetten?'), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('attendance-confirm-cancel')),
+      );
+      expect(saved(), isEmpty);
+
+      await _tap(tester, button);
+      await _tap(tester, find.byKey(const ValueKey('attendance-confirm-ok')));
+      expect(saved(), ['2', '3']);
+      expect(button, findsNothing);
+    });
+
+    testWidgets('valt de verbinding weg, dan blijft de rest open', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        setup: (http) => http
+          ..on(_index, 200, list())
+          ..on(
+            'PATCH $_base/attendance/2',
+            200,
+            AttendanceFixtures.saved(playerId: 2),
+          )
+          ..on('PATCH $_base/attendance/3', 500, {'message': 'Kapot'}),
+      );
+      await _tap(tester, button);
+      await _tap(tester, find.byKey(const ValueKey('attendance-confirm-ok')));
+      expect(find.text('Opslaan mislukt'), findsOneWidget);
+      // One left: that is a single tap in the list.
+      expect(button, findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    });
   });
 }

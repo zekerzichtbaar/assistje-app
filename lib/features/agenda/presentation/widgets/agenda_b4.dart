@@ -12,16 +12,18 @@ import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/day_header.dart';
 import '../../../../core/widgets/glyph.dart';
+import '../../../../core/widgets/large_text.dart';
 import '../../../../core/widgets/network_logo.dart';
 import '../../../../core/widgets/sticker_divider.dart';
 import '../../../../core/widgets/sticker_tag.dart';
+import '../../../../core/widgets/tap_area.dart';
 import '../../../../core/widgets/team_name_line.dart';
 import '../../../../core/widgets/tilted_tile.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
 import 'duty_icons.dart';
-import 'event_card.dart' show eventTypeLabel, rsvpLabel;
+import 'event_card.dart' show eventTypeLabel, fineWarningText, rsvpLabel;
 import 'rsvp_fx.dart';
 
 /*
@@ -123,7 +125,12 @@ class B4RsvpDots extends StatefulWidget {
     this.ownAnswer = true,
     this.waiting = false,
     this.gap = 5,
+    this.who,
   });
+
+  /// Whose answer this is, for the screen reader ("Kees Keeper, Aanwezig"):
+  /// in a list of people the buttons alone say nothing.
+  final String? who;
 
   /// De ruimte tussen twee rondjes (`gap` op het bord): 5 in een gewone rij, 10
   /// in de wedstrijdkaart.
@@ -290,12 +297,14 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
           button: true,
           selected: chosen,
           enabled: can,
-          label: chosen && widget.ownAnswer
-              ? l10n.agendaB4YourChoice(label)
-              : label,
+          label: switch (widget.who) {
+            final who? => '$who, $label',
+            _ when chosen && widget.ownAnswer => l10n.agendaB4YourChoice(label),
+            _ => label,
+          },
           onTap: can ? pick : null,
           excludeSemantics: true,
-          child: GestureDetector(
+          child: TapArea(
             key: ValueKey('b4-rsvp-${option.name}'),
             behavior: HitTestBehavior.opaque,
             onTap: can ? pick : null,
@@ -322,10 +331,14 @@ class B4StatusLine extends StatelessWidget {
     required this.text,
     this.icon,
     this.glyph,
+    this.wrap = false,
   });
 
   final B4LineTone tone;
   final String text;
+
+  /// Continue on a second line instead of cutting off (large text).
+  final bool wrap;
   final IconData? icon;
 
   /// Een getekend icoon vóór de tekst (blessure, vakantie).
@@ -371,8 +384,8 @@ class B4StatusLine extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: wrap ? null : 1,
+              overflow: wrap ? null : TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -400,9 +413,11 @@ class B4TurnoutBar extends StatelessWidget {
     required this.counts,
     required this.coming,
     required this.comingText,
+    this.also,
     this.bump = 0,
   });
 
+  /// Players only: they are who the team waits for.
   final AttendanceCounts counts;
 
   /// Het getal links: koppen, met gasten (en bij een activiteit staf).
@@ -411,6 +426,9 @@ class B4TurnoutBar extends StatelessWidget {
   /// "11 aanwezig", voor VoiceOver.
   final String comingText;
   final int bump;
+
+  /// Who comes without being counted: "+ 1 staf", "+ 2 toeschouwers".
+  final String? also;
 
   static const double _radius = 7;
 
@@ -449,8 +467,7 @@ class B4TurnoutBar extends StatelessWidget {
       color: design.chip,
       padding: half,
       child: Text(
-        (complete ? l10n.agendaB4Complete : l10n.agendaB4Open(counts.pending))
-            .toUpperCase(),
+        l10n.agendaB4Open(counts.pending).toUpperCase(),
         maxLines: 1,
         style: cond(complete ? design.gain : t.muted),
       ),
@@ -499,11 +516,28 @@ class B4TurnoutBar extends StatelessWidget {
 
     return Semantics(
       label:
-          '$comingText. ${l10n.agendaB4ResponsesLabel(counts.present, counts.absent, counts.nonplay, counts.pending)}',
+          '$comingText. ${l10n.agendaB4ResponsesLabel(counts.present, counts.absent, counts.nonplay, counts.pending)}'
+          '${also == null ? '' : ', $also'}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Align(alignment: Alignment.centerLeft, child: sticker),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 2,
+          children: [
+            sticker,
+            if (also case final also?)
+              Text(
+                also,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: t.muted,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -686,6 +720,11 @@ class B4MatchField extends StatelessWidget {
   /// Tussen een rondje of het bordje en de regel ernaast.
   static const double _gap = 6;
 
+  /// Where the label sits, and the space around its text.
+  static const double _labelLeft = 10;
+  static const double _labelTop = 9;
+  static const double _labelPad = 6;
+
   @override
   Widget build(BuildContext context) {
     final design = AssistjeDesign.of(context);
@@ -693,7 +732,7 @@ class B4MatchField extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     final s = score;
     final aboveText =
-        above ?? (s == null ? kickoffWord ?? l10n.agendaB4Kickoff : null);
+        above ?? (s == null ? kickoffWord ?? l10n.agendaB4Kickoff('') : null);
     final cond11 = DesignType.cond(
       fontSize: 11,
       color: AssistjeDesign.ink,
@@ -809,10 +848,43 @@ class B4MatchField extends StatelessWidget {
 
     // Boven en onder evenveel ruimte: de marge plus een regel met lucht,
     // voor het woord boven het bordje en de namen eronder.
-    final line = MediaQuery.textScalerOf(context).scale(12) * 1.2;
+    final scaler = MediaQuery.textScalerOf(context);
+    final line = scaler.scale(12) * 1.2;
     final room = _inset + line + _gap;
 
     final label = this.label;
+    final labelStyle = cond11.copyWith(
+      fontSize: 9.5,
+      letterSpacing: 9.5 * 0.06,
+    );
+    Size measure(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text.toUpperCase(), style: style),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+      )..layout();
+      final size = painter.size;
+      painter.dispose();
+      return size;
+    }
+
+    // The label sits left of the word above the board. When both do not fit
+    // side by side (large text, a long label on a narrow phone) the rest moves
+    // under the label, with as much room at the bottom: the middle stays on
+    // the halfway line.
+    double under(double width) {
+      if (label == null || aboveText == null) return 0;
+      final tag = measure(label, labelStyle);
+      final right =
+          _labelLeft +
+          tag.width +
+          2 * (_labelPad + AssistjeDesign.stickerBorder) +
+          _gap;
+      final word = (width - measure(aboveText, cond11).width) / 2;
+      if (right <= word) return 0;
+      return math.max(0, _labelTop + tag.height + _gap + 2 - _inset);
+    }
+
     return Container(
       key: const ValueKey('b4-match-field'),
       decoration: BoxDecoration(
@@ -826,48 +898,50 @@ class B4MatchField extends StatelessWidget {
       ),
       child: CustomPaint(
         painter: design.sport.pattern(dark: design.dark, marks: false),
-        child: Stack(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(12, room, 12, room),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  column(homeTeam, 'home'),
-                  middle,
-                  column(awayTeam, 'away'),
-                ],
-              ),
-            ),
-            if (label != null)
-              Positioned(
-                left: 10,
-                top: 9,
-                child: Container(
-                  key: const ValueKey('b4-field-label'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AssistjeDesign.ink,
-                      width: AssistjeDesign.stickerBorder,
-                    ),
-                  ),
-                  child: Text(
-                    label.toUpperCase(),
-                    semanticsLabel: label.replaceAll(' · ', ', '),
-                    style: cond11.copyWith(
-                      fontSize: 9.5,
-                      letterSpacing: 9.5 * 0.06,
-                    ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final edge = room + under(box.maxWidth);
+            return Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(12, edge, 12, edge),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      column(homeTeam, 'home'),
+                      middle,
+                      column(awayTeam, 'away'),
+                    ],
                   ),
                 ),
-              ),
-          ],
+                if (label != null)
+                  Positioned(
+                    left: _labelLeft,
+                    top: _labelTop,
+                    child: Container(
+                      key: const ValueKey('b4-field-label'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _labelPad,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AssistjeDesign.ink,
+                          width: AssistjeDesign.stickerBorder,
+                        ),
+                      ),
+                      child: Text(
+                        label.toUpperCase(),
+                        semanticsLabel: label.replaceAll(' · ', ', '),
+                        style: labelStyle,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -890,10 +964,12 @@ class B4EventRow extends StatefulWidget {
     this.ownLogoFills = false,
     this.showRsvp = true,
     this.canRsvpFallback = false,
+    this.readOnly = false,
     this.meInjured = false,
     this.dutyChips = const [],
     this.carpoolOn = false,
     this.onRoute,
+    this.onFollowLive,
     this.now,
   });
 
@@ -909,6 +985,9 @@ class B4EventRow extends StatefulWidget {
 
   /// Opent de routeplanner naar [AgendaEvent.venue] (zie [b4MapsUrl]).
   final ValueChanged<String>? onRoute;
+
+  /// "Volg live": straight to the live screen instead of the match page.
+  final VoidCallback? onFollowLive;
   final String ownTeamName;
 
   /// Het woord boven de aanvangstijd uit het sportprofiel; zie
@@ -920,6 +999,9 @@ class B4EventRow extends StatefulWidget {
   /// `false` in Verleden: geen rondjes.
   final bool showRsvp;
   final bool canRsvpFallback;
+
+  /// Your answer is shown, but not to change: this is the offline copy.
+  final bool readOnly;
   final bool meInjured;
 
   /// Voor tests; anders `DateTime.now()`.
@@ -995,7 +1077,11 @@ class _B4EventRowState extends State<B4EventRow> {
         : options;
     final locked = !start.isAfter(clock) || isLive;
     bool interactive(AttendanceStatus o) =>
-        widget.showRsvp && canRsvp && !locked && options.contains(o);
+        widget.showRsvp &&
+        canRsvp &&
+        !locked &&
+        !widget.readOnly &&
+        options.contains(o);
 
     // "N aanwezig": koppen, spelers plus gasten; bij een activiteit telt
     // aanwezige staf mee.
@@ -1006,16 +1092,23 @@ class _B4EventRowState extends State<B4EventRow> {
             ? counts.present - playerCounts.present
             : 0);
     final comingText = l10n.agendaB4Present(coming);
-    final total = counts.total;
+    final total = playerCounts.total;
+    final staffPresent = counts.present - playerCounts.present;
+    final also = [
+      if (e.type != EventType.activity && staffPresent > 0)
+        l10n.agendaB4Staff(staffPresent),
+      if (e.spectatorsPresent > 0) l10n.agendaB4Spectators(e.spectatorsPresent),
+    ].map((s) => '+ $s').join(' ');
     final injuredOut = widget.meInjured && e.type != EventType.activity;
     final autoAbsent = !isPast && canRsvp && (injuredOut || e.inVacation);
     final myStatus = e.myStatus;
 
     Widget turnout() => B4TurnoutBar(
       key: const ValueKey('b4-turnout'),
-      counts: counts,
+      counts: playerCounts,
       coming: coming,
       comingText: comingText,
+      also: also.isEmpty ? null : also,
       bump: _bump,
     );
 
@@ -1027,6 +1120,7 @@ class _B4EventRowState extends State<B4EventRow> {
         tone: B4LineTone.muted,
         glyph: injuredOut ? GlyphName.injury : GlyphName.vacation,
         text: injuredOut ? l10n.agendaB4InjuredOut : l10n.agendaB4VacationOut,
+        wrap: true,
       );
     } else if (!canRsvp) {
       if (e.spectatorsCanRsvp) {
@@ -1074,6 +1168,20 @@ class _B4EventRowState extends State<B4EventRow> {
           )
         : null;
 
+    // What not answering costs you, under the buttons over the full width:
+    // next to the dots there is no room for it on a small phone.
+    final warningText = dots == null || locked || autoAbsent
+        ? null
+        : fineWarningText(l10n, e.fineWarning, myStatus, clock);
+    final warning = warningText == null
+        ? null
+        : B4StatusLine(
+            key: const ValueKey('b4-fine-warning'),
+            tone: B4LineTone.open,
+            text: warningText,
+            wrap: true,
+          );
+
     // Het getal los, zodat het kan oplichten als jij er net bij kwam
     // (`count-bump`); alleen vóór de aftrap en met iemand erbij.
 
@@ -1085,7 +1193,7 @@ class _B4EventRowState extends State<B4EventRow> {
     Widget tappable(Widget child) => Semantics(
       button: true,
       label: semanticsLabel,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _pressed = true),
         onTapUp: (_) => setState(() => _pressed = false),
@@ -1190,7 +1298,7 @@ class _B4EventRowState extends State<B4EventRow> {
       final follow = isLive
           ? _FollowLiveButton(
               label: l10n.agendaB4FollowLive,
-              onTap: widget.onTap,
+              onTap: widget.onFollowLive ?? widget.onTap,
             )
           : null;
 
@@ -1206,6 +1314,7 @@ class _B4EventRowState extends State<B4EventRow> {
             drivers: drivers,
             status: status,
             trailing: follow ?? dots,
+            warning: warning,
             extras: [...dutyItems, ?route],
           ),
         ),
@@ -1223,6 +1332,7 @@ class _B4EventRowState extends State<B4EventRow> {
           comingText: comingText,
           status: status,
           dots: dots,
+          warning: warning,
         ),
       ),
     );
@@ -1242,6 +1352,7 @@ class _B4EventRowState extends State<B4EventRow> {
     required String comingText,
     required Widget? status,
     required Widget? dots,
+    required Widget? warning,
   }) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
@@ -1260,6 +1371,8 @@ class _B4EventRowState extends State<B4EventRow> {
     // `padding: 12px 12px 12px 14px`; de rondjes hebben een tikvlak van 44
     // om hun 40, dus met rondjes 2 minder rondom.
     final edge = dots == null ? 12.0 : 10.0;
+    // Next to the buttons a large title breaks in the middle of a word.
+    final dotsBelow = largeText(context);
 
     // Een gewone kaart: rand zonder schaduw, ingedrukt krimpt hij een tikje.
     // Alleen de wedstrijdkaart ligt als hoofdmoment op een schaduw.
@@ -1275,69 +1388,81 @@ class _B4EventRowState extends State<B4EventRow> {
         borderRadius: BorderRadius.circular(AssistjeDesign.cardRadius),
         border: AppCard.border(context),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (e.type == EventType.training)
-            Container(
-              key: const ValueKey('b4-training-mark'),
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AssistjeDesign.lilac,
-                border: Border.all(
-                  color: AssistjeDesign.ink,
-                  width: AssistjeDesign.stickerBorder,
+          Row(
+            children: [
+              if (e.type == EventType.training)
+                Container(
+                  key: const ValueKey('b4-training-mark'),
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AssistjeDesign.lilac,
+                    border: Border.all(
+                      color: AssistjeDesign.ink,
+                      width: AssistjeDesign.stickerBorder,
+                    ),
+                  ),
+                  child: Glyph(glyph, size: 26),
+                )
+              else
+                Glyph(glyph, size: 34),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: fitLines(context, 2),
+                      overflow: TextOverflow.ellipsis,
+                      style: DesignType.wide(
+                        fontSize: 17,
+                        color: t.ink,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    // Met de opkomstbalk staat het aantal daarin; anders het
+                    // labeltje achter de tijd.
+                    if (status is B4TurnoutBar)
+                      Text(time, style: cond)
+                    else
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        runSpacing: 2,
+                        children: [
+                          Text('$time ·', style: cond),
+                          _ThereChip(
+                            key: const ValueKey('b4-there'),
+                            text: l10n.agendaB4There(coming).toUpperCase(),
+                            semanticLabel: comingText,
+                            filled: coming > 0,
+                            bump: _bump,
+                            style: cond,
+                          ),
+                        ],
+                      ),
+                    ?status,
+                  ],
                 ),
               ),
-              child: Glyph(glyph, size: 26),
-            )
-          else
-            Glyph(glyph, size: 34),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DesignType.wide(
-                    fontSize: 17,
-                    color: t.ink,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                // Met de opkomstbalk staat het aantal daarin; anders het
-                // labeltje achter de tijd.
-                if (status is B4TurnoutBar)
-                  Text(time, style: cond)
-                else
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 4,
-                    runSpacing: 2,
-                    children: [
-                      Text('$time ·', style: cond),
-                      _ThereChip(
-                        key: const ValueKey('b4-there'),
-                        text: l10n.agendaB4There(coming).toUpperCase(),
-                        semanticLabel: comingText,
-                        filled: coming > 0,
-                        bump: _bump,
-                        style: cond,
-                      ),
-                    ],
-                  ),
-                ?status,
+              if (dots != null && !dotsBelow) ...[
+                const SizedBox(width: 10),
+                dots,
               ],
-            ),
+            ],
           ),
-          if (dots != null) ...[const SizedBox(width: 10), dots],
+          if (dots != null && dotsBelow)
+            Align(alignment: AlignmentDirectional.centerEnd, child: dots),
+          ?warning,
         ],
       ),
     );
@@ -1363,10 +1488,12 @@ class _B4EventRowState extends State<B4EventRow> {
     required AgendaCarpool? drivers,
     required Widget? status,
     required Widget? trailing,
+    required Widget? warning,
     required List<Widget> extras,
   }) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
+    final route = extras.any((e) => e is B4InfoItem && e.onTap != null);
     final cond = DesignType.cond(
       fontSize: 13,
       color: t.ink,
@@ -1452,10 +1579,19 @@ class _B4EventRowState extends State<B4EventRow> {
           field,
           Padding(
             padding: EdgeInsets.fromLTRB(14, 10 - edge, 12 - edge, 10 - edge),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: lines),
-                if (trailing != null) ...[SizedBox(width: 10 - edge), trailing],
+                Row(
+                  children: [
+                    Expanded(child: lines),
+                    if (trailing != null) ...[
+                      SizedBox(width: 10 - edge),
+                      trailing,
+                    ],
+                  ],
+                ),
+                ?warning,
               ],
             ),
           ),
@@ -1463,7 +1599,13 @@ class _B4EventRowState extends State<B4EventRow> {
             const StickerDivider(indent: 14, endIndent: 12),
             Padding(
               key: const ValueKey('b4-match-extras'),
-              padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+              // The route link is 44 high itself.
+              padding: EdgeInsets.fromLTRB(
+                14,
+                route ? 0 : 10,
+                12,
+                route ? 0 : 10,
+              ),
               child: Row(
                 mainAxisAlignment: extras.length == 1
                     ? MainAxisAlignment.start
@@ -1515,7 +1657,7 @@ class _ThereChip extends StatelessWidget {
       ),
       child: Text(
         text,
-        maxLines: 1,
+        maxLines: fitLines(context),
         overflow: TextOverflow.ellipsis,
         style: filled ? style.copyWith(color: AssistjeDesign.ink) : style,
       ),
@@ -1585,7 +1727,7 @@ class B4InfoItem extends StatelessWidget {
         Flexible(
           child: Text(
             text,
-            maxLines: 1,
+            maxLines: fitLines(context),
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14,
@@ -1610,10 +1752,13 @@ class B4InfoItem extends StatelessWidget {
       label: semanticLabel,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: body,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Align(widthFactor: 1, heightFactor: 1, child: body),
+        ),
       ),
     );
   }
@@ -1633,41 +1778,50 @@ class _FollowLiveButton extends StatelessWidget {
     final design = AssistjeDesign.of(context);
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: TapArea(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          // 36 hoog en hooguit 132 breed: bij grote tekst breekt het label
-          // en groeit de knop mee, in plaats van de regels ernaast mid-woord
-          // te breken of zelf af te knippen.
-          constraints: const BoxConstraints(minHeight: 36, maxWidth: 132),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          decoration: BoxDecoration(
-            color: t.primary,
-            borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-            border: Border.all(
-              color: AssistjeDesign.ink,
-              width: AssistjeDesign.stickerBorder,
+        // 36 hoog getekend, 44 om te raken.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Container(
+            // 36 hoog en hooguit 132 breed: bij grote tekst breekt het label
+            // en groeit de knop mee, in plaats van de regels ernaast mid-woord
+            // te breken of zelf af te knippen.
+            constraints: const BoxConstraints(minHeight: 36, maxWidth: 132),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(
+              color: t.primary,
+              borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              border: Border.all(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+              boxShadow: design.shadow(StickerLift.button),
             ),
-            boxShadow: design.shadow(StickerLift.button),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(PhosphorIconsFill.play, size: 13, color: t.primaryContrast),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: t.primaryContrast,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  PhosphorIconsFill.play,
+                  size: 13,
+                  color: t.primaryContrast,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: fitLines(context, 2),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: t.primaryContrast,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1728,7 +1882,7 @@ class B4DutySticker extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: DesignType.wide(
                     fontSize: 16,
@@ -1740,7 +1894,7 @@ class B4DutySticker extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     line.toUpperCase(),
-                    maxLines: 2,
+                    maxLines: fitLines(context, 2),
                     overflow: TextOverflow.ellipsis,
                     style: DesignType.cond(
                       fontSize: 13,
@@ -1755,7 +1909,7 @@ class B4DutySticker extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       notes,
-                      maxLines: 2,
+                      maxLines: fitLines(context, 2),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: t.muted),
                     ),
@@ -1832,7 +1986,7 @@ class B4BirthdayRow extends StatelessWidget {
                     children: [
                       Text(
                         b.name,
-                        maxLines: 1,
+                        maxLines: fitLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: DesignType.wide(
                           fontSize: 17,
@@ -1843,7 +1997,7 @@ class B4BirthdayRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         sub.toUpperCase(),
-                        maxLines: 1,
+                        maxLines: fitLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: DesignType.cond(
                           fontSize: 13,

@@ -46,7 +46,7 @@ class ReportView extends ConsumerWidget {
     final report = async.value;
     if (report != null) {
       return _ReportScaffold(
-        subtitle: reportMatchLabel(
+        subtitle: matchLabel(
           report.event.title,
           report.event.homeTeam,
           report.event.awayTeam,
@@ -138,7 +138,6 @@ class _ReportScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final side = reportSide(context);
     final padding = EdgeInsets.fromLTRB(
@@ -151,13 +150,7 @@ class _ReportScaffold extends StatelessWidget {
         ? null
         : Padding(
             padding: EdgeInsets.only(bottom: reportGap(context)),
-            child: Text(
-              subtitle!,
-              key: const ValueKey('report-match'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: t.muted),
-            ),
+            child: EventCaption(subtitle!, key: const ValueKey('report-match')),
           );
     final refresh = onRefresh;
     return ShellBar(
@@ -372,7 +365,7 @@ class _ScoreCard extends StatelessWidget {
                   child: Text(
                     homeName,
                     textAlign: TextAlign.right,
-                    maxLines: 3,
+                    maxLines: fitLines(context, 3),
                     overflow: TextOverflow.ellipsis,
                     style: team,
                   ),
@@ -386,7 +379,7 @@ class _ScoreCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     awayName,
-                    maxLines: 3,
+                    maxLines: fitLines(context, 3),
                     overflow: TextOverflow.ellipsis,
                     style: team,
                   ),
@@ -664,6 +657,7 @@ class _StatsCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 Semantics(
+                  container: true,
                   header: true,
                   child: Text(
                     l10n.reportStatsIntro.toUpperCase(),
@@ -752,7 +746,7 @@ class _StatsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
 
-    return InkWell(
+    return TapInk(
       key: ValueKey('report-player-${player.id}'),
       onTap: onTap,
       child: Padding(
@@ -764,7 +758,7 @@ class _StatsRow extends StatelessWidget {
                 player.shirtNumber == null
                     ? player.name
                     : '${player.shirtNumber}. ${player.name}',
-                maxLines: 1,
+                maxLines: fitLines(context, 2),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 15,

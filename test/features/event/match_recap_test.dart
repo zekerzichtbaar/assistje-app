@@ -1,6 +1,7 @@
 import 'package:assistje/core/theme/app_theme.dart';
 import 'package:assistje/features/event/application/match_recap.dart';
 import 'package:assistje/features/event/data/models/event_detail_models.dart';
+import 'package:assistje/features/event/presentation/widgets/daan_chat.dart';
 import 'package:assistje/features/event/presentation/widgets/event_recap_card.dart';
 import 'package:assistje/features/wrapped/data/wrapped_share.dart';
 import 'package:assistje/l10n/generated/app_localizations.dart';
@@ -78,10 +79,75 @@ void main() {
     expect(
       recap.shareText(l10n),
       'Valleivogels 3 3 – 1 Candia \'66 2\n'
-      'Drie punten binnen. Zo zie ik het graag.\n'
-      '⚽ Joost 2×, Bart\n'
+      'Gewonnen! Zo zie ik het graag.\n'
+      'Gescoord door Joost 2×, Bart\n'
       '🏆 Joost Grootendorst',
     );
+  });
+
+  test('na strafschoppen telt wie de serie won, niet de gelijke stand', () {
+    // Wij spelen uit: 3–4 in de serie is voor ons.
+    MatchRecap recap(String suffix, {String sport = ''}) => MatchRecap.of(
+      _event({
+        ...played(home: 2, away: 2),
+        'competition': 'cup',
+        'live': {
+          'ended_at': DateTime.now().toIso8601String(),
+          'result_suffix': suffix,
+        },
+      }),
+      teamName: 'V',
+      sport: sport,
+    )!;
+    final won = recap('3–4 n.s.');
+    expect(won.result, RecapResult.win);
+    expect(won.daanLine(l10n), l10n.recapDaanShootoutWin);
+    expect(won.shootoutLine(l10n), '4–3 na strafschoppen');
+    expect(won.shareText(l10n), contains('4–3 na strafschoppen'));
+    expect(recap('4–3 n.s.').result, RecapResult.loss);
+    expect(recap('4–3 n.s.').daanLine(l10n), l10n.recapDaanShootoutLoss);
+    expect(
+      recap('3–4 n.s.', sport: 'hockey').shootoutLine(l10n),
+      '4–3 na shoot-outs',
+    );
+  });
+
+  test('geen nabeschouwing zolang er nog gespeeld kan worden', () {
+    MatchRecap? recap(Map<String, dynamic> live, {String cup = 'cup'}) =>
+        MatchRecap.of(
+          _event({...played(away: 1), 'competition': cup, 'live': live}),
+          teamName: 'V',
+        );
+    final now = DateTime.now();
+    String ago(Duration d) => now.subtract(d).toUtc().toIso8601String();
+
+    expect(recap({'is_live': true}), isNull, reason: 'nog bezig');
+    final justEnded = {'ended_at': ago(const Duration(minutes: 5))};
+    expect(recap(justEnded), isNull, reason: 'verlenging kan nog');
+    expect(recap(justEnded, cup: 'league'), isNotNull);
+    expect(recap({'ended_at': ago(const Duration(hours: 2))}), isNotNull);
+  });
+
+  test('scorers: geen eigen doelpunt van hen, twee Tims voluit', () {
+    final recap = MatchRecap.of(
+      _event(
+        played(
+          goals: [
+            {
+              'minute': 1,
+              'type': 'goal',
+              'scorer': 'Eigen doelpunt Candia',
+              'opponent_own_goal': true,
+            },
+            {'minute': 2, 'type': 'goal', 'scorer': 'Tim Bos'},
+            {'minute': 3, 'type': 'goal', 'scorer': 'Tim Smit'},
+            {'minute': 4, 'type': 'goal', 'scorer': 'Bram Vos'},
+          ],
+        ),
+      ),
+      teamName: 'V',
+    )!;
+    expect(recap.scorersLine(), 'Tim Bos, Tim Smit, Bram');
   });
 
   test('zonder stand geen nabeschouwing', () {
@@ -89,6 +155,24 @@ void main() {
       MatchRecap.of(_event({...played(), 'home_score': null}), teamName: 'V'),
       isNull,
     );
+  });
+
+  testWidgets('Daan typt: de kaart groeit niet mee', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DaanChat(lines: [ChatLine('Eerste'), ChatLine('Tweede')]),
+          ),
+        ),
+      ),
+    );
+    double height() => tester.getSize(find.byType(DaanChat)).height;
+    final first = height();
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(height(), first);
+    await tester.pumpAndSettle();
+    expect(height(), first);
   });
 
   testWidgets('de kaart', (tester) async {
@@ -169,7 +253,8 @@ void main() {
     await tester.pumpWidget(app(EventRecapSection(recap: recap)));
     await tester.pump(const Duration(milliseconds: 300));
     expect(
-      find.textContaining('Gescoord door', findRichText: true),
+      // The hidden copy that keeps the room free cannot be tapped.
+      find.textContaining('Gescoord door', findRichText: true).hitTestable(),
       findsNothing,
     );
     await tester.pumpAndSettle();
@@ -186,7 +271,7 @@ void main() {
       contains('Speler van de wedstrijd is gedeeld: Peter, Tim en Erwin.'),
     );
     await tester.runAsync(() async {
-      await tester.tap(find.text('Deel in de groepsapp'));
+      await tester.tap(find.text('Delen in de groepsapp'));
       for (var i = 0; i < 20 && shared.isEmpty; i++) {
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 20));

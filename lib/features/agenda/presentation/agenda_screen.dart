@@ -28,6 +28,7 @@ import '../data/models/agenda_models.dart';
 import 'widgets/absence_reason_sheet.dart';
 import 'widgets/agenda_add_event_button.dart';
 import 'widgets/agenda_b4.dart';
+import 'widgets/agenda_copy_note.dart';
 import 'widgets/agenda_rsvp_tip.dart';
 import 'widgets/agenda_schedule_import.dart';
 import 'widgets/agenda_skeleton.dart';
@@ -59,6 +60,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
   /// Stond de Daan-tip bij de laatste opbouw in beeld?
   bool _tipVisible = false;
+
+  /// The team and event the tip belongs to. It never moves on to the next
+  /// event: that flashed while your first reply was still being saved.
+  (int, int)? _tipFor;
 
   @override
   void dispose() {
@@ -144,6 +149,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     }
   }
 
+  /// The reason that could not be saved, and for which event, so you need not
+  /// type it again.
+  (int, String?)? _unsavedReason;
+
   Future<void> _rsvp(
     TeamMembership membership,
     AgendaEvent event,
@@ -162,6 +171,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     if (!mounted) return;
     switch (outcome) {
       case RsvpSaved():
+        _unsavedReason = null;
         // De eerste reactie: de Daan-tip heeft zijn werk gedaan.
         if (_tipVisible) setState(() => _tipVisible = false);
         unawaited(markRsvpTipSeen(ref));
@@ -169,11 +179,26 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         // (`showPresenterNote(cheerForRsvp(…))` op het web).
         if (option == AttendanceStatus.present &&
             event.myStatus != AttendanceStatus.present) {
-          final cheer = presenterCheerForRsvp(
-            l10n,
-            _comingWithYou(event),
-            event.type.name,
-          );
+          // Staff do not count as players, so no "you are number 5" for them.
+          final notCounted =
+              event.type != EventType.activity &&
+              (ref
+                      .read(agendaControllerProvider(teamId))
+                      .value
+                      ?.data
+                      .me
+                      ?.isStaff ??
+                  false);
+          final cheer = notCounted
+              ? (
+                  title: l10n.presenterCheerStaffTitle,
+                  body: l10n.presenterCheerStaffBody,
+                )
+              : presenterCheerForRsvp(
+                  l10n,
+                  _comingWithYou(event),
+                  event.type.name,
+                );
           showPresenterNote(context, cheer.title, body: cheer.body);
         }
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
@@ -185,6 +210,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           context,
           status: option,
           error: message,
+          initial: _unsavedReason?.$1 == event.id ? _unsavedReason?.$2 : null,
           subtitle: absenceReasonSubtitle(
             l10n,
             type: event.type,
@@ -195,6 +221,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         if (given == null || !mounted) return;
         await _rsvp(membership, event, option, reason: given);
       case RsvpFailed():
+        _unsavedReason = (event.id, reason);
         unawaited(Haptics.error());
         showAppToast(
           context,
@@ -233,6 +260,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
 
     final l10n = AppLocalizations.of(context);
 
+    ShirtNumberAskCard.preload(ref, membership);
     final async = ref.watch(agendaControllerProvider(teamId));
     final state = async.value;
     _syncLiveTimer(teamId, state?.data.upcoming.any((e) => e.isLive) ?? false);
@@ -292,7 +320,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     // Iedereen mag de agenda-feed abonneren (zoals de PWA),
                     // zolang het team er een heeft.
                     if (state?.data.agendaFeedUrl != null)
-                      AgendaCalendarButton(data: state!.data),
+                      AgendaCalendarButton(data: state!.data)
+                    else
+                      // Keeps the tabs in place when the button comes in.
+                      const SizedBox(height: StickerIconButton.size),
                     // Alleen de trainer zet events in de agenda; een demoteam
                     // mag niet schrijven. Het programma importeren heet in de
                     // PWA "Wedstrijdprogramma" in het plusmenu.
@@ -304,6 +335,16 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 ),
               ),
             ),
+            if (state?.copyFrom case final from?)
+              SliverToBoxAdapter(
+                child: AgendaCopyNote(
+                  from: from,
+                  onRetry: () async {
+                    await ref.read(meProvider.notifier).refreshQuietly();
+                    if (mounted) await _controller(teamId).refresh();
+                  },
+                ),
+              ),
             // Trainer met open onboarding: "Nog N stappen" bovenaan.
             SliverToBoxAdapter(
               child: OnboardingProgressCard(membership: membership),
@@ -452,7 +493,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final all = _items(state);
     final items = all.length > _shown ? all.sublist(0, _shown) : all;
     final remaining = _remaining(state);
-    final tipEventId = _tipEventId(membership, items, data, meInjured);
+    // The tip says to tap an answer; the offline copy is only to read.
+    final tipEventId = state.copyFrom != null
+        ? null
+        : _tipEventId(membership, items, data, meInjured);
     _tipVisible = tipEventId != null;
 
     final slivers = <Widget>[];
@@ -482,11 +526,14 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         ),
       );
     }
-    // Daan vraagt een speler zonder rugnummer om zijn nummer.
     if (_tab == AgendaTab.upcoming) {
-      slivers.add(
-        SliverToBoxAdapter(child: ShirtNumberAskCard(membership: membership)),
-      );
+      // Daan vraagt een speler zonder rugnummer om zijn nummer. Not in the
+      // same visit as his tip: one thing at a time.
+      if (_tipFor?.$1 != membership.team.id) {
+        slivers.add(
+          SliverToBoxAdapter(child: ShirtNumberAskCard(membership: membership)),
+        );
+      }
       // Daan viert een net gehaalde mijlpaal (onzichtbaar tot dan).
       slivers.add(
         SliverToBoxAdapter(child: MilestoneWatcher(membership: membership)),
@@ -547,11 +594,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               key: ValueKey(item.key),
               event: event,
               ownTeamName: team.name,
-              kickoffWord: SportInfo(membership.sport).term('kickoff'),
+              kickoffWord: SportInfo(membership.sport).kickoffWord(l10n),
               ownLogoUrl: team.logoUrl,
               ownLogoFills: team.logoFills,
               showRsvp: _tab == AgendaTab.upcoming,
               canRsvpFallback: data.canRsvp,
+              readOnly: state.copyFrom != null,
               meInjured: meInjured,
               dutyChips: dutyChips,
               carpoolOn: membership.hasFeature('carpool'),
@@ -559,6 +607,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                 ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
               ),
               onTap: () => context.push(AppRoutes.event(event.id)),
+              onFollowLive: () =>
+                  context.push('${AppRoutes.event(event.id)}/live'),
               onRsvp: (option) => _rsvp(membership, event, option),
             ),
             AgendaDutyItem(:final duty) => B4DutyRow(
@@ -581,6 +631,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             first: index == 0,
           );
           final tipped = item is AgendaEventItem && item.event.id == tipEventId;
+          // The tip keeps its slot once it was here, so it can fold away
+          // instead of making the list jump.
+          final tipSlot =
+              item is AgendaEventItem &&
+              _tipFor == (membership.team.id, item.event.id);
           if (isBreak) {
             return Padding(
               padding: EdgeInsets.only(top: index == 0 ? 0 : 16),
@@ -590,14 +645,23 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
           return _lightItem(
             newDay: newDay,
             header: header,
-            child: tipped
+            child: tipSlot
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AgendaRsvpTip(
-                        key: const ValueKey('agenda-rsvp-tip'),
-                        teamName: team.name,
-                        onDismiss: _dismissTip,
+                      AnimatedSize(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        alignment: Alignment.topCenter,
+                        child: tipped
+                            ? AgendaRsvpTip(
+                                key: const ValueKey('agenda-rsvp-tip'),
+                                teamName: team.name,
+                                onDismiss: _dismissTip,
+                              )
+                            : const SizedBox(width: double.infinity),
                       ),
                       body,
                     ],
@@ -665,7 +729,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     if (!ref.read(rsvpTipStoreProvider).shouldShow(user.id, membership)) {
       return null;
     }
-    return rsvpTipEvent(
+    final id = rsvpTipEvent(
       [
         for (final item in items)
           if (item is AgendaEventItem) item.event,
@@ -673,6 +737,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       canRsvpFallback: data.canRsvp,
       meInjured: meInjured,
     )?.id;
+    if (id == null) return null;
+    final teamId = membership.team.id;
+    if (_tipFor?.$1 != teamId) _tipFor = (teamId, id);
+    return _tipFor == (teamId, id) ? id : null;
   }
 
   void _dismissTip() {

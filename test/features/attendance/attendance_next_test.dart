@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/presentation/widgets/rsvp_fx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +61,7 @@ bool _selected(WidgetTester tester, String row, String status) => tester
 
 /// Is het rondje te tikken?
 bool _tappable(WidgetTester tester, String row, String status) =>
-    tester.widget<GestureDetector>(_answer(row, status)).onTap != null;
+    tester.widget<TapArea>(_answer(row, status)).onTap != null;
 
 /// Ploft het rondje net (de plof-animatie staat eromheen)?
 bool _popping(String row, String status) => find
@@ -192,7 +193,7 @@ void main() {
     );
 
     await _tap(tester, _answer('staff-51', 'present'));
-    expect(find.text('Opslaan lukte niet'), findsOneWidget);
+    expect(find.text('Opslaan mislukt'), findsOneWidget);
     expect(find.text('De aanvang is geweest.'), findsOneWidget);
     expect(_selected(tester, 'staff-51', 'present'), isFalse);
   });

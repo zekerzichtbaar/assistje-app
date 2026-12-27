@@ -28,6 +28,7 @@ import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../../helpers/test_app.dart';
 import '../join/join_fixtures.dart';
+import '../profile/profile_fixtures.dart';
 
 /// De eenmalige Daan-tip in de agenda (vervangt de speler-intro): bij de
 /// eerste activiteit waarop een nieuwe speler nog niet reageerde.
@@ -108,6 +109,7 @@ Future<(ProviderContainer, FakeHttpAdapter)> _start(
   Map<String, dynamic>? agenda,
   FakePushMessaging? push,
   StreamController<Uri>? links,
+  bool withoutNumber = false,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
@@ -121,6 +123,15 @@ Future<(ProviderContainer, FakeHttpAdapter)> _start(
     ],
     setup: (http) {
       _devicesRoute(http);
+      if (withoutNumber) {
+        http.on(
+          'GET /teams/3/profile',
+          200,
+          ProfileFixtures.profile(
+            player: ProfileFixtures.player()..['shirt_number'] = null,
+          ),
+        );
+      }
       for (final id in [412, 413]) {
         http.on(
           'PATCH /teams/3/events/$id/attendance',
@@ -199,6 +210,50 @@ void main() {
   setUpAll(_loadFonts);
 
   group('Daan-tip in de agenda', () {
+    testWidgets('eerst de tip, het rugnummer pas bij een volgend bezoek', (
+      tester,
+    ) async {
+      final card = _key('shirt-ask-card');
+      await _start(tester, withoutNumber: true);
+      _expectTipAbove(tester, 412);
+      expect(card, findsNothing);
+      await _tap(tester, _key('agenda-rsvp-tip-dismiss'));
+      expect(card, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      final (_, http) = await _start(
+        tester,
+        withoutNumber: true,
+        pending: false,
+      );
+      expect(card, findsOneWidget);
+      // Together with the agenda, so the list does not jump down later.
+      final paths = [for (final r in http.requests) r.path];
+      expect(
+        paths.indexWhere((p) => p.endsWith('/teams/3/profile')),
+        lessThanOrEqualTo(paths.indexWhere((p) => p.endsWith('/agenda')) + 1),
+      );
+    });
+
+    testWidgets('tijdens het opslaan van je reactie springt de tip niet naar '
+        'de volgende activiteit', (tester) async {
+      final (_, http) = await _start(tester);
+      http.delay = const Duration(seconds: 1);
+      _expectTipAbove(tester, 412);
+      final dot = find.descendant(
+        of: _row(412),
+        matching: _key('b4-rsvp-present'),
+      );
+      await tester.ensureVisible(dot);
+      await tester.pumpAndSettle();
+      await tester.tap(dot);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_tip, findsNothing);
+      await tester.pumpAndSettle();
+      expect(_tip, findsNothing);
+      await tester.pump(const Duration(seconds: 10)); // the presenter note
+    });
+
     testWidgets('nieuwe speler: Daan legt het uit bij de eerste wedstrijd '
         'zonder reactie; "Begrepen" sluit hem, ook na een herstart', (
       tester,
@@ -208,6 +263,13 @@ void main() {
       _expectTipAbove(tester, 412);
       expect(find.text('Welkom bij Vogels 3!'), findsOneWidget);
       expect(find.textContaining('Tik op het vinkje.'), findsOneWidget);
+      // For a screen reader the tip is not part of the card underneath.
+      final read = find.semantics.byLabel(RegExp('Welkom bij Vogels 3!'));
+      expect(read, findsOne);
+      expect(
+        read.evaluate().single.getSemanticsData().flagsCollection.isButton,
+        isFalse,
+      );
 
       await _tap(tester, _key('agenda-rsvp-tip-dismiss'));
       expect(_tip, findsNothing);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../fines/application/money.dart';
 import '../../data/models/agenda_models.dart';
 
 /// Labels voor de RSVP-knoppen.
@@ -15,6 +16,32 @@ String rsvpLabel(AppLocalizations l10n, AttendanceStatus status) =>
       AttendanceStatus.nonplay => l10n.rsvpNonplay,
       AttendanceStatus.pending => '',
     };
+
+/// "Reageer vóór za 14:30, anders € 5 boete", or `null` when you already
+/// answered, the deadline has passed or it costs nothing. A deadline a week
+/// or more away gets its date, otherwise "za" could be any Saturday.
+String? fineWarningText(
+  AppLocalizations l10n,
+  FineWarning? warning,
+  AttendanceStatus? myStatus,
+  DateTime now,
+) {
+  if (warning == null ||
+      (myStatus ?? AttendanceStatus.pending) != AttendanceStatus.pending ||
+      !warning.deadline.isAfter(now)) {
+    return null;
+  }
+  final at = warning.deadline.toLocal();
+  final nearby = warning.deadline.difference(now) < const Duration(days: 6);
+  final when = [
+    DateTile.weekdayLabel(at),
+    if (!nearby) '${at.day} ${DateTile.monthLabel(at)}',
+    DateTile.timeLabel(at),
+  ].join(' ');
+  // Whole euros without ",00": then it fits on one line on a small phone.
+  final amount = formatCents(warning.amountCents).replaceFirst(',00', '');
+  return l10n.agendaFineWarning(when, amount);
+}
 
 /// Het woord op de typebadge (bij een beker-/oefenwedstrijd dát woord).
 String eventTypeLabel(AppLocalizations l10n, AgendaEvent event) =>

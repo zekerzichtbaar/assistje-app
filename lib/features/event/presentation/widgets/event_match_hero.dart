@@ -8,7 +8,8 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../live/presentation/widgets/live_ui.dart'
-    show liveResultSuffixText;
+    show livePeriodLabel, liveResultSuffixText;
+import '../../../team/application/sport_info.dart';
 import '../../data/models/event_detail_models.dart';
 import 'event_info_card.dart' show eventDetailFullDate;
 import 'event_match_field.dart';
@@ -24,8 +25,16 @@ String? matchFieldLabel(AppLocalizations l10n, String? competition) =>
 
 /// De onderregel op het veld na verlenging of strafschoppen: "na verlenging",
 /// "4–3 na strafschoppen".
-String? matchFieldBelow(AppLocalizations l10n, String? suffix) =>
-    liveResultSuffixText(l10n, suffix);
+String? matchFieldBelow(
+  AppLocalizations l10n,
+  String? suffix, {
+  String sport = '',
+}) => liveResultSuffixText(l10n, suffix, sport: sport);
+
+/// The set points under the result: "25–20 · 22–25".
+String? matchFieldSets(List<EventSet> sets) => sets.isEmpty
+    ? null
+    : sets.map((s) => '${s.homePoints}–${s.awayPoints}').join(' · ');
 
 /// Bovenaan een wedstrijd (`MatchHeroField` in
 /// `EventDetail.tsx`): de stickerkaart met het veld, en daaronder de datum en
@@ -49,10 +58,13 @@ class EventMatchHero extends StatefulWidget {
     this.logoFills = false,
     this.onOpenLive,
     this.recap,
-    this.kickoffWord,
+    this.sport = const {},
   });
 
   final EventDetail event;
+
+  /// The sport from `GET /me`: what the parts of a match are called.
+  final Map<String, dynamic> sport;
 
   /// De naam van het eigen team, als de wedstrijd zelf geen ploegnamen heeft.
   final String teamName;
@@ -63,10 +75,6 @@ class EventMatchHero extends StatefulWidget {
   /// Na de wedstrijd: Daans nabeschouwing onder het veld, op de plek van de
   /// datumregel (de stand staat er al, de datum zie je in de agenda).
   final Widget? recap;
-
-  /// Het woord boven de aanvangstijd uit het sportprofiel (`terms.kickoff`:
-  /// "Aftrap", "Aanvang"); zonder: "Aftrap".
-  final String? kickoffWord;
 
   @override
   State<EventMatchHero> createState() => _EventMatchHeroState();
@@ -124,6 +132,9 @@ class _EventMatchHeroState extends State<EventMatchHero> {
         isLive || ended || e.homeScore != null || e.awayScore != null;
     final time = DateFormat('HH:mm');
 
+    final sport = widget.sport['key'] as String? ?? '';
+    final periods = widget.sport['periods'];
+
     final String? above;
     if (isLive) {
       above = live.clockLabel(DateTime.now());
@@ -132,7 +143,7 @@ class _EventMatchHeroState extends State<EventMatchHero> {
     } else if (hasScore) {
       above = l10n.agendaB4Final;
     } else {
-      above = null;
+      above = SportInfo(widget.sport).kickoffWord(l10n);
     }
 
     final meetAt = e.meetAt;
@@ -175,9 +186,17 @@ class _EventMatchHeroState extends State<EventMatchHero> {
           score: hasScore ? (e.homeScore ?? 0, e.awayScore ?? 0) : null,
           kickoff: time.format(e.startsAt.toLocal()),
           above: above,
-          kickoffWord: widget.kickoffWord,
-          below: !isLive && hasScore
-              ? matchFieldBelow(l10n, live?.resultSuffix)
+          below: isLive
+              ? livePeriodLabel(
+                  l10n,
+                  period: live.period,
+                  regular: live.regularPeriods,
+                  part: periods is Map ? periods['label'] as String? : null,
+                  running: live.running,
+                )
+              : hasScore
+              ? matchFieldBelow(l10n, live?.resultSuffix, sport: sport) ??
+                    matchFieldSets(e.sets)
               : null,
         ),
         if (widget.recap case final recap?)
@@ -197,6 +216,6 @@ class _EventMatchHeroState extends State<EventMatchHero> {
       onTap: open,
       child: content,
     );
-    return open == null ? card : Semantics(button: true, child: card);
+    return card;
   }
 }

@@ -275,7 +275,7 @@ void main() {
       expect(digits.style!.color, AssistjeDesign.grass);
       // Het zwarte LIVE-label naast de wedstrijd.
       expect(_key('live-chip'), findsOneWidget);
-      expect(find.text('TEST TEAM - DE BUREN'), findsOneWidget);
+      expect(find.text('Test Team - De Buren'), findsOneWidget);
 
       await _close(tester, container);
     });
@@ -283,7 +283,7 @@ void main() {
     testWidgets('tijdlijn: stickers, de tegengoal roze', (tester) async {
       final (container, _) = await _open(tester, live: equaliser());
 
-      expect(find.text('Tijdlijn'), findsOneWidget);
+      expect(find.text('TIJDLIJN'), findsOneWidget);
       Color? fill(String itemKey) =>
           (tester
                       .widget<AnimatedContainer>(_key('live-item-$itemKey'))

@@ -7,8 +7,10 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
+import '../../../agenda/presentation/widgets/agenda_b4.dart' show B4InfoItem;
 import '../../../agenda/presentation/widgets/event_card.dart' show LiveBadge;
 import '../../data/models/event_detail_models.dart';
+import 'event_match_hero.dart' show matchFieldLabel;
 import 'event_sticker.dart';
 
 /// Woord op de typebadge (bij een beker-/oefenwedstrijd dát woord).
@@ -54,7 +56,11 @@ class EventInfoCard extends StatelessWidget {
     super.key,
     required this.event,
     this.children = const [],
+    this.onRoute,
   });
+
+  /// Opens the route planner to the venue.
+  final ValueChanged<String>? onRoute;
 
   final EventDetail event;
   final List<Widget> children;
@@ -109,6 +115,16 @@ class EventInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // In full: the top bar and the field cut a long name off. Not when
+          // it only repeats the badge ("Training").
+          if (eventDetailTitle(l10n, e) != eventDetailTypeLabel(l10n, e)) ...[
+            Text(
+              eventDetailTitle(l10n, e),
+              key: const ValueKey('event-full-title'),
+              style: DesignType.wide(fontSize: 18, height: 1.2, color: t.ink),
+            ),
+            const SizedBox(height: 10),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -116,7 +132,8 @@ class EventInfoCard extends StatelessWidget {
             children: [
               if (e.isLive && e.live != null)
                 LiveBadge(live: e.live!)
-              else
+              // A cup match or friendly already says so on the field above.
+              else if (matchFieldLabel(l10n, e.competition) == null)
                 _TypeBadge(event: e),
               if (e.isMatch && e.isHome != null)
                 _Chip(
@@ -149,7 +166,6 @@ class EventInfoCard extends StatelessWidget {
           if (e.venue != null && e.venue!.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
@@ -167,6 +183,16 @@ class EventInfoCard extends StatelessWidget {
                     style: TextStyle(fontSize: 14, color: t.ink),
                   ),
                 ),
+                if (onRoute case final onRoute?) ...[
+                  const SizedBox(width: 12),
+                  B4InfoItem(
+                    key: const ValueKey('event-route'),
+                    glyph: GlyphName.pin,
+                    text: l10n.agendaB4Route,
+                    semanticLabel: l10n.agendaB4RouteTo(e.venue!),
+                    onTap: () => onRoute(e.venue!),
+                  ),
+                ],
               ],
             ),
           ],

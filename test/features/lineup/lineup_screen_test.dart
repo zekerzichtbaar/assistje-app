@@ -5,8 +5,6 @@ import 'package:assistje/core/shell/floating_pills.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/widgets/widgets.dart';
-import 'package:assistje/features/lineup/data/models/lineup_models.dart';
-import 'package:assistje/features/lineup/presentation/lineup_view.dart';
 import 'package:assistje/features/lineup/presentation/widgets/field_painters.dart';
 import 'package:assistje/features/lineup/presentation/widgets/lineup_field.dart';
 import 'package:assistje/features/lineup/presentation/widgets/lineup_ui.dart';
@@ -18,6 +16,7 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/flat_card.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
+import '../attendance/attendance_fixtures.dart';
 import 'lineup_fixtures.dart';
 
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
@@ -101,7 +100,8 @@ void main() {
         ),
       );
 
-      expect(currentTitle(tester), 'Opstelling tegen SV Merel 2');
+      expect(currentTitle(tester), 'Opstelling');
+      expect(find.textContaining('SV Merel 2'), findsWidgets);
       final field = _key('lineup-field-$painterKey');
       expect(field, findsOneWidget);
       expect(tester.widget<CustomPaint>(field).painter.runtimeType, type);
@@ -169,7 +169,7 @@ void main() {
 
   testWidgets('bank toont voornamen zonder positie, en gasten', (tester) async {
     await _open(tester);
-    expect(find.text('BIJ DAAN OP DE BANK (2)'), findsOneWidget);
+    expect(find.text('BIJ DAAN OP DE BANK  2'), findsOneWidget);
     expect(
       find.descendant(
         of: _key('lineup-bench-player-60'),
@@ -200,7 +200,7 @@ void main() {
       ),
     );
 
-    expect(find.text('WISSELSPELERS (2)'), findsOneWidget);
+    expect(find.text('WISSELSPELERS  2'), findsOneWidget);
     expect(find.text('1-4-3-3'), findsOneWidget);
     expect(_key('lineup-formations'), findsNothing);
     expect(_key('lineup-share'), findsNothing);
@@ -333,6 +333,72 @@ void main() {
     expect(_patchSlots(http), ['GK:11', 'LB:52', 'ST:37']);
   });
 
+  testWidgets('eerst een lege positie aantikken: zegt dat je met een speler '
+      'begint', (tester) async {
+    final (_, http) = await _open(tester);
+    const hint = 'Kies eerst een speler, en tik dan op de positie';
+    expect(find.text(hint), findsNothing);
+
+    await _tap(tester, _key('lineup-slot-LB'));
+    expect(find.text(hint), findsOneWidget);
+    expect(http.requestsTo(LineupFixtures.patch), isEmpty);
+
+    await _tap(tester, _key('lineup-bench-player-52'));
+    expect(find.text(hint), findsNothing);
+    await _tap(tester, _key('lineup-slot-LB'));
+    expect(_patchSlots(http), contains('LB:52'));
+  });
+
+  testWidgets('niemand aanwezig: knop naar de aanwezigheid', (tester) async {
+    final (container, http) = await _open(
+      tester,
+      lineup: LineupFixtures.response(
+        slots: const [],
+        captain: null,
+        pool: const [],
+      ),
+      setup: (http) => http
+        ..on(
+          'GET /teams/3/events/412/attendance',
+          200,
+          AttendanceFixtures.attendance(
+            rows: [
+              AttendanceFixtures.row(playerId: 2, name: 'Bas Open'),
+              AttendanceFixtures.row(playerId: 3, name: 'Cas Open'),
+            ],
+          ),
+        )
+        ..on(
+          'PATCH /teams/3/events/412/attendance/2',
+          200,
+          AttendanceFixtures.saved(playerId: 2),
+        )
+        ..on(
+          'PATCH /teams/3/events/412/attendance/3',
+          200,
+          AttendanceFixtures.saved(playerId: 3),
+        ),
+    );
+    await _tap(tester, _key('lineup-fill-attendance'));
+    expect(
+      container.read(routerProvider).state.uri.path,
+      '/events/412/attendance',
+    );
+
+    // And back: they are on the bench, without pulling down to refresh.
+    http.on(
+      LineupFixtures.get,
+      200,
+      LineupFixtures.response(slots: const [], captain: null),
+    );
+    await _tap(tester, _key('attendance-all-present'));
+    await _tap(tester, _key('attendance-confirm-ok'));
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(_key('lineup-fill-attendance'), findsNothing);
+    expect(_key('lineup-bench-player-52'), findsOneWidget);
+  });
+
   testWidgets('C geven via de aangetikte kaart; verwijderknop', (tester) async {
     final (_, http) = await _open(tester);
 
@@ -389,7 +455,7 @@ void main() {
         LineupFixtures.response(publishedAt: '2026-10-11T19:02:11+02:00'),
       ),
     );
-    expect(_shareLabel(tester), 'Deel met het team');
+    expect(_shareLabel(tester), 'Delen met het team');
 
     await _tap(tester, _key('lineup-share'));
     expect(find.text('Opstelling delen?'), findsOneWidget);
@@ -423,7 +489,7 @@ void main() {
 
     expect(find.text('Delen mislukt'), findsOneWidget);
     expect(find.text('Er staat nog niemand in de opstelling.'), findsOneWidget);
-    expect(_shareLabel(tester), 'Deel met het team');
+    expect(_shareLabel(tester), 'Delen met het team');
   });
 
   testWidgets('aangepast na delen: "Opnieuw delen"', (tester) async {
@@ -436,9 +502,7 @@ void main() {
     );
     expect(_shareLabel(tester), 'Opnieuw delen');
     expect(
-      find.text(
-        'Aangepast na het delen. Het team ziet nog de oude opstelling.',
-      ),
+      find.text('Aangepast. Het team ziet dit, maar zonder bericht.'),
       findsOneWidget,
     );
     await _tap(tester, _key('lineup-share'));
@@ -452,6 +516,120 @@ void main() {
     );
     await _tap(tester, _key('lineup-share'));
     expect(find.text('Opstelling delen?'), findsNothing);
+  });
+
+  group('vol veld op een klein toestel (B-066)', () {
+    // Where vogels3 puts the default hockey formation.
+    const hockey = [
+      ('GK', 50, 92),
+      ('LCB', 25, 68),
+      ('CB', 50, 70),
+      ('RCB', 75, 68),
+      ('LH', 22, 48),
+      ('CH', 50, 50),
+      ('RH', 78, 48),
+      ('LW', 18, 26),
+      ('AM', 50, 30),
+      ('RW', 82, 26),
+      ('ST', 50, 10),
+    ];
+    // An older server: the last defender almost on top of the keeper.
+    const crowded = [('GK', 50, 92), ('CB', 50, 80), ('CM', 50, 74)];
+
+    Future<FakeHttpAdapter> open(
+      WidgetTester tester,
+      List<(String, int, int)> spots, {
+      Size size = const Size(375, 667),
+      bool keeper = true,
+    }) async {
+      Map<String, dynamic> player(int i) =>
+          LineupFixtures.player(100 + i, 'Speler$i Lang', shirt: 10 + i);
+      final data = LineupFixtures.data(variant: 'hockey', captain: null)
+        ..addAll({
+          'formation_slots': [
+            for (final (code, x, y) in spots)
+              {'code': code, 'x': x, 'y': y, 'label': code},
+          ],
+          'pool': [for (var i = 0; i < spots.length; i++) player(i)],
+          'slots': [
+            for (var i = keeper ? 0 : 1; i < spots.length; i++)
+              {'id': i + 1, 'slot_code': spots[i].$1, 'player': player(i)},
+          ],
+        });
+      final (_, http) = await _open(
+        tester,
+        variant: 'hockey',
+        lineup: {'data': data},
+      );
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      await tester.pumpAndSettle();
+      return http;
+    }
+
+    Rect part(WidgetTester tester, int id, Type type) => tester.getRect(
+      find.descendant(
+        of: _key('lineup-player-$id'),
+        matching: find.byType(type),
+      ),
+    );
+
+    for (final size in const [Size(375, 667), Size(360, 640)]) {
+      testWidgets('${size.width.round()} breed: elke naam en elk nummer vrij', (
+        tester,
+      ) async {
+        await open(tester, hockey, size: size);
+
+        final status = tester.getRect(_key('lineup-status'));
+        for (var a = 0; a < hockey.length; a++) {
+          final dot = part(tester, 100 + a, PlayerDot);
+          expect(dot.overlaps(status), isFalse, reason: 'status over $a');
+          // The shirt number sits in the top left corner of the dot.
+          final number = dot.topLeft & const Size(20, 20);
+          final name = part(tester, 100 + a, NamePill);
+          for (var b = 0; b < hockey.length; b++) {
+            if (a == b) continue;
+            final other = part(tester, 100 + b, PlayerDot).deflate(4);
+            expect(number.overlaps(other), isFalse, reason: '$b over nr $a');
+            expect(name.overlaps(other), isFalse, reason: '$b over naam $a');
+          }
+        }
+      });
+    }
+
+    testWidgets('midden op het doel tikken zet de speler op doel', (
+      tester,
+    ) async {
+      final http = await open(tester, hockey, keeper: false);
+      await tester.ensureVisible(_key('lineup-bench-player-100'));
+      await tester.pumpAndSettle();
+      await _tap(tester, _key('lineup-bench-player-100'));
+      final goal = find.descendant(
+        of: _key('lineup-slot-GK'),
+        matching: _key('lineup-empty-slot-ring'),
+      );
+      await tester.ensureVisible(goal);
+      await tester.pumpAndSettle();
+      await _tap(tester, goal);
+      expect(_patchSlots(http), contains('GK:100'));
+    });
+
+    testWidgets('de aangetikte speler ligt bovenop: het kruisje werkt', (
+      tester,
+    ) async {
+      final http = await open(tester, crowded);
+      // The name of the keeper stays free, whoever lies on top of him.
+      await tester.ensureVisible(_key('lineup-slot-GK'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(
+        tester.getRect(_key('lineup-slot-GK')).bottomCenter -
+            const Offset(0, 6),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, _key('lineup-remove-100'));
+      expect(_patchSlots(http), ['CB:101', 'CM:102']);
+    });
   });
 
   group('bord Opstelling (licht)', () {
@@ -502,7 +680,7 @@ void main() {
       expect(status.style!.fontSize, 11);
     });
 
-    testWidgets('speler: rondje 50 met schaduw 2, zwart rugnummer, '
+    testWidgets('speler: rondje 50 met schaduw 2, wit rugnummer, '
         'naamplaatje; C in het geel van het bord', (tester) async {
       await _open(tester);
       final player = _key('lineup-player-37');
@@ -517,7 +695,7 @@ void main() {
       final number = tester.widget<Text>(
         find.descendant(of: player, matching: find.text('9')),
       );
-      expect(number.style!.color, Colors.white);
+      expect(number.style!.color, AssistjeDesign.ink);
       // Alleen de voornaam op het naambordje.
       expect(
         find.descendant(of: player, matching: find.text('SAM')),
@@ -601,7 +779,7 @@ void main() {
         find.descendant(of: bench, matching: find.byType(PresenterFace)),
         findsNothing,
       );
-      expect(find.text('BIJ DAAN OP DE BANK (2)'), findsOneWidget);
+      expect(find.text('BIJ DAAN OP DE BANK  2'), findsOneWidget);
       // Zonder opgepakte speler geen uitleg in de kop.
       expect(_key('lineup-hint'), findsNothing);
 
@@ -644,29 +822,6 @@ void main() {
       expect((box.border! as Border).top.color, AssistjeDesign.ink);
       expect((box.border! as Border).top.width, AssistjeDesign.stickerBorder);
       expectFlatCard(tester, _key('lineup-bench-card'));
-    });
-  });
-
-  group('lineupOpponent', () {
-    LineupEvent match(String? home, String? away) =>
-        LineupEvent(id: 1, homeTeam: home, awayTeam: away);
-
-    test('thuis of uit op naam, ook met clubprefix', () {
-      expect(
-        lineupOpponent(match('VRC 2', 'Valleivogels 3'), 'Valleivogels 3'),
-        'VRC 2',
-      );
-      expect(
-        lineupOpponent(match('VV Vogels 3', 'SV Merel 2'), 'Vogels 3'),
-        'SV Merel 2',
-      );
-    });
-
-    test('onduidelijk: geen tegenstander (titel blijft "Opstelling")', () {
-      expect(lineupOpponent(match('A 1', 'B 2'), 'Vogels 3'), isNull);
-      expect(lineupOpponent(match(null, null), 'Vogels 3'), isNull);
-      // Een "3" mag niet op "Vogels 13" matchen.
-      expect(lineupOpponent(match('Vogels 13', 'B 2'), 'Vogels 3'), isNull);
     });
   });
 }

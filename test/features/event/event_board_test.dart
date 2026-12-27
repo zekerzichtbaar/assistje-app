@@ -301,6 +301,14 @@ void main() {
   setUpAll(_loadFonts);
 
   group('wedstrijddetail (licht)', () {
+    testWidgets('na afloop heet het verloop geen "Live volgen" meer', (
+      tester,
+    ) async {
+      await _open(tester, detail: _played());
+      expect(find.text('Live volgen'), findsNothing);
+      expect(find.text('Wedstrijdverloop'), findsOneWidget);
+    });
+
     testWidgets('18 van de kant; info en opkomst plat, opkomst in de '
         'soortkleuren', (tester) async {
       await _open(tester, detail: EventFixtures.withMe({'starts_at': _future}));
@@ -597,8 +605,8 @@ void main() {
       expect(absent.style!.color, const Color(0xFF8F1010));
     });
 
-    testWidgets('diensten (trainer): plat met inkrand; in de sheet het groene '
-        'vinkje met inkrand', (tester) async {
+    testWidgets('diensten (trainer): plat met inkrand; in de sheet is de '
+        'gekozen rij geel', (tester) async {
       final detail = EventFixtures.eventDetail({
         'starts_at': _future,
         'is_trainer': true,
@@ -638,11 +646,13 @@ void main() {
       expectFlatCard(tester, duties);
 
       await _tap(tester, _key('event-duty-3'));
-      final check =
-          tester.widget<Container>(_key('event-duty-option-check')).decoration!
-              as BoxDecoration;
-      expect(check.color, AssistjeDesign.grass);
-      _expectInk(check.border);
+      final chosen = find.byWidgetPredicate(
+        (w) => w is OptionRow && w.selected,
+      );
+      final fill = tester.widget<Material>(
+        find.descendant(of: chosen, matching: find.byType(Material)),
+      );
+      expect(fill.color, AssistjeDesign.sun);
     });
 
     testWidgets('inleg: afvinklijst veldgroen; afgelast en terugbetalen in '

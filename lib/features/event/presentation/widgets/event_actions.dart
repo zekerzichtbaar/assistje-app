@@ -75,11 +75,13 @@ List<EventAction> eventActionsFor(
     // scherm de doelpunten en wissels in. `has_board` zegt of dat kan.
     final live =
         started || (canTrack && sinceKickoff < const Duration(hours: 12));
-    if (live || event.hasBoard) {
+    // A sport played in sets has nothing on the timeline; its result and
+    // statistics are the report.
+    if (live || (event.hasBoard && !postMatch)) {
       actions.add(
         EventAction(
           id: 'live',
-          label: !live
+          label: !live || event.hasEnded
               ? l10n.eventDetailActionTimeline
               : canTrack
               ? l10n.eventDetailActionTrackLive
@@ -115,8 +117,11 @@ List<EventAction> eventActionsFor(
           icon: PhosphorIconsDuotone.chartBar,
           glyph: postMatch ? null : GlyphName.goal,
           path: '$base/report',
+          primary: postMatch && event.hasRun(now) && !event.isCancelled,
         ),
       );
+      // After a match in sets the report is what you come for.
+      if (actions.last.primary) actions.insert(0, actions.removeLast());
     }
     if (trainer) actions.add(attendance);
   } else if (event.isTraining) {

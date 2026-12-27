@@ -103,6 +103,22 @@ void main() {
       expect(current().liveViewers, 9);
     });
 
+    test(
+      'twee gemiste polls: de stand is oud, tot er weer antwoord komt',
+      () async {
+        final controller = await start();
+        backend.http.on(LiveFixtures.get, 500, {'message': 'x'});
+        await ticker.tick();
+        expect(controller.staleSince.value, isNull);
+        await ticker.tick();
+        expect(controller.staleSince.value, isNotNull);
+
+        backend.http.on(LiveFixtures.get, 200, LiveFixtures.response());
+        await ticker.tick();
+        expect(controller.staleSince.value, isNull);
+      },
+    );
+
     test('pollt ook tijdens een open strafschoppenserie', () async {
       final controller = await start(
         live: LiveFixtures.response(
@@ -135,6 +151,24 @@ void main() {
       );
       expect(controller.isPolling, isFalse);
       expect(ticker.timers, isEmpty);
+    });
+
+    test('vlak voor de aftrap: wie wacht ziet de wedstrijd beginnen', () async {
+      Map<String, dynamic> waiting(Duration untilStart) =>
+          LiveFixtures.response(
+            startsAt: DateTime.now().add(untilStart).toIso8601String(),
+            live: LiveFixtures.clock(isLive: false, seconds: 0),
+          );
+      expect(
+        (await start(live: waiting(const Duration(hours: 2)))).isPolling,
+        isFalse,
+      );
+      final controller = await start(live: waiting(const Duration(minutes: 5)));
+      expect(controller.isPolling, isTrue);
+
+      backend.http.on(LiveFixtures.get, 200, LiveFixtures.response());
+      await ticker.tick();
+      expect(current().clock.isLive, isTrue);
     });
 
     test('stopt na de eindfluit en start na de aftrap', () async {

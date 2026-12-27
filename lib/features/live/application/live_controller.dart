@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/store/review_prompt.dart';
+import '../../agenda/application/agenda_controller.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../fines/application/fines_controller.dart';
 import '../data/live_repository.dart';
 import '../data/models/live_feed.dart';
 import '../data/models/live_models.dart';
@@ -28,7 +31,7 @@ final liveTickerProvider = Provider<LiveTicker>(
 /// De live-stand van één wedstrijd.
 ///
 /// - Pollt elke [livePollInterval] zolang `event.live.is_live` (of een
-///   strafschoppenserie open is) en het scherm
+///   strafschoppenserie open is, of de aftrap eraan komt) en het scherm
 ///   actief is ([setActive]; de app op de achtergrond zet hem uit). Stopt
 ///   zodra de provider weg is (scherm dicht).
 /// - Elke schrijfactie zet de live-stand uit het antwoord meteen neer (geen
@@ -49,10 +52,25 @@ class LiveController extends AsyncNotifier<LiveMatch> {
   int _writes = 0;
   int _writeSeq = 0;
 
+  /// Since when the score on screen may be old: the time of the last answer,
+  /// once two polls in a row failed. `null` while all is well.
+  final staleSince = ValueNotifier<DateTime?>(null);
+  int _missed = 0;
+  DateTime _lastAnswer = DateTime.now();
+
+  void _answered() {
+    _missed = 0;
+    _lastAnswer = DateTime.now();
+    staleSince.value = null;
+  }
+
   LiveRepository get _repository => ref.read(liveRepositoryProvider);
 
   int get _teamId => key.teamId;
   int get _eventId => key.eventId;
+
+  /// The match as it is now, for a sheet that was opened a while ago.
+  LiveMatch? get current => state.value;
 
   /// Loopt de poll-timer nu?
   bool get isPolling => _timer != null;
@@ -64,6 +82,7 @@ class LiveController extends AsyncNotifier<LiveMatch> {
     final match = await ref
         .watch(liveRepositoryProvider)
         .fetch(_teamId, _eventId);
+    _answered();
     _syncPolling(match);
     return match;
   }
@@ -92,7 +111,8 @@ class LiveController extends AsyncNotifier<LiveMatch> {
       final match = await _repository.fetch(_teamId, _eventId);
       if (seq == _writeSeq && _writes == 0) _apply(match);
     } on Object {
-      // Stil: de volgende poll probeert het opnieuw.
+      // De volgende poll probeert het opnieuw; één misser zegt nog niets.
+      if (++_missed >= 2 && ref.mounted) staleSince.value = _lastAnswer;
     } finally {
       _polling = false;
     }
@@ -345,9 +365,15 @@ class LiveController extends AsyncNotifier<LiveMatch> {
     _writeSeq++;
     try {
       _apply(await request());
-      // Het event-detail toont stand en live-badge; ververs het als het open
-      // staat.
-      if (ref.mounted) ref.invalidate(eventDetailControllerProvider(key));
+      // Het event-detail en de agenda tonen de stand en de live-badge; ververs
+      // ze als ze open staan.
+      if (ref.mounted) {
+        ref
+          ..invalidate(eventDetailControllerProvider(key))
+          ..invalidate(agendaControllerProvider(_teamId))
+          // The score decides who is fined.
+          ..invalidate(finesControllerProvider(_teamId));
+      }
       return null;
     } on Object catch (error) {
       return error;
@@ -358,6 +384,7 @@ class LiveController extends AsyncNotifier<LiveMatch> {
 
   void _apply(LiveMatch match) {
     if (!ref.mounted) return;
+    _answered();
     state = AsyncData(match);
     _syncPolling(match);
   }
@@ -371,7 +398,18 @@ class LiveController extends AsyncNotifier<LiveMatch> {
   /// tijdens een open strafschoppenserie (dan is er afgefloten, maar valt er
   /// nog elk moment iets te zien — zoals de PWA).
   static bool _shouldFollow(LiveMatch match) =>
-      match.clock.isLive || match.clock.shootoutOpen;
+      match.clock.isLive || match.clock.shootoutOpen || _aboutToStart(match);
+
+  /// Who opens the screen just before the match waits for the clock to start:
+  /// without this nothing moves until they leave the screen and come back.
+  /// ponytail: opened earlier than half an hour ahead it still does not
+  /// follow; that needs a timer of its own.
+  static bool _aboutToStart(LiveMatch match) {
+    final startsAt = match.event.startsAt;
+    if (startsAt == null || match.clock.hasStarted) return false;
+    final untilStart = startsAt.difference(DateTime.now()).inMinutes;
+    return untilStart <= 30 && untilStart > -120;
+  }
 
   /// Timer aan zolang er iets te volgen is en het scherm actief; anders uit.
   void _syncPolling(LiveMatch? match) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -15,13 +16,21 @@ Future<bool?> showPlayerStatsSheet(
   required List<String> columns,
   required Map<String, int> values,
   required Future<Object?> Function(Map<String, int> values) onSave,
-}) => showAppSheet<bool>(
-  context: context,
-  title: playerName,
-  scrollable: true,
-  builder: (context) =>
-      PlayerStatsForm(columns: columns, values: values, onSave: onSave),
-);
+}) {
+  final guard = SheetGuard();
+  return showAppSheet<bool>(
+    context: context,
+    title: playerName,
+    scrollable: true,
+    guard: guard,
+    builder: (context) => PlayerStatsForm(
+      columns: columns,
+      values: values,
+      onSave: onSave,
+      guard: guard,
+    ),
+  );
+}
 
 class PlayerStatsForm extends StatefulWidget {
   const PlayerStatsForm({
@@ -29,11 +38,13 @@ class PlayerStatsForm extends StatefulWidget {
     required this.columns,
     required this.values,
     required this.onSave,
+    required this.guard,
   });
 
   final List<String> columns;
   final Map<String, int> values;
   final Future<Object?> Function(Map<String, int> values) onSave;
+  final SheetGuard guard;
 
   @override
   State<PlayerStatsForm> createState() => _PlayerStatsFormState();
@@ -52,6 +63,16 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
   Object? _error;
 
   @override
+  void initState() {
+    super.initState();
+    widget.guard.unsaved = () => _fields.entries.any(
+      (field) =>
+          (parseReportNumber(field.value.text) ?? 0) !=
+          (widget.values[field.key] ?? 0),
+    );
+  }
+
+  @override
   void dispose() {
     for (final field in _fields.values) {
       field.dispose();
@@ -60,7 +81,7 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
   }
 
   Future<void> _save() async {
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     setState(() {
       _busy = true;
       _error = null;
@@ -116,6 +137,7 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Semantics(
+              container: true,
               header: true,
               child: Text(
                 statGroupLabel(l10n, group).toUpperCase(),
@@ -129,7 +151,7 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
             children: [
               for (final column in columns)
                 SizedBox(
-                  width: 72,
+                  width: largeText(context) ? 132 : 72,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -144,13 +166,24 @@ class _PlayerStatsFormState extends State<PlayerStatsForm> {
                         width: 72,
                         fontSize: 16,
                         semanticLabel: statLabel(l10n, column),
-                        errorText: _fieldError(column),
+                        invalid: _fieldError(column) != null,
                       ),
                     ],
                   ),
                 ),
             ],
           ),
+          // Over the full width: a number field is too narrow for a sentence.
+          for (final column in columns)
+            if (_fieldError(column) case final text?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  text,
+                  key: ValueKey('report-stat-error-$column'),
+                  style: reportFieldErrorStyle(context),
+                ),
+              ),
         ],
         const SizedBox(height: 20),
         SettingsSaveButton(

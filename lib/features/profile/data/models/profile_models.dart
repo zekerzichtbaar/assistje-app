@@ -35,6 +35,9 @@ abstract class OwnPlayer with _$OwnPlayer {
     @Default('') String name,
     int? shirtNumber,
 
+    /// Numbers of the other players in the team. Empty on an older server.
+    @Default(<int>[]) List<int> takenShirtNumbers,
+
     /// Positiecode uit het sportprofiel (`CM`, `ST`, …).
     String? position,
     String? birthdate,

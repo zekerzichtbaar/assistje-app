@@ -1,9 +1,11 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
@@ -28,7 +30,7 @@ AttendanceStatus? _selected(WidgetTester tester, {int id = 412}) =>
 
 /// Is het rondje [status] aan te tikken?
 bool _tappable(WidgetTester tester, String status, {int id = 412}) =>
-    tester.widget<GestureDetector>(_dot(status, id: id)).onTap != null;
+    tester.widget<TapArea>(_dot(status, id: id)).onTap != null;
 
 /// De stand in de opkomstbalk.
 AttendanceCounts _counts(WidgetTester tester, {int id = 412}) =>
@@ -63,11 +65,11 @@ void main() {
     expect(_in(412, find.byType(B4InfoItem)), findsWidgets);
     expect(find.textContaining('Sam'), findsOneWidget);
     expect(find.byType(B4BirthdayRow), findsOneWidget);
-    // 11 van 16 gereageerd: 9 aanwezig, 2 afwezig, 0 kijken, 5 open.
+    // Players only, the same people as "8 ERBIJ"; the trainer is apart.
     final counts = _counts(tester);
     expect(
       (counts.present, counts.absent, counts.nonplay, counts.pending),
-      (9, 2, 0, 5),
+      (8, 2, 0, 5),
     );
     // "N ER": spelers plus gasten.
     expect(_in(412, find.text('8 ERBIJ')), findsOneWidget);
@@ -151,10 +153,19 @@ void main() {
     // Afgelast: de regel, en geen rondjes.
     expect(_in(413, find.text('Afgelast')), findsOneWidget);
     expect(_dot('present', id: 413), findsNothing);
+
+    await tester.tap(find.text('Volg live'));
+    await tester.pumpAndSettle();
+    expect(
+      ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      ).read(routerProvider).state.uri.path,
+      '/events/412/live',
+    );
   });
 
   testWidgets('RSVP: tik stuurt PATCH en zet de stand meteen', (tester) async {
-    await pumpSignedIn(
+    final (_, backend) = await pumpSignedIn(
       tester,
       teams: [player],
       agenda: ApiFixtures.agendaResponse(),
@@ -165,6 +176,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Only the tap counts here: the quiet refresh after it gets nothing.
+    backend.http.on('GET /teams/3/agenda', 500);
 
     await _tapRsvp(tester, 'present');
 
@@ -173,9 +186,10 @@ void main() {
     expect(_counts(tester).pending, 4);
   });
 
-  testWidgets('RSVP: verzoek-body en terug naar openstaand', (tester) async {
+  testWidgets('RSVP: nog een keer op je eigen antwoord doet niets, ook niet '
+      'tijdens het opslaan; wisselen werkt', (tester) async {
     late FakeHttpAdapter api;
-    await pumpSignedIn(
+    final (_, backend) = await pumpSignedIn(
       tester,
       teams: [player],
       agenda: ApiFixtures.agendaResponse(),
@@ -189,17 +203,33 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
+    // Only the tap counts here: the quiet refresh after it gets nothing.
+    backend.http.on('GET /teams/3/agenda', 500);
+    List<Object?> bodies() => [
+      for (final r in api.requestsTo(_rsvpRoute)) r.body,
+    ];
 
-    await _tapRsvp(tester, 'present');
-    await _tapRsvp(tester, 'present');
-
-    final bodies = [for (final r in api.requestsTo(_rsvpRoute)) r.body];
-    expect(bodies, [
+    // Two quick taps: the second lands while the first is still saving.
+    final present = _in(412, find.byKey(const ValueKey('b4-rsvp-present')));
+    await tester.tap(present);
+    await tester.tap(present);
+    await tester.pumpAndSettle();
+    expect(bodies(), [
       {'status': 'present'},
-      {'status': 'pending'},
     ]);
-    expect(_selected(tester), AttendanceStatus.pending);
-    expect(_in(412, find.text('8 ERBIJ')), findsOneWidget);
+    expect(_selected(tester), AttendanceStatus.present);
+    expect(_in(412, find.text('9 ERBIJ')), findsOneWidget);
+
+    await _tapRsvp(tester, 'present');
+    expect(bodies(), hasLength(1));
+    expect(_selected(tester), AttendanceStatus.present);
+
+    await _tapRsvp(tester, 'absent');
+    expect(bodies(), [
+      {'status': 'present'},
+      {'status': 'absent'},
+    ]);
+    expect(_selected(tester), AttendanceStatus.absent);
   });
 
   testWidgets('RSVP mislukt: terugdraaien en een toast', (tester) async {
@@ -215,8 +245,51 @@ void main() {
 
     expect(_selected(tester), AttendanceStatus.pending);
     expect(_in(412, find.text('8 ERBIJ')), findsOneWidget);
-    expect(find.text('Opslaan mislukt. Probeer opnieuw.'), findsOneWidget);
+    expect(find.text('Opslaan mislukt'), findsOneWidget);
     // Toast laten verlopen.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('sign-off fails: the reason is still there the next time', (
+    tester,
+  ) async {
+    late FakeHttpAdapter api;
+    await pumpSignedIn(
+      tester,
+      teams: [player],
+      agenda: ApiFixtures.agendaResponse(),
+      setup: (http) {
+        api = http;
+        http.routes[_rsvpRoute] = (request) =>
+            (request.body! as Map)['reason'] == null
+            ? const FakeResponse(422, {
+                'message': 'Geef een reden op.',
+                'errors': {
+                  'reason': ['Geef een reden op.'],
+                },
+              })
+            : const FakeResponse(500, {'message': 'x'});
+      },
+    );
+    await tester.pumpAndSettle();
+
+    await _tapRsvp(tester, 'absent');
+    await tester.tap(find.byKey(const ValueKey('reason-quick-Ziek')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reason-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Opslaan mislukt'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await _tapRsvp(tester, 'absent');
+    await tester.tap(find.byKey(const ValueKey('reason-submit')));
+    await tester.pumpAndSettle();
+    final sent = api
+        .requestsTo(_rsvpRoute)
+        .map((r) => (r.body! as Map)['reason']);
+    expect(sent, [null, 'Ziek', null, 'Ziek']);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });
@@ -225,7 +298,7 @@ void main() {
     tester,
   ) async {
     late FakeHttpAdapter api;
-    await pumpSignedIn(
+    final (_, backend) = await pumpSignedIn(
       tester,
       teams: [player],
       agenda: ApiFixtures.agendaResponse(),
@@ -246,6 +319,8 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
+    // Only the tap counts here: the quiet refresh after it gets nothing.
+    backend.http.on('GET /teams/3/agenda', 500);
 
     await _tapRsvp(tester, 'absent');
 
@@ -274,7 +349,7 @@ void main() {
     tester,
   ) async {
     late FakeHttpAdapter api;
-    await pumpSignedIn(
+    final (_, backend) = await pumpSignedIn(
       tester,
       teams: [
         ApiFixtures.membership(features: {'absence_reason': true}),
@@ -290,6 +365,8 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
+    // Only the tap counts here: the quiet refresh after it gets nothing.
+    backend.http.on('GET /teams/3/agenda', 500);
 
     await _tapRsvp(tester, 'nonplay');
     expect(find.text('Waarom speel je niet mee?'), findsOneWidget);
@@ -341,7 +418,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('agenda-error')), findsOneWidget);
-    expect(find.text('De agenda kon niet geladen worden.'), findsOneWidget);
+    expect(find.text('Agenda laden mislukt'), findsOneWidget);
 
     api.on(_agendaRoute, 200, ApiFixtures.agendaResponse());
     await tester.tap(find.byKey(const ValueKey('agenda-retry')));

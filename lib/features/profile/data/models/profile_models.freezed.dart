@@ -301,7 +301,8 @@ as String?,
 /// @nodoc
 mixin _$OwnPlayer {
 
- int get id; String get name; int? get shirtNumber;/// Positiecode uit het sportprofiel (`CM`, `ST`, …).
+ int get id; String get name; int? get shirtNumber;/// Numbers of the other players in the team. Empty on an older server.
+ List<int> get takenShirtNumbers;/// Positiecode uit het sportprofiel (`CM`, `ST`, …).
  String? get position; String? get birthdate; bool get isInjured;
 /// Create a copy of OwnPlayer
 /// with the given fields replaced by the non-null parameter values.
@@ -315,16 +316,16 @@ $OwnPlayerCopyWith<OwnPlayer> get copyWith => _$OwnPlayerCopyWithImpl<OwnPlayer>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OwnPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.position, position) || other.position == position)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OwnPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&const DeepCollectionEquality().equals(other.takenShirtNumbers, takenShirtNumbers)&&(identical(other.position, position) || other.position == position)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,shirtNumber,position,birthdate,isInjured);
+int get hashCode => Object.hash(runtimeType,id,name,shirtNumber,const DeepCollectionEquality().hash(takenShirtNumbers),position,birthdate,isInjured);
 
 @override
 String toString() {
-  return 'OwnPlayer(id: $id, name: $name, shirtNumber: $shirtNumber, position: $position, birthdate: $birthdate, isInjured: $isInjured)';
+  return 'OwnPlayer(id: $id, name: $name, shirtNumber: $shirtNumber, takenShirtNumbers: $takenShirtNumbers, position: $position, birthdate: $birthdate, isInjured: $isInjured)';
 }
 
 
@@ -335,7 +336,7 @@ abstract mixin class $OwnPlayerCopyWith<$Res>  {
   factory $OwnPlayerCopyWith(OwnPlayer value, $Res Function(OwnPlayer) _then) = _$OwnPlayerCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, int? shirtNumber, String? position, String? birthdate, bool isInjured
+ int id, String name, int? shirtNumber, List<int> takenShirtNumbers, String? position, String? birthdate, bool isInjured
 });
 
 
@@ -352,12 +353,13 @@ class _$OwnPlayerCopyWithImpl<$Res>
 
 /// Create a copy of OwnPlayer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? shirtNumber = freezed,Object? position = freezed,Object? birthdate = freezed,Object? isInjured = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? shirtNumber = freezed,Object? takenShirtNumbers = null,Object? position = freezed,Object? birthdate = freezed,Object? isInjured = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,shirtNumber: freezed == shirtNumber ? _self.shirtNumber : shirtNumber // ignore: cast_nullable_to_non_nullable
-as int?,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int?,takenShirtNumbers: null == takenShirtNumbers ? _self.takenShirtNumbers : takenShirtNumbers // ignore: cast_nullable_to_non_nullable
+as List<int>,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as String?,birthdate: freezed == birthdate ? _self.birthdate : birthdate // ignore: cast_nullable_to_non_nullable
 as String?,isInjured: null == isInjured ? _self.isInjured : isInjured // ignore: cast_nullable_to_non_nullable
 as bool,
@@ -445,10 +447,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  int? shirtNumber,  String? position,  String? birthdate,  bool isInjured)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  int? shirtNumber,  List<int> takenShirtNumbers,  String? position,  String? birthdate,  bool isInjured)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OwnPlayer() when $default != null:
-return $default(_that.id,_that.name,_that.shirtNumber,_that.position,_that.birthdate,_that.isInjured);case _:
+return $default(_that.id,_that.name,_that.shirtNumber,_that.takenShirtNumbers,_that.position,_that.birthdate,_that.isInjured);case _:
   return orElse();
 
 }
@@ -466,10 +468,10 @@ return $default(_that.id,_that.name,_that.shirtNumber,_that.position,_that.birth
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  int? shirtNumber,  String? position,  String? birthdate,  bool isInjured)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  int? shirtNumber,  List<int> takenShirtNumbers,  String? position,  String? birthdate,  bool isInjured)  $default,) {final _that = this;
 switch (_that) {
 case _OwnPlayer():
-return $default(_that.id,_that.name,_that.shirtNumber,_that.position,_that.birthdate,_that.isInjured);case _:
+return $default(_that.id,_that.name,_that.shirtNumber,_that.takenShirtNumbers,_that.position,_that.birthdate,_that.isInjured);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -486,10 +488,10 @@ return $default(_that.id,_that.name,_that.shirtNumber,_that.position,_that.birth
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  int? shirtNumber,  String? position,  String? birthdate,  bool isInjured)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  int? shirtNumber,  List<int> takenShirtNumbers,  String? position,  String? birthdate,  bool isInjured)?  $default,) {final _that = this;
 switch (_that) {
 case _OwnPlayer() when $default != null:
-return $default(_that.id,_that.name,_that.shirtNumber,_that.position,_that.birthdate,_that.isInjured);case _:
+return $default(_that.id,_that.name,_that.shirtNumber,_that.takenShirtNumbers,_that.position,_that.birthdate,_that.isInjured);case _:
   return null;
 
 }
@@ -501,12 +503,21 @@ return $default(_that.id,_that.name,_that.shirtNumber,_that.position,_that.birth
 @JsonSerializable()
 
 class _OwnPlayer implements OwnPlayer {
-  const _OwnPlayer({required this.id, this.name = '', this.shirtNumber, this.position, this.birthdate, this.isInjured = false});
+  const _OwnPlayer({required this.id, this.name = '', this.shirtNumber, final  List<int> takenShirtNumbers = const <int>[], this.position, this.birthdate, this.isInjured = false}): _takenShirtNumbers = takenShirtNumbers;
   factory _OwnPlayer.fromJson(Map<String, dynamic> json) => _$OwnPlayerFromJson(json);
 
 @override final  int id;
 @override@JsonKey() final  String name;
 @override final  int? shirtNumber;
+/// Numbers of the other players in the team. Empty on an older server.
+ final  List<int> _takenShirtNumbers;
+/// Numbers of the other players in the team. Empty on an older server.
+@override@JsonKey() List<int> get takenShirtNumbers {
+  if (_takenShirtNumbers is EqualUnmodifiableListView) return _takenShirtNumbers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_takenShirtNumbers);
+}
+
 /// Positiecode uit het sportprofiel (`CM`, `ST`, …).
 @override final  String? position;
 @override final  String? birthdate;
@@ -525,16 +536,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OwnPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&(identical(other.position, position) || other.position == position)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OwnPlayer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.shirtNumber, shirtNumber) || other.shirtNumber == shirtNumber)&&const DeepCollectionEquality().equals(other._takenShirtNumbers, _takenShirtNumbers)&&(identical(other.position, position) || other.position == position)&&(identical(other.birthdate, birthdate) || other.birthdate == birthdate)&&(identical(other.isInjured, isInjured) || other.isInjured == isInjured));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,shirtNumber,position,birthdate,isInjured);
+int get hashCode => Object.hash(runtimeType,id,name,shirtNumber,const DeepCollectionEquality().hash(_takenShirtNumbers),position,birthdate,isInjured);
 
 @override
 String toString() {
-  return 'OwnPlayer(id: $id, name: $name, shirtNumber: $shirtNumber, position: $position, birthdate: $birthdate, isInjured: $isInjured)';
+  return 'OwnPlayer(id: $id, name: $name, shirtNumber: $shirtNumber, takenShirtNumbers: $takenShirtNumbers, position: $position, birthdate: $birthdate, isInjured: $isInjured)';
 }
 
 
@@ -545,7 +556,7 @@ abstract mixin class _$OwnPlayerCopyWith<$Res> implements $OwnPlayerCopyWith<$Re
   factory _$OwnPlayerCopyWith(_OwnPlayer value, $Res Function(_OwnPlayer) _then) = __$OwnPlayerCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, int? shirtNumber, String? position, String? birthdate, bool isInjured
+ int id, String name, int? shirtNumber, List<int> takenShirtNumbers, String? position, String? birthdate, bool isInjured
 });
 
 
@@ -562,12 +573,13 @@ class __$OwnPlayerCopyWithImpl<$Res>
 
 /// Create a copy of OwnPlayer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? shirtNumber = freezed,Object? position = freezed,Object? birthdate = freezed,Object? isInjured = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? shirtNumber = freezed,Object? takenShirtNumbers = null,Object? position = freezed,Object? birthdate = freezed,Object? isInjured = null,}) {
   return _then(_OwnPlayer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,shirtNumber: freezed == shirtNumber ? _self.shirtNumber : shirtNumber // ignore: cast_nullable_to_non_nullable
-as int?,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int?,takenShirtNumbers: null == takenShirtNumbers ? _self._takenShirtNumbers : takenShirtNumbers // ignore: cast_nullable_to_non_nullable
+as List<int>,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as String?,birthdate: freezed == birthdate ? _self.birthdate : birthdate // ignore: cast_nullable_to_non_nullable
 as String?,isInjured: null == isInjured ? _self.isInjured : isInjured // ignore: cast_nullable_to_non_nullable
 as bool,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -24,7 +25,8 @@ Future<bool?> showScoreSheet(
   return showAppSheet<bool>(
     context: context,
     title: report.usesSets ? l10n.reportEditSets : l10n.reportEditScore,
-    scrollable: true,
+    // The sets scroll by themselves, so the button stays above the keyboard.
+    scrollable: !report.usesSets,
     builder: (context) => report.usesSets
         ? SetsForm(report: report, onSave: onSaveSets)
         : ScoreForm(report: report, onSave: onSaveScore),
@@ -60,7 +62,16 @@ class _ScoreFormState extends State<ScoreForm> {
   }
 
   Future<void> _save() async {
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
+    // One empty side would be stored as "2 - nothing" and shown as 2 - 0.
+    if (_home.text.isEmpty != _away.text.isEmpty) {
+      setState(
+        () => _error = ValidationException(
+          message: AppLocalizations.of(context).reportScoreBoth,
+        ),
+      );
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -179,6 +190,7 @@ class SetsForm extends StatefulWidget {
 
 class _SetsFormState extends State<SetsForm> {
   late final List<(TextEditingController, TextEditingController)> _rows;
+  final _scroll = ScrollController();
   bool _busy = false;
   Object? _error;
 
@@ -216,6 +228,7 @@ class _SetsFormState extends State<SetsForm> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     for (final (home, away) in _rows) {
       home.dispose();
       away.dispose();
@@ -226,8 +239,29 @@ class _SetsFormState extends State<SetsForm> {
   int get _filled =>
       _rows.where((r) => r.$1.text.isNotEmpty || r.$2.text.isNotEmpty).length;
 
+  /// What is wrong with a set, or `null`: only one side filled in, or a draw
+  /// (a set is played until somebody wins it).
+  String? _problem(AppLocalizations l10n) {
+    for (final (i, (home, away)) in _rows.indexed) {
+      if (home.text.isEmpty != away.text.isEmpty) {
+        return l10n.reportSetBoth(i + 1);
+      }
+      final points = parseReportNumber(home.text) ?? 0;
+      if (points > 0 && points == parseReportNumber(away.text)) {
+        return l10n.reportSetEqual(i + 1);
+      }
+    }
+    return null;
+  }
+
   Future<void> _save() async {
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
+    if (_problem(AppLocalizations.of(context)) case final problem?) {
+      setState(() => _error = ValidationException(message: problem));
+      // Daan says it at the top of the list.
+      _scroll.jumpTo(0);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -267,70 +301,103 @@ class _SetsFormState extends State<SetsForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (error != null)
-          ReportFormError(
-            reportFieldError(error, 'sets') ?? reportErrorText(l10n, error),
-            key: const ValueKey('report-sets-error'),
-          ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const SizedBox(width: label),
-            Expanded(child: ExcludeSemantics(child: SettingsFieldLabel(home))),
-            const SizedBox(width: 24),
-            Expanded(child: ExcludeSemantics(child: SettingsFieldLabel(away))),
-          ],
-        ),
-        for (final (i, (homeField, awayField)) in _rows.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
+        Flexible(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: label,
-                  child: ExcludeSemantics(
+                if (error != null)
+                  ReportFormError(
+                    reportFieldError(error, 'sets') ??
+                        reportErrorText(l10n, error),
+                    key: const ValueKey('report-sets-error'),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
-                      l10n.reportSetLabel(i + 1).toUpperCase(),
-                      style: SettingsFieldLabel.boardStyle(context),
+                      l10n.reportSetsHint,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.35,
+                        color: t.inkSoft,
+                      ),
                     ),
                   ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const SizedBox(width: label),
+                    Expanded(
+                      child: ExcludeSemantics(child: SettingsFieldLabel(home)),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      child: ExcludeSemantics(child: SettingsFieldLabel(away)),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: ReportNumberField(
-                    key: ValueKey('report-set-${i + 1}-home'),
-                    controller: homeField,
-                    width: double.infinity,
-                    semanticLabel: '${l10n.reportSetLabel(i + 1)} $home',
-                  ),
-                ),
-                SizedBox(
-                  width: 24,
-                  child: ExcludeSemantics(
-                    child: Text(
-                      '–',
-                      textAlign: TextAlign.center,
-                      style: DesignType.wide(fontSize: 16, color: t.ink),
+                for (final (i, (homeField, awayField)) in _rows.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: label,
+                          child: ExcludeSemantics(
+                            child: Text(
+                              l10n.reportSetLabel(i + 1).toUpperCase(),
+                              style: SettingsFieldLabel.boardStyle(context),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: ReportNumberField(
+                            key: ValueKey('report-set-${i + 1}-home'),
+                            controller: homeField,
+                            width: double.infinity,
+                            semanticLabel:
+                                '${l10n.reportSetLabel(i + 1)} $home',
+                          ),
+                        ),
+                        SizedBox(
+                          width: 24,
+                          child: ExcludeSemantics(
+                            child: Text(
+                              '–',
+                              textAlign: TextAlign.center,
+                              style: DesignType.wide(
+                                fontSize: 16,
+                                color: t.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: ReportNumberField(
+                            key: ValueKey('report-set-${i + 1}-away'),
+                            controller: awayField,
+                            width: double.infinity,
+                            semanticLabel:
+                                '${l10n.reportSetLabel(i + 1)} $away',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                Expanded(
-                  child: ReportNumberField(
-                    key: ValueKey('report-set-${i + 1}-away'),
-                    controller: awayField,
-                    width: double.infinity,
-                    semanticLabel: '${l10n.reportSetLabel(i + 1)} $away',
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.reportSetsFilled(_filled),
+                  key: const ValueKey('report-sets-filled'),
+                  style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
                 ),
               ],
             ),
           ),
-        const SizedBox(height: 2),
-        Text(
-          l10n.reportSetsFilled(_filled),
-          key: const ValueKey('report-sets-filled'),
-          style: TextStyle(fontSize: 13, height: 1.35, color: t.muted),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         SettingsSaveButton(
           key: const ValueKey('report-sets-save'),
           label: l10n.reportSave,

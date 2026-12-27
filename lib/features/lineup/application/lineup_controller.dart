@@ -41,6 +41,9 @@ class LineupController extends AsyncNotifier<Lineup> {
   /// Lopende opslagverzoeken.
   int _pending = 0;
 
+  /// Is a formation switch under way?
+  bool _switching = false;
+
   LineupRepository get _repository => ref.read(lineupRepositoryProvider);
 
   /// Loopt er nog een opslag?
@@ -111,9 +114,14 @@ class LineupController extends AsyncNotifier<Lineup> {
   Future<Object?> changeFormation(String formation) async {
     final current = state.value;
     if (current == null || current.formation == formation) return null;
-    return _write(
-      () => _repository.changeFormation(key.teamId, key.eventId, formation),
-    );
+    _switching = true;
+    try {
+      return await _write(
+        () => _repository.changeFormation(key.teamId, key.eventId, formation),
+      );
+    } finally {
+      _switching = false;
+    }
   }
 
   /// Deelt de opstelling met het team.
@@ -145,6 +153,9 @@ class LineupController extends AsyncNotifier<Lineup> {
     Map<String, LineupPlayer?> assignments,
     int? captain,
   ) {
+    // Still the old formation's spots: saving them would undo the server's
+    // new layout and drop players off the field.
+    if (_switching) return Future.value();
     final next = withAssignments(current, assignments, captain);
     final seq = ++_seq;
     state = AsyncData(next);

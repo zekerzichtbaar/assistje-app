@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/cache_for.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../agenda/application/agenda_controller.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../fines/application/fines_controller.dart';
 import '../data/models/report_models.dart';
 import '../data/report_repository.dart';
 
@@ -19,8 +21,8 @@ typedef ScoutImport = ({Map<int, Map<String, int>> stats, List<SetScore> sets});
 /// complete verslag uit het antwoord over. Mislukt het, dan blijft de stand
 /// staan en krijgt de aanroeper de fout terug (`null` = gelukt).
 ///
-/// Na een geslaagde stand-wijziging wordt het event-detail ververst (de
-/// uitslag staat daar ook).
+/// Na een geslaagde stand-wijziging worden het event-detail en de agenda
+/// ververst (de uitslag staat daar ook).
 class ReportController extends AsyncNotifier<MatchReport> {
   ReportController(this.key);
 
@@ -101,7 +103,11 @@ class ReportController extends AsyncNotifier<MatchReport> {
       final report = await request();
       if (ref.mounted) state = AsyncData(report);
       if (touchesEvent && ref.mounted) {
-        ref.invalidate(eventDetailControllerProvider(key));
+        ref
+          ..invalidate(eventDetailControllerProvider(key))
+          ..invalidate(agendaControllerProvider(key.teamId))
+          // The score decides who is fined.
+          ..invalidate(finesControllerProvider(key.teamId));
       }
       return null;
     } on Object catch (error) {

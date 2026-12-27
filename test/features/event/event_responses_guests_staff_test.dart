@@ -85,6 +85,7 @@ void main() {
           playerCounts: AttendanceCounts(present: 11, absent: 1, pending: 2),
           guestsPresent: 1,
           staffPresent: 2,
+          staffCounts: true,
         ),
       );
 
@@ -110,10 +111,10 @@ void main() {
         tester.getTopLeft(_key('event-count-staff-chip')).dx,
         lessThan(tester.getTopLeft(_key('event-count-guests-chip')).dx),
       );
-      // De breuk blijft over iedereen die moet reageren.
+      // De breuk telt alleen spelers, net als de agenda.
       expect(
         find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == '14 van 16 gereageerd',
+          (w) => w is Semantics && w.properties.label == '12 van 14 gereageerd',
         ),
         findsOneWidget,
       );

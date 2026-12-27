@@ -86,6 +86,10 @@ abstract class LiveState with _$LiveState {
     @Default(1) int period,
     @Default(<int>[]) List<int> periodEnds,
 
+    /// How many parts regular time has; later parts are extra time. 0 from a
+    /// server that does not send it yet.
+    @Default(0) int regularPeriods,
+
     /// Wat er achter een afgelopen uitslag hoort: `n.v.` of `4–3 n.s.`
     /// (thuis–uit), anders `null`.
     String? resultSuffix,
@@ -143,6 +147,35 @@ class AgendaCarpool {
   String toString() => 'AgendaCarpool(drivers: $drivers, mine: $mine)';
 }
 
+/// Until when you can answer and what it costs after that (`fine_warning` on
+/// the agenda and the event detail). `null` when not answering costs you
+/// nothing, or when the server does not know the field yet.
+class FineWarning {
+  const FineWarning({required this.deadline, required this.amountCents});
+
+  factory FineWarning.fromJson(Map<String, dynamic> json) => FineWarning(
+    deadline: DateTime.parse(json['deadline'] as String),
+    amountCents: (json['amount_cents'] as num).toInt(),
+  );
+
+  final DateTime deadline;
+  final int amountCents;
+
+  Map<String, dynamic> toJson() => {
+    'deadline': deadline.toIso8601String(),
+    'amount_cents': amountCents,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FineWarning &&
+      other.deadline == deadline &&
+      other.amountCents == amountCents;
+
+  @override
+  int get hashCode => Object.hash(deadline, amountCents);
+}
+
 /// Eén event in de agenda.
 @freezed
 abstract class AgendaEvent with _$AgendaEvent {
@@ -195,6 +228,9 @@ abstract class AgendaEvent with _$AgendaEvent {
 
     /// Wie er rijden (alleen bij een uitwedstrijd), anders `null`.
     AgendaCarpool? carpool,
+
+    /// The deadline and the fine, as long as you have not answered.
+    FineWarning? fineWarning,
   }) = _AgendaEvent;
 
   const AgendaEvent._();

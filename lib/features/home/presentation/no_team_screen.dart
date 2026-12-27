@@ -5,14 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../core/auth/auth_controller.dart';
+import '../../../core/auth/logout_flow.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/widgets/door_board.dart';
 
-/// Ingelogd, maar geen lid van een team: opnieuw kijken (net toegevoegd), zelf
+/// Ingelogd, maar geen lid van een team: opnieuw kijken (net toegevoegd), je
+/// teamlink plakken ([AppRoutes.pasteLink]), zelf
 /// een team aanmelden ([AppRoutes.signup]) of uitloggen. Op de deur van het bord Inloggen
 /// (`door_board.dart`), ook in het donkere thema.
 class NoTeamScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,13 @@ class _NoTeamScreenState extends ConsumerState<NoTeamScreen> {
             key: const Key('no-team-check'),
             label: l10n.noTeamCheck,
             icon: PhosphorIconsBold.arrowClockwise,
-            onPressed: _busy ? null : () => unawaited(_check()),
+            busy: _busy,
+            onPressed: () => unawaited(_check()),
+          ),
+          DoorBoardLink(
+            key: const Key('no-team-teamlink'),
+            label: l10n.loginTeamLink,
+            onPressed: () => context.push(AppRoutes.pasteLink),
           ),
           DoorBoardLink(
             key: const Key('no-team-signup'),
@@ -68,7 +75,7 @@ class _NoTeamScreenState extends ConsumerState<NoTeamScreen> {
           DoorBoardLink(
             key: const Key('no-team-logout'),
             label: l10n.logout,
-            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            onPressed: () => logoutOrAskEmail(context, ref),
           ),
         ],
       ),

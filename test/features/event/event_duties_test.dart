@@ -8,6 +8,7 @@ import 'package:assistje/features/event/data/models/event_detail_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -412,7 +413,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('event-duty-option-p_17')),
-          matching: find.byKey(const ValueKey('event-duty-option-check')),
+          matching: find.byIcon(PhosphorIconsBold.check),
         ),
         findsOneWidget,
       );
@@ -425,7 +426,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('event-duty-option-none')),
-          matching: find.byKey(const ValueKey('event-duty-option-check')),
+          matching: find.byIcon(PhosphorIconsBold.check),
         ),
         findsOneWidget,
       );

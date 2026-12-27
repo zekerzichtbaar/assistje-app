@@ -158,14 +158,17 @@ abstract class FieldPainter extends CustomPainter {
 /// Kiest de veldtekening bij `field_variant`. De enige plek in de app waar de
 /// sport zelf een keuze stuurt; onbekende varianten krijgen een neutraal veld.
 /// [sticker]: de tekening van het bord Opstelling.
-FieldPainter fieldPainterFor(String fieldVariant, {bool sticker = false}) =>
-    switch (fieldVariant) {
-      'football' => FootballFieldPainter(sticker: sticker),
-      'hockey' => const HockeyFieldPainter(),
-      'korfball' => const KorfballFieldPainter(),
-      'volleyball' => const VolleyballFieldPainter(),
-      _ => const NeutralFieldPainter(),
-    };
+FieldPainter fieldPainterFor(
+  String fieldVariant, {
+  bool sticker = false,
+  AssistjeDesign design = const AssistjeDesign(dark: false),
+}) => switch (fieldVariant) {
+  'football' => FootballFieldPainter(sticker: sticker, design: design),
+  'hockey' => const HockeyFieldPainter(),
+  'korfball' => const KorfballFieldPainter(),
+  'volleyball' => const VolleyballFieldPainter(),
+  _ => const NeutralFieldPainter(),
+};
 
 /// Gras (emerald-600 → 700).
 const _grass = [Color(0xFF059669), Color(0xFF047857)];
@@ -175,7 +178,13 @@ const _courtBlue = [Color(0xFF0369A1), Color(0xFF075985)];
 
 /// Voetbalveld: maaistrepen, middencirkel en twee strafschopgebieden.
 class FootballFieldPainter extends FieldPainter {
-  const FootballFieldPainter({this.sticker = false});
+  const FootballFieldPainter({
+    this.sticker = false,
+    this.design = const AssistjeDesign(dark: false),
+  });
+
+  /// The green of the match card, dimmed in the dark.
+  final AssistjeDesign design;
 
   @override
   final bool sticker;
@@ -190,7 +199,6 @@ class FootballFieldPainter extends FieldPainter {
   bool get drawsGrass => true;
 
   /// Bord Opstelling: banen van 35 in veldgroen en een tint donkerder.
-  static const Color stickerStripe = Color(0xFF55EB9C);
   static const double stickerBand = 35;
 
   /// Bord Opstelling: wit op 85 %, lijnen van 3.
@@ -207,8 +215,8 @@ class FootballFieldPainter extends FieldPainter {
       super.paint(canvas, size);
       return;
     }
-    canvas.drawRect(Offset.zero & size, Paint()..color = AssistjeDesign.grass);
-    final band = Paint()..color = stickerStripe;
+    canvas.drawRect(Offset.zero & size, Paint()..color = design.field);
+    final band = Paint()..color = design.fieldStripe;
     for (double y = stickerBand; y < size.height; y += 2 * stickerBand) {
       canvas.drawRect(Rect.fromLTWH(0, y, size.width, stickerBand), band);
     }
@@ -317,8 +325,10 @@ class HockeyFieldPainter extends FieldPainter {
     paintCrossLine(canvas, size, 0.25, 0.5, 1);
     paintCrossLine(canvas, size, 0.75, 0.5, 1);
     // De cirkels: 224 breed, 128 diep, alleen de helft in het veld.
-    final w = 224 * s;
-    final h = 128 * s;
+    // On a low field both shrink together, so they never overlap.
+    final fit = math.min(1, size.height * 0.36 / (128 * s));
+    final w = 224 * s * fit;
+    final h = 128 * s * fit;
     final cx = size.width / 2;
     final r = w / 2;
     const top = FieldPainter.inset;
