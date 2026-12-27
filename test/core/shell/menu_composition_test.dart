@@ -104,9 +104,7 @@ void main() {
       ]);
     });
 
-    testWidgets('speler met fines-ability (penningmeester): geen Team', (
-      tester,
-    ) async {
+    testWidgets('speler met fines-ability (penningmeester)', (tester) async {
       final (_, menu) = await compose(
         tester,
         ApiFixtures.membership(
@@ -114,7 +112,7 @@ void main() {
           features: {'stats': true, 'fines': true, 'wheel': true},
         ),
       );
-      expect(menu, ['menu-fines', 'menu-wheel', 'menu-feedback']);
+      expect(menu, ['menu-team', 'menu-fines', 'menu-wheel', 'menu-feedback']);
     });
 
     testWidgets('toeschouwer: geen boetepot/spaarpot', (tester) async {
@@ -150,8 +148,8 @@ void main() {
           features: {'wheel': false, 'savings': true, 'stats': false},
         ),
       );
-      // De tabbalk filtert niet op stats (als BottomNav.tsx).
-      expect(tabs, ['tab-agenda', 'tab-stats', 'tab-hallOfFame', 'tab-more']);
+      // The server refuses both screens, so the tabs go too.
+      expect(tabs, ['tab-agenda', 'tab-more']);
       expect(menu, ['menu-team', 'menu-savings', 'menu-feedback']);
     });
   });
@@ -193,6 +191,11 @@ void main() {
       expect(canVisit(player, '/messages'), isFalse);
       expect(canVisit(spectator, '/fines'), isFalse);
       expect(canVisit(spectator, '/savings'), isFalse);
+      // Nobody waits for a spectator's answer.
+      for (final path in ['/vacations', '/standing-absences']) {
+        expect(canVisit(spectator, path), isFalse);
+        expect(canVisit(player, path), isTrue);
+      }
       expect(canVisit(trainer, '/messages'), isTrue);
       expect(canVisit(trainer, '/players'), isTrue);
       expect(canVisit(trainer, '/events/1/report'), isTrue);
@@ -212,5 +215,15 @@ void main() {
       expect(parentPath(player, '/profile/notifications'), '/profile');
       expect(parentPath(player, '/fines'), '/agenda');
     });
+  });
+
+  test('wie de pot beheert houdt Team; plannen van diensten is van de '
+      'trainer', () {
+    final treasurer = TeamMembership.fromJson(
+      ApiFixtures.membership(abilities: ['fines'], features: {'fines': true}),
+    );
+    expect(buildMenuItems(treasurer), contains(NavItem.team));
+    expect(canVisit(treasurer, '/duties'), isFalse);
+    expect(canVisit(treasurer, '/diensten'), isTrue);
   });
 }

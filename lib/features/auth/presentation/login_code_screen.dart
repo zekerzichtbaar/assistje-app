@@ -8,7 +8,6 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/sticker_icon_button.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import 'login_screen.dart' show teamLinkFromClipboard;
 import 'widgets/door_board.dart';
 import 'widgets/login_code_card.dart';
 
@@ -19,39 +18,24 @@ export 'widgets/login_code_card.dart' show LoginCodeFormatter, loginCodeLength;
 /// De server stuurt alleen een code naar een bekend adres (en zegt niet of
 /// het adres bestaat). Wie nog in geen team zit, wacht dus vergeefs: daarom
 /// zegt Daan onderaan hoe je dan wél binnenkomt.
-class LoginCodeScreen extends ConsumerStatefulWidget {
+class LoginCodeScreen extends ConsumerWidget {
   const LoginCodeScreen({required this.email, super.key});
 
   final String email;
 
   @override
-  ConsumerState<LoginCodeScreen> createState() => _LoginCodeScreenState();
-}
-
-class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
-  bool _teamLinkMissing = false;
-
-  Future<void> _pasteTeamLink() async {
-    final token = await teamLinkFromClipboard();
-    if (!mounted) return;
-    if (token == null) {
-      setState(() => _teamLinkMissing = true);
-      return;
-    }
-    context.go(AppRoutes.joinLink(token));
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.read(authControllerProvider.notifier);
-    final email = widget.email;
+    void back() =>
+        context.goNamed(AppRoutes.loginName, queryParameters: {'email': email});
     return DoorBoardScaffold(
+      onBack: back,
       leading: StickerIconButton(
         tapKey: const Key('login-code-back'),
         label: l10n.shellBack,
         haptic: false,
-        onTap: () => context.goNamed(AppRoutes.loginName),
+        onTap: back,
         icon: const PhosphorIcon(
           PhosphorIconsBold.caretLeft,
           size: 20,
@@ -68,15 +52,12 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen> {
         ],
         onSubmit: (code) => auth.signInWithCode(email: email, code: code),
         onResend: () => auth.requestCode(email),
-        helpText: _teamLinkMissing
-            ? l10n.loginTeamLinkMissing
-            : l10n.loginCodeNoAccount,
-        helpError: _teamLinkMissing,
+        helpText: l10n.loginCodeNoAccount,
         helpLinks: [
           DoorBoardLink(
             key: const Key('login-code-teamlink'),
             label: l10n.loginTeamLink,
-            onPressed: _pasteTeamLink,
+            onPressed: () => context.push(AppRoutes.pasteLink),
           ),
           DoorBoardLink(
             key: const Key('login-code-signup'),

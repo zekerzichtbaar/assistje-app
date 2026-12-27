@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 /// Een mislukte API-aanroep, vertaald uit Laravels JSON (`message` + `errors`).
@@ -17,10 +19,11 @@ sealed class ApiException implements Exception {
         DioExceptionType.connectionError ||
         DioExceptionType.connectionTimeout ||
         DioExceptionType.sendTimeout ||
-        DioExceptionType.receiveTimeout => NetworkException(
-          message: error.message,
-        ),
-        _ => UnknownApiException(message: error.message),
+        // Not Dio's own text: that is English and about the library.
+        DioExceptionType.receiveTimeout => _offline,
+        // The connection dropped halfway through a request.
+        DioExceptionType.unknown when error.error is IOException => _offline,
+        _ => const UnknownApiException(),
       };
     }
 
@@ -30,7 +33,11 @@ sealed class ApiException implements Exception {
     var errors = const <String, List<String>>{};
     if (body is Map) {
       final rawMessage = body['message'];
-      if (rawMessage is String && rawMessage.isNotEmpty) message = rawMessage;
+      if (rawMessage is String &&
+          rawMessage.isNotEmpty &&
+          !_frameworkText.hasMatch(rawMessage)) {
+        message = rawMessage;
+      }
       errors = _parseErrors(body['errors']);
     }
 
@@ -49,6 +56,19 @@ sealed class ApiException implements Exception {
       ),
     };
   }
+
+  static const _offline = NetworkException(
+    message: 'Geen verbinding. Controleer je internet en probeer het opnieuw.',
+  );
+
+  /// Laravel's own English texts. Without a message a screen shows its own
+  /// Dutch one.
+  static final RegExp _frameworkText = RegExp(
+    r'^(Unauthenticated|Unauthorized|Forbidden|Not Found|Server Error|'
+    r'Service Unavailable|Too Many (Attempts|Requests)|CSRF token mismatch|'
+    r'This action is unauthorized|Method Not Allowed)\.?$|'
+    r'^(No query results for model|The route |The \w+ method is not supported)',
+  );
 
   /// HTTP-status, of `null` als er geen antwoord kwam.
   final int? statusCode;

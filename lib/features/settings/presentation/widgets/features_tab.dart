@@ -172,6 +172,7 @@ class SettingsFeaturesTab extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               NumberPicker(
+                label: l10n.settingsCarpoolTitle,
                 labelFor: l10n.settingsHours,
                 unit: l10n.settingsHourUnit,
                 keyPrefix: 'settings-carpool',

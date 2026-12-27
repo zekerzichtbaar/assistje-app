@@ -35,6 +35,12 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final Map<String, FakeHandler> routes;
   final List<RecordedRequest> requests = [];
 
+  /// A slow server: every answer takes this long.
+  Duration delay = Duration.zero;
+
+  /// One slow route: its answer waits for this.
+  final Map<String, Future<void>> holds = {};
+
   /// Kortweg een vast antwoord op `METHOD /pad`.
   void on(String route, int status, [Object? body]) =>
       routes[route] = (_) => FakeResponse(status, body);
@@ -63,6 +69,8 @@ class FakeHttpAdapter implements HttpClientAdapter {
     requests.add(request);
 
     final route = '${options.method} ${_stripPrefix(options.uri.path)}';
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    if (holds[route] case final hold?) await hold;
     final handler = routes[route];
     final response = handler == null
         ? const FakeResponse(404, {'message': 'Not found.'})

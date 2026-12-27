@@ -34,54 +34,12 @@ class PlayerHeaderCard extends StatelessWidget {
       key: const ValueKey('player-header'),
       child: Row(
         children: [
-          SizedBox(
-            width: 68,
-            height: 68,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AppAvatar(
-                  name: p.name,
-                  imageUrl: p.avatarUrl,
-                  size: 64,
-                  ring: AssistjeDesign.ink,
-                  ringWidth: AssistjeDesign.stickerBorder,
-                ),
-                if (p.shirtNumber != null)
-                  Positioned(
-                    right: -2,
-                    bottom: -2,
-                    child: Container(
-                      key: const ValueKey('player-shirt-number'),
-                      width: 26,
-                      height: 26,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AssistjeDesign.ink,
-                          width: AssistjeDesign.stickerBorder,
-                        ),
-                      ),
-                      // Een cijfer krimpt, het breekt nooit.
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${p.shirtNumber}',
-                          maxLines: 1,
-                          style: DesignType.wide(
-                            fontSize: 11,
-                            color: AssistjeDesign.ink,
-                            height: 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          AppAvatar(
+            key: const ValueKey('player-avatar'),
+            name: p.name,
+            imageUrl: p.avatarUrl,
+            size: 64,
+            shirtNumber: p.shirtNumber,
           ),
           const SizedBox(width: 16),
           Expanded(

@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
@@ -46,12 +48,16 @@ class ScheduleEventForm extends StatefulWidget {
     required this.onSubmit,
     required this.onSaved,
     this.finesEnabled = false,
+    this.type,
   });
 
   final ScheduleFormData data;
 
   /// Staat de boetepot aan? Alleen dan is de boete-schakelaar zinvol.
   final bool finesEnabled;
+
+  /// The type a new event starts with; `null` = the team's default.
+  final ScheduleType? type;
   final Future<ScheduleOutcome> Function(ScheduleDraft draft) onSubmit;
   final void Function(ScheduleWriteResult result) onSaved;
 
@@ -70,6 +76,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   String? _localError;
   ValidationException? _validation;
 
+  /// What the form held when it opened, to know if there is anything to lose.
+  late final Object _original;
+
   ScheduleEvent? get _event => widget.data.event;
   bool get _isEdit => widget.data.isEdit;
   ScheduleOptions get _options => widget.data.options;
@@ -77,12 +86,45 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   @override
   void initState() {
     super.initState();
-    _values = ScheduleFormValues.initial(_options, event: _event);
+    _values = ScheduleFormValues.initial(
+      _options,
+      event: _event,
+      startType: widget.type,
+    );
     _title = TextEditingController(text: _values.title);
     _venue = TextEditingController(text: _values.venue);
     _notes = TextEditingController(text: _values.notes);
     _opponent = TextEditingController(text: _values.opponent);
+    _original = _values.snapshot;
+    for (final field in [_title, _venue, _notes, _opponent]) {
+      field.addListener(_readTexts);
+    }
   }
+
+  /// Rebuilds, because "is anything filled in" depends on the texts too.
+  void _readTexts() {
+    final before = _values.snapshot;
+    _values
+      ..title = _title.text
+      ..venue = _venue.text
+      ..notes = _notes.text
+      ..opponent = _opponent.text;
+    // The cursor moving also ends up here.
+    if (_values.snapshot != before) _update(() {});
+  }
+
+  /// Something would be lost by leaving. Only switching the type of a new
+  /// event is one tap, so that alone does not count.
+  bool get _changed =>
+      _values.snapshot !=
+      (_isEdit
+          ? _original
+          : ScheduleFormValues.initial(
+              _options,
+              startType: _values.type,
+            ).snapshot);
+
+  late final _guard = SheetGuard()..unsaved = () => _changed;
 
   @override
   void dispose() {
@@ -95,28 +137,10 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   String? _fieldError(String field) => _validation?.fieldError(field);
 
-  /// De velden die bij het gekozen soort hun eigen fout tonen.
-  Set<String> get _visibleFields {
-    final match = _values.type == ScheduleType.match;
-    return {
-      'type',
-      'starts_at',
-      'ends_at',
-      'venue',
-      'notes',
-      if (_values.hasMeet) 'meet_at',
-      if (match) ...['home_team', 'away_team'] else 'title',
-      if (match && _options.competitions.isNotEmpty) 'competition',
-      if (!_isEdit &&
-          _values.type == ScheduleType.training &&
-          _values.recurring)
-        'recur_until',
-    };
-  }
-
   void _update(VoidCallback change) => setState(() {
     change();
     _localError = null;
+    _validation = null;
   });
 
   // --- Kiezers -------------------------------------------------------------
@@ -124,7 +148,13 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   Future<DateTime?> _pickDate(DateTime? current, {DateTime? first}) {
     unawaited(Haptics.selection());
     final now = DateTime.now();
-    final firstDate = first ?? DateTime(now.year - 2);
+    // Back to the start of this season: a match already played can still be
+    // added. An existing event may be older.
+    final firstDate =
+        first ??
+        (_isEdit
+            ? DateTime(now.year - 2)
+            : DateTime(now.month < 7 ? now.year - 1 : now.year, 7));
     var initial = current ?? first ?? now;
     if (initial.isBefore(firstDate)) initial = firstDate;
     return showAppDatePicker(
@@ -154,14 +184,22 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     _update(() {
       _values.date = picked;
       final until = _values.recurUntil;
-      if (until != null && until.isBefore(picked)) _values.recurUntil = picked;
+      final earliest = _values.earliestRecurUntil!;
+      if (until != null && until.isBefore(earliest)) {
+        _values.recurUntil = earliest;
+      }
     });
   }
 
   Future<void> _chooseRecurUntil() async {
+    final now = DateTime.now();
+    final first =
+        _values.earliestRecurUntil ??
+        DateTime(now.year, now.month, now.day + 7);
     final picked = await _pickDate(
-      _values.recurUntil,
-      first: _values.date ?? DateTime.now(),
+      // Opens a month on: on the first day "done" would be a series of two.
+      _values.recurUntil ?? DateTime(first.year, first.month, first.day + 21),
+      first: first,
     );
     if (picked == null || !mounted) return;
     _update(() => _values.recurUntil = picked);
@@ -191,28 +229,32 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
-    FocusScope.of(context).unfocus();
-    _values
-      ..title = _title.text
-      ..venue = _venue.text
-      ..notes = _notes.text
-      ..opponent = _opponent.text;
+    closeKeyboard();
 
-    final String? localError;
-    if (!_values.hasStart) {
-      localError = l10n.scheduleStartRequired;
-    } else if (!_isEdit &&
-        _values.type == ScheduleType.training &&
-        _values.recurring &&
-        _values.recurUntil == null) {
-      localError = l10n.scheduleRecurUntilRequired;
-    } else {
-      localError = null;
-    }
-    if (localError != null) {
-      unawaited(Haptics.error());
-      setState(() => _localError = localError);
-      _showDaan();
+    // Same names as the server's, so both land at the same field.
+    final errors = <String, List<String>>{
+      if (_values.date == null) 'starts_at': [l10n.scheduleDateRequired],
+      if (_values.start == null) 'start_time': [l10n.scheduleTimeRequired],
+      if (_values.meetsTooLate) 'meet_at': [l10n.scheduleMeetTooLate],
+      if (_values.type == ScheduleType.match && _values.opponent.trim().isEmpty)
+        'away_team': [l10n.scheduleOpponentRequired],
+      if (!_isEdit &&
+          _values.type == ScheduleType.training &&
+          _values.recurring &&
+          _values.recurUntil == null)
+        'recur_until': [l10n.scheduleRecurUntilRequired],
+    };
+    if (errors.isNotEmpty) {
+      _showErrors(
+        ValidationException(errors: errors),
+        _values.date == null && _values.start == null
+            ? [
+                l10n.scheduleStartRequired,
+                for (final MapEntry(:key, :value) in errors.entries)
+                  if (key != 'starts_at' && key != 'start_time') value.first,
+              ]
+            : [for (final messages in errors.values) messages.first],
+      );
       return;
     }
 
@@ -232,32 +274,64 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     if (!mounted) return;
     final result = outcome.result;
     if (result != null) {
-      setState(() => _busy = false);
+      // Stays busy until the next screen is there.
       widget.onSaved(result);
       return;
     }
     final error = outcome.error;
-    setState(() {
-      _busy = false;
-      _validation = error is ValidationException ? error : null;
-    });
+    setState(() => _busy = false);
     if (error is ValidationException) {
-      unawaited(Haptics.error());
-      // Hoort geen enkele fout bij een veld dat in beeld staat, dan zegt het
-      // formulier hem zelf. Anders lijkt Opslaan niets te doen.
-      if (!error.errors.keys.any(_visibleFields.contains)) {
-        final first = error.errors.keys.firstOrNull;
-        setState(
-          () => _localError =
-              (first == null ? null : error.fieldError(first)) ??
-              scheduleErrorText(l10n, error),
-        );
-        _showDaan();
-      }
+      final messages = [
+        for (final field in error.errors.keys) ?error.fieldError(field),
+      ];
+      _showErrors(
+        error,
+        messages.isEmpty ? [scheduleErrorText(l10n, error)] : messages,
+      );
     } else {
       showScheduleError(context, l10n.scheduleSaveFailed, error);
     }
   }
+
+  /// Each error at its field, and all of them said by Daan. Then to the first
+  /// wrong field; one that is not in this form is only with Daan.
+  void _showErrors(ValidationException error, List<String> messages) {
+    setState(() {
+      _validation = error;
+      _localError = messages.toSet().join(' ');
+    });
+    for (final MapEntry(key: field, value: anchor) in _anchors.entries) {
+      if (error.fieldError(field) == null || anchor.currentContext == null) {
+        continue;
+      }
+      showFirstFormError(anchor);
+      return;
+    }
+    unawaited(Haptics.error());
+    _showDaan();
+  }
+
+  /// The fields that can be wrong, from top to bottom.
+  final _anchors = {
+    for (final field in const [
+      'type',
+      'starts_at',
+      'start_time',
+      'ends_at',
+      'meet_at',
+      'venue',
+      'competition',
+      'home_team',
+      'away_team',
+      'title',
+      'notes',
+      'recur_until',
+    ])
+      field: GlobalKey(),
+  };
+
+  Widget _anchor(String field, Widget child) =>
+      KeyedSubtree(key: _anchors[field], child: child);
 
   /// Terug naar boven, waar Daan de formulierfout zegt; Opslaan staat onderaan,
   /// dus anders zie je hem niet.
@@ -382,6 +456,11 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     final t = AssistjeTokens.of(context);
     final type = _values.type;
     final match = type == ScheduleType.match;
+    final automatic = _options.automaticFines;
+    // An activity counts as a training here.
+    final rsvpFinesOn = match
+        ? automatic.missedRsvpMatch
+        : automatic.missedRsvpTraining;
     final enabled = !_busy;
     final event = _event;
     final error = _localError;
@@ -402,7 +481,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     );
 
     final when = _card([
-      ScheduleFieldLabel(l10n.scheduleTypeLabel),
+      _anchor('type', ScheduleFieldLabel(l10n.scheduleTypeLabel)),
       ScheduleSegmented<ScheduleType>(
         keyPrefix: 'schedule-type',
         keyOf: (v) => v.apiValue,
@@ -421,54 +500,69 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
       ),
       ScheduleFieldError(_fieldError('type')),
       divider,
-      SchedulePickerField(
-        key: const ValueKey('schedule-date'),
-        label: l10n.scheduleDateLabel,
-        icon: PhosphorIconsBold.calendarBlank,
-        value: day(_values.date),
-        placeholder: l10n.schedulePickDate,
-        error: _fieldError('starts_at'),
-        onTap: enabled ? _chooseDate : null,
+      _anchor(
+        'starts_at',
+        SchedulePickerField(
+          key: const ValueKey('schedule-date'),
+          label: l10n.scheduleDateLabel,
+          icon: PhosphorIconsBold.calendarBlank,
+          value: day(_values.date),
+          placeholder: l10n.schedulePickDate,
+          error: _fieldError('starts_at'),
+          onTap: enabled ? _chooseDate : null,
+        ),
       ),
       gap,
       _boardTimes(
-        SchedulePickerField(
-          key: const ValueKey('schedule-start'),
-          label: l10n.scheduleStartLabel,
-          icon: PhosphorIconsBold.clock,
-          value: clock(_values.start),
-          placeholder: l10n.schedulePickTime,
-          onTap: enabled ? () => _chooseTime('start') : null,
+        _anchor(
+          'start_time',
+          SchedulePickerField(
+            key: const ValueKey('schedule-start'),
+            label: l10n.scheduleStartLabel,
+            icon: PhosphorIconsBold.clock,
+            value: clock(_values.start),
+            placeholder: l10n.schedulePickTime,
+            error: _fieldError('start_time'),
+            onTap: enabled ? () => _chooseTime('start') : null,
+          ),
         ),
-        SchedulePickerField(
-          key: const ValueKey('schedule-end'),
-          label: l10n.scheduleEndLabel,
-          icon: PhosphorIconsBold.clock,
-          value: clock(_values.end),
-          placeholder: l10n.schedulePickTime,
-          error: _fieldError('ends_at'),
-          clearLabel: l10n.scheduleClearTime,
-          onClear: enabled ? () => _update(() => _values.end = null) : null,
-          onTap: enabled ? () => _chooseTime('end') : null,
+        _anchor(
+          'ends_at',
+          SchedulePickerField(
+            key: const ValueKey('schedule-end'),
+            label: l10n.scheduleEndLabel,
+            icon: PhosphorIconsBold.clock,
+            value: clock(_values.end),
+            placeholder: l10n.schedulePickTime,
+            error: _fieldError('ends_at'),
+            clearLabel: l10n.scheduleClearTime,
+            onClear: enabled ? () => _update(() => _values.end = null) : null,
+            onTap: enabled ? () => _chooseTime('end') : null,
+          ),
         ),
       ),
       if (_values.hasMeet) ...[
         gap,
-        SchedulePickerField(
-          key: const ValueKey('schedule-meet'),
-          label: l10n.scheduleMeetLabel,
-          icon: PhosphorIconsBold.usersThree,
-          value: clock(_values.meet),
-          placeholder: l10n.schedulePickTime,
-          error: _fieldError('meet_at'),
-          clearLabel: l10n.scheduleClearTime,
-          onClear: enabled ? () => _update(() => _values.meet = null) : null,
-          onTap: enabled ? () => _chooseTime('meet') : null,
+        _anchor(
+          'meet_at',
+          SchedulePickerField(
+            key: const ValueKey('schedule-meet'),
+            label: l10n.scheduleMeetLabel,
+            icon: PhosphorIconsBold.usersThree,
+            value: clock(_values.meet),
+            placeholder: l10n.schedulePickTime,
+            error: _fieldError('meet_at'),
+            clearLabel: l10n.scheduleClearTime,
+            onClear: enabled ? () => _update(() => _values.meet = null) : null,
+            onTap: enabled ? () => _chooseTime('meet') : null,
+          ),
         ),
       ],
       divider,
-      ScheduleFieldLabel(l10n.scheduleVenueLabel),
-      _venueField(l10n),
+      _anchor(
+        'venue',
+        ScheduleFieldLabel(l10n.scheduleVenueLabel, field: _venueField(l10n)),
+      ),
     ]);
 
     final what = _card([
@@ -509,7 +603,10 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
         ),
         if (_options.competitions.isNotEmpty) ...[
           gap,
-          ScheduleFieldLabel(l10n.scheduleCompetitionLabel),
+          _anchor(
+            'competition',
+            ScheduleFieldLabel(l10n.scheduleCompetitionLabel),
+          ),
           ScheduleSegmented<String>(
             keyPrefix: 'schedule-competition',
             selected: _values.competition,
@@ -524,19 +621,32 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           ScheduleFieldError(_fieldError('competition')),
         ],
         gap,
-        ScheduleFieldLabel(l10n.scheduleOpponentLabel),
-        _opponentField(l10n),
-      ] else ...[
-        ScheduleFieldLabel(
-          type == ScheduleType.activity
-              ? l10n.scheduleNameLabel
-              : l10n.scheduleTitleLabel,
+        _anchor(
+          'home_team',
+          _anchor(
+            'away_team',
+            ScheduleFieldLabel(
+              l10n.scheduleOpponentLabel,
+              field: _opponentField(l10n),
+            ),
+          ),
         ),
-        _titleField(l10n),
+      ] else ...[
+        _anchor(
+          'title',
+          ScheduleFieldLabel(
+            type == ScheduleType.activity
+                ? l10n.scheduleNameLabel
+                : l10n.scheduleTitleLabel,
+            field: _titleField(l10n),
+          ),
+        ),
       ],
       divider,
-      ScheduleFieldLabel(l10n.scheduleNotesLabel),
-      _notesField(l10n),
+      _anchor(
+        'notes',
+        ScheduleFieldLabel(l10n.scheduleNotesLabel, field: _notesField(l10n)),
+      ),
     ]);
 
     return Column(
@@ -568,14 +678,31 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             onChanged: enabled
                 ? (v) => _update(() => _values.recurring = v)
                 : null,
-            child: SchedulePickerField(
-              key: const ValueKey('schedule-recur-until'),
-              label: l10n.scheduleRecurUntil,
-              icon: PhosphorIconsBold.calendarBlank,
-              value: day(_values.recurUntil),
-              placeholder: l10n.schedulePickDate,
-              error: _fieldError('recur_until'),
-              onTap: enabled ? _chooseRecurUntil : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _anchor(
+                  'recur_until',
+                  SchedulePickerField(
+                    key: const ValueKey('schedule-recur-until'),
+                    label: l10n.scheduleRecurUntil,
+                    icon: PhosphorIconsBold.calendarBlank,
+                    value: day(_values.recurUntil),
+                    placeholder: l10n.schedulePickDate,
+                    error: _fieldError('recur_until'),
+                    onTap: enabled ? _chooseRecurUntil : null,
+                  ),
+                ),
+                if (_values.recurCount case final count?)
+                  SettingsHint(
+                    l10n.scheduleRecurCount(
+                      count,
+                      DateFormat('EEEE', 'nl').format(_values.date!),
+                      DateFormat('d MMMM y', 'nl').format(_values.recurUntil!),
+                    ),
+                    key: const ValueKey('schedule-recur-count'),
+                  ),
+              ],
             ),
           ),
         ],
@@ -593,7 +720,14 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                 : null,
           ),
         ],
-        if (widget.finesEnabled) ...[
+        if (widget.finesEnabled && !rsvpFinesOn) ...[
+          gap,
+          SettingsHint(
+            l10n.scheduleRsvpFinesOff,
+            key: const ValueKey('schedule-rsvp-fines-off'),
+          ),
+        ],
+        if (widget.finesEnabled && rsvpFinesOn) ...[
           gap,
           ScheduleToggleCard(
             switchKey: const ValueKey('schedule-rsvp-fines'),
@@ -642,7 +776,14 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   @override
   Widget build(BuildContext context) {
-    return _board(context);
+    final id = _event?.id;
+    return LeaveGuard(
+      guard: _guard,
+      unsaved: _changed,
+      busy: _busy,
+      fallback: id == null ? AppRoutes.agenda : AppRoutes.event(id),
+      child: _board(context),
+    );
   }
 
   /// `dinsdag om 19:30`: de dag en tijd van de reeks.

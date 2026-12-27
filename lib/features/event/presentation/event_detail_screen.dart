@@ -201,13 +201,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         unawaited(markRsvpTipSeen(ref));
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
-      case RsvpNeedsReason(:final status, :final message):
+      case RsvpUnchanged():
+        break;
+      case RsvpNeedsReason(:final message):
         final event = ref
             .read(eventDetailControllerProvider(_key(teamId)))
             .value;
         final given = await showAbsenceReasonSheet(
           context,
-          status: status,
+          status: option,
           error: message,
           subtitle: event == null
               ? null

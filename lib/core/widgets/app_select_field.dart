@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../theme/assistje_tokens.dart';
+import 'app_picker_field.dart';
 import 'app_pickers.dart';
 import 'app_sheet.dart';
+import 'close_keyboard.dart';
 import 'haptics.dart';
+import 'option_card.dart';
 
 /// Eén keuze in een [AppSelectField]; [value] mag `null` zijn ("Geen").
 class AppSelectOption<T> {
@@ -26,7 +27,7 @@ class AppSelectOption<T> {
 
 /// Een formulierveld met één keuze, native per platform: op iOS een wieltje
 /// onderin met Annuleren/Gereed (zoals de datumkiezer), elders (en bij
-/// keuzes met kopjes) een lijst in een sheet met een vinkje bij de huidige. Ziet eruit als de tekstvelden
+/// keuzes met kopjes) een [OptionCard] in een sheet. Ziet eruit als de tekstvelden
 /// (zelfde [InputDecoration]) met een pijltje rechts. Vervangt het
 /// Android-uitklapmenu van `DropdownButtonFormField`.
 ///
@@ -38,7 +39,6 @@ class AppSelectField<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.hint,
-    this.labelText,
     this.errorText,
     this.errorMaxLines,
     this.sheetTitle,
@@ -50,11 +50,10 @@ class AppSelectField<T> extends StatelessWidget {
 
   /// Tekst zolang er niets gekozen is.
   final String? hint;
-  final String? labelText;
   final String? errorText;
   final int? errorMaxLines;
 
-  /// Titel van de sheet (niet-iOS); standaard [labelText] of [hint].
+  /// Titel van de sheet (niet-iOS); standaard [hint].
   final String? sheetTitle;
 
   AppSelectOption<T>? get _current {
@@ -68,7 +67,7 @@ class AppSelectField<T> extends StatelessWidget {
     final onChanged = this.onChanged;
     if (onChanged == null || options.isEmpty) return;
     unawaited(Haptics.light());
-    FocusScope.of(context).unfocus();
+    closeKeyboard();
     final current = options.indexWhere((o) => o.value == value);
     final platform = Theme.of(context).platform;
     final int? index;
@@ -83,52 +82,22 @@ class AppSelectField<T> extends StatelessWidget {
     } else {
       index = await showAppSheet<int>(
         context: context,
-        title: sheetTitle ?? labelText ?? hint,
+        title: sheetTitle ?? hint,
         scrollable: true,
         builder: (sheetContext) {
-          final t = AssistjeTokens.of(sheetContext);
           return Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, o) in options.indexed) ...[
-                if (o.section != null &&
-                    (i == 0 || options[i - 1].section != o.section))
-                  Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : 12, bottom: 2),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        o.section!.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
-                          color: t.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    o.label,
-                    style: TextStyle(
-                      fontWeight: i == current
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: t.ink,
-                    ),
-                  ),
-                  trailing: i == current
-                      ? Icon(
-                          PhosphorIconsBold.check,
-                          color: t.primary,
-                          size: 18,
-                        )
-                      : null,
+              ...OptionCard.grouped(
+                options,
+                sectionOf: (o) => o.section,
+                row: (i, o) => OptionRow(
+                  label: o.label,
+                  selected: i == current,
                   onTap: () => Navigator.of(sheetContext).pop(i),
                 ),
-              ],
+              ),
               const SizedBox(height: 12),
             ],
           );
@@ -141,38 +110,13 @@ class AppSelectField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    final current = _current;
-    final enabled = onChanged != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? () => _open(context) : null,
-        child: InputDecorator(
-          decoration: InputDecoration(
-            enabled: enabled,
-            labelText: labelText,
-            errorText: errorText,
-            errorMaxLines: errorMaxLines,
-            suffixIcon: Icon(
-              PhosphorIconsBold.caretUpDown,
-              size: 16,
-              color: t.muted,
-            ),
-          ),
-          child: Text(
-            current?.label ?? hint ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              color: current == null || !enabled ? t.muted : t.ink,
-            ),
-          ),
-        ),
-      ),
+    return AppPickerField(
+      value: _current?.label,
+      placeholder: hint ?? '',
+      isList: true,
+      errorText: errorText,
+      errorMaxLines: errorMaxLines,
+      onTap: onChanged == null ? null : () => _open(context),
     );
   }
 }

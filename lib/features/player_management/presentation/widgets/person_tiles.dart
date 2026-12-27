@@ -281,14 +281,7 @@ class ManagedPlayerTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: 22,
-                child: Text(
-                  player.shirtNumber?.toString() ?? '',
-                  textAlign: TextAlign.center,
-                  style: stickerShirtNumberStyle(context),
-                ),
-              ),
+              StickerShirtNumber(player.shirtNumber),
               const SizedBox(width: 10),
               _avatarWithInvite(
                 context,

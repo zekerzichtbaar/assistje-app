@@ -51,13 +51,13 @@ void main() {
       expect(box.boxShadow!.single.offset, const Offset(0, 1));
     });
 
-    testBothThemes('gekozen: clubkleur en plat, met inkrand', (
+    testBothThemes('gekozen: zon-geel en plat, met inkrand', (
       tester,
       dark,
     ) async {
       await pump(tester, dark, selected: true);
       final box = face(tester, StickerChoicePill);
-      expect(box.color, tokens(tester, StickerChoicePill).primary);
+      expect(box.color, AssistjeDesign.sun);
       expect((box.border! as Border).top.color, AssistjeDesign.ink);
       expect(box.boxShadow, isEmpty);
     });
@@ -83,10 +83,10 @@ void main() {
           dark: dark,
         );
 
-    testBothThemes('leeg vakje: inkrand', (tester, dark) async {
+    testBothThemes('leeg vakje: een rand die je ziet', (tester, dark) async {
       await pump(tester, dark, value: false);
       final side = (face(tester, StickerCheckTile).border! as Border).top;
-      expect(side.color, AssistjeDesign.ink);
+      expect(side.color, AssistjeDesign(dark: dark).boxEdge);
       expect(side.width, AssistjeDesign.stickerBorder);
     });
 

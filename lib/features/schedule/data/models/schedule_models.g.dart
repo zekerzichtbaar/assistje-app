@@ -52,6 +52,11 @@ _ScheduleOptions _$ScheduleOptionsFromJson(Map<String, dynamic> json) =>
       defaults: json['defaults'] == null
           ? const ScheduleDefaults()
           : ScheduleDefaults.fromJson(json['defaults'] as Map<String, dynamic>),
+      automaticFines: json['automatic_fines'] == null
+          ? const AutomaticFines()
+          : AutomaticFines.fromJson(
+              json['automatic_fines'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$ScheduleOptionsToJson(_ScheduleOptions instance) =>
@@ -61,6 +66,7 @@ Map<String, dynamic> _$ScheduleOptionsToJson(_ScheduleOptions instance) =>
       'types': instance.types.map((e) => e.toJson()).toList(),
       'competitions': instance.competitions.map((e) => e.toJson()).toList(),
       'defaults': instance.defaults.toJson(),
+      'automatic_fines': instance.automaticFines.toJson(),
     };
 
 _ScheduleEvent _$ScheduleEventFromJson(Map<String, dynamic> json) =>
@@ -87,6 +93,9 @@ _ScheduleEvent _$ScheduleEventFromJson(Map<String, dynamic> json) =>
       canCancel: json['can_cancel'] as bool? ?? false,
       spectatorsCanRsvp: json['spectators_can_rsvp'] as bool? ?? false,
       rsvpFines: json['rsvp_fines'] as bool? ?? true,
+      followingCount: (json['following_count'] as num?)?.toInt() ?? 0,
+      finesLapsingOnCancel:
+          (json['fines_lapsing_on_cancel'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$ScheduleEventToJson(_ScheduleEvent instance) =>
@@ -107,4 +116,6 @@ Map<String, dynamic> _$ScheduleEventToJson(_ScheduleEvent instance) =>
       'can_cancel': instance.canCancel,
       'spectators_can_rsvp': instance.spectatorsCanRsvp,
       'rsvp_fines': instance.rsvpFines,
+      'following_count': instance.followingCount,
+      'fines_lapsing_on_cancel': instance.finesLapsingOnCancel,
     };

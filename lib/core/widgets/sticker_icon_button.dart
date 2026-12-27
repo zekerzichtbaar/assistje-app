@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'haptics.dart';
+import 'tap_area.dart';
 
 /// De icoonknop van de borden (`.ib`): 44×44, wit, inkrand 2,5, ronding 14
 /// en de knopschaduw van 3. Ingedrukt schuift hij in zijn schaduw. Met
@@ -108,7 +109,7 @@ class _StickerIconButtonState extends State<StickerIconButton> {
       label: widget.label,
       onTap: enabled ? tap : null,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         key: widget.tapKey,
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _set(true) : null,

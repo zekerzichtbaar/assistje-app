@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../../core/session/models/automatic_fines.dart';
 import '../../../event/data/models/event_detail_models.dart';
 
 part 'schedule_models.freezed.dart';
@@ -71,6 +72,7 @@ abstract class ScheduleOptions with _$ScheduleOptions {
     @Default(<ScheduleChoice>[]) List<ScheduleChoice> types,
     @Default(<ScheduleChoice>[]) List<ScheduleChoice> competitions,
     @Default(ScheduleDefaults()) ScheduleDefaults defaults,
+    @Default(AutomaticFines()) AutomaticFines automaticFines,
   }) = _ScheduleOptions;
 
   const ScheduleOptions._();
@@ -120,6 +122,14 @@ abstract class ScheduleEvent with _$ScheduleEvent {
 
     /// Boete voor wie na de deadline niet heeft gereageerd (per event).
     @Default(true) bool rsvpFines,
+
+    /// How many later trainings belong to this one's weekly series and can go
+    /// along with a delete. 0 with a server that cannot do that.
+    @Default(0) int followingCount,
+
+    /// How many open fines for not responding lapse when this event is
+    /// cancelled. 0 with a server that leaves them.
+    @Default(0) int finesLapsingOnCancel,
   }) = _ScheduleEvent;
 
   const ScheduleEvent._();

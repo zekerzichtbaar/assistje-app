@@ -49,16 +49,23 @@ void main() {
     });
   });
 
-  test('teamLinkToken haalt het token uit een geplakte teamlink', () {
+  test('teamLinkLocation haalt de link uit een geplakt bericht', () {
     final token = 'Ab3_' * 12;
     expect(
-      teamLinkToken(
-        'Doe mee: https://valleivogels-3.assistje.nl/meedoen/$token',
+      teamLinkLocation(
+        'Doe mee: https://testclub-3.assistje.nl/meedoen/$token\nTot dan!',
       ),
-      token,
+      '/meedoen/$token',
     );
-    expect(teamLinkToken('https://assistje.nl/agenda'), isNull);
-    expect(teamLinkToken(null), isNull);
+    expect(
+      teamLinkLocation('https://assistje.nl/register/invite/$token'),
+      '/register/invite/$token',
+    );
+    // Afgekapt: het scherm erachter zegt wat eraan schort.
+    expect(teamLinkLocation('assistje.nl/meedoen/Ab3'), '/meedoen/Ab3');
+    expect(teamLinkLocation('https://assistje.nl/meedoen/'), isNull);
+    expect(teamLinkLocation('https://assistje.nl/agenda'), isNull);
+    expect(teamLinkLocation(''), isNull);
   });
 
   test('SignupSource reist als utm_source met medium zelf-opgegeven', () {

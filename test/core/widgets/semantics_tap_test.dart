@@ -2,7 +2,6 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/agenda/data/models/agenda_models.dart';
-import 'package:assistje/features/agenda/presentation/widgets/agenda_add_event_button.dart';
 import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart';
 import 'package:assistje/features/duties/presentation/widgets/duties_ui.dart';
 import 'package:assistje/features/savings/presentation/widgets/savings_grid.dart';

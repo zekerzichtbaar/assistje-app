@@ -91,7 +91,15 @@ class SignupHeading extends StatelessWidget {
 
 /// "STAP 2 VAN 5" met een stickerbalk in veldgroen.
 class SignupProgress extends StatelessWidget {
-  const SignupProgress({required this.step, required this.total, super.key});
+  const SignupProgress({
+    required this.step,
+    required this.total,
+    this.from = 0,
+    super.key,
+  });
+
+  /// The step you came from: the bar grows from there.
+  final int from;
 
   final int step;
   final int total;
@@ -118,6 +126,7 @@ class SignupProgress extends StatelessWidget {
         ExcludeSemantics(
           child: StickerBar(
             height: 10,
+            from: step == 0 ? 0 : from / step,
             parts: [(total == 0 ? 0 : step / total, AssistjeDesign.grass)],
           ),
         ),
@@ -144,12 +153,15 @@ class SignupField extends StatelessWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.maxLength,
+    this.maxLines = 1,
     this.onChanged,
     this.onSubmitted,
+    this.onEditingComplete,
+    this.invalid,
     this.textInputAction,
     this.suffix,
     super.key,
-  });
+  }) : assert(invalid == null || focusNode != null);
 
   final Key fieldKey;
   final TextEditingController controller;
@@ -169,8 +181,19 @@ class SignupField extends StatelessWidget {
   final bool autocorrect;
   final bool enableSuggestions;
   final int? maxLength;
+
+  /// Grows with the text up to this many lines.
+  final int maxLines;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Empty callback = the keyboard stays open after the action key, for a
+  /// field whose [onSubmitted] moves on to the next one.
+  final VoidCallback? onEditingComplete;
+
+  /// Like [error], but only shown once you left the field: nobody wants to
+  /// hear that an address is wrong while still typing it.
+  final String? invalid;
   final TextInputAction? textInputAction;
   final Widget? suffix;
 
@@ -186,36 +209,57 @@ class SignupField extends StatelessWidget {
       children: [
         DoorBoardField(
           label: label,
-          field: TextField(
-            key: fieldKey,
-            controller: controller,
-            autofocus: autofocus,
-            focusNode: focusNode,
-            keyboardType: keyboardType,
-            autofillHints: autofillHints,
-            textCapitalization: textCapitalization,
-            autocorrect: autocorrect,
-            enableSuggestions: enableSuggestions,
-            maxLength: maxLength,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction: textInputAction,
-            style: doorBoardInputStyle,
-            cursorColor: AssistjeDesign.ink,
-            // De knop onder het veld blijft boven het toetsenbord.
-            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
-            decoration: doorBoardInputDecoration(
-              hint: hint == null || hint.isEmpty ? null : hint,
-            ).copyWith(suffixIcon: suffix),
+          field: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => TextField(
+              key: fieldKey,
+              controller: controller,
+              autofocus: autofocus,
+              focusNode: focusNode,
+              keyboardType: keyboardType,
+              autofillHints: autofillHints,
+              textCapitalization: textCapitalization,
+              autocorrect: autocorrect,
+              enableSuggestions: enableSuggestions,
+              maxLength: maxLength,
+              minLines: 1,
+              maxLines: maxLines,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              onEditingComplete: onEditingComplete,
+              textInputAction: textInputAction,
+              style: doorBoardInputStyle,
+              cursorColor: AssistjeDesign.ink,
+              // Leeg: de vraag erboven blijft in beeld. Zodra je typt schuift
+              // de knop eronder boven het toetsenbord. Boven: het label.
+              scrollPadding: EdgeInsets.fromLTRB(
+                20,
+                56,
+                20,
+                controller.text.isEmpty ? 24 : doorBoardButtonRoom(context),
+              ),
+              decoration: doorBoardInputDecoration(
+                hint: hint == null || hint.isEmpty ? null : hint,
+              ).copyWith(suffixIcon: suffix),
+            ),
           ),
         ),
-        if (error != null) ...[
-          const SizedBox(height: DoorBoardCard.gap),
-          DoorBoardNote(text: error, error: true),
-        ],
+        if (error != null)
+          _note(error)
+        else if (invalid case final invalid?)
+          ListenableBuilder(
+            listenable: focusNode!,
+            builder: (context, _) =>
+                focusNode!.hasFocus ? const SizedBox.shrink() : _note(invalid),
+          ),
       ],
     );
   }
+
+  static Widget _note(String text) => Padding(
+    padding: const EdgeInsets.only(top: DoorBoardCard.gap),
+    child: DoorBoardNote(text: text, error: true),
+  );
 }
 
 /// Zet de focus op [node] zodra de route-overgang van [context] klaar is

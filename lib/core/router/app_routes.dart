@@ -53,6 +53,9 @@ abstract final class AppRoutes {
   static const String invite = '/register/invite/:token';
   static const String inviteName = 'invite';
 
+  /// Je teamlink of uitnodiging zelf plakken. Alleen in de app, geen webpad.
+  static const String pasteLink = '/teamlink-plakken';
+
   /// Zelf een nieuw team aanmelden (`?sport=` kiest de sport alvast).
   static const String signup = '/aanmelden';
   static const String signupName = 'signup';
@@ -76,7 +79,7 @@ abstract final class AppRoutes {
       '/${Uri(pathSegments: ['register', 'invite', token])}';
 
   /// Is [path] een publiek scherm ([join], [joinConfirm], [invite],
-  /// [signup])? Die mogen uitgelogd, ingelogd, zonder team en tijdens het
+  /// [pasteLink], [signup])? Die mogen uitgelogd, ingelogd, zonder team en tijdens het
   /// opstarten.
   static bool isPublic(String path) {
     final segments = [
@@ -84,7 +87,9 @@ abstract final class AppRoutes {
         if (s.isNotEmpty) s,
     ];
     if (segments.isEmpty) return false;
-    if (segments.first == 'aanmelden') return segments.length == 1;
+    if (segments.first == 'aanmelden' || segments.first == 'teamlink-plakken') {
+      return segments.length == 1;
+    }
     if (segments.first == 'meedoen') {
       return segments.length == 2 ||
           (segments.length == 4 && segments[2] == 'bevestig');
@@ -144,6 +149,9 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String feedback = '/feedback';
   static const String schedule = '/schedule';
+
+  /// [schedule] with "Wedstrijd" already chosen.
+  static const String scheduleMatch = '$schedule?type=match';
   static const String seasons = '/seasons';
   static const String vacations = '/vacations';
   static const String standingAbsences = '/standing-absences';

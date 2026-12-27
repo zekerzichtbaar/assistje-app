@@ -564,7 +564,7 @@ as Map<String, int>,
 /// @nodoc
 mixin _$ScheduleOptions {
 
- String get teamName; String get timezone; List<ScheduleChoice> get types; List<ScheduleChoice> get competitions; ScheduleDefaults get defaults;
+ String get teamName; String get timezone; List<ScheduleChoice> get types; List<ScheduleChoice> get competitions; ScheduleDefaults get defaults; AutomaticFines get automaticFines;
 /// Create a copy of ScheduleOptions
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -577,16 +577,16 @@ $ScheduleOptionsCopyWith<ScheduleOptions> get copyWith => _$ScheduleOptionsCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScheduleOptions&&(identical(other.teamName, teamName) || other.teamName == teamName)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&const DeepCollectionEquality().equals(other.types, types)&&const DeepCollectionEquality().equals(other.competitions, competitions)&&(identical(other.defaults, defaults) || other.defaults == defaults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScheduleOptions&&(identical(other.teamName, teamName) || other.teamName == teamName)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&const DeepCollectionEquality().equals(other.types, types)&&const DeepCollectionEquality().equals(other.competitions, competitions)&&(identical(other.defaults, defaults) || other.defaults == defaults)&&(identical(other.automaticFines, automaticFines) || other.automaticFines == automaticFines));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,teamName,timezone,const DeepCollectionEquality().hash(types),const DeepCollectionEquality().hash(competitions),defaults);
+int get hashCode => Object.hash(runtimeType,teamName,timezone,const DeepCollectionEquality().hash(types),const DeepCollectionEquality().hash(competitions),defaults,automaticFines);
 
 @override
 String toString() {
-  return 'ScheduleOptions(teamName: $teamName, timezone: $timezone, types: $types, competitions: $competitions, defaults: $defaults)';
+  return 'ScheduleOptions(teamName: $teamName, timezone: $timezone, types: $types, competitions: $competitions, defaults: $defaults, automaticFines: $automaticFines)';
 }
 
 
@@ -597,11 +597,11 @@ abstract mixin class $ScheduleOptionsCopyWith<$Res>  {
   factory $ScheduleOptionsCopyWith(ScheduleOptions value, $Res Function(ScheduleOptions) _then) = _$ScheduleOptionsCopyWithImpl;
 @useResult
 $Res call({
- String teamName, String timezone, List<ScheduleChoice> types, List<ScheduleChoice> competitions, ScheduleDefaults defaults
+ String teamName, String timezone, List<ScheduleChoice> types, List<ScheduleChoice> competitions, ScheduleDefaults defaults, AutomaticFines automaticFines
 });
 
 
-$ScheduleDefaultsCopyWith<$Res> get defaults;
+$ScheduleDefaultsCopyWith<$Res> get defaults;$AutomaticFinesCopyWith<$Res> get automaticFines;
 
 }
 /// @nodoc
@@ -614,14 +614,15 @@ class _$ScheduleOptionsCopyWithImpl<$Res>
 
 /// Create a copy of ScheduleOptions
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? teamName = null,Object? timezone = null,Object? types = null,Object? competitions = null,Object? defaults = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? teamName = null,Object? timezone = null,Object? types = null,Object? competitions = null,Object? defaults = null,Object? automaticFines = null,}) {
   return _then(_self.copyWith(
 teamName: null == teamName ? _self.teamName : teamName // ignore: cast_nullable_to_non_nullable
 as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
 as String,types: null == types ? _self.types : types // ignore: cast_nullable_to_non_nullable
 as List<ScheduleChoice>,competitions: null == competitions ? _self.competitions : competitions // ignore: cast_nullable_to_non_nullable
 as List<ScheduleChoice>,defaults: null == defaults ? _self.defaults : defaults // ignore: cast_nullable_to_non_nullable
-as ScheduleDefaults,
+as ScheduleDefaults,automaticFines: null == automaticFines ? _self.automaticFines : automaticFines // ignore: cast_nullable_to_non_nullable
+as AutomaticFines,
   ));
 }
 /// Create a copy of ScheduleOptions
@@ -632,6 +633,15 @@ $ScheduleDefaultsCopyWith<$Res> get defaults {
   
   return $ScheduleDefaultsCopyWith<$Res>(_self.defaults, (value) {
     return _then(_self.copyWith(defaults: value));
+  });
+}/// Create a copy of ScheduleOptions
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AutomaticFinesCopyWith<$Res> get automaticFines {
+  
+  return $AutomaticFinesCopyWith<$Res>(_self.automaticFines, (value) {
+    return _then(_self.copyWith(automaticFines: value));
   });
 }
 }
@@ -715,10 +725,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String teamName,  String timezone,  List<ScheduleChoice> types,  List<ScheduleChoice> competitions,  ScheduleDefaults defaults)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String teamName,  String timezone,  List<ScheduleChoice> types,  List<ScheduleChoice> competitions,  ScheduleDefaults defaults,  AutomaticFines automaticFines)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ScheduleOptions() when $default != null:
-return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_that.defaults);case _:
+return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_that.defaults,_that.automaticFines);case _:
   return orElse();
 
 }
@@ -736,10 +746,10 @@ return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String teamName,  String timezone,  List<ScheduleChoice> types,  List<ScheduleChoice> competitions,  ScheduleDefaults defaults)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String teamName,  String timezone,  List<ScheduleChoice> types,  List<ScheduleChoice> competitions,  ScheduleDefaults defaults,  AutomaticFines automaticFines)  $default,) {final _that = this;
 switch (_that) {
 case _ScheduleOptions():
-return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_that.defaults);case _:
+return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_that.defaults,_that.automaticFines);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -756,10 +766,10 @@ return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String teamName,  String timezone,  List<ScheduleChoice> types,  List<ScheduleChoice> competitions,  ScheduleDefaults defaults)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String teamName,  String timezone,  List<ScheduleChoice> types,  List<ScheduleChoice> competitions,  ScheduleDefaults defaults,  AutomaticFines automaticFines)?  $default,) {final _that = this;
 switch (_that) {
 case _ScheduleOptions() when $default != null:
-return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_that.defaults);case _:
+return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_that.defaults,_that.automaticFines);case _:
   return null;
 
 }
@@ -771,7 +781,7 @@ return $default(_that.teamName,_that.timezone,_that.types,_that.competitions,_th
 @JsonSerializable()
 
 class _ScheduleOptions extends ScheduleOptions {
-  const _ScheduleOptions({this.teamName = '', this.timezone = 'Europe/Amsterdam', final  List<ScheduleChoice> types = const <ScheduleChoice>[], final  List<ScheduleChoice> competitions = const <ScheduleChoice>[], this.defaults = const ScheduleDefaults()}): _types = types,_competitions = competitions,super._();
+  const _ScheduleOptions({this.teamName = '', this.timezone = 'Europe/Amsterdam', final  List<ScheduleChoice> types = const <ScheduleChoice>[], final  List<ScheduleChoice> competitions = const <ScheduleChoice>[], this.defaults = const ScheduleDefaults(), this.automaticFines = const AutomaticFines()}): _types = types,_competitions = competitions,super._();
   factory _ScheduleOptions.fromJson(Map<String, dynamic> json) => _$ScheduleOptionsFromJson(json);
 
 @override@JsonKey() final  String teamName;
@@ -791,6 +801,7 @@ class _ScheduleOptions extends ScheduleOptions {
 }
 
 @override@JsonKey() final  ScheduleDefaults defaults;
+@override@JsonKey() final  AutomaticFines automaticFines;
 
 /// Create a copy of ScheduleOptions
 /// with the given fields replaced by the non-null parameter values.
@@ -805,16 +816,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScheduleOptions&&(identical(other.teamName, teamName) || other.teamName == teamName)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&const DeepCollectionEquality().equals(other._types, _types)&&const DeepCollectionEquality().equals(other._competitions, _competitions)&&(identical(other.defaults, defaults) || other.defaults == defaults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScheduleOptions&&(identical(other.teamName, teamName) || other.teamName == teamName)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&const DeepCollectionEquality().equals(other._types, _types)&&const DeepCollectionEquality().equals(other._competitions, _competitions)&&(identical(other.defaults, defaults) || other.defaults == defaults)&&(identical(other.automaticFines, automaticFines) || other.automaticFines == automaticFines));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,teamName,timezone,const DeepCollectionEquality().hash(_types),const DeepCollectionEquality().hash(_competitions),defaults);
+int get hashCode => Object.hash(runtimeType,teamName,timezone,const DeepCollectionEquality().hash(_types),const DeepCollectionEquality().hash(_competitions),defaults,automaticFines);
 
 @override
 String toString() {
-  return 'ScheduleOptions(teamName: $teamName, timezone: $timezone, types: $types, competitions: $competitions, defaults: $defaults)';
+  return 'ScheduleOptions(teamName: $teamName, timezone: $timezone, types: $types, competitions: $competitions, defaults: $defaults, automaticFines: $automaticFines)';
 }
 
 
@@ -825,11 +836,11 @@ abstract mixin class _$ScheduleOptionsCopyWith<$Res> implements $ScheduleOptions
   factory _$ScheduleOptionsCopyWith(_ScheduleOptions value, $Res Function(_ScheduleOptions) _then) = __$ScheduleOptionsCopyWithImpl;
 @override @useResult
 $Res call({
- String teamName, String timezone, List<ScheduleChoice> types, List<ScheduleChoice> competitions, ScheduleDefaults defaults
+ String teamName, String timezone, List<ScheduleChoice> types, List<ScheduleChoice> competitions, ScheduleDefaults defaults, AutomaticFines automaticFines
 });
 
 
-@override $ScheduleDefaultsCopyWith<$Res> get defaults;
+@override $ScheduleDefaultsCopyWith<$Res> get defaults;@override $AutomaticFinesCopyWith<$Res> get automaticFines;
 
 }
 /// @nodoc
@@ -842,14 +853,15 @@ class __$ScheduleOptionsCopyWithImpl<$Res>
 
 /// Create a copy of ScheduleOptions
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? teamName = null,Object? timezone = null,Object? types = null,Object? competitions = null,Object? defaults = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? teamName = null,Object? timezone = null,Object? types = null,Object? competitions = null,Object? defaults = null,Object? automaticFines = null,}) {
   return _then(_ScheduleOptions(
 teamName: null == teamName ? _self.teamName : teamName // ignore: cast_nullable_to_non_nullable
 as String,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
 as String,types: null == types ? _self._types : types // ignore: cast_nullable_to_non_nullable
 as List<ScheduleChoice>,competitions: null == competitions ? _self._competitions : competitions // ignore: cast_nullable_to_non_nullable
 as List<ScheduleChoice>,defaults: null == defaults ? _self.defaults : defaults // ignore: cast_nullable_to_non_nullable
-as ScheduleDefaults,
+as ScheduleDefaults,automaticFines: null == automaticFines ? _self.automaticFines : automaticFines // ignore: cast_nullable_to_non_nullable
+as AutomaticFines,
   ));
 }
 
@@ -862,6 +874,15 @@ $ScheduleDefaultsCopyWith<$Res> get defaults {
   return $ScheduleDefaultsCopyWith<$Res>(_self.defaults, (value) {
     return _then(_self.copyWith(defaults: value));
   });
+}/// Create a copy of ScheduleOptions
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AutomaticFinesCopyWith<$Res> get automaticFines {
+  
+  return $AutomaticFinesCopyWith<$Res>(_self.automaticFines, (value) {
+    return _then(_self.copyWith(automaticFines: value));
+  });
 }
 }
 
@@ -870,7 +891,11 @@ $ScheduleDefaultsCopyWith<$Res> get defaults {
 mixin _$ScheduleEvent {
 
  int get id; String get type; String get title; DateTime get startsAt; DateTime? get endsAt; DateTime? get meetAt; String? get venue; String? get notes; bool? get isHome; String? get competition; String? get homeTeam; String? get awayTeam; DateTime? get cancelledAt; bool get canCancel; bool get spectatorsCanRsvp;/// Boete voor wie na de deadline niet heeft gereageerd (per event).
- bool get rsvpFines;
+ bool get rsvpFines;/// How many later trainings belong to this one's weekly series and can go
+/// along with a delete. 0 with a server that cannot do that.
+ int get followingCount;/// How many open fines for not responding lapse when this event is
+/// cancelled. 0 with a server that leaves them.
+ int get finesLapsingOnCancel;
 /// Create a copy of ScheduleEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -883,16 +908,16 @@ $ScheduleEventCopyWith<ScheduleEvent> get copyWith => _$ScheduleEventCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScheduleEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.canCancel, canCancel) || other.canCancel == canCancel)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.rsvpFines, rsvpFines) || other.rsvpFines == rsvpFines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScheduleEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.canCancel, canCancel) || other.canCancel == canCancel)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.rsvpFines, rsvpFines) || other.rsvpFines == rsvpFines)&&(identical(other.followingCount, followingCount) || other.followingCount == followingCount)&&(identical(other.finesLapsingOnCancel, finesLapsingOnCancel) || other.finesLapsingOnCancel == finesLapsingOnCancel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,cancelledAt,canCancel,spectatorsCanRsvp,rsvpFines);
+int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,cancelledAt,canCancel,spectatorsCanRsvp,rsvpFines,followingCount,finesLapsingOnCancel);
 
 @override
 String toString() {
-  return 'ScheduleEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, cancelledAt: $cancelledAt, canCancel: $canCancel, spectatorsCanRsvp: $spectatorsCanRsvp, rsvpFines: $rsvpFines)';
+  return 'ScheduleEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, cancelledAt: $cancelledAt, canCancel: $canCancel, spectatorsCanRsvp: $spectatorsCanRsvp, rsvpFines: $rsvpFines, followingCount: $followingCount, finesLapsingOnCancel: $finesLapsingOnCancel)';
 }
 
 
@@ -903,7 +928,7 @@ abstract mixin class $ScheduleEventCopyWith<$Res>  {
   factory $ScheduleEventCopyWith(ScheduleEvent value, $Res Function(ScheduleEvent) _then) = _$ScheduleEventCopyWithImpl;
 @useResult
 $Res call({
- int id, String type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, DateTime? cancelledAt, bool canCancel, bool spectatorsCanRsvp, bool rsvpFines
+ int id, String type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, DateTime? cancelledAt, bool canCancel, bool spectatorsCanRsvp, bool rsvpFines, int followingCount, int finesLapsingOnCancel
 });
 
 
@@ -920,7 +945,7 @@ class _$ScheduleEventCopyWithImpl<$Res>
 
 /// Create a copy of ScheduleEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? cancelledAt = freezed,Object? canCancel = null,Object? spectatorsCanRsvp = null,Object? rsvpFines = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? cancelledAt = freezed,Object? canCancel = null,Object? spectatorsCanRsvp = null,Object? rsvpFines = null,Object? followingCount = null,Object? finesLapsingOnCancel = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -938,7 +963,9 @@ as String?,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt
 as DateTime?,canCancel: null == canCancel ? _self.canCancel : canCancel // ignore: cast_nullable_to_non_nullable
 as bool,spectatorsCanRsvp: null == spectatorsCanRsvp ? _self.spectatorsCanRsvp : spectatorsCanRsvp // ignore: cast_nullable_to_non_nullable
 as bool,rsvpFines: null == rsvpFines ? _self.rsvpFines : rsvpFines // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,followingCount: null == followingCount ? _self.followingCount : followingCount // ignore: cast_nullable_to_non_nullable
+as int,finesLapsingOnCancel: null == finesLapsingOnCancel ? _self.finesLapsingOnCancel : finesLapsingOnCancel // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -1023,10 +1050,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  DateTime? cancelledAt,  bool canCancel,  bool spectatorsCanRsvp,  bool rsvpFines)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  DateTime? cancelledAt,  bool canCancel,  bool spectatorsCanRsvp,  bool rsvpFines,  int followingCount,  int finesLapsingOnCancel)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ScheduleEvent() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.cancelledAt,_that.canCancel,_that.spectatorsCanRsvp,_that.rsvpFines);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.cancelledAt,_that.canCancel,_that.spectatorsCanRsvp,_that.rsvpFines,_that.followingCount,_that.finesLapsingOnCancel);case _:
   return orElse();
 
 }
@@ -1044,10 +1071,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  DateTime? cancelledAt,  bool canCancel,  bool spectatorsCanRsvp,  bool rsvpFines)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  DateTime? cancelledAt,  bool canCancel,  bool spectatorsCanRsvp,  bool rsvpFines,  int followingCount,  int finesLapsingOnCancel)  $default,) {final _that = this;
 switch (_that) {
 case _ScheduleEvent():
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.cancelledAt,_that.canCancel,_that.spectatorsCanRsvp,_that.rsvpFines);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.cancelledAt,_that.canCancel,_that.spectatorsCanRsvp,_that.rsvpFines,_that.followingCount,_that.finesLapsingOnCancel);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1064,10 +1091,10 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  DateTime? cancelledAt,  bool canCancel,  bool spectatorsCanRsvp,  bool rsvpFines)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String type,  String title,  DateTime startsAt,  DateTime? endsAt,  DateTime? meetAt,  String? venue,  String? notes,  bool? isHome,  String? competition,  String? homeTeam,  String? awayTeam,  DateTime? cancelledAt,  bool canCancel,  bool spectatorsCanRsvp,  bool rsvpFines,  int followingCount,  int finesLapsingOnCancel)?  $default,) {final _that = this;
 switch (_that) {
 case _ScheduleEvent() when $default != null:
-return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.cancelledAt,_that.canCancel,_that.spectatorsCanRsvp,_that.rsvpFines);case _:
+return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_that.meetAt,_that.venue,_that.notes,_that.isHome,_that.competition,_that.homeTeam,_that.awayTeam,_that.cancelledAt,_that.canCancel,_that.spectatorsCanRsvp,_that.rsvpFines,_that.followingCount,_that.finesLapsingOnCancel);case _:
   return null;
 
 }
@@ -1079,7 +1106,7 @@ return $default(_that.id,_that.type,_that.title,_that.startsAt,_that.endsAt,_tha
 @JsonSerializable()
 
 class _ScheduleEvent extends ScheduleEvent {
-  const _ScheduleEvent({required this.id, this.type = 'training', this.title = '', required this.startsAt, this.endsAt, this.meetAt, this.venue, this.notes, this.isHome, this.competition, this.homeTeam, this.awayTeam, this.cancelledAt, this.canCancel = false, this.spectatorsCanRsvp = false, this.rsvpFines = true}): super._();
+  const _ScheduleEvent({required this.id, this.type = 'training', this.title = '', required this.startsAt, this.endsAt, this.meetAt, this.venue, this.notes, this.isHome, this.competition, this.homeTeam, this.awayTeam, this.cancelledAt, this.canCancel = false, this.spectatorsCanRsvp = false, this.rsvpFines = true, this.followingCount = 0, this.finesLapsingOnCancel = 0}): super._();
   factory _ScheduleEvent.fromJson(Map<String, dynamic> json) => _$ScheduleEventFromJson(json);
 
 @override final  int id;
@@ -1099,6 +1126,12 @@ class _ScheduleEvent extends ScheduleEvent {
 @override@JsonKey() final  bool spectatorsCanRsvp;
 /// Boete voor wie na de deadline niet heeft gereageerd (per event).
 @override@JsonKey() final  bool rsvpFines;
+/// How many later trainings belong to this one's weekly series and can go
+/// along with a delete. 0 with a server that cannot do that.
+@override@JsonKey() final  int followingCount;
+/// How many open fines for not responding lapse when this event is
+/// cancelled. 0 with a server that leaves them.
+@override@JsonKey() final  int finesLapsingOnCancel;
 
 /// Create a copy of ScheduleEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -1113,16 +1146,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScheduleEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.canCancel, canCancel) || other.canCancel == canCancel)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.rsvpFines, rsvpFines) || other.rsvpFines == rsvpFines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScheduleEvent&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.meetAt, meetAt) || other.meetAt == meetAt)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.isHome, isHome) || other.isHome == isHome)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.canCancel, canCancel) || other.canCancel == canCancel)&&(identical(other.spectatorsCanRsvp, spectatorsCanRsvp) || other.spectatorsCanRsvp == spectatorsCanRsvp)&&(identical(other.rsvpFines, rsvpFines) || other.rsvpFines == rsvpFines)&&(identical(other.followingCount, followingCount) || other.followingCount == followingCount)&&(identical(other.finesLapsingOnCancel, finesLapsingOnCancel) || other.finesLapsingOnCancel == finesLapsingOnCancel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,cancelledAt,canCancel,spectatorsCanRsvp,rsvpFines);
+int get hashCode => Object.hash(runtimeType,id,type,title,startsAt,endsAt,meetAt,venue,notes,isHome,competition,homeTeam,awayTeam,cancelledAt,canCancel,spectatorsCanRsvp,rsvpFines,followingCount,finesLapsingOnCancel);
 
 @override
 String toString() {
-  return 'ScheduleEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, cancelledAt: $cancelledAt, canCancel: $canCancel, spectatorsCanRsvp: $spectatorsCanRsvp, rsvpFines: $rsvpFines)';
+  return 'ScheduleEvent(id: $id, type: $type, title: $title, startsAt: $startsAt, endsAt: $endsAt, meetAt: $meetAt, venue: $venue, notes: $notes, isHome: $isHome, competition: $competition, homeTeam: $homeTeam, awayTeam: $awayTeam, cancelledAt: $cancelledAt, canCancel: $canCancel, spectatorsCanRsvp: $spectatorsCanRsvp, rsvpFines: $rsvpFines, followingCount: $followingCount, finesLapsingOnCancel: $finesLapsingOnCancel)';
 }
 
 
@@ -1133,7 +1166,7 @@ abstract mixin class _$ScheduleEventCopyWith<$Res> implements $ScheduleEventCopy
   factory _$ScheduleEventCopyWith(_ScheduleEvent value, $Res Function(_ScheduleEvent) _then) = __$ScheduleEventCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, DateTime? cancelledAt, bool canCancel, bool spectatorsCanRsvp, bool rsvpFines
+ int id, String type, String title, DateTime startsAt, DateTime? endsAt, DateTime? meetAt, String? venue, String? notes, bool? isHome, String? competition, String? homeTeam, String? awayTeam, DateTime? cancelledAt, bool canCancel, bool spectatorsCanRsvp, bool rsvpFines, int followingCount, int finesLapsingOnCancel
 });
 
 
@@ -1150,7 +1183,7 @@ class __$ScheduleEventCopyWithImpl<$Res>
 
 /// Create a copy of ScheduleEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? cancelledAt = freezed,Object? canCancel = null,Object? spectatorsCanRsvp = null,Object? rsvpFines = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? title = null,Object? startsAt = null,Object? endsAt = freezed,Object? meetAt = freezed,Object? venue = freezed,Object? notes = freezed,Object? isHome = freezed,Object? competition = freezed,Object? homeTeam = freezed,Object? awayTeam = freezed,Object? cancelledAt = freezed,Object? canCancel = null,Object? spectatorsCanRsvp = null,Object? rsvpFines = null,Object? followingCount = null,Object? finesLapsingOnCancel = null,}) {
   return _then(_ScheduleEvent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -1168,7 +1201,9 @@ as String?,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt
 as DateTime?,canCancel: null == canCancel ? _self.canCancel : canCancel // ignore: cast_nullable_to_non_nullable
 as bool,spectatorsCanRsvp: null == spectatorsCanRsvp ? _self.spectatorsCanRsvp : spectatorsCanRsvp // ignore: cast_nullable_to_non_nullable
 as bool,rsvpFines: null == rsvpFines ? _self.rsvpFines : rsvpFines // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,followingCount: null == followingCount ? _self.followingCount : followingCount // ignore: cast_nullable_to_non_nullable
+as int,finesLapsingOnCancel: null == finesLapsingOnCancel ? _self.finesLapsingOnCancel : finesLapsingOnCancel // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

@@ -130,6 +130,10 @@ class AssistjeDesign extends ThemeExtension<AssistjeDesign> {
   Color get softEdge =>
       dark ? const Color(0x66F3F6EE) : const Color(0xFFBFBAAE);
 
+  /// De rand van een leeg vakje: inkt, in het donker licht en dicht genoeg om
+  /// ook op een `raised` vlak te zien (WCAG 1.4.11, 3:1).
+  Color get boxEdge => dark ? const Color(0x80F3F6EE) : ink;
+
   /// De stippellijn op een vlak van het thema.
   Color get dashes => dark ? const Color(0x4DF3F6EE) : dashedLine;
 

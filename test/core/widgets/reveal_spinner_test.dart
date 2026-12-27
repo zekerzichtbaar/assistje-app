@@ -31,7 +31,8 @@ void main() {
       loaded.value = true;
       await tester.pump();
       expect(find.text('klaar'), findsOneWidget);
-      expect(_revealOpacity(tester), lessThan(0.1));
+      // Fades, but never from an empty page.
+      expect(_revealOpacity(tester), Reveal.startOpacity);
       await tester.pumpAndSettle();
       expect(_revealOpacity(tester), 1);
     });

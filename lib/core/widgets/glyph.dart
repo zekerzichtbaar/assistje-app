@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 part 'glyph_data.dart';
@@ -138,6 +139,36 @@ class Glyph extends StatelessWidget {
   /// Heeft deze tekening een bewegingsje?
   static bool canMove(GlyphName name) => _motion.containsKey(name);
 
+  /// Drawings with ink lines that lie outside the coloured part: a pole, a net,
+  /// a saucer. On a dark card nothing would be left of them.
+  static const _bareLines = {
+    GlyphName.flag,
+    GlyphName.goal,
+    GlyphName.coffee,
+    GlyphName.key,
+  };
+  static final _lit = <String, String>{};
+  static final _bareLine = RegExp(
+    '<path d="[^"]*" fill="none" stroke="#0c120d" stroke-width="([0-9.]+)"'
+    '(?! opacity)[^>]*></path>',
+  );
+
+  /// A light edge behind those lines, like the edge of a sticker. Behind and
+  /// not instead of: the same drawing can also be on a yellow or white sticker.
+  static String _withLight(String svg) {
+    final light = [
+      for (final line in _bareLine.allMatches(svg))
+        line[0]!
+            .replaceFirst('stroke="#0c120d"', 'stroke="#f3f6ee"')
+            .replaceFirst(
+              'stroke-width="${line[1]}"',
+              'stroke-width="${double.parse(line[1]!) + 1.8}"',
+            ),
+    ].join();
+    final start = svg.indexOf('>') + 1;
+    return svg.replaceRange(start, start, light);
+  }
+
   static String _hex(Color c) =>
       '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
@@ -149,7 +180,12 @@ class Glyph extends StatelessWidget {
   ) {
     // Op kleine maten een iets stevigere lijn, net als op het web.
     final small = size <= 18;
-    if (tone == GlyphTone.color) return (small ? _colorSmall : _color)[name]!;
+    if (tone == GlyphTone.color) {
+      final svg = (small ? _colorSmall : _color)[name]!;
+      return AssistjeDesign.of(context).dark && _bareLines.contains(name)
+          ? _lit[svg] ??= _withLight(svg)
+          : svg;
+    }
     final t = AssistjeTokens.of(context);
     return (small ? _quietSmall : _quiet)[name]!
         .replaceAll('{paper}', _hex(t.surface))

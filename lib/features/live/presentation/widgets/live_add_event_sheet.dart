@@ -629,7 +629,7 @@ class _PlayerList extends StatelessWidget {
         (l10n.livePlayers, without(pickers.players)),
     ];
 
-    LiveOption option(String label, int? id, Key key) => (
+    OptionRow option(String label, int? id, Key key) => OptionRow(
       key: key,
       label: label,
       selected: id == current,
@@ -637,12 +637,12 @@ class _PlayerList extends StatelessWidget {
     );
     final boards = [
       if (noneLabel case final none?)
-        LiveOptionGroup(
+        OptionCard(
           options: [option(none, null, const ValueKey('live-player-none'))],
         ),
       for (final (label, players) in groups)
         if (players.isNotEmpty)
-          LiveOptionGroup(
+          OptionCard(
             title: label,
             options: [
               for (final p in players)

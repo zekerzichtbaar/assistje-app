@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../event/presentation/widgets/event_sticker.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
 
 /// De tekst bij een mislukte aanroep: Laravels `message` als die er is (ook
@@ -64,13 +62,14 @@ Future<bool> confirmSchedule(
 
 /// Label boven een veld. Smalle hoofdletters in inkt ([SettingsFieldLabel]).
 class ScheduleFieldLabel extends StatelessWidget {
-  const ScheduleFieldLabel(this.text, {super.key});
+  const ScheduleFieldLabel(this.text, {super.key, this.field});
 
   final String text;
+  final Widget? field;
 
   @override
   Widget build(BuildContext context) {
-    return SettingsFieldLabel(text);
+    return SettingsFieldLabel(text, field: field);
   }
 }
 
@@ -120,72 +119,24 @@ class SchedulePickerField extends StatelessWidget {
       ? ValueKey('${(key! as ValueKey<String>).value}-clear')
       : null;
 
-  Widget _board(AssistjeTokens t) {
-    final value = this.value;
-    final clear = value == null ? null : onClear;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ScheduleFieldLabel(label),
-        Semantics(
-          button: true,
-          enabled: onTap != null,
-          label: label,
-          value: value,
-          child: EventChoiceSticker(
-            onTap: onTap,
-            // Zo hoog als een tekstveld ernaast.
-            constraints: const BoxConstraints(minHeight: 50),
-            padding: EdgeInsets.fromLTRB(12, 0, clear != null ? 0 : 12, 0),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: t.ink),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                        value ?? placeholder,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.25,
-                          fontWeight: FontWeight.w600,
-                          color: value == null ? t.muted : t.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (clear != null)
-                  IconButton(
-                    key: _clearKey,
-                    tooltip: clearLabel,
-                    style: IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: clear,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 44,
-                      height: 44,
-                    ),
-                    padding: EdgeInsets.zero,
-                    icon: Icon(PhosphorIconsBold.x, size: 14, color: t.ink),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        ScheduleFieldError(error),
-      ],
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return _board(t);
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ExcludeSemantics(child: ScheduleFieldLabel(label)),
+      AppPickerField(
+        label: label,
+        icon: icon,
+        value: value,
+        placeholder: placeholder,
+        onTap: onTap,
+        onClear: onClear,
+        clearLabel: clearLabel,
+        clearKey: _clearKey,
+      ),
+      ScheduleFieldError(error),
+    ],
+  );
 }
 
 /// Eén knop in een [ScheduleSegmented].

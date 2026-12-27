@@ -135,7 +135,20 @@ void main() {
 
   test('ingelogd terwijl /me laadt of faalt → start', () {
     expect(
+      redirect(AuthStatus.signedIn, const AsyncLoading(), AppRoutes.home),
+      AppRoutes.splash,
+    );
+    // Just logged in: the button keeps spinning, no empty screen in between.
+    expect(
       redirect(AuthStatus.signedIn, const AsyncLoading(), AppRoutes.loginCode),
+      isNull,
+    );
+    expect(
+      redirect(
+        AuthStatus.signedIn,
+        AsyncError<Me?>(Exception('x'), StackTrace.empty),
+        AppRoutes.loginCode,
+      ),
       AppRoutes.splash,
     );
     expect(
@@ -222,6 +235,7 @@ void main() {
     expect(AppRoutes.isPublic('/meedoen/abc'), isTrue);
     expect(AppRoutes.isPublic('/meedoen/abc/bevestig/xyz?role=player'), isTrue);
     expect(AppRoutes.isPublic('/register/invite/abc'), isTrue);
+    expect(AppRoutes.isPublic(AppRoutes.pasteLink), isTrue);
     expect(AppRoutes.isPublic('/meedoen'), isFalse);
     expect(AppRoutes.isPublic('/meedoen/abc/iets'), isFalse);
     expect(AppRoutes.isPublic('/register/invite'), isFalse);

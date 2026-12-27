@@ -93,12 +93,8 @@ class SettingsSection extends StatelessWidget {
   final Widget? trailing;
 
   /// De kop: cond 14 in inkt (`h2.cond` op het bord Profiel).
-  static TextStyle boardTitleStyle(BuildContext context) => DesignType.cond(
-    fontSize: 14,
-    color: AssistjeTokens.of(context).ink,
-    height: 1,
-    letterSpacing: 14 * 0.06,
-  );
+  static TextStyle boardTitleStyle(BuildContext context) =>
+      SectionLabel.style(AssistjeTokens.of(context).ink);
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +109,7 @@ class SettingsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Semantics(
+                  container: true,
                   header: true,
                   child: Text(
                     title.toUpperCase(),
@@ -185,10 +182,16 @@ class SettingsDaan extends StatelessWidget {
 /// Een labeltje: cond 11 in hoofdletters, inkrand, 1/7, zoals de pil van de
 /// Boetepot. Alleen informatie, dus geen schaduw.
 class SettingsTag extends StatelessWidget {
-  const SettingsTag(this.label, {super.key, this.fill = Colors.white});
+  const SettingsTag(
+    this.label, {
+    super.key,
+    this.fill = Colors.white,
+    this.ink = AssistjeDesign.ink,
+  });
 
   final String label;
   final Color fill;
+  final Color ink;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -206,7 +209,7 @@ class SettingsTag extends StatelessWidget {
       maxLines: 1,
       style: DesignType.cond(
         fontSize: 11,
-        color: AssistjeDesign.ink,
+        color: ink,
         height: 1.2,
         letterSpacing: 11 * 0.06,
       ),
@@ -241,6 +244,7 @@ class SettingsToggleRow extends StatelessWidget {
 
   Widget _board(AssistjeTokens t) {
     final subtitle = this.subtitle;
+    final onChanged = this.onChanged;
     // Eén knoop voor VoiceOver: de schakelaar krijgt titel + uitleg als label.
     final row = MergeSemantics(
       child: Row(
@@ -265,19 +269,27 @@ class SettingsToggleRow extends StatelessWidget {
         ],
       ),
     );
-    if (!inset) return Padding(padding: SettingsRow.boardPadding, child: row);
-    return Container(
-      key: const ValueKey('settings-toggle-inset'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: BoxDecoration(
-        color: t.raised,
-        borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-        border: Border.all(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
+    Widget tappable(Widget child) => SwitchRowTap(
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      child: child,
+    );
+    if (!inset) {
+      return tappable(Padding(padding: SettingsRow.boardPadding, child: row));
+    }
+    return tappable(
+      Container(
+        key: const ValueKey('settings-toggle-inset'),
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: t.raised,
+          borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+          border: Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
         ),
+        child: row,
       ),
-      child: row,
     );
   }
 
@@ -435,8 +447,12 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white,
-        border: Border.all(color: ink, width: AssistjeDesign.stickerBorder),
+        // Empty while not chosen: a white dot looks switched on in dark.
+        color: selected ? Colors.white : null,
+        border: Border.all(
+          color: selected ? ink : AssistjeTokens.of(context).ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
       ),
       alignment: Alignment.center,
       child: selected
@@ -455,7 +471,7 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
     return Semantics(
       button: true,
       selected: selected,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         onTapDown: lifted ? (_) => _press(true) : null,
@@ -532,9 +548,13 @@ class _SettingsOptionTileState extends State<SettingsOptionTile> {
 /// Een label boven een invoerveld, 6 erboven. Smalle hoofdletters van 12 in
 /// inkt (zoals de velden op het bord Profiel).
 class SettingsFieldLabel extends StatelessWidget {
-  const SettingsFieldLabel(this.text, {super.key});
+  const SettingsFieldLabel(this.text, {super.key, this.field});
 
   final String text;
+
+  /// The field this label belongs to: it comes right below, and a screen reader
+  /// hears [text] there ([NamedField]). `null` = a loose heading.
+  final Widget? field;
 
   /// De letter van het label.
   static TextStyle boardStyle(BuildContext context) => DesignType.cond(
@@ -546,10 +566,13 @@ class SettingsFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final title = Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(text.toUpperCase(), style: boardStyle(context)),
     );
+    final field = this.field;
+    if (field == null) return title;
+    return NamedField(name: text, title: title, field: field);
   }
 }
 
@@ -588,6 +611,7 @@ class SettingsHint extends StatelessWidget {
 class NumberPicker extends StatefulWidget {
   const NumberPicker({
     super.key,
+    required this.label,
     required this.value,
     required this.presets,
     required this.max,
@@ -598,6 +622,8 @@ class NumberPicker extends StatefulWidget {
     this.min = 1,
   });
 
+  /// What the number is about; a screen reader says it at the free field.
+  final String label;
   final int value;
   final List<int> presets;
   final int min;
@@ -662,28 +688,41 @@ class _NumberPickerState extends State<NumberPicker> {
             selected: widget.value == h,
             onTap: enabled ? () => widget.onChanged!(h) : null,
           ),
-        Text(l10n.settingsOr, style: TextStyle(fontSize: 14, color: t.muted)),
-        SizedBox(
-          width: 72,
-          child: TextField(
-            key: ValueKey('${widget.keyPrefix}-custom'),
-            controller: _custom,
-            enabled: enabled,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            textAlign: TextAlign.center,
-            decoration: const InputDecoration(
-              isDense: true,
-              border: OutlineInputBorder(),
+        // "of 45 min" stays together on one line.
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              l10n.settingsOr,
+              style: TextStyle(fontSize: 14, color: t.muted),
             ),
-            onSubmitted: _submitCustom,
-            onTapOutside: (_) {
-              FocusManager.instance.primaryFocus?.unfocus();
-              _submitCustom(_custom.text);
-            },
-          ),
+            SizedBox(
+              width: 72,
+              child: Semantics(
+                label: widget.label,
+                child: TextField(
+                  key: ValueKey('${widget.keyPrefix}-custom'),
+                  controller: _custom,
+                  enabled: enabled,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  textAlign: TextAlign.center,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  onSubmitted: _submitCustom,
+                  onTapOutside: (_) {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    _submitCustom(_custom.text);
+                  },
+                ),
+              ),
+            ),
+            Text(widget.unit, style: TextStyle(fontSize: 14, color: t.muted)),
+          ],
         ),
-        Text(widget.unit, style: TextStyle(fontSize: 14, color: t.muted)),
       ],
     );
   }

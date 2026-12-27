@@ -18,11 +18,13 @@ class StickerDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsetsDirectional.only(start: indent, end: endIndent),
-      child: const SizedBox(
-        key: ValueKey('sticker-divider'),
+      child: SizedBox(
+        key: const ValueKey('sticker-divider'),
         height: thickness,
         width: double.infinity,
-        child: CustomPaint(painter: DashedLinePainter()),
+        child: CustomPaint(
+          painter: DashedLinePainter(color: AssistjeDesign.of(context).dashes),
+        ),
       ),
     );
   }
@@ -30,11 +32,7 @@ class StickerDivider extends StatelessWidget {
 
 /// Streepjes van 6 met gaten van 4, zoals een CSS-`dashed` rand van 2.
 class DashedLinePainter extends CustomPainter {
-  const DashedLinePainter({
-    this.color = AssistjeDesign.dashedLine,
-    this.dash = 6,
-    this.gap = 4,
-  });
+  const DashedLinePainter({required this.color, this.dash = 6, this.gap = 4});
 
   final Color color;
   final double dash;

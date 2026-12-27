@@ -1861,13 +1861,7 @@ class B4BirthdayRow extends StatelessWidget {
                     name: b.name,
                     imageUrl: b.avatarUrl,
                     size: 36,
-                    ring: AssistjeDesign.ink,
-                    ringWidth: AssistjeDesign.stickerBorder,
                     background: Colors.white,
-                    initialsStyle: DesignType.wide(
-                      fontSize: 12,
-                      color: AssistjeDesign.ink,
-                    ),
                   ),
                 ),
               ],

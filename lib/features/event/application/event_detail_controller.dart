@@ -65,8 +65,20 @@ class EventDetailController extends AsyncNotifier<EventDetail> {
     ref.watch(authControllerProvider);
     // Terugkomen toont meteen de vorige stand en ververst stil.
     ref.cacheFor(kScreenCacheDuration);
-    return ref.watch(eventRepositoryProvider).fetch(teamId, eventId);
+    ref.refreshOnAppResume();
+    // Whichever way you got here, the agenda catches up when you go back.
+    final opened = ref.read(openedEventTeamsProvider)..add(teamId);
+    ref.onResume(() => opened.add(teamId));
+    final answers = _answers;
+    final event = await ref
+        .watch(eventRepositoryProvider)
+        .fetch(teamId, eventId);
+    // You answered in the meantime: keep that, [rsvp] refreshes afterwards.
+    return answers == _answers ? event : _current ?? event;
   }
+
+  /// Counts your answers, so a fetch from before one never undoes it.
+  int _answers = 0;
 
   /// Opnieuw laden. Met data in beeld blijft die staan bij een fout; de
   /// fout komt terug zodat het scherm hem kan melden.
@@ -81,7 +93,9 @@ class EventDetailController extends AsyncNotifier<EventDetail> {
       }
     }
     try {
-      _set(await _repository.fetch(teamId, eventId));
+      final answers = _answers;
+      final event = await _repository.fetch(teamId, eventId);
+      if (answers == _answers) _set(event);
       return null;
     } on Object catch (error) {
       return error;
@@ -96,13 +110,13 @@ class EventDetailController extends AsyncNotifier<EventDetail> {
     if (ref.mounted) state = AsyncData(event);
   }
 
-  /// Je eigen antwoord na een tik op [option] (nogmaals op je eigen antwoord
-  /// = terug naar openstaand).
+  /// Je eigen antwoord na een tik op [status]. Tikken op het antwoord dat er
+  /// al staat doet niets, ook niet tijdens het opslaan.
   ///
   /// [askReasonFirst]: het team heeft `absence_reason` aan, dus bij afwezig
   /// of kijken eerst een reden vragen (zonder iets te versturen).
   Future<RsvpOutcome> rsvp(
-    AttendanceStatus option, {
+    AttendanceStatus status, {
     String? reason,
     bool askReasonFirst = false,
   }) async {
@@ -112,11 +126,12 @@ class EventDetailController extends AsyncNotifier<EventDetail> {
       return const RsvpFailed(ForbiddenException());
     }
 
-    final status = nextRsvpStatus(option, before.myStatus);
+    if (status == before.myStatus) return const RsvpUnchanged();
     if (askReasonFirst && reason == null && status.needsReason) {
-      return RsvpNeedsReason(option, status);
+      return RsvpNeedsReason(status);
     }
 
+    _answers++;
     _set(applyOwnRsvpToDetail(before, status, reason: reason));
     try {
       await ref
@@ -131,20 +146,19 @@ class EventDetailController extends AsyncNotifier<EventDetail> {
       _set(before);
       final reasonError = error.fieldError('reason');
       if (reasonError != null && status.needsReason) {
-        return RsvpNeedsReason(option, status, message: reasonError);
+        return RsvpNeedsReason(status, message: reasonError);
       }
       return RsvpFailed(error);
     } on Object catch (error) {
       _set(before);
       return RsvpFailed(error);
+    } finally {
+      // De echte tellers (stil: lukt dat niet, dan blijft staan wat er stond).
+      if (ref.mounted) unawaited(refresh());
     }
 
-    // De agenda laat dit antwoord ook meteen zien, en het detail haalt de
-    // echte tellers op (stil: lukt dat niet, dan blijft de optimistische stand).
-    if (ref.mounted) {
-      ref.invalidate(agendaControllerProvider(teamId));
-      unawaited(refresh());
-    }
+    // De agenda laat dit antwoord ook meteen zien.
+    if (ref.mounted) ref.invalidate(agendaControllerProvider(teamId));
     return RsvpSaved(status);
   }
 

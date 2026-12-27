@@ -125,6 +125,8 @@ void main() {
       });
       expect(find.byType(CupertinoDatePicker), findsOneWidget);
       expect(find.byType(DatePickerDialog), findsNothing);
+      // 31 December 2025 is a Wednesday.
+      expect(find.textContaining('wo 31'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('picker-done')));
       await tester.pumpAndSettle();

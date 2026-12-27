@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'assistje_design.dart';
+import 'team_color.dart';
 
 /// De Assistje-designtokens als [ThemeExtension].
 ///
@@ -103,6 +104,11 @@ class AssistjeTokens extends ThemeExtension<AssistjeTokens> {
   /// Teamkleur (`--color-primary`) en de tekstkleur erop.
   final Color primary;
   final Color primaryContrast;
+
+  /// The club colour as text or icon on our own surfaces, dark or light
+  /// enough to read. [primary] itself is for fills.
+  Color get primaryText =>
+      TeamColor.readableOn(primary, [surface, sunken, raised]);
 
   /// Vlakken, van ver naar dichtbij.
   final Color surface;

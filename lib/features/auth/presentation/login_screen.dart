@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,31 +13,19 @@ import 'widgets/door_board.dart';
 
 final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-/// "Ik heb een teamlink": op iOS komt de app na het installeren niet vanzelf
-/// bij de teamlink uit, dus zette /meedoen hem op het klembord. iOS vraagt
-/// hierbij zelf of plakken mag; daarom pas na een tik, nooit vanzelf.
-/// Geeft het token van de teamlink, of `null` als er geen op het klembord
-/// staat.
-Future<String?> teamLinkFromClipboard() async {
-  String? text;
-  try {
-    text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-  } on PlatformException {
-    text = null;
-  }
-  return teamLinkToken(text);
-}
-
 /// Stap 1: e-mailadres → inlogmail met code.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({this.email = '', super.key});
+
+  /// Back from the code screen: the address you typed.
+  final String email;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.email);
   bool _busy = false;
   String? _error;
 
@@ -60,17 +47,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (prefs.getBool(_referrerJoinUsedKey) ?? false) return;
     await prefs.setBool(_referrerJoinUsedKey, true);
     if (mounted) context.go(AppRoutes.joinLink(token));
-  }
-
-  Future<void> _pasteTeamLink() async {
-    final l10n = AppLocalizations.of(context);
-    final token = await teamLinkFromClipboard();
-    if (!mounted) return;
-    if (token == null) {
-      setState(() => _error = l10n.loginTeamLinkMissing);
-      return;
-    }
-    context.go(AppRoutes.joinLink(token));
   }
 
   @override
@@ -99,9 +75,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _error = requestErrorText(l10n, error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      // Only here: on success the button keeps spinning until the code screen
+      // covers it.
+      setState(() {
+        _busy = false;
+        _error = requestErrorText(l10n, error);
+      });
     }
   }
 
@@ -111,63 +90,70 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final error = _error;
     return DoorBoardScaffold(
       hero: const DoorBoardHero(),
-      card: AutofillGroup(
-        child: DoorBoardCard(
-          children: [
-            DoorBoardHeading(title: l10n.loginHeadline),
-            // Daan loodst je erdoorheen; na een verlopen sessie vertelt hij
-            // eerst waarom je hier weer staat.
-            if (ref.watch(sessionExpiredProvider))
-              DoorBoardNote(
-                key: const Key('login-session-expired'),
-                text: l10n.loginSessionExpired,
-              )
-            else
-              DoorBoardNote(
-                key: const Key('login-intro'),
-                text: l10n.loginIntro,
+      // No AutofillGroup: it finishes autofill when this screen is disposed,
+      // which is after the code field got focus. iOS then drops that focus.
+      card: DoorBoardCard(
+        children: [
+          DoorBoardHeading(title: l10n.loginHeadline),
+          // Daan loodst je erdoorheen; na een verlopen sessie vertelt hij
+          // eerst waarom je hier weer staat.
+          if (ref.watch(sessionExpiredProvider))
+            DoorBoardNote(
+              key: const Key('login-session-expired'),
+              text: l10n.loginSessionExpired,
+            )
+          else
+            DoorBoardNote(key: const Key('login-intro'), text: l10n.loginIntro),
+          DoorBoardField(
+            label: l10n.loginEmailLabel,
+            field: TextField(
+              key: const Key('login-email'),
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              textInputAction: TextInputAction.send,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              onSubmitted: (_) => _submit(),
+              style: doorBoardInputStyle,
+              cursorColor: AssistjeDesign.ink,
+              textAlignVertical: TextAlignVertical.center,
+              // De knop onder het veld blijft boven het toetsenbord.
+              scrollPadding: EdgeInsets.fromLTRB(
+                20,
+                56,
+                20,
+                doorBoardButtonRoom(context),
               ),
-            DoorBoardField(
-              label: l10n.loginEmailLabel,
-              field: TextField(
-                key: const Key('login-email'),
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _submit(),
-                style: doorBoardInputStyle,
-                cursorColor: AssistjeDesign.ink,
-                textAlignVertical: TextAlignVertical.center,
-                // De knop onder het veld blijft boven het toetsenbord.
-                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
-                decoration: doorBoardInputDecoration(hint: l10n.loginEmailHint),
+              decoration: doorBoardInputDecoration(hint: l10n.loginEmailHint),
+            ),
+          ),
+          if (error != null) DoorBoardNote(text: error, error: true),
+          DoorBoardButton(
+            label: l10n.loginSendCode,
+            busy: _busy,
+            onPressed: _submit,
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DoorBoardLink(
+                key: const Key('login-signup'),
+                label: l10n.signupEntryLogin,
+                onPressed: _busy ? null : () => context.go(AppRoutes.signup),
               ),
-            ),
-            if (error != null) DoorBoardNote(text: error, error: true),
-            DoorBoardButton(
-              label: l10n.loginSendCode,
-              busy: _busy,
-              onPressed: _submit,
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DoorBoardLink(
-                  key: const Key('login-signup'),
-                  label: l10n.signupEntryLogin,
-                  onPressed: _busy ? null : () => context.go(AppRoutes.signup),
-                ),
-                DoorBoardLink(
-                  key: const Key('login-teamlink'),
-                  label: l10n.loginTeamLink,
-                  onPressed: _busy ? null : _pasteTeamLink,
-                ),
-              ],
-            ),
-          ],
-        ),
+              DoorBoardLink(
+                key: const Key('login-teamlink'),
+                label: l10n.loginTeamLink,
+                onPressed: _busy
+                    ? null
+                    : () => context.push(AppRoutes.pasteLink),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

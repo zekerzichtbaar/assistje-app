@@ -187,40 +187,12 @@ class PlayerDot extends StatelessWidget {
             ),
           ),
           if (number != null)
-            Positioned(left: 0, top: 0, child: _NumberPill(number: number)),
+            Positioned(left: 0, top: 0, child: ShirtBadge(number: number)),
           ...badges,
         ],
       ),
     );
   }
-}
-
-/// Het rugnummer: zwart pilletje van 20 met witte smalle cijfers.
-class _NumberPill extends StatelessWidget {
-  const _NumberPill({required this.number});
-
-  final int number;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 20,
-    constraints: const BoxConstraints(minWidth: 20),
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: AssistjeDesign.ink,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-    ),
-    child: Text(
-      '$number',
-      style: DesignType.cond(
-        fontSize: 11,
-        color: Colors.white,
-        height: 1,
-        letterSpacing: 0,
-      ),
-    ),
-  );
 }
 
 /// Het naamplaatje onder een [PlayerDot]: witte pil met inkrand en smalle
@@ -247,7 +219,7 @@ class NamePill extends StatelessWidget {
     ),
     child: Text(
       name.toUpperCase(),
-      maxLines: 1,
+      maxLines: fitLines(context),
       overflow: TextOverflow.ellipsis,
       style: DesignType.cond(
         fontSize: 11,
@@ -257,38 +229,6 @@ class NamePill extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Rond rugnummer-label (linksboven op een kaart).
-class ShirtBadge extends StatelessWidget {
-  const ShirtBadge({super.key, required this.number, this.size = 20});
-
-  final int number;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    // Een stickertje met inkrand, zoals de labels op het veld.
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: AssistjeDesign.ink, width: 1.5),
-      ),
-      child: Text(
-        '$number',
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: AssistjeDesign.ink,
-          height: 1,
-        ),
-      ),
-    );
-  }
 }
 
 /// Korte namen voor op het veld en de bank: de voornaam, en bij twee

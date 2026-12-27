@@ -28,6 +28,7 @@ import 'package:assistje/features/stats/presentation/stats_screen.dart';
 import 'package:assistje/features/team/presentation/team_screen.dart';
 import 'package:assistje/features/teamlink/presentation/teamlink_screen.dart';
 import 'package:assistje/features/wheel/presentation/wheel_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
@@ -130,5 +131,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.home, reason: path);
     }
+  });
+
+  testWidgets('an unknown link gets a Dutch page with a way out', (
+    tester,
+  ) async {
+    final (container, _) = await pumpSignedIn(
+      tester,
+      teams: [ApiFixtures.membership()],
+    );
+    final router = container.read(routerProvider)..go('/bestaat-niet');
+    await tester.pumpAndSettle();
+    expect(find.text('Deze link ken ik niet'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('unknown-link-home')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/agenda');
   });
 }

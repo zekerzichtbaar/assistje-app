@@ -87,13 +87,13 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
       title: l10n.liveShootoutShooter,
       scrollable: true,
       builder: (sheetContext) {
-        LiveOption option(String label, int? id, Key key) => (
+        OptionRow option(String label, int? id, Key key) => OptionRow(
           key: key,
           label: label,
           selected: id == _shooter,
           onTap: () => Navigator.of(sheetContext).pop((id: id)),
         );
-        return LiveOptionGroup(
+        return OptionCard(
           key: const ValueKey('live-shooter-list'),
           options: [
             option(l10n.liveNone, null, const ValueKey('live-shooter-none')),

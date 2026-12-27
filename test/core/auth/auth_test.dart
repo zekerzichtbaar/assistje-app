@@ -140,6 +140,26 @@ void main() {
       expect(request.authorization, 'Bearer 12|abc');
       expect(backend.tokens.token, isNull);
     });
+
+    test('een trage uitlog raakt niet aan wie intussen inlogde', () async {
+      final container = await start(token: '12|oud');
+      backend.http
+        ..on('POST /auth/logout', 204)
+        ..delay = const Duration(milliseconds: 50);
+      final repository = container.read(authRepositoryProvider);
+
+      final logout = repository.logout();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(backend.tokens.token, isNull);
+      await repository.adoptToken('41|nieuw');
+      await logout;
+
+      expect(backend.tokens.token, '41|nieuw');
+      expect(
+        backend.http.requestsTo('POST /auth/logout').single.authorization,
+        'Bearer 12|oud',
+      );
+    });
   });
 
   group('AuthController', () {

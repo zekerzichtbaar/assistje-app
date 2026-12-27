@@ -37,6 +37,7 @@ class StickerBar extends StatelessWidget {
     this.height = 12,
     this.track,
     this.edge,
+    this.from = 0,
   });
 
   /// De vlakken van links naar rechts: (fractie 0..1, kleur). Samen ≤ 1.
@@ -48,6 +49,9 @@ class StickerBar extends StatelessWidget {
 
   /// De rand; standaard inkt.
   final Color? edge;
+
+  /// Where the growing starts, as a share of the final value (0 = empty).
+  final double from;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +78,7 @@ class StickerBar extends StatelessWidget {
       child: still
           ? paint(1)
           : TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
+              tween: Tween(begin: from, end: 1),
               duration: const Duration(milliseconds: 650),
               curve: Curves.easeOutCubic,
               builder: (context, f, _) => paint(f),

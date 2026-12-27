@@ -17,6 +17,7 @@ _TeamMembership _$TeamMembershipFromJson(
         unknownValue: TeamRole.unknown,
       ) ??
       TeamRole.player,
+  playerName: json['player_name'] as String?,
   abilities:
       (json['abilities'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const <String>[],
@@ -29,6 +30,7 @@ _TeamMembership _$TeamMembershipFromJson(
   hasPoule: json['has_poule'] as bool? ?? false,
   hasDuties: json['has_duties'] as bool? ?? false,
   onboardingOpen: json['onboarding_open'] as bool? ?? false,
+  onlyTrainer: json['only_trainer'] as bool? ?? false,
   unreadNotificationsCount:
       (json['unread_notifications_count'] as num?)?.toInt() ?? 0,
 );
@@ -37,12 +39,14 @@ Map<String, dynamic> _$TeamMembershipToJson(_TeamMembership instance) =>
     <String, dynamic>{
       'team': instance.team.toJson(),
       'role': _$TeamRoleEnumMap[instance.role]!,
+      'player_name': instance.playerName,
       'abilities': instance.abilities,
       'features': instance.features,
       'sport': instance.sport,
       'has_poule': instance.hasPoule,
       'has_duties': instance.hasDuties,
       'onboarding_open': instance.onboardingOpen,
+      'only_trainer': instance.onlyTrainer,
       'unread_notifications_count': instance.unreadNotificationsCount,
     };
 

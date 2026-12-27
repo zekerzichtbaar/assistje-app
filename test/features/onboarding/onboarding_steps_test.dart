@@ -1,4 +1,5 @@
 import 'package:assistje/core/api/api_client.dart';
+import 'package:assistje/core/api/cache_for.dart';
 import 'package:assistje/core/push/device_repository.dart';
 import 'package:assistje/core/push/local_notifier.dart';
 import 'package:assistje/core/push/push_messaging.dart';
@@ -6,8 +7,11 @@ import 'package:assistje/core/push/push_prompt.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/app_buttons.dart';
 import 'package:assistje/core/widgets/daan_bubble.dart';
+import 'package:assistje/features/onboarding/application/onboarding_controller.dart';
 import 'package:assistje/features/player_management/application/share_service.dart';
+import 'package:assistje/features/schedule/application/schedule_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,9 +42,14 @@ class _FakeShare extends ShareService {
   final shared = <({String text, String? subject})>[];
   final copied = <String>[];
 
+  /// `false`: the share menu was closed without choosing anything.
+  bool chosen = true;
+
   @override
-  Future<void> share(String text, {String? subject, Rect? origin}) async =>
-      shared.add((text: text, subject: subject));
+  Future<bool> share(String text, {String? subject, Rect? origin}) async {
+    shared.add((text: text, subject: subject));
+    return chosen;
+  }
 
   @override
   Future<void> copy(String text) async => copied.add(text);
@@ -67,6 +76,7 @@ Future<_App> _open(
   Map<String, dynamic>? teamLink,
   FakePushMessaging? push,
   Map<String, dynamic>? membership,
+  Map<String, Object> prefs = const {},
   void Function(FakeHttpAdapter http)? setup,
   Finder? until,
 }) async {
@@ -79,6 +89,7 @@ Future<_App> _open(
       membership ??
           ApiFixtures.membership(role: 'trainer', onboardingOpen: true),
     ],
+    prefs: prefs,
     overrides: [
       shareServiceProvider.overrideWithValue(share),
       pushMessagingProvider.overrideWithValue(messaging),
@@ -140,8 +151,23 @@ Future<void> _tapInSheet(WidgetTester tester, String key) async {
 }
 
 void main() {
+  testWidgets('een wedstrijd erbij: de stap is meteen af', (tester) async {
+    final app = await _open(tester, checklist: _scheduleStep());
+    app.http
+      ..on('DELETE /teams/3/schedule/412', 204)
+      ..on(_show, 200, OnboardingFixtures.checklist());
+    expect(find.text('EERSTE STAPPEN · 1 VAN 3'), findsOneWidget);
+
+    // Any write to the schedule counts; deleting is the shortest one.
+    final done = app.container.read(scheduleWriterProvider).delete(3, 412);
+    await tester.pumpAndSettle();
+    expect(await done, isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('EERSTE STAPPEN · 2 VAN 3'), findsOneWidget);
+  });
+
   group('stap 1: team uitnodigen', () {
-    testWidgets('Daan zegt wat de bedoeling is; Deel in WhatsApp, Kopieer en '
+    testWidgets('Daan zegt wat de bedoeling is; Deel de link, Kopieer en '
         'QR staan in de stap, zonder knop naar een ander scherm', (
       tester,
     ) async {
@@ -155,8 +181,8 @@ void main() {
       expect(daan.text, startsWith('Hoi, ik ben Daan.'));
       final step = _key('onboarding-step-team');
       for (final (key, label) in [
-        ('onboarding-invite-share', 'Deel in WhatsApp'),
-        ('onboarding-invite-copy', 'Kopieer'),
+        ('onboarding-invite-share', 'Link delen'),
+        ('onboarding-invite-copy', 'Kopiëren'),
         ('onboarding-invite-qr', 'QR-code'),
       ]) {
         expect(find.descendant(of: step, matching: _key(key)), findsOneWidget);
@@ -168,7 +194,7 @@ void main() {
       expect(_key('onboarding-step-team-cta'), findsNothing);
     });
 
-    testWidgets('"Deel in WhatsApp" deelt het teamlinkbericht met de link', (
+    testWidgets('"Link delen" deelt het teamlinkbericht met de link', (
       tester,
     ) async {
       final app = await _open(
@@ -265,6 +291,144 @@ void main() {
       await _tap(tester, _key('onboarding-invite-retry'));
 
       expect(_key('onboarding-invite-active'), findsOneWidget);
+    });
+  });
+
+  group('after sharing (B-014)', () {
+    String daan(WidgetTester tester) =>
+        tester.widget<DaanBubble>(_key('onboarding-summary')).text!;
+
+    testWidgets('every open step has a button, also before sharing', (
+      tester,
+    ) async {
+      final app = await _open(
+        tester,
+        checklist: _teamStep(),
+        until: _key('onboarding-invite-active'),
+      );
+
+      for (final (step, button) in [
+        ('team', 'onboarding-invite-share'),
+        ('schedule', 'onboarding-schedule-link'),
+        ('attendance', 'onboarding-step-attendance-cta'),
+      ]) {
+        expect(
+          find.descendant(
+            of: _key('onboarding-step-$step'),
+            matching: _key(button),
+          ),
+          findsOneWidget,
+          reason: step,
+        );
+      }
+      // One button stands out: the step to do first.
+      expect(find.byType(PrimaryButton), findsOneWidget);
+
+      await _tap(tester, _key('onboarding-step-attendance-cta'));
+      expect(app.location, AppRoutes.agenda);
+    });
+
+    testWidgets('sharing worked: the step says so and the matches are next', (
+      tester,
+    ) async {
+      final app = await _open(
+        tester,
+        checklist: _teamStep(),
+        push: FakePushMessaging(),
+        until: _key('onboarding-invite-active'),
+      );
+      expect(_key('onboarding-step-team-waiting'), findsNothing);
+
+      await _tap(tester, _key('onboarding-invite-share'));
+
+      expect(
+        find.descendant(
+          of: _key('onboarding-step-team'),
+          matching: find.text('Gedeeld. Nu wachten op je spelers.'),
+        ),
+        findsOneWidget,
+      );
+      expect(daan(tester), startsWith('Nu de wedstrijden.'));
+      expect(
+        tester.widget(_key('onboarding-schedule-link')),
+        isA<PrimaryButton>(),
+      );
+      // Sharing again stays possible.
+      expect(
+        tester.widget(_key('onboarding-invite-share')),
+        isA<SecondaryButton>(),
+      );
+      expect(
+        app.container
+            .read(sharedPreferencesProvider)
+            .getBool(TeamLinkShared.key(7, 3)),
+        isTrue,
+      );
+    });
+
+    testWidgets('closing the share menu is not sharing', (tester) async {
+      final app = await _open(
+        tester,
+        checklist: _teamStep(),
+        until: _key('onboarding-invite-active'),
+      );
+      app.share.chosen = false;
+
+      await _tap(tester, _key('onboarding-invite-share'));
+
+      expect(find.text('Gedeeld. Nu wachten op je spelers.'), findsNothing);
+      expect(_key('push-prompt-sheet'), findsNothing);
+    });
+
+    testWidgets(
+      'still known after a restart; only waiting left: Daan says it',
+      (tester) async {
+        await _open(
+          tester,
+          checklist: OnboardingFixtures.checklist(
+            teamDone: false,
+            scheduleRequest: 'pending',
+            withMatch: false,
+          ),
+          prefs: {TeamLinkShared.key(7, 3): true},
+          until: _key('onboarding-invite-active'),
+        );
+        expect(daan(tester), 'Gedeeld. Nu wachten op je spelers.');
+      },
+    );
+
+    testWidgets('a new link still has to be shared', (tester) async {
+      await _open(
+        tester,
+        checklist: _teamStep(),
+        teamLink: PmFixtures.teamLink(state: 'revoked'),
+        prefs: {TeamLinkShared.key(7, 3): true},
+        setup: (http) => http.on(_create, 201, PmFixtures.teamLink()),
+        until: _key('onboarding-invite-revoked'),
+      );
+
+      await _tap(tester, _key('onboarding-invite-create'));
+
+      expect(find.text('Gedeeld. Nu wachten op je spelers.'), findsNothing);
+      expect(daan(tester), startsWith('Hoi, ik ben Daan.'));
+    });
+
+    testWidgets('back in the app after a while: the steps are up to date', (
+      tester,
+    ) async {
+      addTearDown(() => cacheClock = DateTime.now);
+      final app = await _open(
+        tester,
+        checklist: _teamStep(),
+        until: _key('onboarding-invite-active'),
+      );
+      app.http.on(_show, 200, _scheduleStep());
+
+      cacheClock = () => DateTime.now().add(const Duration(minutes: 5));
+      notifyAppResumed();
+      await tester.pumpAndSettle();
+
+      expect(_key('onboarding-step-team-done'), findsOneWidget);
     });
   });
 
@@ -420,6 +584,12 @@ void main() {
       );
 
       await _tap(tester, _key('onboarding-schedule-request'));
+      expect(find.text('Wij zetten het programma erin'), findsOneWidget);
+      await _tap(tester, _key('schedule-confirm-back'));
+      expect(app.http.requestsTo(_request), isEmpty);
+
+      await _tap(tester, _key('onboarding-schedule-request'));
+      await _tap(tester, _key('schedule-confirm-ok'));
 
       expect(app.http.requestsTo(_request), hasLength(1));
       expect(find.text(ScheduleImportFixtures.requestMessage), findsOneWidget);
@@ -443,6 +613,7 @@ void main() {
       );
 
       await _tap(tester, _key('onboarding-schedule-request'));
+      await _tap(tester, _key('schedule-confirm-ok'));
 
       expect(app.http.requestsTo(_request), hasLength(1));
       expect(

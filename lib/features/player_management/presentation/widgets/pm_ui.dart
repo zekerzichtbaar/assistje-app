@@ -203,12 +203,61 @@ bool looksLikeEmail(String value) =>
 /// Een veldlabel boven een invoerveld. Smalle hoofdletters van 12 in inkt, 6
 /// tot het veld ([SettingsFieldLabel]).
 class PmFieldLabel extends StatelessWidget {
-  const PmFieldLabel(this.text, {super.key});
+  const PmFieldLabel(this.text, {super.key, this.field});
 
   final String text;
+  final Widget? field;
 
   @override
   Widget build(BuildContext context) {
-    return SettingsFieldLabel(text);
+    return SettingsFieldLabel(text, field: field);
   }
+}
+
+/// Under the shirt number: who already wears the number in [shirt]. Only a
+/// heads-up, because two players may share a number.
+class ShirtTakenNote extends StatelessWidget {
+  const ShirtTakenNote({
+    super.key,
+    required this.shirt,
+    required this.players,
+    this.exceptId,
+  });
+
+  final TextEditingController shirt;
+  final List<ManagedPlayer> players;
+
+  /// The player being edited: their own number is not taken.
+  final int? exceptId;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: shirt,
+    builder: (context, value, _) {
+      final number = int.tryParse(value.text.trim());
+      final names = [
+        for (final p in players)
+          if (number != null && p.shirtNumber == number && p.id != exceptId)
+            p.name,
+      ];
+      if (names.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            AppLocalizations.of(
+              context,
+            ).pmShirtTaken('$number', names.join(', ')),
+            key: const ValueKey('pm-shirt-taken'),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: AssistjeTokens.of(context).ink,
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

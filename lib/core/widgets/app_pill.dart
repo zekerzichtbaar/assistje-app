@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_icon.dart';
 import 'glyph.dart';
+import 'tap_area.dart';
 
 /// Losse ronde chip met geselecteerd-staat (filters, keuzes).
 ///
@@ -37,7 +41,7 @@ class AppPill extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       selected: selected,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         // Het tikvlak is 44 pt hoog; de pil zelf blijft compact.
@@ -115,7 +119,12 @@ class AppTabPills<T> extends StatefulWidget {
     this.fullWidth = false,
     this.darkTrack = false,
     this.labelSize,
+    this.sidePadding = 16,
   });
+
+  /// Room left and right of a label in a row that scrolls. A [fullWidth] row
+  /// works out the room itself.
+  final double sidePadding;
 
   final List<AppTabPill<T>> tabs;
   final T selected;
@@ -187,6 +196,95 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
       );
     }
     if (next != _pill) setState(() => _pill = next);
+    // A row that scrolls: keep the chosen tab in sight.
+    final shown = index < 0 || index >= _keys.length
+        ? null
+        : _keys[index].currentContext;
+    if (shown != null && _shownIndex != index) {
+      final first = _shownIndex == null;
+      _shownIndex = index;
+      final position = Scrollable.maybeOf(
+        shown,
+        axis: Axis.horizontal,
+      )?.position;
+      if (position != null && position.maxScrollExtent > 0) {
+        unawaited(
+          position.ensureVisible(
+            shown.findRenderObject()!,
+            alignment: 0.5,
+            duration: first || MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : _slide,
+            curve: _glide,
+          ),
+        );
+      }
+    }
+  }
+
+  int? _shownIndex;
+
+  /// Narrowest room beside a label before the row starts to scroll.
+  static const double _minSide = 8;
+
+  /// The width per tab in [room], or `null` when all can be equally wide.
+  /// Labels never shrink or get cut off: uneven widths first, and when even
+  /// that does not fit the row scrolls ([scrolls]).
+  ({List<double>? widths, bool scrolls}) _fit(
+    BuildContext context,
+    double room,
+    TextStyle style,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double content(AppTabPill<T> tab) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: tab.label.toUpperCase(),
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width.ceilToDouble() + 1;
+      painter.dispose();
+      final icon = tab.icon;
+      if (icon == null) return width;
+      final drawn = (tab.glyph ?? glyphForIcon(icon)) != null;
+      return width + (drawn ? 24 : 16) + 6;
+    }
+
+    final contents = [for (final tab in widget.tabs) content(tab)];
+    final free = room - 4 * (contents.length - 1);
+    final widest = contents.fold(0.0, math.max) + 2 * _minSide;
+    if (widest * contents.length <= free) return (widths: null, scrolls: false);
+    final total = contents.fold(0.0, (sum, width) => sum + width);
+    final spare = (free - total) / (2 * contents.length);
+    var side = math.max(spare, _minSide);
+    if (spare < _minSide) {
+      // The row scrolls: pick the room so the edge cuts through a tab. An edge
+      // between two tabs would hide that there is more.
+      double cutAt(double side) {
+        var left = 0.0;
+        for (final width in contents) {
+          final tab = width + 2 * side;
+          if (left + tab > room) return (room - left) / tab;
+          left += tab + 4;
+        }
+        return 0;
+      }
+
+      for (var tried = _minSide; tried <= 24; tried++) {
+        final cut = cutAt(tried);
+        if (cut < 0.3 || cut > 0.8) continue;
+        side = tried;
+        break;
+      }
+    }
+    return (
+      widths: [for (final width in contents) width + 2 * side],
+      scrolls: spare < _minSide,
+    );
   }
 
   @override
@@ -194,6 +292,62 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
     _syncKeys();
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
 
+    final t = AssistjeTokens.of(context);
+    final labelSize = widget.labelSize ?? 14.0;
+    final labelStyle = DesignType.cond(
+      fontSize: labelSize,
+      color: t.ink,
+      height: 20 / labelSize,
+      letterSpacing: labelSize * 0.06,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+      ),
+      child: widget.fullWidth
+          // A fixed height: parents that ask how high this wants to be (a
+          // sliver filling the rest) cannot ask a LayoutBuilder.
+          ? SizedBox(
+              height:
+                  2 * _inset +
+                  math.max(
+                    40,
+                    12 +
+                        (MediaQuery.textScalerOf(context).scale(labelSize) *
+                                20 /
+                                labelSize)
+                            .ceilToDouble(),
+                  ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final fit = _fit(context, constraints.maxWidth, labelStyle);
+                  return _track(
+                    context,
+                    labelStyle,
+                    equal: fit.widths == null,
+                    widths: fit.widths,
+                    scrolls: fit.scrolls,
+                  );
+                },
+              ),
+            )
+          : _track(context, labelStyle, scrolls: true),
+    );
+  }
+
+  Widget _track(
+    BuildContext context,
+    TextStyle labelStyle, {
+    required bool scrolls,
+    bool equal = false,
+    List<double>? widths,
+  }) {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -211,8 +365,6 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
       color: AssistjeDesign.ink,
       width: AssistjeDesign.stickerBorder,
     );
-    final labelSize = widget.labelSize ?? 14.0;
-
     Widget item(int index) {
       final tab = widget.tabs[index];
       final active = tab.value == widget.selected;
@@ -224,17 +376,12 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
           final label = Text(
             tab.label.toUpperCase(),
             maxLines: 1,
-            style: DesignType.cond(
-              fontSize: labelSize,
-              color: fg,
-              height: 20 / labelSize,
-              letterSpacing: labelSize * 0.06,
-            ),
+            style: labelStyle.copyWith(color: fg),
           );
           final pill = Semantics(
             button: true,
             selected: active,
-            child: GestureDetector(
+            child: TapArea(
               key: _keys[index],
               behavior: HitTestBehavior.opaque,
               onTap: () => widget.onChanged(tab.value),
@@ -245,8 +392,9 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                   // 40 (`.seg button`).
                   constraints: const BoxConstraints(minHeight: 40),
                   alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
+                  padding: EdgeInsets.symmetric(
+                    // In a full-width row the tab's own width decides.
+                    horizontal: widget.fullWidth ? 0 : widget.sidePadding,
                     vertical: 6,
                   ),
                   // Tot de glijdende pil gemeten is (eerste frame) tekent
@@ -281,14 +429,7 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
                           Icon(icon, size: 16, color: fg),
                         const SizedBox(width: 6),
                       ],
-                      if (widget.fullWidth)
-                        // Vaste breedte: bij grote tekst verkleint het label
-                        // binnen zijn segment, zoals een iOS-segmented control.
-                        Flexible(
-                          child: FittedBox(fit: BoxFit.scaleDown, child: label),
-                        )
-                      else
-                        label,
+                      label,
                     ],
                   ),
                 ),
@@ -304,12 +445,18 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
     for (var i = 0; i < widget.tabs.length; i++) {
       if (i > 0) children.add(const SizedBox(width: 4));
       final child = item(i);
-      children.add(widget.fullWidth ? Expanded(child: child) : child);
+      children.add(
+        equal
+            ? Expanded(child: child)
+            : widths != null
+            ? SizedBox(width: widths[i], child: child)
+            : child,
+      );
     }
 
     final row = Row(
       key: _rowKey,
-      mainAxisSize: widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: equal ? MainAxisSize.max : MainAxisSize.min,
       children: children,
     );
 
@@ -341,22 +488,8 @@ class _AppTabPillsState<T> extends State<AppTabPills<T>> {
       ],
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AssistjeDesign.ink,
-          width: AssistjeDesign.stickerBorder,
-        ),
-      ),
-      child: widget.fullWidth
-          ? track
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: track,
-            ),
-    );
+    return scrolls
+        ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: track)
+        : track;
   }
 }

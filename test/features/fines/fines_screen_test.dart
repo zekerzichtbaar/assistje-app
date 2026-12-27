@@ -554,7 +554,6 @@ void main() {
       expect(first.size, 40);
       expect(first.ring, AssistjeDesign.ink);
       expect(first.background, AssistjeDesign.lilac);
-      expect(first.initialsStyle!.fontFamily, 'ArchivoBlack');
       expect(
         tester.widget<AppAvatar>(avatar('fines-row-p18')).background,
         AssistjeDesign.ice,

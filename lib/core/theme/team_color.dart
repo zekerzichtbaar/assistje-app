@@ -13,17 +13,43 @@ abstract final class TeamColor {
   /// dezelfde terugval als `--color-primary-light` in app.css.
   static const String fallbackHex = '#006837';
 
-  /// Zwart of wit, afhankelijk van de waargenomen helderheid van [hex].
+  /// Black or white on [hex], white as long as it reads.
   ///
-  /// Port van `luminanceContrast()`.
+  /// Differs from `luminanceContrast()` on the web, which goes by perceived
+  /// brightness: that puts white on a mid green (3.5) where black gets 6.
   static String luminanceContrast(String hex) {
     final clean = hex.replaceFirst('#', '');
     if (clean.length != 6) return '#ffffff';
-    final r = _channel(clean, 0) / 255;
-    final g = _channel(clean, 2) / 255;
-    final b = _channel(clean, 4) / 255;
-    final lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    return lum > 0.5 ? '#000000' : '#ffffff';
+    final color = Color.fromARGB(
+      255,
+      _channel(clean, 0),
+      _channel(clean, 2),
+      _channel(clean, 4),
+    );
+    const white = Color(0xFFFFFFFF);
+    // White as long as it reads (4.45 rounds to 4.5: the lifted red of many
+    // clubs is 4.49, and that keeps its white), else black.
+    return contrast(white, color) >= 4.45 ? '#ffffff' : '#000000';
+  }
+
+  /// The WCAG contrast between two opaque colours: 1 (same) to 21.
+  static double contrast(Color a, Color b) {
+    final la = a.computeLuminance() + 0.05;
+    final lb = b.computeLuminance() + 0.05;
+    return la > lb ? la / lb : lb / la;
+  }
+
+  /// [color] as text or icon: a bit darker or lighter, just until it reads
+  /// (4.5) on every one of [backgrounds]. Stays the same when it already does.
+  static Color readableOn(Color color, List<Color> backgrounds) {
+    final target = backgrounds.first.computeLuminance() > 0.18
+        ? const Color(0xFF000000)
+        : const Color(0xFFFFFFFF);
+    for (var step = 0; step < 20; step++) {
+      final mixed = Color.lerp(color, target, step / 20)!;
+      if (backgrounds.every((b) => contrast(mixed, b) >= 4.5)) return mixed;
+    }
+    return target;
   }
 
   /// Dezelfde clubkleur, maar leesbaar op een donkere achtergrond.

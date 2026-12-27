@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_buttons.dart';
 import 'daan_bubble.dart';
+import 'tap_area.dart';
 
 /// Een eenmalige Daan-tip op een scherm: Daan legt in zijn ballon iets uit,
 /// met eronder een kleine knop om hem weg te doen ([dismissLabel], meestal
@@ -41,16 +42,21 @@ class DaanTip extends StatelessWidget {
       children: [
         // De hele tip is tikbaar; VoiceOver leest eerst Daan en dan de
         // knop, dus de ballon zelf is geen extra knop.
-        GestureDetector(
+        TapArea(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
           onTap: onDismiss,
-          child: DaanBubble(
-            key: bubbleKey,
-            title: title,
-            text: text,
-            size: 72,
-            alignment: MainAxisAlignment.end,
+          // On its own for a screen reader, else it becomes part of the
+          // button of the card underneath.
+          child: Semantics(
+            container: true,
+            child: DaanBubble(
+              key: bubbleKey,
+              title: title,
+              text: text,
+              size: 72,
+              alignment: MainAxisAlignment.end,
+            ),
           ),
         ),
         Align(

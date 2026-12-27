@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import '../widgets/app_action_sheet.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/haptics.dart';
 
@@ -218,11 +220,17 @@ class ShellBarTitle extends StatelessWidget {
     final title = data.title;
     if (title == null || title.isEmpty) return const SizedBox.shrink();
     return Semantics(
+      container: true,
       header: true,
       child: Text(
         title,
         key: data.titleKey,
         maxLines: 1,
+        // One line between two buttons: it grows a little, the screen itself
+        // repeats what matters.
+        textScaler: MediaQuery.textScalerOf(
+          context,
+        ).clamp(maxScaleFactor: 1.25),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 17,
@@ -250,70 +258,27 @@ Future<void> showShellActions(
   unawaited(Haptics.light());
   final picked = await showAppSheet<ShellAction>(
     context: context,
-    title: title,
-    builder: (sheetContext) => _ActionList(actions: actions),
-  );
-  picked?.onTap?.call();
-}
-
-class _ActionList extends StatelessWidget {
-  const _ActionList({required this.actions});
-
-  final List<ShellAction> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
-    return Column(
+    title: title ?? AppLocalizations.of(context).shellActions,
+    scrollable: true,
+    builder: (sheetContext) => Column(
       key: const ValueKey('shell-actions-sheet'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final a in actions)
-          Builder(
-            builder: (context) {
-              final enabled = a.onTap != null;
-              final color = a.destructive
-                  ? AssistjeDesign.of(context).danger
-                  : t.ink;
-              return Opacity(
-                opacity: enabled ? 1 : 0.4,
-                child: InkWell(
-                  key: a.key,
-                  borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
-                  onTap: enabled ? () => Navigator.of(context).pop(a) : null,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          PhosphorIcon(a.icon, size: 22, color: color),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              a.label,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: color,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
+          SheetActionTile(
+            key: a.key,
+            icon: a.icon,
+            label: a.label,
+            destructive: a.destructive,
+            onTap: a.onTap == null
+                ? null
+                : () => Navigator.of(sheetContext).pop(a),
           ),
       ],
-    );
-  }
+    ),
+  );
+  picked?.onTap?.call();
 }
 
 /// Balk voor buiten de shell: titel links, acties als ronde knoppen.

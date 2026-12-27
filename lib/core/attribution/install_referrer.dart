@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../router/app_routes.dart';
+
 /// Wat de winkellink meegaf bij het installeren.
 ///
 /// Alleen Android kent dit (de Play Install Referrer). Apple geeft niet door
@@ -131,10 +133,17 @@ enum SignupSource {
   };
 }
 
-/// Het token uit een teamlink (`…/meedoen/<token>`), zoals een geplakte link
-/// of het klembord hem geeft; null als er geen teamlink in staat.
-String? teamLinkToken(String? text) {
-  if (text == null) return null;
-  final match = RegExp(r'/meedoen/([A-Za-z0-9_-]{6,128})').firstMatch(text);
-  return match?.group(1);
+/// Waar een geplakte teamlink (`…/meedoen/<token>`) of uitnodiging
+/// (`…/register/invite/<token>`) heen gaat, ook met tekst eromheen; null als
+/// er geen van beide in staat. Een afgekapte link telt mee: het scherm erachter
+/// zegt wat eraan schort.
+String? teamLinkLocation(String text) {
+  final match = RegExp(
+    r'/(meedoen|register/invite)/([A-Za-z0-9_-]{1,128})',
+  ).firstMatch(text);
+  if (match == null) return null;
+  final token = match.group(2)!;
+  return match.group(1) == 'meedoen'
+      ? AppRoutes.joinLink(token)
+      : AppRoutes.inviteLink(token);
 }

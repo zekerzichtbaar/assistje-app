@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'large_text.dart';
 
 /// De dagkop (`.day` op het bord Agenda): het dagnummer als zwart blokje
 /// (Archivo Black 18, wit op inkt, ronding 9), de dag in smalle hoofdletters
@@ -51,6 +52,7 @@ class DayHeader extends StatelessWidget {
       ),
     );
     return Semantics(
+      container: true,
       header: true,
       child: Padding(
         padding: EdgeInsets.fromLTRB(2, first ? 4 : 18, 2, 8),
@@ -75,7 +77,7 @@ class DayHeader extends StatelessWidget {
                   if (detail != null)
                     Text(
                       detail,
-                      maxLines: 1,
+                      maxLines: fitLines(context),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,

@@ -33,11 +33,11 @@ enum NavItem {
 }
 
 /// De tabbalk, als `BottomNav.tsx`: voor trainer, speler en toeschouwer gelijk
-/// (Stats en Ranking staan er altijd), Poule alleen met een poulekoppeling.
+/// (Stats and Ranking only when the team uses them: the server refuses both
+/// otherwise), Poule alleen met een poulekoppeling.
 List<NavItem> buildTabItems(TeamMembership m) => [
   NavItem.agenda,
-  NavItem.stats,
-  NavItem.hallOfFame,
+  if (m.hasFeature('stats')) ...[NavItem.stats, NavItem.hallOfFame],
   if (m.hasPoule) NavItem.poule,
   NavItem.more,
 ];
@@ -49,8 +49,8 @@ List<NavItem> buildTabItems(TeamMembership m) => [
 ///   Diensten, [stats] Statistieken + Ranking, [poule] Poule, [fines] Boetepot,
 ///   [savings] Spaarpot, [wheel] Radje, [messages] Berichten,
 ///   [agreements] Afspraken, Instellingen, Feedback;
-/// - speler/toeschouwer: Agenda, Team (niet voor de penningmeester),
-///   Diensten (alleen als het team diensten heeft, `has_duties`), [stats]
+/// - speler/toeschouwer: Agenda, Team (ook voor de penningmeester; de PWA
+///   verbergt het daar), Diensten (alleen als het team diensten heeft, `has_duties`), [stats]
 ///   Statistieken + Ranking, [poule] Poule, Boetepot en Spaarpot (niet voor
 ///   toeschouwers), Radje, Afspraken, Feedback.
 List<NavItem> buildMenuItems(TeamMembership m) {
@@ -74,10 +74,9 @@ List<NavItem> buildMenuItems(TeamMembership m) {
     ];
   }
 
-  final isTreasurer = m.can('fines');
   return [
     NavItem.agenda,
-    if (!isTreasurer) NavItem.team,
+    NavItem.team,
     // Wat er gepland staat en wie in welke groep zit; plannen blijft bij de
     // trainer op /duties.
     if (m.hasDuties) NavItem.dutyOverview,
@@ -104,10 +103,19 @@ bool canVisit(TeamMembership m, String path) {
 
   if (path == AppRoutes.intro) return m.isTrainer && !m.team.isDemo;
   if (under(AppRoutes.poule)) return m.hasPoule;
+  if (path == AppRoutes.stats || path == AppRoutes.hallOfFame) {
+    return m.hasFeature('stats');
+  }
+  // Planning; everyone else has the overview on /diensten.
+  if (path == AppRoutes.duties) return m.isTrainer;
   if (path == AppRoutes.players) return m.isTrainer;
   if (under(AppRoutes.fines)) return m.hasFeature('fines') && !m.isSpectator;
   if (under(AppRoutes.savings)) {
     return m.hasFeature('savings') && !m.isSpectator;
+  }
+  // Only who has to be there can be absent.
+  if (path == AppRoutes.vacations || path == AppRoutes.standingAbsences) {
+    return !m.isSpectator;
   }
   if (under(AppRoutes.wheel)) return m.hasFeature('wheel');
   if (under(AppRoutes.messages)) {

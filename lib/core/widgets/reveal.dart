@@ -18,6 +18,15 @@ class Reveal extends StatefulWidget {
 
   static const Duration duration = Duration(milliseconds: 260);
 
+  /// Never start at nothing: the first frame of a heavy screen can stay up for
+  /// a while, and then you see an empty page between skeleton and content.
+  static const double startOpacity = 0.5;
+
+  static final Animatable<double> fade = Tween<double>(
+    begin: startOpacity,
+    end: 1,
+  );
+
   @override
   State<Reveal> createState() => _RevealState();
 }
@@ -54,7 +63,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
       animation: _curve,
       child: widget.child,
       builder: (context, child) => Opacity(
-        opacity: _curve.value,
+        opacity: Reveal.fade.evaluate(_curve),
         child: Transform.translate(
           offset: Offset(0, (1 - _curve.value) * widget.offset),
           child: child,
@@ -102,8 +111,10 @@ class _SliverRevealState extends State<SliverReveal>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      SliverFadeTransition(opacity: _curve, sliver: widget.sliver);
+  Widget build(BuildContext context) => SliverFadeTransition(
+    opacity: _curve.drive(Reveal.fade),
+    sliver: widget.sliver,
+  );
 }
 
 /// Of inhoud die nu in beeld komt moet infaden: alleen als hij een

@@ -1,4 +1,5 @@
 import 'package:assistje/core/theme/app_theme.dart';
+import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +28,8 @@ Future<void> pumpThemed(
       platform == null ? base : base.copyWith(platform: platform);
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: theme(AppTheme.light(testTeamHex)),
       darkTheme: theme(AppTheme.dark(testTeamHex)),
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,

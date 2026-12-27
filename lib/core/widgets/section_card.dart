@@ -5,6 +5,7 @@ import '../theme/assistje_tokens.dart';
 import 'app_card.dart';
 import 'app_icon.dart';
 import 'glyph.dart';
+import 'large_text.dart';
 
 /// Een sectie: het label staat bóven een witte kaart, in
 /// de smalle hoofdletter van de dagkop (Archivo Narrow, zwart), met rechts
@@ -85,54 +86,67 @@ class SectionLabel extends StatelessWidget {
   final Color? iconColor;
   final int? count;
 
+  /// De letter van elke sectiekop.
+  static TextStyle style(Color color) => DesignType.cond(
+    fontSize: 14,
+    color: color,
+    height: 1.2,
+    letterSpacing: 14 * 0.06,
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final color = this.color ?? t.ink;
     final glyph = this.glyph;
     final icon = this.icon;
+    // With large text there is no room next to the title: it would break in
+    // the middle of the word.
+    final under = trailing != null && largeText(context);
     return ConstrainedBox(
       // Ook zonder telling even hoog, zodat kaarten onder elkaar gelijk
       // beginnen.
       constraints: const BoxConstraints(minHeight: 24),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (glyph != null) ...[
-              Glyph(glyph, size: 20),
-              const SizedBox(width: 8),
-            ] else if (icon != null) ...[
-              AppIcon(icon, size: 16, color: iconColor ?? color),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text.rich(
-                  TextSpan(
-                    text: title.toUpperCase(),
-                    children: [
-                      if (count case final count?)
-                        TextSpan(
-                          text: '  $count',
-                          style: TextStyle(color: t.muted),
-                        ),
-                    ],
-                  ),
-                  style: DesignType.cond(
-                    fontSize: 13,
-                    color: color,
-                    height: 1.2,
-                    letterSpacing: 13 * 0.1,
+            Row(
+              children: [
+                if (glyph != null) ...[
+                  Glyph(glyph, size: 20),
+                  const SizedBox(width: 8),
+                ] else if (icon != null) ...[
+                  AppIcon(icon, size: 16, color: iconColor ?? color),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    header: true,
+                    child: Text.rich(
+                      TextSpan(
+                        text: title.toUpperCase(),
+                        children: [
+                          if (count case final count?)
+                            TextSpan(
+                              text: '  $count',
+                              style: TextStyle(color: t.muted),
+                            ),
+                        ],
+                      ),
+                      style: style(color),
+                    ),
                   ),
                 ),
-              ),
+                if (trailing case final trailing? when !under) ...[
+                  const SizedBox(width: 8),
+                  trailing,
+                ],
+              ],
             ),
-            if (trailing case final trailing?) ...[
-              const SizedBox(width: 8),
-              trailing,
-            ],
+            if (under) trailing!,
           ],
         ),
       ),

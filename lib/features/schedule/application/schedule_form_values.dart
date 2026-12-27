@@ -53,6 +53,7 @@ class ScheduleFormValues {
     this.recurring = false,
     this.recurUntil,
     this.applyToFollowing = false,
+    this.teamTrainingStart,
   });
 
   /// Een nieuw formulier met de standaarden uit [options]; met [event] de
@@ -60,11 +61,13 @@ class ScheduleFormValues {
   factory ScheduleFormValues.initial(
     ScheduleOptions options, {
     ScheduleEvent? event,
+    ScheduleType? startType,
   }) {
     final defaults = options.defaults;
     if (event == null) {
-      final type =
-          ScheduleType.tryParse(defaults.type) ?? options.knownTypes.first;
+      final type = options.knownTypes.contains(startType)
+          ? startType!
+          : ScheduleType.tryParse(defaults.type) ?? options.knownTypes.first;
       return ScheduleFormValues(
         type: type,
         // Een nieuwe training begint standaard om de teamtijd; de rest kiest
@@ -75,6 +78,7 @@ class ScheduleFormValues {
         isHome: defaults.isHome,
         competition: defaults.competition,
         rsvpFines: rsvpFinesDefault(type),
+        teamTrainingStart: parseClockTime(defaults.trainingStartTime),
       );
     }
     final starts = event.startsAt.toLocal();
@@ -114,16 +118,61 @@ class ScheduleFormValues {
   DateTime? recurUntil;
   bool applyToFollowing;
 
+  /// The team's usual training time; only filled in for a new training.
+  final ClockTime? teamTrainingStart;
+
+  /// Everything the trainer can change, to compare with what it was.
+  Object get snapshot => (
+    (type, date, start, end, meet, title.trim(), venue.trim(), notes.trim()),
+    (isHome, competition, opponent.trim(), spectatorsCanRsvp, rsvpFines),
+    (recurring, recurUntil, applyToFollowing),
+  );
+
   /// Kies een ander soort. Bij een nieuw event volgt de boete het soort (een
   /// activiteit is meestal vrijblijvend); bij bewerken blijft staan wat de
   /// trainer eerder koos — als `chooseType` in `EventFormSheet.tsx`.
   void chooseType(ScheduleType next, {required bool isEdit}) {
     type = next;
-    if (!isEdit) rsvpFines = rsvpFinesDefault(next);
+    if (isEdit) return;
+    rsvpFines = rsvpFinesDefault(next);
+    // The usual training time means nothing for a match or activity.
+    if (next == ScheduleType.training) {
+      start ??= teamTrainingStart;
+    } else if (start == teamTrainingStart) {
+      start = null;
+    }
   }
 
   /// Verzamelen kan bij alles behalve een training, zoals op het web.
   bool get hasMeet => type != ScheduleType.training;
+
+  /// The first day a weekly series can end on: with the second training.
+  DateTime? get earliestRecurUntil {
+    final day = date;
+    return day == null ? null : DateTime(day.year, day.month, day.day + 7);
+  }
+
+  /// How many trainings the series becomes; `null` while that is unknown.
+  int? get recurCount {
+    final from = date;
+    final until = recurUntil;
+    if (type != ScheduleType.training || !recurring) return null;
+    if (from == null || until == null) return null;
+    // In UTC: a day is always 24 hours there.
+    final days = DateTime.utc(
+      until.year,
+      until.month,
+      until.day,
+    ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+    return days < 0 ? null : days ~/ 7 + 1;
+  }
+
+  /// Gathering after the start; the server refuses that.
+  bool get meetsTooLate {
+    final m = meet;
+    final s = start;
+    return hasMeet && m != null && s != null && _minutes(m) > _minutes(s);
+  }
 
   /// Datum en starttijd zijn verplicht.
   bool get hasStart => date != null && start != null;

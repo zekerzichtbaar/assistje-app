@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -61,9 +63,15 @@ class SettingsRsvpTab extends StatefulWidget {
     required this.finesEnabled,
     required this.readOnly,
     required this.onSave,
+    this.guard,
   });
 
+  /// Asks before unsaved changes get lost.
+  final SheetGuard? guard;
+
   final RsvpSettings rsvp;
+
+  /// Whether not answering for a match gives a fine by itself.
   final bool finesEnabled;
   final bool readOnly;
   final Future<Object?> Function(RsvpUpdate update) onSave;
@@ -82,7 +90,15 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
   void initState() {
     super.initState();
     _load(widget.rsvp);
+    _guard.unsaved = () => _changed;
   }
+
+  late final SheetGuard _guard = widget.guard ?? SheetGuard();
+
+  /// What was there when the tab opened, or after the last save.
+  late (RsvpRule, RsvpRule) _saved;
+
+  bool get _changed => !widget.readOnly && (_match, _training) != _saved;
 
   @override
   void didUpdateWidget(SettingsRsvpTab oldWidget) {
@@ -105,6 +121,7 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
       weekday: rsvp.training.weekday ?? DateTime.monday,
       time: rsvp.training.time ?? '16:00',
     );
+    _saved = (_match, _training);
   }
 
   Future<void> _save({bool confirmed = false}) async {
@@ -122,6 +139,7 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
       _error = error;
     });
     if (error == null) {
+      setState(() => _saved = (_match, _training));
       showSettingsSuccess(context, l10n.settingsSaved);
       return;
     }
@@ -181,21 +199,26 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
       if (!readOnly)
         SettingsSaveButton(
           key: const ValueKey('settings-rsvp-save'),
-          label: l10n.settingsSave,
+          label: l10n.settingsRsvpSave,
           loading: _saving,
           onPressed: _save,
         ),
     ];
 
     final gap = settingsGap(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) SizedBox(height: gap),
-          cards[i],
+    return LeaveGuard(
+      guard: _guard,
+      unsaved: _changed,
+      fallback: AppRoutes.home,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0) SizedBox(height: gap),
+            cards[i],
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -294,6 +317,7 @@ class _RuleCard extends StatelessWidget {
             if (rule.mode == RsvpMode.relative)
               NumberPicker(
                 key: ValueKey('$prefix-hours'),
+                label: l10n.settingsRsvpRelative,
                 keyPrefix: '$prefix-hours',
                 value: rule.hours!,
                 presets: _hourPresets,
@@ -307,6 +331,7 @@ class _RuleCard extends StatelessWidget {
             if (rule.mode == RsvpMode.days)
               NumberPicker(
                 key: ValueKey('$prefix-days-picker'),
+                label: l10n.settingsRsvpDays,
                 keyPrefix: '$prefix-days',
                 value: rule.days!,
                 presets: _dayPresets,
@@ -338,14 +363,16 @@ class _RuleCard extends StatelessWidget {
             ],
             if (rule.mode != RsvpMode.relative) ...[
               const SizedBox(height: 12),
-              SettingsFieldLabel(l10n.settingsRsvpTime),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SecondaryButton(
-                  key: ValueKey('$prefix-time'),
-                  label: rule.time!,
-                  onPressed: change == null ? null : () => _pickTime(context),
-                ),
+              ExcludeSemantics(
+                child: SettingsFieldLabel(l10n.settingsRsvpTime),
+              ),
+              AppPickerField(
+                key: ValueKey('$prefix-time'),
+                label: l10n.settingsRsvpTime,
+                icon: PhosphorIconsBold.clock,
+                value: rule.time,
+                placeholder: '',
+                onTap: change == null ? null : () => _pickTime(context),
               ),
             ],
             const SizedBox(height: 4),

@@ -36,6 +36,7 @@ class ScreenHeader extends StatelessWidget {
       runSpacing: 8,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: MarkedTitle(title, key: titleKey, fontSize: fontSize),
         ),

@@ -532,7 +532,7 @@ class NextAppGroup extends ConsumerWidget {
                       subject: l10n.profileTellSubject,
                       origin: origin,
                     )
-                    .catchError((Object _) {}),
+                    .catchError((Object _) => false),
               );
             },
           ),

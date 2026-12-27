@@ -14,7 +14,6 @@ Widget _opener(AppToastVariant variant, {String title = 'Opgeslagen'}) =>
             title: title,
             message: 'Je afmelding is verwerkt.',
             variant: variant,
-            closeLabel: 'Sluiten',
           ),
           child: const Text('toast'),
         ),

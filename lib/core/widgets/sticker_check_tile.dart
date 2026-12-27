@@ -5,8 +5,8 @@ import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 
 /// Een aanvinkregel met het vinkje van de agenda: lichtgroen met inkrand en
-/// donkergroene vink, leeg een wit vakje met inkrand. Met [badge] een wit label
-/// met inkrand achter de titel.
+/// donkergroene vink, leeg een wit vakje met inkrand. Met [badge] een perzik
+/// label (een gast) achter de titel.
 class StickerCheckTile extends StatelessWidget {
   const StickerCheckTile({
     super.key,
@@ -38,29 +38,8 @@ class StickerCheckTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
-    final t = AssistjeTokens.of(context);
     final enabled = onChanged != null;
-    final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        color: value ? AssistjeDesign.chosenPresent : t.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AssistjeDesign.ink,
-          width: value ? 2 : AssistjeDesign.stickerBorder,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: value
-          ? const Icon(
-              PhosphorIconsBold.check,
-              size: 15,
-              color: AssistjeDesign.gainInk,
-            )
-          : null,
-    );
+    final box = StickerCheckBox(value: value);
     final badge = this.badge;
     final label = Row(
       children: [
@@ -70,7 +49,7 @@ class StickerCheckTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(
-              color: t.surface,
+              color: AssistjeDesign.peach,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: AssistjeDesign.ink,
@@ -80,7 +59,11 @@ class StickerCheckTile extends StatelessWidget {
             ),
             child: Text(
               badge,
-              style: DesignType.cond(fontSize: 11, height: 1.2, color: t.ink),
+              style: DesignType.cond(
+                fontSize: 11,
+                height: 1.2,
+                color: AssistjeDesign.ink,
+              ),
             ),
           ),
         ],
@@ -94,6 +77,8 @@ class StickerCheckTile extends StatelessWidget {
           ? null
           : (badge == null ? titleText : '$titleText, $badge'),
       excludeSemantics: titleText != null,
+      // Leaving out the InkWell also leaves out its tap.
+      onTap: titleText != null && enabled ? () => onChanged(!value) : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
         onTap: enabled ? () => onChanged(!value) : null,
@@ -123,4 +108,36 @@ class StickerCheckTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The box itself, for a row that draws more than a title.
+class StickerCheckBox extends StatelessWidget {
+  const StickerCheckBox({super.key, required this.value});
+
+  final bool value;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 150),
+    width: 26,
+    height: 26,
+    decoration: BoxDecoration(
+      color: value
+          ? AssistjeDesign.chosenPresent
+          : AssistjeTokens.of(context).surface,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(
+        color: value ? AssistjeDesign.ink : AssistjeDesign.of(context).boxEdge,
+        width: value ? 2 : AssistjeDesign.stickerBorder,
+      ),
+    ),
+    alignment: Alignment.center,
+    child: value
+        ? const Icon(
+            PhosphorIconsBold.check,
+            size: 15,
+            color: AssistjeDesign.gainInk,
+          )
+        : null,
+  );
 }

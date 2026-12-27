@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'app_spinner.dart';
+import 'tap_area.dart';
 
 /// Hoofdactie: pill in de teamkleur (`PrimaryButton.tsx`).
 ///
@@ -274,8 +275,8 @@ class _AppButtonBaseState extends State<AppButtonBase> {
         Flexible(
           child: Text(
             widget.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            // Large text runs on to a next line instead of losing its end.
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: fg,
               // `font-bold`, `text-[15px]` (md) of `text-sm` (sm); ghost
@@ -354,9 +355,11 @@ class _AppButtonBaseState extends State<AppButtonBase> {
     );
 
     return Semantics(
+      // Its own node, never one with the text above it.
+      container: true,
       button: true,
       enabled: _enabled,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: _enabled ? (_) => _setPressed(true) : null,
         onTapUp: _enabled ? (_) => _setPressed(false) : null,

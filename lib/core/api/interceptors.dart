@@ -3,13 +3,17 @@ import 'package:dio/dio.dart';
 /// Leest het opgeslagen token (of `null`).
 typedef TokenReader = Future<String?> Function();
 
-/// Zet `Authorization: Bearer …` op elk verzoek en meldt een 401.
+/// Zet `Authorization: Bearer …` op elk verzoek en meldt een 401. Een verzoek
+/// dat zelf al een token meekreeg (`ApiClient.post` met `bearer`) blijft zoals
+/// het is: een 401 daarop zegt niets over wie er is ingelogd.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({required this.readToken, required this.onUnauthorized});
 
   final TokenReader readToken;
 
-  /// Wordt aangeroepen bij elke 401 op een verzoek dat een token meestuurde.
+  /// Wordt aangeroepen bij elke 401 op een verzoek met het token dat nu nog
+  /// geldt. Een laat antwoord op het vorige token zegt niets over wie er nu is
+  /// ingelogd.
   final void Function() onUnauthorized;
 
   static const String _sentTokenKey = 'assistje.sent_token';
@@ -19,6 +23,11 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (options.headers.containsKey('Authorization') &&
+        options.extra[_sentTokenKey] != true) {
+      handler.next(options);
+      return;
+    }
     final token = await readToken();
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -28,9 +37,14 @@ class AuthInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final options = err.requestOptions;
     if (err.response?.statusCode == 401 &&
-        err.requestOptions.extra[_sentTokenKey] == true) {
+        options.extra[_sentTokenKey] == true &&
+        options.headers['Authorization'] == 'Bearer ${await readToken()}') {
       onUnauthorized();
     }
     handler.next(err);

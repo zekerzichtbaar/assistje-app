@@ -24,6 +24,10 @@ abstract class TeamMembership with _$TeamMembership {
     @Default(TeamRole.player)
     TeamRole role,
 
+    /// Your name as a player in this team, which may differ from the name of
+    /// the account. `null` = no player here, or an older server.
+    String? playerName,
+
     /// `lineup`, `training_points`, `fines`.
     @Default(<String>[]) List<String> abilities,
     @Default(<String, bool>{}) Map<String, bool> features,
@@ -36,6 +40,10 @@ abstract class TeamMembership with _$TeamMembership {
     /// toeschouwers zien dan Diensten (`/diensten`) in het Meer-scherm.
     @Default(false) bool hasDuties,
     @Default(false) bool onboardingOpen,
+
+    /// The only trainer of this team: without them nobody can manage it.
+    /// Missing on an older server, then the app does not warn.
+    @Default(false) bool onlyTrainer,
     @Default(0) int unreadNotificationsCount,
   }) = _TeamMembership;
 
@@ -43,6 +51,9 @@ abstract class TeamMembership with _$TeamMembership {
 
   factory TeamMembership.fromJson(Map<String, dynamic> json) =>
       _$TeamMembershipFromJson(json);
+
+  /// The sport key from the API, for the words that differ per sport.
+  String get sportKey => sport['key'] as String? ?? '';
 
   bool get isTrainer => role == TeamRole.trainer;
   bool get isSpectator => role == TeamRole.spectator;

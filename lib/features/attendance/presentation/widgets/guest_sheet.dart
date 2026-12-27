@@ -8,7 +8,6 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/application/event_detail_controller.dart';
-import '../../../event/presentation/widgets/event_sticker.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/attendance_controller.dart';
 import '../../data/models/attendance_models.dart';

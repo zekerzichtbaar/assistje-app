@@ -49,7 +49,22 @@ class AppRefresh extends StatelessWidget {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          CupertinoSliverRefreshControl(onRefresh: onRefresh),
+          CupertinoSliverRefreshControl(
+            onRefresh: onRefresh,
+            // The scroll view starts behind the floating pills: move the
+            // spinner down to where the content starts, or nobody sees it.
+            builder: (context, mode, pulled, trigger, extent) =>
+                Transform.translate(
+                  offset: Offset(0, padding?.top ?? 0),
+                  child: CupertinoSliverRefreshControl.buildRefreshIndicator(
+                    context,
+                    mode,
+                    pulled,
+                    trigger,
+                    extent,
+                  ),
+                ),
+          ),
           ..._content,
         ],
       );
@@ -58,7 +73,8 @@ class AppRefresh extends StatelessWidget {
     final t = AssistjeTokens.of(context);
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: t.primary,
+      edgeOffset: padding?.top ?? 0,
+      color: t.primaryText,
       backgroundColor: t.surface,
       child: CustomScrollView(
         controller: controller,

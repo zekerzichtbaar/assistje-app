@@ -90,6 +90,7 @@ abstract final class ApiFixtures {
     bool hasPoule = false,
     bool hasDuties = false,
     bool onboardingOpen = false,
+    bool? onlyTrainer,
     int unread = 0,
     String fieldVariant = 'football',
   }) => {
@@ -107,6 +108,7 @@ abstract final class ApiFixtures {
     'has_poule': hasPoule,
     'has_duties': hasDuties,
     'onboarding_open': onboardingOpen,
+    'only_trainer': ?onlyTrainer,
     'unread_notifications_count': unread,
   };
 
@@ -190,6 +192,9 @@ abstract final class ApiFixtures {
     'can_rsvp': canRsvp,
     'rsvp_statuses': rsvpStatuses,
     'spectators_can_rsvp': spectatorsCanRsvp,
+    'fine_warning': myStatus == 'pending' && canRsvp && cancelledAt == null
+        ? {'deadline': '$year-10-09T14:30:00+02:00', 'amount_cents': 500}
+        : null,
     'spectators_present': spectatorsPresent,
   };
 

@@ -7,6 +7,8 @@ import '../session/models/team_membership.dart';
 import '../session/session_providers.dart';
 import '../theme/assistje_tokens.dart';
 import '../theme/team_color.dart';
+import '../widgets/large_text.dart';
+import '../widgets/tap_ink.dart';
 
 /// De rol als Nederlands label.
 String roleLabel(AppLocalizations l10n, TeamRole role) => switch (role) {
@@ -80,7 +82,7 @@ class _TeamTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    return InkWell(
+    return TapInk(
       key: ValueKey('team-${membership.team.id}'),
       borderRadius: BorderRadius.circular(AssistjeTokens.radiusXl),
       onTap: onTap,
@@ -105,7 +107,7 @@ class _TeamTile extends StatelessWidget {
                 children: [
                   Text(
                     membership.team.name,
-                    maxLines: 1,
+                    maxLines: fitLines(context),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: tokens.ink,
@@ -114,7 +116,11 @@ class _TeamTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    roleLabel(l10n, membership.role),
+                    // A parent can have a child in each team.
+                    [
+                      roleLabel(l10n, membership.role),
+                      ?membership.playerName,
+                    ].join(' · '),
                     style: TextStyle(color: tokens.muted, fontSize: 13),
                   ),
                 ],
@@ -124,7 +130,7 @@ class _TeamTile extends StatelessWidget {
               PhosphorIcon(
                 PhosphorIconsBold.check,
                 size: 18,
-                color: tokens.primary,
+                color: tokens.primaryText,
               ),
           ],
         ),

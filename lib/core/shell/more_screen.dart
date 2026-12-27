@@ -5,7 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../features/wrapped/application/wrapped_status_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../auth/auth_controller.dart';
+import '../auth/logout_flow.dart';
 import '../router/app_routes.dart';
 import '../session/session_providers.dart';
 import '../theme/assistje_design.dart';
@@ -28,7 +28,6 @@ class MoreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final tokens = AssistjeTokens.of(context);
     final membership = ref.watch(currentMembershipProvider);
     final me = ref.watch(meProvider).value;
     // De terugblik blijft hier staan, ook als het kaartje op de agenda weg is.
@@ -49,17 +48,7 @@ class MoreScreen extends ConsumerWidget {
           ShellInsets.bottom(context),
         ),
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.navMore,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                color: tokens.ink,
-              ),
-            ),
-          ),
+          ScreenHeader(title: l10n.navMore),
           const SizedBox(height: 16),
           if (me != null)
             _Group(
@@ -72,7 +61,13 @@ class MoreScreen extends ConsumerWidget {
                     size: 48,
                   ),
                   title: me.user.name,
-                  subtitle: me.user.email ?? l10n.navProfile,
+                  // Breaks at the @ and the dots, never halfway a word.
+                  subtitle:
+                      me.user.email?.replaceAllMapped(
+                        RegExp('[@.]'),
+                        (m) => '\u200B${m[0]}',
+                      ) ??
+                      l10n.navProfile,
                   semanticsLabel: '${l10n.navProfile}, ${me.user.name}',
                   onTap: () => context.push(AppRoutes.profile),
                 ),
@@ -125,7 +120,11 @@ class MoreScreen extends ConsumerWidget {
                 title: l10n.logout,
                 titleColor: AssistjeDesign.of(context).dangerRed,
                 showChevron: false,
-                onTap: () => ref.read(authControllerProvider.notifier).logout(),
+                onTap: () => logoutOrAskEmail(
+                  context,
+                  ref,
+                  onAddEmail: () => context.push(AppRoutes.profile),
+                ),
               ),
             ],
           ),

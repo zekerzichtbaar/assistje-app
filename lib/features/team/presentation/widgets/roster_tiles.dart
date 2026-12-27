@@ -49,22 +49,10 @@ class RosterPlayerTile extends StatelessWidget {
     final p = player;
     final content = Row(
       children: [
-        SizedBox(
-          width: 22,
-          child: Text(
-            p.shirtNumber?.toString() ?? '',
-            textAlign: TextAlign.center,
-            style: stickerShirtNumberStyle(context),
-          ),
-        ),
+        StickerShirtNumber(p.shirtNumber),
         const SizedBox(width: 10),
         // Een sticker: inkrand van 1,5 (zoals de Ranglijst).
-        AppAvatar(
-          name: p.name,
-          imageUrl: p.avatarUrl,
-          ring: AssistjeDesign.ink,
-          ringWidth: AssistjeDesign.stickerBorder,
-        ),
+        AppAvatar(name: p.name, imageUrl: p.avatarUrl),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -207,13 +195,8 @@ class RosterCoachTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 32),
-          AppAvatar(
-            name: coach.name,
-            imageUrl: coach.avatarUrl,
-            ring: AssistjeDesign.ink,
-            ringWidth: AssistjeDesign.stickerBorder,
-          ),
+          if (!largeText(context)) const SizedBox(width: 32),
+          AppAvatar(name: coach.name, imageUrl: coach.avatarUrl),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

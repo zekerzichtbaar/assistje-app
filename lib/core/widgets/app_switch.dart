@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'tap_area.dart';
 
 /// Een schakelaar: [StickerSwitch], met de [key] erop zodat tests en
 /// schermlezers hem vinden.
@@ -21,6 +22,24 @@ Widget appSwitch(
   onChanged: onChanged,
   padding: padding,
 );
+
+/// A row with a switch: tapping the text beside it works too. The switch stays
+/// the one control a screen reader and a keyboard find.
+class SwitchRowTap extends StatelessWidget {
+  const SwitchRowTap({super.key, required this.onTap, required this.child});
+
+  /// `null` = the switch is off limits.
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: onTap,
+    child: child,
+  );
+}
 
 /// De schakelaar (`.sw`/`.kn` op het bord Profiel): een baan van 54×32 met een
 /// inkrand van 1,5 (het bord zegt 2,5) en een wit bolletje van 23 met dezelfde
@@ -62,7 +81,7 @@ class StickerSwitch extends StatelessWidget {
     return Semantics(
       toggled: value,
       enabled: enabled,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? () => onChanged!(!value) : null,
         child: Padding(

@@ -114,21 +114,6 @@ void main() {
   });
 
   group('RSVP', () {
-    test('nogmaals tikken zet terug op openstaand', () {
-      expect(
-        nextRsvpStatus(AttendanceStatus.present, AttendanceStatus.present),
-        AttendanceStatus.pending,
-      );
-      expect(
-        nextRsvpStatus(AttendanceStatus.absent, AttendanceStatus.present),
-        AttendanceStatus.absent,
-      );
-      expect(
-        nextRsvpStatus(AttendanceStatus.present, null),
-        AttendanceStatus.present,
-      );
-    });
-
     test('speler verschuift breuk én spelers-telling', () {
       final next = applyOwnRsvp(
         _event(),

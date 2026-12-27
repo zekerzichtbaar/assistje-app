@@ -95,13 +95,8 @@ class StatsPlayerCard extends StatelessWidget {
                 name: row.name,
                 imageUrl: row.avatarUrl,
                 size: 46,
-                ring: AssistjeDesign.ink,
-                ringWidth: AssistjeDesign.stickerBorder,
                 background: statsAvatarFill(rank),
-                initialsStyle: DesignType.wide(
-                  fontSize: 14,
-                  color: AssistjeDesign.ink,
-                ),
+                shirtNumber: row.shirtNumber,
               ),
               const SizedBox(width: 12),
               Expanded(

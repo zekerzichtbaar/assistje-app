@@ -26,6 +26,7 @@ import '../../features/join/application/pending_join.dart';
 import '../../features/join/presentation/invite_screen.dart';
 import '../../features/join/presentation/join_confirm_screen.dart';
 import '../../features/join/presentation/join_screen.dart';
+import '../../features/join/presentation/paste_link_screen.dart';
 import '../../features/messages/presentation/messages_screen.dart';
 import '../../features/notifications/presentation/notification_preferences_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
@@ -54,6 +55,7 @@ import '../shell/nav_items.dart';
 import '../shell/tab_shell.dart';
 import 'app_routes.dart';
 import 'auth_redirect.dart';
+import 'unknown_link_screen.dart';
 
 /// Een numerieke padparameter (`:eventId`, `:playerId`), of `null` als die
 /// geen geheel getal is.
@@ -65,6 +67,57 @@ int? _intParam(GoRouterState state, String name) =>
 /// scherm met een ongeldig id te bouwen.
 String? _requireIntParam(GoRouterState state, String name) =>
     _intParam(state, name) == null ? AppRoutes.home : null;
+
+/// [GoRouter] that never stacks the tab shell on top of itself.
+///
+/// Events, Profile and the other screens inside the tabs live in one
+/// [StatefulShellRoute]. Pushing such a screen while another screen covers the
+/// tabs (inbox, "Aan de slag", spaarpot) would add that shell a second time,
+/// with the same page key and navigators: an empty screen in release, a frozen
+/// app in debug. There the push becomes a [go]; back then follows the screen's
+/// parent. Guarded here so no caller has to know about it.
+class _AppGoRouter extends GoRouter {
+  _AppGoRouter({
+    required List<RouteBase> routes,
+    required GoRouterRedirect redirect,
+    super.initialLocation,
+    super.refreshListenable,
+    super.errorBuilder,
+  }) : super.routingConfig(
+         routingConfig: ValueNotifier(
+           RoutingConfig(routes: routes, redirect: redirect),
+         ),
+       );
+
+  /// Whether the tab shell is in [matches], and whether it is on top.
+  static (bool present, bool onTop) _tabs(List<RouteMatchBase> matches) {
+    var present = false;
+    var onTop = false;
+    for (final match in matches) {
+      final inner = match is ShellRouteMatch
+          ? match.route is StatefulShellRoute
+                ? (true, true)
+                : _tabs(match.matches)
+          : (false, false);
+      present = present || inner.$1;
+      onTop = inner.$2;
+    }
+    return (present, onTop);
+  }
+
+  @override
+  Future<T?> push<T extends Object?>(String location, {Object? extra}) {
+    final (present, onTop) = _tabs(routerDelegate.currentConfiguration.matches);
+    if (present && !onTop) {
+      final target = configuration.findMatch(Uri.parse(location), extra: extra);
+      if (_tabs(target.matches).$1) {
+        go(location, extra: extra);
+        return Future.value();
+      }
+    }
+    return super.push(location, extra: extra);
+  }
+}
 
 /// Elk scherm hangt aan een eigen `XxxScreen` in `lib/features/<x>/`; een
 /// feature-slice vervangt de body van dat scherm en raakt deze file niet.
@@ -87,9 +140,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(pendingJoinProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
-  final router = GoRouter(
+  final router = _AppGoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
+    errorBuilder: (context, state) => const UnknownLinkScreen(),
     redirect: (context, state) {
       final location = state.uri.toString();
       return authRedirect(
@@ -111,7 +165,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         name: AppRoutes.loginName,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) =>
+            LoginScreen(email: state.uri.queryParameters['email'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.loginCode,
@@ -165,6 +220,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: AppRoutes.inviteName,
         builder: (context, state) =>
             InviteScreen(token: state.pathParameters['token']!),
+      ),
+      GoRoute(
+        path: AppRoutes.pasteLink,
+        builder: (context, state) => const PasteLinkScreen(),
       ),
       GoRoute(
         path: AppRoutes.signup,

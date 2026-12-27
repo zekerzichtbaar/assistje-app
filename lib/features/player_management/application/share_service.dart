@@ -11,10 +11,12 @@ class ShareService {
       Clipboard.setData(ClipboardData(text: text));
 
   /// Opent het deelmenu (WhatsApp, Berichten, …). [origin] is voor iPad.
-  Future<void> share(String text, {String? subject, Rect? origin}) async {
-    await SharePlus.instance.share(
+  /// `false`: closed without choosing an app.
+  Future<bool> share(String text, {String? subject, Rect? origin}) async {
+    final result = await SharePlus.instance.share(
       ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
     );
+    return result.status != ShareResultStatus.dismissed;
   }
 }
 

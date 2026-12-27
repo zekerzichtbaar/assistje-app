@@ -9,7 +9,6 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/application/event_detail_controller.dart';
-import '../../../event/presentation/widgets/event_sticker.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../../team/application/sport_info.dart';
 import '../../application/training_teams_controller.dart';

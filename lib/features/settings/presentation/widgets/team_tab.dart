@@ -477,6 +477,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
                     ),
                   const SizedBox(height: 10),
                   NumberPicker(
+                    label: l10n.settingsMatchDurationTitle,
                     labelFor: l10n.settingsMatchDurationPreset,
                     unit: l10n.settingsMinuteUnit,
                     keyPrefix: 'settings-match-duration',

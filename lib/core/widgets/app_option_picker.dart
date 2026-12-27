@@ -5,10 +5,12 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
-import 'app_card.dart';
-import 'app_icon.dart';
+import 'app_picker_field.dart';
 import 'app_sheet.dart';
 import 'haptics.dart';
+import 'large_text.dart';
+import 'option_card.dart';
+import 'tap_area.dart';
 
 /// Eén keuze in een [AppOptionPicker].
 class AppPickerOption<T> {
@@ -70,47 +72,20 @@ class AppOptionPicker<T> extends StatelessWidget {
       title: sheetTitle,
       scrollable: true,
       builder: (sheetContext) {
-        final t = AssistjeTokens.of(sheetContext);
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, option) in options.indexed) ...[
-              if (option.section != null &&
-                  (i == 0 || options[i - 1].section != option.section))
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : 12, bottom: 2),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      option.section!.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                        color: t.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ListTile(
+            ...OptionCard.grouped(
+              options,
+              sectionOf: (option) => option.section,
+              row: (_, option) => OptionRow(
                 key: option.key,
-                contentPadding: EdgeInsets.zero,
+                label: option.label,
                 selected: option.value == selected,
-                title: Text(
-                  option.label,
-                  style: TextStyle(
-                    fontWeight: option.value == selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: t.ink,
-                  ),
-                ),
-                trailing: option.value == selected
-                    ? Icon(PhosphorIconsBold.check, color: t.primary, size: 18)
-                    : null,
                 onTap: () => Navigator.of(sheetContext).pop((option.value,)),
               ),
-            ],
+            ),
             const SizedBox(height: 12),
           ],
         );
@@ -122,7 +97,6 @@ class AppOptionPicker<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AssistjeTokens.of(context);
     final chip = chipLabel;
     if (chip != null) {
       return _FilterButton(
@@ -131,32 +105,12 @@ class AppOptionPicker<T> extends StatelessWidget {
         onTap: enabled ? () => _open(context) : null,
       );
     }
-    return Semantics(
-      button: true,
-      child: AppCard(
-        // 12 pt boven/onder: samen ≥ 44 pt tikvlak.
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        onTap: enabled ? () => _open(context) : null,
-        child: Row(
-          children: [
-            AppIcon(icon, size: 18, color: t.muted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                buttonLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: t.ink,
-                ),
-              ),
-            ),
-            Icon(PhosphorIconsBold.caretDown, size: 14, color: t.muted),
-          ],
-        ),
-      ),
+    return AppPickerField(
+      value: buttonLabel,
+      placeholder: '',
+      icon: icon,
+      isList: true,
+      onTap: enabled ? () => _open(context) : null,
     );
   }
 }
@@ -205,7 +159,7 @@ class _FilterButtonState extends State<_FilterButton> {
       label: widget.semanticsLabel,
       onTap: widget.onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,
@@ -249,7 +203,7 @@ class _FilterButtonState extends State<_FilterButton> {
                     Flexible(
                       child: Text(
                         widget.label,
-                        maxLines: 1,
+                        maxLines: fitLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14,

@@ -3,7 +3,9 @@ import 'dart:io' show Platform;
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../api/api_exception.dart';
 import '../auth/auth_controller.dart';
@@ -12,6 +14,7 @@ import '../router/app_routes.dart';
 import '../session/models/me.dart';
 import '../session/session_providers.dart';
 import '../shell/nav_items.dart';
+import '../widgets/app_sheet.dart';
 import 'deep_link_mapper.dart';
 
 /// Bron van binnenkomende links. De stream levert óók de link waarmee de app
@@ -40,11 +43,23 @@ final deepLinkSourceProvider = Provider<DeepLinkSource>(
 );
 
 /// Navigeert naar een `AppRoutes`-locatie. Test-naad; standaard
-/// `routerProvider.go`.
-final deepLinkNavigatorProvider = Provider<void Function(String location)>(
-  (ref) =>
-      (location) => ref.read(routerProvider).go(location),
-);
+/// [openOnTop] op de `routerProvider`.
+final deepLinkNavigatorProvider =
+    Provider<FutureOr<void> Function(String location)>(
+      (ref) =>
+          (location) => openOnTop(ref.read(routerProvider), location),
+    );
+
+/// Goes to [location] and closes sheets and screens that lie on top without a
+/// route of their own (a savings pot): the router leaves those open, so the
+/// new screen would open out of sight. A form with unsaved input asks first;
+/// if the user goes on with it, nothing changes at all.
+Future<void> openOnTop(GoRouter router, String location) async {
+  if (!await SheetGuard.leaveAll()) return;
+  final navigator = router.routerDelegate.navigatorKey.currentState;
+  if (navigator != null) closeDownTo(navigator, (r) => r.settings is Page);
+  router.go(location);
+}
 
 /// Zet een link om in de juiste schermwissel:
 ///
@@ -60,13 +75,20 @@ final deepLinkNavigatorProvider = Provider<void Function(String location)>(
 ///   route vervalt.
 /// - [Unsupported]: ingelogd → [Unsupported.fallback]; anders niets.
 ///
-/// Links worden één voor één afgehandeld, in volgorde van binnenkomst.
+/// Links worden één voor één afgehandeld, in volgorde van binnenkomst. Staat er
+/// een half ingevuld formulier open, dan vraagt de app eerst of dat weg mag,
+/// nog vóór een teamwissel. Gaat de gebruiker verder met invullen, dan vervalt
+/// de link, en ook wat er tijdens die vraag nog binnenkwam.
 class DeepLinkHandler {
   DeepLinkHandler(this._ref);
 
   final Ref _ref;
   Future<void> _queue = Future<void>.value();
   OpenRoute? _pending;
+
+  /// How many links came in, and up to which one they are dropped.
+  int _arrived = 0;
+  int _droppedUpTo = 0;
 
   /// De onthouden route voor na het inloggen (voor tests).
   @visibleForTesting
@@ -80,7 +102,12 @@ class DeepLinkHandler {
       handle(DeepLinkMapper.fromPushData(data));
 
   Future<void> handle(DeepLinkTarget target) {
-    final next = _queue.then((_) => _handle(target)).catchError((Object _) {});
+    final number = ++_arrived;
+    final next = _queue
+        .then((_) async {
+          if (number > _droppedUpTo) await _handle(target);
+        })
+        .catchError((Object _) {});
     _queue = next;
     return next;
   }
@@ -116,10 +143,11 @@ class DeepLinkHandler {
         // (inloggen) over het teamscherm heen springen.
         _pending = null;
         await _settledStatus();
-        _navigate(target.location);
+        if (await _leaveForms()) await _navigate(target.location);
       case Unsupported():
-        if (await _settledStatus() == AuthStatus.signedIn) {
-          _navigate(Unsupported.fallback);
+        if (await _settledStatus() == AuthStatus.signedIn &&
+            await _leaveForms()) {
+          await _navigate(Unsupported.fallback);
         }
     }
   }
@@ -142,10 +170,18 @@ class DeepLinkHandler {
       final fresh = await _me();
       if (fresh != null) teamId = _resolveTeam(fresh, target);
     }
+    // Before the switch: a form saves to the team that is active.
+    if (!await _leaveForms()) return;
     if (teamId != null && teamId != _ref.read(currentTeamIdProvider)) {
       await _ref.read(currentTeamIdProvider.notifier).select(teamId);
     }
-    _navigate(target.location);
+    await _navigate(target.location);
+  }
+
+  Future<bool> _leaveForms() async {
+    if (await SheetGuard.leaveAll()) return true;
+    _droppedUpTo = _arrived;
+    return false;
   }
 
   Future<void> _magic(MagicLogin target) async {
@@ -168,7 +204,7 @@ class DeepLinkHandler {
           .signInWithToken(target.token);
     } on ApiException {
       if (!hadPending) _pending = null;
-      _navigate(AppRoutes.login);
+      await _navigate(AppRoutes.login);
     }
   }
 
@@ -229,8 +265,8 @@ class DeepLinkHandler {
     }
   }
 
-  void _navigate(String location) =>
-      _ref.read(deepLinkNavigatorProvider)(location);
+  Future<void> _navigate(String location) async =>
+      await _ref.read(deepLinkNavigatorProvider)(location);
 }
 
 /// De actieve [DeepLinkHandler]: luistert naar [deepLinkSourceProvider] en

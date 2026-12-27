@@ -100,14 +100,12 @@ Map<String, dynamic> _member(
 /// (of elders) dat bewijst.
 const _routeMatrix = <String, String>{
   AppRoutes.agenda: 'tab + menu, iedereen (menu/tab-tests hieronder)',
-  AppRoutes.stats: 'tab (altijd) + menu [stats], iedereen',
-  AppRoutes.hallOfFame: 'tab (altijd) + menu [stats], iedereen',
+  AppRoutes.stats: 'tab + menu [stats], iedereen',
+  AppRoutes.hallOfFame: 'tab + menu [stats], iedereen',
   AppRoutes.poule: 'tab + menu, alleen met poulekoppeling',
   AppRoutes.more: 'tab, iedereen',
   AppRoutes.profile: 'Meer-tab → profielrij bovenaan, iedereen',
-  // De pushvoorkeuren staan inline op Profiel (groep Meldingen); het
-  // losse scherm is er nog voor de deeplink.
-  AppRoutes.notificationPreferences: 'deeplink; inline op Profiel',
+  AppRoutes.notificationPreferences: 'Profiel, groep Meldingen, iedereen',
   AppRoutes.notifications: 'bel in de shell, iedereen',
   AppRoutes.onboarding: 'menu, trainer zolang de checklist openstaat',
   AppRoutes.team: 'menu, speler/toeschouwer (niet penningmeester/trainer)',
@@ -212,9 +210,12 @@ const _menuTable = <_MenuRow>[
   _MenuRow(NavItem.onboarding, {_Role.trainer}, onboarding: true),
   _MenuRow(NavItem.agenda, _allRoles),
   _MenuRow(NavItem.players, {_Role.trainer}),
-  // Team: de trainer heeft Spelers; de penningmeester ziet (als in de PWA)
-  // geen Team-item.
-  _MenuRow(NavItem.team, {_Role.speler, _Role.toeschouwer}),
+  // Team: de trainer heeft Spelers.
+  _MenuRow(NavItem.team, {
+    _Role.speler,
+    _Role.penningmeester,
+    _Role.toeschouwer,
+  }),
   _MenuRow(NavItem.duties, {_Role.trainer}),
   // Het leesoverzicht: wie geen trainer is, en alleen met diensttypes.
   _MenuRow(NavItem.dutyOverview, {
@@ -279,11 +280,10 @@ List<String> _expectedMenu(_Role role, _Scenario s) => [
 ];
 
 /// De tabbalk is voor elke rol gelijk; alleen Poule hangt aan de koppeling,
-/// en stats/ranking staan er altijd (als `BottomNav.tsx`).
+/// en stats/ranking aan de functie.
 List<String> _expectedTabs(_Scenario s) => [
   'tab-agenda',
-  'tab-stats',
-  'tab-hallOfFame',
+  if (s.features['stats'] ?? false) ...['tab-stats', 'tab-hallOfFame'],
   if (s.hasPoule) 'tab-poule',
   'tab-more',
 ];
@@ -371,7 +371,7 @@ void main() {
     }
 
     // Eén flag tegelijk uit: alleen het bijbehorende item verdwijnt, en de
-    // guard sluit het pad af (behalve stats/ranking: die blijven als tab).
+    // guard sluit het pad af.
     for (final role in [_Role.trainer, _Role.speler]) {
       for (final flag in _menuFlags) {
         testWidgets('${role.name}: flag "$flag" uit verbergt alleen dat item', (
@@ -391,10 +391,9 @@ void main() {
           final m = container.read(currentMembershipProvider)!;
           for (final row in _menuTable.where((r) => r.flag == flag)) {
             expect(find.byKey(ValueKey('menu-${row.item.name}')), findsNothing);
-            final viaTab = AppRoutes.tabRoots.contains(row.item.path);
             expect(
               canVisit(m, row.item.path),
-              viaTab,
+              isFalse,
               reason: '${row.item.path} met $flag uit',
             );
           }
@@ -776,7 +775,7 @@ void main() {
           'is_trainer': true,
           'live': live(endedAt: '2020-10-11T16:15:00+02:00'),
         },
-        expected: ['live', 'lineup', 'report', 'attendance'],
+        expected: ['report', 'live', 'lineup', 'attendance'],
         tap: 'report',
         trainerActions: true,
       ),
@@ -785,7 +784,7 @@ void main() {
         'wedstrijd (postmatch), speler met lineup-ability: verslag',
         postmatch(_member(_Role.speler, abilities: ['lineup'])),
         {'starts_at': past},
-        expected: ['lineup', 'report'],
+        expected: ['report', 'lineup'],
         tap: 'report',
       ),
       _EventCase(

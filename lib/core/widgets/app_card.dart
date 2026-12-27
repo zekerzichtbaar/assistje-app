@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import 'daylight.dart';
+import 'tap_ink.dart';
 
 /// Een kaart als sticker (stickervel, regel 2): een inkrand van 1,5 en
 /// ronding 18, zonder schaduw. Schaduw is voor knoppen ("wat een schaduw
@@ -117,7 +118,7 @@ class _AppCardState extends State<AppCard> {
       clipBehavior: Clip.antiAlias,
       child: widget.onTap == null
           ? Padding(padding: widget.padding, child: content)
-          : InkWell(
+          : TapInk(
               onTap: widget.onTap,
               onHighlightChanged: _setPressed,
               // iOS heeft geen ripple: een korte, zachte verdonkering zoals

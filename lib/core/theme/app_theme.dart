@@ -129,6 +129,9 @@ abstract final class AppTheme {
         errorBorder: _stickerField(_errorRed),
         focusedErrorBorder: _stickerField(_errorRed),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: t.primaryText),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: t.surface,
         foregroundColor: t.ink,

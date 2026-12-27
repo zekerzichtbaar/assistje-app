@@ -76,36 +76,41 @@ void main() {
     expect(chosen, isNull);
   });
 
-  testWidgets('showAppActionSheet: op iOS een actiesheet met Annuleren', (
-    tester,
-  ) async {
-    String? result = 'nog niets';
-    await _pump(
-      tester,
-      TargetPlatform.iOS,
-      (context) => TextButton(
-        onPressed: () async => result = await showAppActionSheet<String>(
-          context: context,
-          title: 'Periode 2',
-          actions: const [
-            AppAction(value: 'edit', label: 'Bewerken'),
-            AppAction(value: 'delete', label: 'Verwijderen', destructive: true),
-          ],
+  testWidgets(
+    'showAppActionSheet: op elk toestel dezelfde lijst; ernaast tikken sluit',
+    (tester) async {
+      String? result = 'nog niets';
+      await _pump(
+        tester,
+        TargetPlatform.iOS,
+        (context) => TextButton(
+          onPressed: () async => result = await showAppActionSheet<String>(
+            context: context,
+            title: 'Periode 2',
+            actions: const [
+              AppAction(value: 'edit', label: 'Bewerken'),
+              AppAction(
+                value: 'delete',
+                label: 'Verwijderen',
+                destructive: true,
+              ),
+            ],
+          ),
+          child: const Text('open'),
         ),
-        child: const Text('open'),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CupertinoActionSheet), findsOneWidget);
-    await tester.tap(find.text('Annuleren'));
-    await tester.pumpAndSettle();
-    expect(result, isNull);
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SheetActionTile), findsNWidgets(2));
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(result, isNull);
 
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Verwijderen'));
-    await tester.pumpAndSettle();
-    expect(result, 'delete');
-  });
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verwijderen'));
+      await tester.pumpAndSettle();
+      expect(result, 'delete');
+    },
+  );
 }

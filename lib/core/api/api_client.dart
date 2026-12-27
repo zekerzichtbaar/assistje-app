@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -51,6 +53,15 @@ final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(ref.watch(dioProvider)),
 );
 
+/// A random key for one filled-in form; keep it for every retry of that form.
+String newOnceKey() {
+  final random = Random.secure();
+  return [
+    for (var i = 0; i < 16; i++)
+      random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
+}
+
 /// Dunne laag over [Dio]: paden relatief aan `/api/v1`, antwoord als JSON-map,
 /// fouten als [ApiException].
 class ApiClient {
@@ -63,8 +74,26 @@ class ApiClient {
     Map<String, dynamic>? query,
   }) => _send(() => _dio.get<Object?>(_relative(path), queryParameters: query));
 
-  Future<Map<String, dynamic>> post(String path, {Object? data}) =>
-      _send(() => _dio.post<Object?>(_relative(path), data: data));
+  /// With [bearer]: on behalf of that token instead of the logged-in user.
+  /// With [onceKey] ([newOnceKey]): sending the same thing again after a lost
+  /// connection stores it once.
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Object? data,
+    String? bearer,
+    String? onceKey,
+  }) => _send(
+    () => _dio.post<Object?>(
+      _relative(path),
+      data: data,
+      options: Options(
+        headers: {
+          if (bearer != null) 'Authorization': 'Bearer $bearer',
+          'Idempotency-Key': ?onceKey,
+        },
+      ),
+    ),
+  );
 
   Future<Map<String, dynamic>> patch(String path, {Object? data}) =>
       _send(() => _dio.patch<Object?>(_relative(path), data: data));

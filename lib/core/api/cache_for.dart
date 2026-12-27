@@ -16,6 +16,9 @@ import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 /// Roep het aan bovenin `build` (ook na een rebuild: de keep-alive hoort bij
 /// één build).
 ///
+/// Give [refresh] (the controller's own) when a rebuild would lose something
+/// the user chose, such as a period: it reloads with the current choices.
+///
 /// Bewust zonder timers: verlopen data wordt opgeruimd zodra een volgend
 /// scherm iets loslaat. Zo blijft er nooit een timer hangen (ook niet in
 /// widgettests) en kost het niets zolang je nergens heen gaat.
@@ -23,9 +26,10 @@ extension CacheForRef on Ref {
   void cacheFor(
     Duration duration, {
     Duration staleAfter = const Duration(seconds: 30),
+    Future<Object?> Function()? refresh,
   }) {
     final entry = _Parked(keepAlive(), duration);
-    final loadedAt = cacheClock();
+    var loadedAt = cacheClock();
     var disposed = false;
 
     onCancel(() {
@@ -38,7 +42,10 @@ extension CacheForRef on Ref {
       if (cacheClock().difference(loadedAt) >= staleAfter) {
         // Niet midden in de `watch` van het scherm invalideren.
         scheduleMicrotask(() {
-          if (!disposed) invalidateSelf();
+          if (disposed) return;
+          if (refresh == null) return invalidateSelf();
+          loadedAt = cacheClock();
+          unawaited(refresh());
         });
       }
     });
@@ -47,7 +54,44 @@ extension CacheForRef on Ref {
       _parked.remove(entry);
     });
   }
+
+  /// Refetches quietly when the app comes back to the foreground and this
+  /// build is older than [staleAfter]. On screen: right away; otherwise once
+  /// a screen looks at it again. Call it in `build`, like [cacheFor].
+  ///
+  /// With [refresh] it only acts for a screen that is showing; [cacheFor] with
+  /// the same [refresh] takes care of the others once they are opened.
+  void refreshOnAppResume({
+    Duration staleAfter = const Duration(minutes: 1),
+    Future<Object?> Function()? refresh,
+  }) {
+    var loadedAt = cacheClock();
+    var watched = true;
+    if (refresh != null) {
+      onCancel(() => watched = false);
+      onResume(() => watched = true);
+    }
+    void check() {
+      if (cacheClock().difference(loadedAt) < staleAfter) return;
+      if (refresh == null) return invalidateSelf();
+      if (!watched) return;
+      loadedAt = cacheClock();
+      unawaited(refresh());
+    }
+
+    _resumeChecks.add(check);
+    onDispose(() => _resumeChecks.remove(check));
+  }
 }
+
+/// The app is back in the foreground: see [CacheForRef.refreshOnAppResume].
+void notifyAppResumed() {
+  for (final check in [..._resumeChecks]) {
+    check();
+  }
+}
+
+final Set<void Function()> _resumeChecks = {};
 
 /// Standaard bewaartermijn voor detailschermen.
 const kScreenCacheDuration = Duration(minutes: 5);

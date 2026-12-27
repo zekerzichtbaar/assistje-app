@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/assistje_tokens.dart';
+import 'close_keyboard.dart';
+import 'large_text.dart';
 
 /// Kiest een datum, native per platform: op iOS een [CupertinoDatePicker]
 /// (draaiwieltjes) onderin met Annuleren/Gereed, op Android de Material-
@@ -15,6 +17,7 @@ Future<DateTime?> showAppDatePicker({
   required DateTime firstDate,
   required DateTime lastDate,
 }) {
+  closeKeyboard();
   final initial = initialDate.isBefore(firstDate)
       ? firstDate
       : initialDate.isAfter(lastDate)
@@ -35,6 +38,8 @@ Future<DateTime?> showAppDatePicker({
     builder: (onChanged) => CupertinoDatePicker(
       mode: CupertinoDatePickerMode.date,
       dateOrder: DatePickerDateOrder.dmy,
+      // You plan for "Saturday", not for the 14th.
+      showDayOfWeek: true,
       initialDateTime: initial,
       minimumDate: firstDate,
       maximumDate: lastDate,
@@ -50,6 +55,7 @@ Future<TimeOfDay?> showAppTimePicker({
   required BuildContext context,
   required TimeOfDay initialTime,
 }) async {
+  closeKeyboard();
   if (!_isCupertino(context)) {
     return showTimePicker(
       context: context,
@@ -106,7 +112,11 @@ Future<int?> showAppWheelPicker({
         Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              label,
+              maxLines: fitLines(context),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
     ],
@@ -120,6 +130,7 @@ Future<T?> _showCupertinoPicker<T>({
   required T initial,
   required Widget Function(ValueChanged<T> onChanged) builder,
 }) {
+  closeKeyboard();
   var value = initial;
   return showCupertinoModalPopup<T>(
     context: context,

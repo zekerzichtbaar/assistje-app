@@ -8,7 +8,6 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 import '../../../agenda/presentation/widgets/agenda_b4.dart';
 import '../../../event/presentation/widgets/event_sticker.dart';
-import '../../../lineup/presentation/widgets/lineup_ui.dart';
 import '../../data/models/attendance_models.dart';
 
 /// Eén persoon in de aanwezigheidslijst (`Trainer/Events/Attendance.tsx`) als

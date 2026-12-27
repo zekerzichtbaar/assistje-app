@@ -112,9 +112,33 @@ class YouTag extends StatelessWidget {
 
 /// Het rugnummer vóór een naam in een lijst, in de smalle letter van de
 /// agenda (`DesignType.cond`), zodat lijsten en dagkoppen dezelfde cijfers
-/// hebben.
-TextStyle stickerShirtNumberStyle(BuildContext context) => DesignType.cond(
-  fontSize: 15,
-  color: AssistjeTokens.of(context).inkSoft,
-  height: 1.2,
-).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+/// hebben. Leeg houdt de kolom zijn plek.
+class StickerShirtNumber extends StatelessWidget {
+  const StickerShirtNumber(this.number, {super.key, this.color});
+
+  final int? number;
+
+  /// The soft ink of the theme when null.
+  final Color? color;
+
+  /// The width of the column, a bit wider with large text.
+  static double widthOf(BuildContext context) =>
+      22 * (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1, 1.5);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: widthOf(context),
+    // Shrinks instead of putting "11" on two lines.
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        number?.toString() ?? '',
+        style: DesignType.cond(
+          fontSize: 15,
+          color: color ?? AssistjeTokens.of(context).inkSoft,
+          height: 1.2,
+        ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      ),
+    ),
+  );
+}

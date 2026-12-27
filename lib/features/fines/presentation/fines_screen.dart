@@ -995,10 +995,8 @@ class _PersonRow extends StatelessWidget {
         AppAvatar(
           name: row.name,
           imageUrl: row.avatarUrl,
-          ring: ink,
-          ringWidth: border,
           background: fill,
-          initialsStyle: DesignType.wide(fontSize: 12, color: ink),
+          shirtNumber: row.shirtNumber,
         ),
         const SizedBox(width: 12),
         Expanded(

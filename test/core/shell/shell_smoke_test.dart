@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../features/profile/profile_fixtures.dart';
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/shell.dart';
+import '../../helpers/test_app.dart';
 
 void main() {
   final player = ApiFixtures.membership(
@@ -130,6 +135,21 @@ void main() {
     expect(find.byKey(const Key('menu-players')), findsOneWidget);
   });
 
+  testWidgets('teamwissel: een ouder ziet per team welk kind er speelt', (
+    tester,
+  ) async {
+    await pumpSignedIn(
+      tester,
+      teams: [
+        {...player, 'player_name': 'Sam'},
+        {...trainer, 'player_name': 'Kim'},
+      ],
+    );
+    await openMenu(tester);
+    expect(find.textContaining('· Sam'), findsOneWidget);
+    expect(find.textContaining('· Kim'), findsOneWidget);
+  });
+
   testWidgets(
     'route-guard: verboden pad → agenda; diep pad → terug naar ouder',
     (tester) async {
@@ -182,6 +202,140 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Android weet op elk scherm of terug binnen de app blijft',
+    (tester) async {
+      // Android 13+ only asks the app about back when the last report said so.
+      // handlePopRoute() skips that step, so it cannot catch this (B-042).
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      bool? staysInApp;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          staysInApp = call.arguments as bool;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final (container, _) = await pumpSignedIn(tester, teams: [player]);
+      final router = container.read(routerProvider);
+
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> openDialog({required bool root}) async {
+        final screen = tester.element(find.byType(Scaffold).last);
+        unawaited(
+          showDialog<void>(
+            context: screen,
+            useRootNavigator: root,
+            builder: (_) => const Text('dialog'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('dialog'), findsOneWidget);
+      }
+
+      for (final root in ['/agenda', '/more']) {
+        router.go(root);
+        await tester.pumpAndSettle();
+        expect(staysInApp, isFalse, reason: root);
+        for (final useRoot in [true, false]) {
+          await openDialog(root: useRoot);
+          expect(staysInApp, isTrue, reason: 'dialog on $root');
+          await back();
+          expect(find.text('dialog'), findsNothing);
+          expect(staysInApp, isFalse, reason: 'dialog closed on $root');
+        }
+
+        for (final path in [
+          '/events/7',
+          '/events/7/lineup',
+          '/profile',
+          '/profile/notifications',
+          '/diensten',
+          '/wheel',
+          '/notifications',
+        ]) {
+          unawaited(router.push<void>(path));
+          await tester.pumpAndSettle();
+          expect(staysInApp, isTrue, reason: '$path from $root');
+          await openDialog(root: true);
+          await back();
+          expect(router.state.uri.path, path);
+          expect(staysInApp, isTrue, reason: 'dialog closed on $path');
+          await back();
+          expect(router.state.uri.path, isNot(path));
+
+          // Like DeepLinkHandler: nothing to pop.
+          router.go(path);
+          await tester.pumpAndSettle();
+          expect(staysInApp, isTrue, reason: 'deep link $path');
+
+          router.go(root);
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'back on a tab leaves the app, also with a screen open in another tab',
+    (tester) async {
+      var closed = 0;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemNavigator.pop') closed++;
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final (container, _) = await pumpSignedIn(tester, teams: [player]);
+      final router = container.read(routerProvider);
+
+      for (final (tab, screen, other) in [
+        ('/more', '/profile', 'Agenda'),
+        ('/agenda', '/events/7', 'Meer'),
+      ]) {
+        router.go(tab);
+        await tester.pumpAndSettle();
+        unawaited(router.push<void>(screen));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('glass-tab-bar')),
+            matching: find.text(other),
+          ),
+        );
+        await tester.pumpAndSettle();
+        closed = 0;
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(closed, 1, reason: '$screen open under $other');
+        router.go(tab);
+        await tester.pumpAndSettle();
+      }
+
+      // A link opened in one tab while the other still has a screen open.
+      unawaited(router.push<void>('/profile'));
+      await tester.pumpAndSettle();
+      router.go('/events/7');
+      await tester.pumpAndSettle();
+      closed = 0;
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/agenda');
+      expect(closed, 0);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   testWidgets('uitloggen via de Meer-tab', (tester) async {
     final (_, backend) = await pumpSignedIn(tester, teams: [player]);
     backend.http.on('POST /auth/logout', 204);
@@ -191,5 +345,99 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Log in bij je team'), findsOneWidget);
     expect(backend.tokens.token, isNull);
+  });
+
+  group('uitloggen zonder e-mailadres vraagt eerst', () {
+    Future<TestBackend> open(
+      WidgetTester tester, {
+      String? pendingEmail,
+    }) async {
+      final me = ApiFixtures.meResponse(teams: [player]);
+      final user =
+          (me['data'] as Map<String, dynamic>)['user'] as Map<String, dynamic>;
+      user['email'] = null;
+      user['pending_email'] = pendingEmail;
+      // As vogels3 `UserResource` does it: a claimed address counts.
+      user['profile_missing'] = {'email': pendingEmail == null};
+      final (_, backend) = await pumpSignedIn(
+        tester,
+        teams: [player],
+        setup: (http) => http
+          ..on('GET /me', 200, me)
+          ..on('POST /auth/logout', 204)
+          ..on(
+            'GET /teams/3/profile',
+            200,
+            ProfileFixtures.profile(user: ProfileFixtures.account(email: null)),
+          ),
+      );
+      await openMenu(tester);
+      await tester.tap(find.byKey(const Key('menu-logout')));
+      await tester.pumpAndSettle();
+      return backend;
+    }
+
+    testWidgets('wegtikken houdt je ingelogd', (tester) async {
+      final backend = await open(tester);
+      expect(
+        find.text('Zonder e-mailadres kom je niet meer terug'),
+        findsOneWidget,
+      );
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('logout-anyway')), findsNothing);
+      expect(find.byKey(const Key('menu-logout')), findsOneWidget);
+      expect(backend.tokens.token, isNotNull);
+    });
+
+    testWidgets('adres invullen opent je profiel; daar zet dezelfde vraag de '
+        'cursor in het veld', (tester) async {
+      final backend = await open(tester);
+      await tester.tap(find.byKey(const Key('logout-add-email')));
+      await tester.pumpAndSettle();
+      final email = find.byKey(const ValueKey('profile-email'));
+      expect(email, findsOneWidget);
+
+      final logout = find.byKey(const Key('logout'));
+      await Scrollable.ensureVisible(tester.element(logout), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('logout-add-email')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(email).focusNode!.hasFocus, isTrue);
+      expect(backend.tokens.token, isNotNull);
+    });
+
+    testWidgets('toch uitloggen', (tester) async {
+      final backend = await open(tester);
+      await tester.tap(find.byKey(const Key('logout-anyway')));
+      await tester.pumpAndSettle();
+      expect(find.text('Log in bij je team'), findsOneWidget);
+      expect(backend.tokens.token, isNull);
+    });
+
+    testWidgets('een adres dat nog bevestigd moet worden is genoeg', (
+      tester,
+    ) async {
+      final backend = await open(tester, pendingEmail: 'sam@example.com');
+      expect(find.text('Log in bij je team'), findsOneWidget);
+      expect(backend.tokens.token, isNull);
+    });
+  });
+
+  testWidgets('iPad: de inhoud blijft in het midden, niet uitgerekt', (
+    tester,
+  ) async {
+    await pumpSignedIn(tester, teams: [player]);
+    double left() => tester.getRect(find.byKey(const Key('shell-home'))).left;
+    // Phone and small tablet: the full width.
+    tester.view.physicalSize = const Size(2100, 4200);
+    await tester.pumpAndSettle();
+    expect(left(), lessThan(40));
+
+    tester.view.physicalSize = const Size(3540, 2460);
+    await tester.pumpAndSettle();
+    expect(left(), greaterThan(200));
   });
 }

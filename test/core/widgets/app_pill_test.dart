@@ -162,4 +162,93 @@ void main() {
       moreOrLessEquals(tester.getCenter(find.text('TAKEN')).dx, epsilon: 1),
     );
   });
+
+  group('tab-pills over de volle breedte', () {
+    Future<List<double>> widths(
+      WidgetTester tester,
+      double room,
+      List<String> labels, {
+      String? selected,
+    }) async {
+      await pumpThemed(
+        tester,
+        Center(
+          child: SizedBox(
+            width: room,
+            child: AppTabPills<String>(
+              fullWidth: true,
+              tabs: [for (final l in labels) AppTabPill(value: l, label: l)],
+              selected: selected ?? labels.first,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+        dark: false,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // Never shrunk: every label keeps the same letter height.
+      expect(find.byType(FittedBox), findsNothing);
+      return [
+        for (final l in labels)
+          tester
+              .getSize(
+                find
+                    .ancestor(
+                      of: find.text(l.toUpperCase()),
+                      matching: find.byType(GestureDetector),
+                    )
+                    .first,
+              )
+              .width,
+      ];
+    }
+
+    testWidgets('past het, dan zijn de tabs even breed', (tester) async {
+      final w = await widths(tester, 340, ['Kort', 'Ook kort']);
+      expect(w[0], moreOrLessEquals(w[1], epsilon: 0.5));
+      expect(find.byType(SingleChildScrollView), findsNothing);
+    });
+
+    testWidgets('een lang woord krijgt meer ruimte', (tester) async {
+      final w = await widths(tester, 380, ['Bar', 'Was', 'Kantinedienst']);
+      expect(w[2], greaterThan(w[0] + 20));
+      expect(find.byType(SingleChildScrollView), findsNothing);
+    });
+
+    testWidgets('past het ook dan niet, dan schuift de rij met de gekozen '
+        'tab in beeld', (tester) async {
+      const labels = ['Scheidsrechters', 'Kantinedienst', 'Terreindienst'];
+      await widths(tester, 260, labels, selected: labels.last);
+      final row = tester.getRect(find.byType(SingleChildScrollView));
+      final chosen = tester.getRect(find.text('TERREINDIENST'));
+      expect(chosen.right, lessThanOrEqualTo(row.right));
+      expect(chosen.left, greaterThanOrEqualTo(row.left));
+    });
+
+    testWidgets('schuift de rij, dan valt de rand door een tab: zo zie je dat '
+        'er meer is', (tester) async {
+      const labels = ['Kantine', 'Terrein', 'Rijden', 'Ballen halen', 'Was'];
+      for (final room in [300.0, 335.0, 360.0]) {
+        await widths(tester, room, labels);
+        final edge = tester.getRect(find.byType(SingleChildScrollView)).right;
+        final cut = labels.map((l) {
+          final tab = tester.getRect(
+            find
+                .ancestor(
+                  of: find.text(l.toUpperCase()),
+                  matching: find.byType(GestureDetector),
+                )
+                .first,
+          );
+          return (edge - tab.left) / tab.width;
+        });
+        expect(
+          cut.where((f) => f >= 0.3 && f <= 0.8),
+          hasLength(1),
+          reason: '$room',
+        );
+      }
+    });
+  });
 }

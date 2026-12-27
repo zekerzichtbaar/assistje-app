@@ -14,7 +14,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/data/models/agenda_models.dart';
 import '../../agenda/presentation/widgets/absence_reason_sheet.dart';
-import '../../agenda/presentation/widgets/agenda_add_event_button.dart';
 import '../../event/application/event_detail_controller.dart';
 import '../../event/presentation/widgets/event_responses_card.dart';
 import '../../team/application/sport_info.dart';

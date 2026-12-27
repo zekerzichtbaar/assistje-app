@@ -45,7 +45,7 @@ void main() {
       AppRefresh(
         onRefresh: () async => refreshed++,
         slivers: _slivers(),
-        padding: const EdgeInsets.only(bottom: 80),
+        padding: const EdgeInsets.only(top: 100, bottom: 80),
       ),
       dark: dark,
       platform: TargetPlatform.iOS,
@@ -63,6 +63,13 @@ void main() {
       await gesture.moveBy(const Offset(0, 30));
       await tester.pump(const Duration(milliseconds: 16));
     }
+    // Below the floating pills (the top padding), above the first row.
+    final spinner = tester.getRect(find.byType(CupertinoActivityIndicator));
+    expect(spinner.top, greaterThanOrEqualTo(100));
+    expect(
+      spinner.bottom,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Rij 0')).dy),
+    );
     await gesture.up();
     await tester.pumpAndSettle();
     expect(refreshed, 1);

@@ -35,3 +35,10 @@ Future<void> pumpUntil(
   }
   throw TestFailure('Voorwaarde niet gehaald na $maxFrames frames');
 }
+
+/// Closes the open sheet the way a user does: by tapping above it. Forms have
+/// no "Annuleren" button.
+Future<void> closeSheet(WidgetTester tester) async {
+  await tester.tapAt(const Offset(10, 10));
+  await tester.pumpAndSettle();
+}

@@ -121,7 +121,7 @@
       }
     }
   },
-  "presenterFineMany": "{count, plural, =1{1 boete erin. De pot groeit.} other{{count} boetes erin. De pot groeit.}}",
+  "presenterFineMany": "{count, plural, =1{1 boete uitgedeeld.} other{{count} boetes uitgedeeld.}} Nu nog innen.",
   "@presenterFineMany": {
     "description": "Daan na meerdere uitgedeelde boetes",
     "placeholders": {
@@ -228,5 +228,7 @@
       }
     }
   },
-  "milestoneButton": "Lekker!"
+  "milestoneButton": "Lekker!",
+  "presenterCheerStaffTitle": "Top, jij bent erbij.",
+  "presenterCheerStaffBody": "Het team weet dat het op je kan rekenen."
 }

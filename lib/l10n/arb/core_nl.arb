@@ -16,6 +16,13 @@
   "splashLoadError": "We konden je gegevens niet laden.",
   "retry": "Opnieuw proberen",
   "logout": "Uitloggen",
+  "logoutNoEmailTitle": "Zonder e-mailadres kom je niet meer terug",
+  "logoutNoEmailBody": "Na het uitloggen kunnen we je geen inlogcode sturen. Vul eerst je e-mailadres in.",
+  "logoutAddEmail": "E-mailadres invullen",
+  "logoutAnyway": "Toch uitloggen",
+  "logoutUnknownEmailTitle": "Weet je zeker dat je wilt uitloggen?",
+  "logoutUnknownEmailBody": "Heb je geen e-mailadres in de app gezet? Dan kunnen we je geen inlogcode sturen en kom je niet meer terug.",
+  "logoutStay": "Ingelogd blijven",
   "placeholderBody": "Dit scherm komt in een volgende versie van de app.",
   "@placeholderBody": {
     "description": "Tekst op een scherm dat nog niet gebouwd is"
@@ -25,5 +32,8 @@
   "done": "Gereed",
   "@done": {
     "description": "Knop die een iOS-kiezer (datum/tijd) bevestigt en sluit"
-  }
+  },
+  "unknownLinkTitle": "Deze link ken ik niet",
+  "unknownLinkBody": "Misschien is hij oud, of mist er een stukje.",
+  "unknownLinkButton": "Naar de app"
 }

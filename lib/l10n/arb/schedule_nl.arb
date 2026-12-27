@@ -34,7 +34,8 @@
   "scheduleSpectatorsTitle": "Toeschouwers en gasten mogen zich aanmelden",
   "scheduleSpectatorsBody": "Handig bij een borrel of eindfeest: ook toeschouwers en gastspelers kunnen dan aangeven of ze komen. Ze tellen niet mee in de opkomst.",
   "scheduleRsvpFinesTitle": "Boete als iemand niet reageert",
-  "scheduleRsvpFinesBody": "Zet uit als dit niet verplicht is. Wie na de deadline nog niets heeft doorgegeven krijgt dan geen boete, en openstaande boetes voor dit event vervallen.",
+  "scheduleRsvpFinesBody": "Zet uit als dit niet verplicht is. Wie na de deadline nog niets heeft doorgegeven krijgt dan geen boete, en openstaande automatische boetes hiervoor vervallen.",
+  "scheduleRsvpFinesOff": "Een boete voor niet reageren staat uit in dit team. Aanzetten kan in de Boetepot, bij Beheer → Boetesoorten.",
   "scheduleAppliesTo": "Wijziging geldt voor",
   "scheduleOnlyThis": "Alleen deze",
   "scheduleAlsoFollowing": "Ook alle volgende",
@@ -157,6 +158,77 @@
   "scheduleFilePick": "Kies een bestand",
   "scheduleFileChange": "Ander bestand",
   "scheduleFileDryRun": "Eerst alleen tonen wat zou worden geïmporteerd (dry-run)",
-  "scheduleFileSubmit": "Importeer",
-  "scheduleFileDryRunResult": "Proefimport: er is nog niets opgeslagen"
+  "scheduleFileSubmit": "Importeren",
+  "scheduleFileDryRunResult": "Proefimport: er is nog niets opgeslagen",
+  "@scheduleEditTitle": {
+    "description": "Titel bij bewerken: Training, Wedstrijd of Activiteit",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleDateRequired": "Kies een datum.",
+  "scheduleTimeRequired": "Kies een starttijd.",
+  "scheduleOpponentRequired": "Vul in tegen wie jullie spelen.",
+  "scheduleMeetTooLate": "Verzamelen kan niet na de start.",
+  "scheduleRecurCount": "Dit worden {count} trainingen: elke {weekday}, tot en met {until}.",
+  "@scheduleRecurCount": {
+    "description": "Onder 'tot en met' in het formulier",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "weekday": {
+        "type": "String"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleDiscardTitle": "Wijzigingen weggooien?",
+  "scheduleDiscardBody": "Wat je hebt ingevuld is nog niet opgeslagen.",
+  "scheduleDiscardConfirm": "Weggooien",
+  "scheduleDiscardBack": "Verder invullen",
+  "@scheduleCreated": {
+    "description": "Na het aanmaken: Training, Wedstrijd of Activiteit",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleDeleteNotifies": "Iedereen die zich niet had afgemeld krijgt een melding dat het niet doorgaat.",
+  "scheduleDeleteFollowingBody": "Hierna staan er nog {count, plural, =1{1 training} other{{count} trainingen}} op {slot}. Wil je die ook weghalen?",
+  "@scheduleDeleteFollowingBody": {
+    "description": "Verwijderen van een training uit een reeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleDeleteOnlyThis": "Alleen deze",
+  "scheduleDeleteFollowing": "{count, plural, =1{Deze en die erna} other{Deze en de {count} erna}}",
+  "@scheduleDeleteFollowing": {
+    "description": "Knop: training en alle volgende weghalen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleDeletedFollowing": "{count} trainingen uit de agenda gehaald",
+  "@scheduleDeletedFollowing": {
+    "description": "Na het weghalen van een reeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

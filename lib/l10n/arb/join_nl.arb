@@ -105,6 +105,13 @@
   "joinConfirmAsPlayer": "als speler",
   "joinConfirmFootnote": "Was jij dit niet? Sluit dit scherm, dan gebeurt er niets.",
   "joinClose": "Sluiten",
+  "pasteLinkTitle": "Plak hier je teamlink",
+  "pasteLinkDaan": "Kopieer de link uit de groepsapp of je mail. Houd dan je vinger op het veld en kies plakken.",
+  "pasteLinkLabel": "Je link",
+  "pasteLinkMissing": "Hier zit geen teamlink in. Kopieer hem opnieuw, of vraag je trainer erom.",
+  "@pasteLinkMissing": {
+    "description": "Onder het veld als de geplakte tekst geen teamlink of uitnodiging bevat"
+  },
   "inviteHello": "Hallo {name}",
   "@inviteHello": {
     "placeholders": {

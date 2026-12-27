@@ -200,17 +200,13 @@ class _BoardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    const ink = AssistjeDesign.ink;
     return Row(
       children: [
         AppAvatar(
           name: data.person.name,
           imageUrl: data.person.avatarUrl,
           size: 48,
-          ring: ink,
-          ringWidth: AssistjeDesign.stickerBorder,
           background: AssistjeDesign.lilac,
-          initialsStyle: DesignType.wide(fontSize: 14, color: ink),
         ),
         const SizedBox(width: 12),
         Expanded(

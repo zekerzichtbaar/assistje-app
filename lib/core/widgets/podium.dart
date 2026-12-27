@@ -5,7 +5,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'large_text.dart';
 import 'sticker_tag.dart';
+import 'tap_area.dart';
 
 /// Eén plek op het [Podium].
 @immutable
@@ -160,6 +162,8 @@ class _PodiumColumn extends StatelessWidget {
           ),
           child: Text(
             place.initials,
+            // The circle has a fixed size; the name is right below it.
+            textScaler: TextScaler.noScaling,
             style: DesignType.wide(
               fontSize: winner ? 17 : 15,
               color: AssistjeDesign.ink,
@@ -192,7 +196,7 @@ class _PodiumColumn extends StatelessWidget {
         else
           Text(
             place.name,
-            maxLines: 1,
+            maxLines: fitLines(context),
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: winner ? 15 : 14,
@@ -204,7 +208,7 @@ class _PodiumColumn extends StatelessWidget {
     );
     final onTap = place.onTap;
     if (onTap != null) {
-      person = GestureDetector(
+      person = TapArea(
         key: place.tapKey,
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -231,7 +235,8 @@ class _PodiumColumn extends StatelessWidget {
   }
 
   Widget _block(AssistjeDesign design, Color edge) => Container(
-    height: step.height,
+    // A minimum, so large text makes the block taller instead of cutting it.
+    constraints: BoxConstraints(minHeight: step.height),
     width: double.infinity,
     decoration: BoxDecoration(
       color: step.color,
@@ -240,6 +245,7 @@ class _PodiumColumn extends StatelessWidget {
       boxShadow: design.shadow(StickerLift.card),
     ),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(

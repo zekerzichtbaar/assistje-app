@@ -242,13 +242,7 @@ class ChatFaces extends StatelessWidget {
           for (final (i, f) in shown.indexed)
             Positioned(
               left: _step * i,
-              child: AppAvatar(
-                name: f.name,
-                imageUrl: f.avatar,
-                size: size,
-                ring: AssistjeDesign.ink,
-                ringWidth: 1.5,
-              ),
+              child: AppAvatar(name: f.name, imageUrl: f.avatar, size: size),
             ),
         ],
       ),

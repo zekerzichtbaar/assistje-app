@@ -306,6 +306,17 @@
       }
     }
   },
+  "pmShirtTaken": "Nummer {number} is al van {names}. Dubbel mag.",
+  "@pmShirtTaken": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "pmCsvResultErrorsTitle": "Overgeslagen rijen",
   "pmCsvAnother": "Nog een bestand",
   "pmCsvDone": "Klaar"

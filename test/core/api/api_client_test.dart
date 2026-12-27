@@ -117,6 +117,19 @@ void main() {
     expect(unauthorizedCalls, 1);
   });
 
+  test('een late 401 op het vorige token logt de volgende niet uit', () async {
+    http
+      ..on('GET /me', 401, {'message': 'Unauthenticated.'})
+      ..delay = const Duration(milliseconds: 20);
+
+    final late = api.get('/me');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    token = '41|nieuw';
+
+    await expectLater(late, throwsA(isA<UnauthorizedException>()));
+    expect(unauthorizedCalls, 0);
+  });
+
   test('401 zonder token meldt niets', () async {
     token = null;
     http.on('GET /me', 401, {'message': 'Unauthenticated.'});
@@ -144,6 +157,33 @@ void main() {
       expect(calls, 2);
     },
   );
+
+  test('English texts of Dio and Laravel never reach a screen', () {
+    ApiException of(int status, String message) => ApiException.fromDio(
+      DioException(
+        requestOptions: RequestOptions(),
+        response: Response<Object?>(
+          requestOptions: RequestOptions(),
+          statusCode: status,
+          data: {'message': message},
+        ),
+      ),
+    );
+    expect(of(401, 'Unauthenticated.').message, isNull);
+    expect(of(500, 'Server Error').message, isNull);
+    expect(
+      of(404, r'No query results for model [App\Models\Event] 9').message,
+      isNull,
+    );
+    expect(of(403, 'Deze activiteit volgt de bond.').message, isNotNull);
+    final offline = ApiException.fromDio(
+      DioException.connectionError(
+        requestOptions: RequestOptions(),
+        reason: 'Connection refused',
+      ),
+    );
+    expect(offline.message, startsWith('Geen verbinding.'));
+  });
 
   test('na één retry volgt NetworkException', () async {
     http.routes['GET /me'] = (request) => throw DioException.connectionError(

@@ -4,8 +4,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../event/presentation/widgets/event_sticker.dart';
-import '../../../settings/presentation/widgets/settings_ui.dart';
 
 // De bouwstenen van het penaltybord, de klokbediening en de
 // live-sheets (stickervel, `ontwerp/Main.dc.html`).
@@ -196,101 +194,6 @@ class LivePickerSticker extends StatelessWidget {
               color: AssistjeTokens.of(context).ink,
             ),
           ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Een keuze in een [LiveOptionGroup].
-typedef LiveOption = ({
-  Key key,
-  String label,
-  bool selected,
-  VoidCallback onTap,
-});
-
-/// Een groep keuzes in een sheet (veld, bank, alle spelers): een witte
-/// kaart met inkrand (elke rij is tikbaar) en stippellijnen ertussen;
-/// de gekozen rij zon-geel met een vink. [title] als smalle kop erboven.
-class LiveOptionGroup extends StatelessWidget {
-  const LiveOptionGroup({super.key, required this.options, this.title});
-
-  final List<LiveOption> options;
-  final String? title;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = this.title;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (title != null)
-          Semantics(header: true, child: SettingsFieldLabel(title)),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, option) in options.indexed) ...[
-                if (i > 0) const StickerDivider(),
-                _OptionRow(key: option.key, option: option),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _OptionRow extends StatelessWidget {
-  const _OptionRow({super.key, required this.option});
-
-  final LiveOption option;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: option.selected,
-    inMutuallyExclusiveGroup: true,
-    child: Material(
-      color: option.selected ? AssistjeDesign.sun : Colors.transparent,
-      child: InkWell(
-        onTap: option.onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    option.label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.25,
-                      fontWeight: FontWeight.w600,
-                      color: option.selected
-                          ? AssistjeDesign.ink
-                          : AssistjeTokens.of(context).ink,
-                    ),
-                  ),
-                ),
-                if (option.selected) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    PhosphorIconsBold.check,
-                    size: 16,
-                    color: option.selected
-                        ? AssistjeDesign.ink
-                        : AssistjeTokens.of(context).ink,
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
       ),
     ),

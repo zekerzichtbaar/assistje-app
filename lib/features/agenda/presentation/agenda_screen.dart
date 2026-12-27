@@ -178,10 +178,12 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         }
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
-      case RsvpNeedsReason(:final status, :final message):
+      case RsvpUnchanged():
+        break;
+      case RsvpNeedsReason(:final message):
         final given = await showAbsenceReasonSheet(
           context,
-          status: status,
+          status: option,
           error: message,
           subtitle: absenceReasonSubtitle(
             l10n,

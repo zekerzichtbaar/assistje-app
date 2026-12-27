@@ -8,7 +8,9 @@ import 'app_routes.dart';
 ///
 /// - publieke schermen (teamlink, uitnodiging: [AppRoutes.isPublic]) mogen
 ///   altijd — uitgelogd, ingelogd, zonder team en tijdens het opstarten;
-/// - status onbekend, of ingelogd terwijl `/me` laadt of faalde → [AppRoutes.splash];
+/// - status onbekend, of ingelogd terwijl `/me` laadt of faalde →
+///   [AppRoutes.splash]; net ingelogd en `/me` laadt nog → blijf op het
+///   loginscherm, waar de knop al draait (geen leeg groen scherm ertussen);
 /// - uitgelogd → [AppRoutes.login] (de loginroutes zelf mogen); met een
 ///   lopende aanmelding ([pendingSignup]) → [AppRoutes.signupCode], zodat het
 ///   codescherm terugkomt na een app-wissel of herstart; met een lopende
@@ -50,6 +52,7 @@ String? authRedirect({
       return onLogin ? null : AppRoutes.login;
     case AuthStatus.signedIn:
       final data = me.value;
+      if (data == null && !me.hasError && onLogin) return null;
       if (data == null || (me.hasError && !me.isLoading)) {
         return goTo(AppRoutes.splash);
       }

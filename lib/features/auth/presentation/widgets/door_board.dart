@@ -11,6 +11,8 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/theme_providers.dart';
 import '../../../../core/widgets/app_spinner.dart';
 import '../../../../core/widgets/presenter.dart';
+import '../../../../core/widgets/tap_area.dart';
+import 'edge_swipe_back.dart';
 
 // De deur volgens het bord Inloggen (`ontwerp/Inloggen.dc.html`): een veld
 // met middenlijn en middencirkel, het logo met de merknaam eronder en één
@@ -23,7 +25,7 @@ import '../../../../core/widgets/presenter.dart';
 /// Kleuren van het bord die de app verder niet kent.
 abstract final class DoorBoardColors {
   /// De tweede maaibaan (`#55eb9c`), om en om met het veldgroen.
-  static const Color stripe = Color(0xFF55EB9C);
+  static const Color stripe = AssistjeDesign.grassStripe;
 
   /// De lijnen van het veld: wit op 70 %.
   static const Color fieldLine = Color(0xB3FFFFFF);
@@ -127,25 +129,30 @@ class DoorFieldPainter extends CustomPainter {
 /// Het scherm van het bord: [hero] bovenin ([heroTop] van de bovenkant van
 /// het scherm), [card] onderaan (18 van de zijkanten, 44 van onder). Past
 /// het niet, dan krimpt de held eerst; daarna scrolt het geheel. Met het
-/// toetsenbord open verdwijnt de held en ligt de kaart (veld en knop) net
-/// boven het toetsenbord.
-class DoorBoardScaffold extends StatelessWidget {
+/// toetsenbord open verdwijnt de held en schuift het actieve veld in beeld.
+/// Een kaart met een andere key is een nieuwe stap: die begint bovenaan.
+class DoorBoardScaffold extends StatefulWidget {
   const DoorBoardScaffold({
     required this.card,
     this.hero,
     this.heroTop = boardHeroTop,
     this.leading,
+    this.onBack,
     super.key,
   });
 
   final Widget card;
-  final Widget? hero;
+  final DoorBoardHero? hero;
 
   /// Bovenkant van de held, gemeten vanaf de bovenkant van het scherm.
   final double heroTop;
 
   /// Optionele knop linksboven (bv. terug), vast boven de inhoud.
   final Widget? leading;
+
+  /// Back for a screen with nothing below it on the stack: the system back
+  /// button (otherwise Android closes the app) and the iOS edge swipe.
+  final VoidCallback? onBack;
 
   /// Bovenkant van de held op het bord: het grote rondje op de middenstip.
   static const double boardHeroTop =
@@ -159,16 +166,56 @@ class DoorBoardScaffold extends StatelessWidget {
   static const double _leadingTop = 8;
 
   @override
-  Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final leading = this.leading;
-    final hero = this.hero;
-    final leadingHeight = leading == null ? 0.0 : _leadingTop + 44;
-    // Met het toetsenbord open telt elke pixel: dan 16 onder de kaart.
-    final bottom = keyboard ? 16.0 : math.max(cardBottom, padding.bottom + 8);
+  State<DoorBoardScaffold> createState() => _DoorBoardScaffoldState();
+}
 
-    return DoorBoardGround(
+class _DoorBoardScaffoldState extends State<DoorBoardScaffold> {
+  final _scroll = ScrollController();
+  bool _keyboard = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (keyboard == _keyboard) return;
+    _keyboard = keyboard;
+    if (!_scroll.hasClients) return;
+    // The hero above the card leaves or returns: move along, so the card
+    // stays where it is instead of jumping. Layout clamps to the end.
+    final position = _scroll.position;
+    if (position.pixels <= 0) return;
+    // A page that scrolls shows the hero at its smallest size.
+    final hero = (widget.hero?.size ?? 0) * DoorBoardScaffold.heroMinScale;
+    position.correctBy(math.max(-position.pixels, keyboard ? -hero : hero));
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const cardInset = DoorBoardScaffold.cardInset;
+    const leadingTop = DoorBoardScaffold._leadingTop;
+    final padding = MediaQuery.paddingOf(context);
+    final keyboard = _keyboard;
+    final card = widget.card;
+    final leading = widget.leading;
+    final hero = widget.hero;
+    final leadingHeight = leading == null ? 0.0 : leadingTop + 44;
+    // Met het toetsenbord open telt elke pixel: dan 16 onder de kaart.
+    final bottom = keyboard
+        ? 16.0
+        : math.max(DoorBoardScaffold.cardBottom, padding.bottom + 8);
+
+    final body = GestureDetector(
+      // Naast een veld tikken sluit het toetsenbord; knoppen en velden winnen
+      // hun eigen tik. Geen knop voor VoiceOver: het is de grond.
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -178,65 +225,58 @@ class DoorBoardScaffold extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   cardInset,
-                  _leadingTop,
+                  leadingTop,
                   cardInset,
                   0,
                 ),
                 child: leading,
               ),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  // Met het toetsenbord blijft de kaart (veld en knop)
-                  // onderaan in beeld; zonder begint het scherm bovenaan.
-                  reverse: keyboard,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _HeroSlot(
-                              maxTop: math.max(
-                                16,
-                                heroTop - padding.top - leadingHeight,
-                              ),
-                              minTop: 16,
-                              minGap: 24,
-                              minScale: heroMinScale,
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 180),
-                                child: keyboard || hero == null
-                                    ? const SizedBox.shrink(
-                                        key: ValueKey('door-hero-none'),
-                                      )
-                                    : KeyedSubtree(
-                                        key: const ValueKey('door-hero'),
-                                        child: hero,
-                                      ),
+              child: _TopFade(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    clipBehavior: Clip.none,
+                    // A new step must not inherit the previous step's offset.
+                    key: ValueKey(card.key),
+                    controller: _scroll,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _HeroSlot(
+                                maxTop: math.max(
+                                  16,
+                                  widget.heroTop - padding.top - leadingHeight,
+                                ),
+                                minTop: 16,
+                                minGap: 24,
+                                minScale: DoorBoardScaffold.heroMinScale,
+                                child: keyboard ? null : hero,
                               ),
                             ),
-                          ),
-                          // Hooguit 460 breed, in het midden. Met padding en
-                          // niet met een ConstrainedBox: die geeft de volle
-                          // breedte door aan de intrinsieke maat, en dan
-                          // meet IntrinsicHeight de tekst te breed (en dus te
-                          // laag) en loopt een lange kaart over.
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal:
-                                  cardInset +
-                                  math.max(0, constraints.maxWidth - 460) / 2,
+                            // Hooguit 460 breed, in het midden. Met padding en
+                            // niet met een ConstrainedBox: die geeft de volle
+                            // breedte door aan de intrinsieke maat, en dan
+                            // meet IntrinsicHeight de tekst te breed (en dus te
+                            // laag) en loopt een lange kaart over.
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal:
+                                    cardInset +
+                                    math.max(0, constraints.maxWidth - 460) / 2,
+                              ),
+                              child: card,
                             ),
-                            child: card,
-                          ),
-                          SizedBox(height: bottom),
-                        ],
+                            SizedBox(height: bottom),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -247,7 +287,75 @@ class DoorBoardScaffold extends StatelessWidget {
         ),
       ),
     );
+    final onBack = widget.onBack;
+    return DoorBoardGround(
+      child: onBack == null
+          ? body
+          : PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) onBack();
+              },
+              child: EdgeSwipeBack(enabled: true, onBack: onBack, child: body),
+            ),
+    );
   }
+}
+
+/// The scrolling card fades into the grass at the top, and is not cut off at
+/// the bottom: there the keyboard slides over it (cutting it at the keyboard's
+/// target left a strip of grass during the slide).
+class _TopFade extends StatelessWidget {
+  const _TopFade({required this.child});
+
+  final Widget child;
+
+  static const double _height = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      clipper: const _TopClipper(),
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          // A strip of the same grass: the stripes only depend on the width.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: _height,
+            child: IgnorePointer(
+              child: ClipRect(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Color(0x00FFFFFF)],
+                  ).createShader(rect),
+                  child: const CustomPaint(painter: DoorFieldPainter()),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopClipper extends CustomClipper<Rect> {
+  const _TopClipper();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, 0, size.width, size.height + 2000);
+
+  @override
+  bool shouldReclip(_TopClipper oldClipper) => false;
 }
 
 /// De held van het bord: het logo in een wit rondje (−4°), op de middenstip.
@@ -265,13 +373,15 @@ class DoorBoardHero extends StatelessWidget {
   static const double badgeSize = 136;
   static const double compactBadgeSize = 104;
 
+  double get size => compact ? compactBadgeSize : badgeSize;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       header: !compact,
       label: brand,
       image: true,
-      child: _LogoBadge(size: compact ? compactBadgeSize : badgeSize),
+      child: _LogoBadge(size: size),
     );
   }
 }
@@ -368,6 +478,7 @@ class DoorBoardHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: Text(
             title,
@@ -431,6 +542,12 @@ const TextStyle doorBoardInputStyle = TextStyle(
   fontSize: 17,
   color: AssistjeDesign.ink,
 );
+
+/// Ruimte onder de cursor voor de knop onder het veld, zodat die boven het
+/// toetsenbord blijft. Groeit mee met de letters van de knop (17); [AppTextScaler]
+/// stopt bij het dubbele, dus het veld zelf past er altijd nog bij.
+double doorBoardButtonRoom(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(17) / 17 * 100;
 
 /// Het veld van het bord: crème `#fffdf4`, inkrand 1,5, ronding 14,
 /// minstens 52 hoog. Met focus een dikkere inkrand.
@@ -560,7 +677,7 @@ class _DoorBoardButtonState extends State<DoorBoardButton> {
       label: widget.label,
       onTap: enabled ? onPressed : null,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,
@@ -605,7 +722,7 @@ class DoorBoardLink extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
         child: ConstrainedBox(

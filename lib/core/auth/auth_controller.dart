@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../offline/offline_store.dart';
 import 'auth_repository.dart';
 import 'device_name.dart';
 import 'token_store.dart';
@@ -98,10 +99,15 @@ class AuthController extends Notifier<AuthStatus> {
     if (state == AuthStatus.signedOut) return;
     if (expired) ref.read(sessionExpiredProvider.notifier).mark();
     state = AuthStatus.signedOut;
+    ref.read(offlineStoreProvider).clear();
     unawaited(ref.read(tokenStoreProvider).clear());
   }
 }
 
+/// Data that belongs to an account watches this, in an `autoDispose` provider
+/// (add `ref.keepAlive()` to keep it while logged in). Then it is really gone
+/// at the next login. Without `autoDispose` Riverpod hands the rebuilding
+/// provider its old value, and the next person sees the previous one's data.
 final authControllerProvider = NotifierProvider<AuthController, AuthStatus>(
   AuthController.new,
 );

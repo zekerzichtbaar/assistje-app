@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'tap_area.dart';
 
-/// Een keuzepil (één uit een rij, of aan/uit): gekozen in de clubkleur met
-/// contrastletter en plat, anders wit met een inkrand en een harde schaduw van
+/// Een keuzepil (één uit een rij, of aan/uit): gekozen zon-geel en
+/// plat, anders wit met een inkrand en een harde schaduw van
 /// 2, zoals elke keuze in de app ("wat je nog kunt kiezen ligt op de grond").
 /// Label in de smalle Archivo.
 class StickerChoicePill extends StatelessWidget {
@@ -21,7 +22,7 @@ class StickerChoicePill extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
-  /// Overschrijft de clubkleur als vulling (bijv. een statuskleur). Nooit
+  /// Overschrijft het geel als vulling (bijv. een statuskleur). Nooit
   /// vol rood: geef dan een lichte tint met rode letters.
   final Color? selectedColor;
   final Color? selectedForeground;
@@ -30,12 +31,12 @@ class StickerChoicePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
     final design = AssistjeDesign.of(context);
-    final fill = selectedColor ?? t.primary;
-    final fg = selected ? (selectedForeground ?? t.primaryContrast) : t.ink;
+    final fill = selectedColor ?? AssistjeDesign.sun;
+    final fg = selected ? (selectedForeground ?? AssistjeDesign.ink) : t.ink;
     return Semantics(
       button: onTap != null,
       selected: selected,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         // Tikvlak 44 pt hoog; de pil zelf 36.
@@ -62,13 +63,19 @@ class StickerChoicePill extends StatelessWidget {
               constraints: BoxConstraints(
                 maxWidth: MediaQuery.sizeOf(context).width - 96,
               ),
-              child: Text(
-                label,
-                style: DesignType.cond(
-                  fontSize: 14,
-                  color: fg,
-                  height: 22 / 14,
-                  letterSpacing: 14 * 0.04,
+              // Fades along with the fill: white letters at once would be
+              // unreadable on a pill that is still white.
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: fg),
+                duration: const Duration(milliseconds: 150),
+                builder: (context, color, _) => Text(
+                  label,
+                  style: DesignType.cond(
+                    fontSize: 14,
+                    color: color ?? fg,
+                    height: 22 / 14,
+                    letterSpacing: 14 * 0.04,
+                  ),
                 ),
               ),
             ),

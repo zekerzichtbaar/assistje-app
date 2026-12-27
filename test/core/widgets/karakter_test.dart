@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:assistje/core/theme/app_text_scaler.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -247,6 +248,33 @@ void main() {
         tester.getBottomLeft(find.byKey(const ValueKey('podium-1'))).dy,
         tester.getBottomLeft(find.byKey(const ValueKey('podium-3'))).dy,
       );
+    });
+
+    testWidgets('grote letters: het blok groeit mee en loopt niet over', (
+      tester,
+    ) async {
+      await pumpThemed(
+        tester,
+        const MediaQuery(
+          data: MediaQueryData(textScaler: AppTextScaler(2)),
+          child: Padding(padding: EdgeInsets.all(20), child: podium),
+        ),
+        dark: false,
+      );
+      expect(tester.takeException(), isNull);
+      double height(String value) => tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find.text(value),
+                  matching: find.byType(Container),
+                )
+                .first,
+          )
+          .height;
+      expect(height('7'), greaterThan(58));
+      expect(height('9'), greaterThanOrEqualTo(height('7')));
+      expect(height('14'), greaterThan(height('9')));
     });
 
     testWidgets('met maar één plek', (tester) async {

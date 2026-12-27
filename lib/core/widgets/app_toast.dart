@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/assistje_design.dart';
 import 'presenter.dart';
 
@@ -132,7 +133,7 @@ GlobalKey<_ToastHostState>? _activeKey;
 /// een eventuele vorige.
 ///
 /// Alle tekst komt van de aanroeper: [title] (bijv. "Opgeslagen"), [message]
-/// en [closeLabel] voor de sluitknop (schermlezer).
+/// en eventueel [closeLabel] voor de sluitknop (schermlezer; anders "Sluiten").
 AppToastHandle showAppToast(
   BuildContext context, {
   required String title,
@@ -248,7 +249,9 @@ class _ToastHostState extends State<_ToastHost>
     final close = Semantics(
       container: true,
       button: true,
-      label: widget.closeLabel,
+      label:
+          widget.closeLabel ??
+          Localizations.of<AppLocalizations>(context, AppLocalizations)?.close,
       child: GestureDetector(
         key: const ValueKey('app-toast-close'),
         behavior: HitTestBehavior.opaque,

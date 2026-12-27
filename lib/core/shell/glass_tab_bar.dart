@@ -9,6 +9,7 @@ import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import '../widgets/app_avatar.dart';
 import '../widgets/glyph.dart';
+import '../widgets/tap_area.dart';
 import 'nav_items.dart';
 import 'nav_presentation.dart';
 import 'shell_insets.dart';
@@ -210,7 +211,7 @@ class _FlatTabButton extends StatelessWidget {
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         key: ValueKey('tab-${item.name}'),
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -245,7 +246,9 @@ class _FlatTabButton extends StatelessWidget {
                             : PhosphorIcon(
                                 tabIcon(membership, item, active: active),
                                 size: 24,
-                                color: active ? tokens.primary : tokens.muted,
+                                color: active
+                                    ? tokens.primaryText
+                                    : tokens.muted,
                               ),
                       ),
               ),
@@ -259,7 +262,7 @@ class _FlatTabButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10.5,
                 height: 1,
-                color: active ? tokens.primary : tokens.muted,
+                color: active ? tokens.primaryText : tokens.muted,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w500,
               ),
             ),

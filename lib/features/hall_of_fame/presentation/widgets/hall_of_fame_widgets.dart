@@ -152,8 +152,6 @@ class _HofPodiumState extends State<HofPodium> {
                 name: row.name,
                 imageUrl: row.avatarUrl,
                 size: rank == 1 ? 58 : 48,
-                ring: AssistjeDesign.ink,
-                ringWidth: AssistjeDesign.stickerBorder,
               ),
         youLabel: you ? l10n.statsMe : null,
         semanticsLabel: [
@@ -329,13 +327,7 @@ class _RestRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  AppAvatar(
-                    name: row.name,
-                    imageUrl: row.avatarUrl,
-                    size: 34,
-                    ring: AssistjeDesign.ink,
-                    ringWidth: AssistjeDesign.stickerBorder,
-                  ),
+                  AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 34),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -579,8 +571,6 @@ class _TitleRow extends StatelessWidget {
         name: holder.name,
         imageUrl: holder.avatarUrl,
         size: 36,
-        ring: AssistjeDesign.ink,
-        ringWidth: 1.5,
       );
     }
 

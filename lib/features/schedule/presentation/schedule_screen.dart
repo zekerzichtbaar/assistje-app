@@ -8,6 +8,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
+import '../../../core/widgets/close_keyboard.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/presentation/widgets/settings_ui.dart';
@@ -35,21 +36,32 @@ class ScheduleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var id = eventId;
+    ScheduleType? type;
     if (id == null && GoRouter.maybeOf(context) != null) {
-      id = eventIdFrom(GoRouterState.of(context).uri);
+      final uri = GoRouterState.of(context).uri;
+      id = eventIdFrom(uri);
+      type = ScheduleType.tryParse(uri.queryParameters['type']);
     }
-    return _ScheduleBody(key: ValueKey('schedule-$id'), eventId: id);
+    return _ScheduleBody(
+      key: ValueKey('schedule-$id'),
+      eventId: id,
+      type: type,
+    );
   }
 }
 
 class _ScheduleBody extends ConsumerWidget {
-  const _ScheduleBody({super.key, required this.eventId});
+  const _ScheduleBody({super.key, required this.eventId, this.type});
 
   final int? eventId;
 
+  /// The type a new event starts with; `null` = the team's default.
+  final ScheduleType? type;
+
   void _saved(
     BuildContext context,
-    ScheduleWriteResult result, {
+    ScheduleWriteResult result,
+    ScheduleOptions options, {
     required bool isEdit,
   }) {
     final l10n = AppLocalizations.of(context);
@@ -61,7 +73,7 @@ class _ScheduleBody extends ConsumerWidget {
     } else {
       message = result.seriesCount > 1
           ? l10n.scheduleSeriesCreated(result.seriesCount)
-          : l10n.scheduleCreated;
+          : l10n.scheduleCreated(_typeLabel(options, result.schedule));
     }
     showScheduleSuccess(context, message);
     if (context.canPop()) {
@@ -70,6 +82,10 @@ class _ScheduleBody extends ConsumerWidget {
       context.go(AppRoutes.event(result.event.id));
     }
   }
+
+  /// "Training", "Wedstrijd" or "Activiteit".
+  static String _typeLabel(ScheduleOptions options, ScheduleEvent? event) =>
+      options.typeLabel(event?.scheduleType ?? ScheduleType.activity);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,11 +103,13 @@ class _ScheduleBody extends ConsumerWidget {
         child: ScheduleEventForm(
           key: ValueKey('schedule-form-${data.event?.id}'),
           data: data,
+          type: type,
           finesEnabled: membership.hasFeature('fines'),
           onSubmit: (draft) => ref
               .read(scheduleFormControllerProvider(key).notifier)
               .save(draft),
-          onSaved: (result) => _saved(context, result, isEdit: data.isEdit),
+          onSaved: (result) =>
+              _saved(context, result, data.options, isEdit: data.isEdit),
         ),
       );
     } else if (async.hasError) {
@@ -120,7 +138,11 @@ class _ScheduleBody extends ConsumerWidget {
     // Titel in de topbar; zelfde key als de placeholder (de shell-tests
     // lezen hem).
     return ShellBar(
-      title: isEdit ? l10n.scheduleEditTitle : l10n.scheduleNewTitle,
+      title: !isEdit
+          ? l10n.scheduleNewTitle
+          : data == null
+          ? null
+          : l10n.scheduleEditTitle(_typeLabel(data.options, data.event)),
       titleKey: const Key('placeholder-title'),
       child: Scaffold(
         key: const ValueKey('schedule-screen'),
@@ -128,7 +150,7 @@ class _ScheduleBody extends ConsumerWidget {
           behavior: HitTestBehavior.translucent,
           // Alleen het toetsenbord wegtikken; geen knop voor VoiceOver.
           excludeFromSemantics: true,
-          onTap: () => FocusScope.of(context).unfocus(),
+          onTap: closeKeyboard,
           child: ListView(
             padding: EdgeInsets.fromLTRB(
               side,

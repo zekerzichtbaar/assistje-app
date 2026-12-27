@@ -19,9 +19,10 @@ class _FakeShare extends ShareService {
   final List<Rect?> origins = [];
 
   @override
-  Future<void> share(String text, {String? subject, Rect? origin}) async {
+  Future<bool> share(String text, {String? subject, Rect? origin}) async {
     shared.add(text);
     origins.add(origin);
+    return true;
   }
 }
 

@@ -43,7 +43,20 @@ class TabShell extends ConsumerWidget {
       navigationShell.goBranch(branch, initialLocation: same);
     }
 
-    return Stack(
+    // go_router keeps every tab with an open screen from being popped, also the
+    // tabs you cannot see. On Android that swallowed the back button, so do
+    // here what back would have done.
+    void onBlockedBack() {
+      final router = GoRouter.of(context);
+      final path = router.state.uri.path;
+      if (isTabRoot(path)) {
+        SystemNavigator.pop();
+      } else {
+        router.go(parentPath(membership, path));
+      }
+    }
+
+    final stack = Stack(
       children: [
         Positioned.fill(child: navigationShell),
         Positioned(
@@ -64,6 +77,12 @@ class TabShell extends ConsumerWidget {
           ),
         ),
       ],
+    );
+    return PopScope<Object?>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBlockedBack();
+      },
+      child: stack,
     );
   }
 }

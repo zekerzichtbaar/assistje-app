@@ -79,7 +79,7 @@ void main() {
     );
     expect(
       fineGivenLine(l10n, overview, all, 2),
-      '2 boetes erin. De pot groeit.',
+      '2 boetes uitgedeeld. Nu nog innen.',
     );
   });
 

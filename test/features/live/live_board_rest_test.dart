@@ -7,7 +7,6 @@ import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/widgets.dart';
-import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
 import 'package:assistje/features/live/presentation/widgets/live_board.dart';
 import 'package:assistje/features/live/presentation/widgets/live_ui.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';

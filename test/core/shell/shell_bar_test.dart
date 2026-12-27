@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/shell/shell_bar.dart';
 import 'package:assistje/core/theme/app_theme.dart';
+import 'package:assistje/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +18,8 @@ Future<(ShellBarController, GlobalKey<NavigatorState>)> _pump(
   final nav = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(testTeamHex),
       navigatorKey: nav,
       builder: (context, child) =>
@@ -105,6 +108,8 @@ void main() {
     var tapped = 0;
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light(testTeamHex),
         home: _screen(
           'Los',
