@@ -170,6 +170,7 @@ class _PersonFinesViewState extends ConsumerState<PersonFinesView> {
     if (data == null) {
       if (async.hasError) {
         return EmptyState(
+          presenter: Presenter.daanTreasurer,
           key: const ValueKey('person-fines-error'),
           icon: PhosphorIconsDuotone.warningCircle,
           title: l10n.finesPersonLoadError,

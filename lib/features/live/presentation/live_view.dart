@@ -395,18 +395,21 @@ class _LiveViewState extends ConsumerState<LiveView> {
     final l10n = AppLocalizations.of(context);
     return switch (error) {
       ForbiddenException() => EmptyState(
+        presenter: Presenter.daanSupporter,
         key: const ValueKey('live-forbidden'),
         icon: PhosphorIconsDuotone.lock,
         title: l10n.liveForbiddenTitle,
         description: l10n.liveForbiddenBody,
       ),
       NotFoundException() => EmptyState(
+        presenter: Presenter.daanSupporter,
         key: const ValueKey('live-not-found'),
         icon: PhosphorIconsDuotone.broadcast,
         title: l10n.liveNotFoundTitle,
         description: l10n.liveNotFoundBody,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanSupporter,
         key: const ValueKey('live-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.liveLoadError,

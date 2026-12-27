@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +10,6 @@ import '../../l10n/generated/app_localizations.dart';
 import '../auth/logout_flow.dart';
 import '../router/app_routes.dart';
 import '../session/session_providers.dart';
-import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
 import '../widgets/widgets.dart';
 import 'nav_items.dart';
@@ -112,21 +113,25 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ],
-          const SizedBox(height: 24),
-          _Group(
-            children: [
-              _Row(
-                key: const ValueKey('menu-logout'),
-                title: l10n.logout,
-                titleColor: AssistjeDesign.of(context).dangerRed,
-                showChevron: false,
-                onTap: () => logoutOrAskEmail(
+          const SizedBox(height: 28),
+          // Uitloggen als echte stickerknop, los onder de lijst: wit met rode
+          // letters en een deur-icoon, zodat hij niet leest als nog een
+          // menuregel. Wie geen e-mailadres heeft, krijgt eerst de vraag.
+          DangerButton(
+            key: const ValueKey('menu-logout'),
+            label: l10n.logout,
+            icon: const Icon(PhosphorIconsBold.signOut, size: 18),
+            expand: true,
+            onPressed: () {
+              unawaited(Haptics.light());
+              unawaited(
+                logoutOrAskEmail(
                   context,
                   ref,
                   onAddEmail: () => context.push(AppRoutes.profile),
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ],
       ),
@@ -167,17 +172,13 @@ class _Row extends StatelessWidget {
     required this.onTap,
     this.leading,
     this.subtitle,
-    this.titleColor,
     this.semanticsLabel,
-    this.showChevron = true,
   });
 
   final Widget? leading;
   final String title;
   final String? subtitle;
-  final Color? titleColor;
   final String? semanticsLabel;
-  final bool showChevron;
   final VoidCallback onTap;
 
   @override
@@ -210,7 +211,7 @@ class _Row extends StatelessWidget {
                           fontWeight: subtitle == null
                               ? FontWeight.w500
                               : FontWeight.w600,
-                          color: titleColor ?? tokens.ink,
+                          color: tokens.ink,
                         ),
                       ),
                       if (subtitle != null)
@@ -221,12 +222,11 @@ class _Row extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (showChevron)
-                  PhosphorIcon(
-                    PhosphorIconsBold.caretRight,
-                    size: 16,
-                    color: tokens.muted,
-                  ),
+                PhosphorIcon(
+                  PhosphorIconsBold.caretRight,
+                  size: 16,
+                  color: tokens.muted,
+                ),
               ],
             ),
           ),

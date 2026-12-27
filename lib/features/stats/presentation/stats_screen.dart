@@ -336,6 +336,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       if (rows.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('stats-empty'),
             icon: PhosphorIconsDuotone.chartBar,
             title: l10n.statsEmptyTitle,

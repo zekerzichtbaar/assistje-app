@@ -105,6 +105,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       slivers = [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('vacations-error'),
             icon: PhosphorIconsDuotone.warningCircle,
             title: l10n.absencesLoadError,
@@ -154,6 +155,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       return [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('vacations-feature-off'),
             icon: PhosphorIconsDuotone.island,
             title: l10n.absencesVacationsFeatureOff,
@@ -165,6 +167,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       return [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('vacations-no-player'),
             icon: PhosphorIconsDuotone.userCircle,
             title: l10n.absencesNoPlayerTitle,
@@ -195,6 +198,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       if (vacations.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('vacations-empty'),
             icon: PhosphorIconsDuotone.island,
             title: l10n.absencesVacationsEmpty,

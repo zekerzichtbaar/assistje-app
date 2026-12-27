@@ -55,6 +55,7 @@ class _EventNudgeButtonState extends ConsumerState<EventNudgeButton> {
       showPresenterNote(
         context,
         sent == 0 ? l10n.eventNudgeNobody : l10n.eventNudgeSent(sent),
+        presenter: Presenter.daanTrainer,
       );
     } on Object catch (error) {
       if (!mounted) return;

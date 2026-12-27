@@ -15,6 +15,9 @@
 //
 //   STORE_FONT_DIR=~/Fonts/Obviously STORE_OUT=docs/store \
 //     flutter test test/store --tags store
+//
+// Met STORE_SITE=1 komen er ook kale schermen (zonder frame of kop) voor
+// assistje.nl in $STORE_OUT/site/ (zie `_siteShots`).
 @Tags(['store'])
 library;
 
@@ -39,6 +42,7 @@ import 'store_frames.dart';
 
 final _out = Platform.environment['STORE_OUT'];
 final _icons = Platform.environment['STORE_ICONS'] == '1';
+final _site = Platform.environment['STORE_SITE'] == '1';
 
 /// Een toestel waarop de app wordt gerenderd, en het canvas van het
 /// storebeeld.
@@ -201,6 +205,97 @@ final _shots = [
   ),
 ];
 
+/// Een kaal scherm voor assistje.nl.
+class _SiteShot {
+  const _SiteShot(
+    this.name,
+    this.path, {
+    this.trainer = false,
+    this.signedIn = true,
+    this.onboarding = false,
+    this.prepare,
+  });
+
+  final String name;
+  final String path;
+  final bool trainer;
+  final bool signedIn;
+
+  /// Het team is nog niet ingericht ("Aan de slag" staat open).
+  final bool onboarding;
+
+  /// Wat er nog getikt of getypt wordt vóór de opname.
+  final Future<void> Function(WidgetTester tester)? prepare;
+}
+
+final _siteShots = [
+  const _SiteShot('agenda', '/agenda'),
+  // "Wie komt er donderdag?": de opkomst van de training staat bovenaan
+  // het aanwezigheidsscherm (de site toont alleen het bovenste deel).
+  const _SiteShot('aanwezigheid', '/events/402/attendance', trainer: true),
+  const _SiteShot('opstelling', '/events/412/lineup', trainer: true),
+  const _SiteShot('live', '/events/412/live'),
+  const _SiteShot('statistieken', '/stats'),
+  const _SiteShot('poule', '/poule'),
+  const _SiteShot('boetepot', '/fines'),
+  // Geen 'diensten' meer: diensten zie je in de app in Agenda › Mijn taken
+  // (shot 'mijn-taken'); het oude overzicht met kalendertegels is er niet meer.
+  // "Wie staat er zaterdag in de kantine?": de agenda, tab Mijn taken.
+  const _SiteShot('mijn-taken', '/agenda', prepare: _openMyTasks),
+  // Het rad met vier namen die er heel op passen, met de hand aangevinkt
+  // (de bank van de demo heeft "Tim Broekhuizen", en die kort het rad af).
+  const _SiteShot('wie-vlagt', '/wheel', prepare: _pickWheelNames),
+  const _SiteShot('hall-of-fame', '/hall-of-fame'),
+  _SiteShot(
+    'mijlpalen',
+    '/hall-of-fame',
+    prepare: (tester) => tester.tap(
+      find.textContaining(RegExp('mijlpalen', caseSensitive: false)).first,
+    ),
+  ),
+  const _SiteShot('spaarpot', '/savings'),
+  // Uitgelogd, stap 1: voetbal gekozen en de club gezocht (met treffers).
+  // Nog geen club gekozen: dan staat Daans begroeting er nog.
+  _SiteShot(
+    'aanmelden',
+    '/aanmelden',
+    signedIn: false,
+    prepare: (tester) async {
+      await tester.tap(find.byKey(const ValueKey('signup-sport-football')));
+      await pumpAuditFrames(tester);
+      await tester.enterText(
+        find.byKey(const Key('signup-club-search')),
+        demoTeam,
+      );
+      await pumpAuditFrames(tester);
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+  ),
+  const _SiteShot('teamlink', '/onboarding', trainer: true, onboarding: true),
+];
+
+Future<void> _openMyTasks(WidgetTester tester) => tester.tap(
+  find.textContaining(RegExp('mijn taken', caseSensitive: false)).first,
+);
+
+/// Wist het rad en vinkt Teun, Lars, Stijn en Mees aan; daarna terug naar
+/// boven, waar het rad staat.
+Future<void> _pickWheelNames(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('wheel-fill-clear')));
+  await tester.pump();
+  Finder? list;
+  for (final id in const [103, 104, 106, 107]) {
+    final tile = find.byKey(ValueKey('wheel-player-p$id'));
+    list ??= find.ancestor(of: tile, matching: find.byType(Scrollable)).first;
+    await tester.ensureVisible(tile);
+    await tester.pump();
+    await tester.tap(tile);
+    await tester.pump();
+  }
+  tester.state<ScrollableState>(list!).position.jumpTo(0);
+  await tester.pump();
+}
+
 Future<void> _loadFonts() async {
   final manifest =
       jsonDecode(await rootBundle.loadString('FontManifest.json'))
@@ -309,6 +404,9 @@ Future<ui.Image> _renderApp(
   _Target target,
   String path, {
   bool trainer = false,
+  bool signedIn = true,
+  bool onboarding = false,
+  Future<void> Function(WidgetTester tester)? prepare,
 }) async {
   debugDefaultTargetPlatformOverride = target.platform;
   tester.view
@@ -322,9 +420,9 @@ Future<ui.Image> _renderApp(
       top: target.top * target.ratio,
       bottom: target.bottom * target.ratio,
     );
-  final backend = TestBackend(token: '12|abc');
+  final backend = TestBackend(token: signedIn ? '12|abc' : null);
   await backend.init();
-  demoRoutes(backend.http, trainer: trainer);
+  demoRoutes(backend.http, trainer: trainer, onboarding: onboarding);
   final container = backend.container();
   try {
     await tester.pumpWidget(
@@ -338,6 +436,18 @@ Future<ui.Image> _renderApp(
     );
     await pumpAuditFrames(tester);
     container.read(routerProvider).go(path);
+    await pumpAuditFrames(tester);
+    if (prepare != null) {
+      await prepare(tester);
+      await pumpAuditFrames(tester);
+    }
+    // Afbeeldingen in de app (Daans gezicht, het teamlogo) laden async:
+    // eerst binnenhalen, anders staat er een leeg vak.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
     await pumpAuditFrames(tester);
     return await _capture(tester, target.ratio);
   } finally {
@@ -420,6 +530,88 @@ void main() {
       tester.view.reset();
     });
   });
+
+  // Kale telefoonschermen (incl. statusbalk) voor de site, 2× (880 breed).
+  group('site', skip: skip ?? (_site ? null : 'STORE_SITE niet gezet'), () {
+    final iphone = _targets.first;
+    final target = _Target(
+      iphone.dir,
+      iphone.kind,
+      iphone.screen,
+      2,
+      iphone.top,
+      iphone.bottom,
+      iphone.canvas,
+      2,
+    );
+    for (final shot in _siteShots) {
+      testWidgets(shot.name, (tester) async {
+        final screen = await _renderApp(
+          tester,
+          target,
+          shot.path,
+          trainer: shot.trainer,
+          signedIn: shot.signedIn,
+          onboarding: shot.onboarding,
+          prepare: shot.prepare,
+        );
+        _setView(tester, target.screen, target.ratio);
+        await tester.pumpWidget(
+          _canvas(
+            StoreScreen(
+              screen: screen,
+              screenSize: target.screen,
+              topInset: target.top,
+            ),
+          ),
+        );
+        await tester.pump();
+        await _write(
+          tester,
+          await _capture(tester, target.ratio),
+          '$_out/site/${shot.name}.png',
+        );
+        tester.view.reset();
+      });
+    }
+  });
+
+  // "Jouw seizoen" (Wrapped) is een webpagina in een webview en rendert dus
+  // niet in `flutter test`. Het kale schermbeeld (880 × 1912, 2×, met
+  // --app-inset-top: 62px) komt uit de echte vogels3-pagina in een browser;
+  // hier komt alleen de statusbalk erop. STORE_SITE_WRAPPED = pad naar dat PNG.
+  final wrappedPng = Platform.environment['STORE_SITE_WRAPPED'];
+  testWidgets(
+    'site terugblik',
+    skip: skip != null || !_site || wrappedPng == null,
+    (tester) async {
+      final iphone = _targets.first;
+      final screen = (await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(
+          File(wrappedPng!).readAsBytesSync(),
+        );
+        return (await codec.getNextFrame()).image;
+      }))!;
+      _setView(tester, iphone.screen, 2);
+      await tester.pumpWidget(
+        _canvas(
+          StoreScreen(
+            screen: screen,
+            screenSize: iphone.screen,
+            topInset: iphone.top,
+            lightStatusBar: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await _write(
+        tester,
+        await _capture(tester, 2),
+        '$_out/site/terugblik.png',
+      );
+      tester.view.reset();
+    },
+  );
 
   for (final target in _targets) {
     group(target.dir, skip: skip, () {

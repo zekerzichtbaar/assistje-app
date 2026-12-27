@@ -192,6 +192,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     final teamId = membership.team.id;
     final l10n = AppLocalizations.of(context);
     if (reason == null) unawaited(Haptics.light());
+    // De stand van vóór de tik, voor wat Daan erop zegt.
+    final before = ref.read(eventDetailControllerProvider(_key(teamId))).value;
     final outcome = await _controller(teamId).rsvp(
       option,
       reason: reason,
@@ -204,6 +206,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         unawaited(Haptics.success());
         // De eerste reactie: de Daan-tip in de agenda hoeft niet meer.
         unawaited(markRsvpTipSeen(ref));
+        if (before != null && option != before.myStatus) {
+          _presenterSays(l10n, before, option);
+        }
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
       case RsvpUnchanged():
@@ -264,6 +269,37 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           : l10n.presenterMotmVotedBody(
               DateFormat('EEE d MMM HH:mm', 'nl').format(closes.toLocal()),
             ),
+    );
+  }
+
+  /// Daan zegt iets terug op je antwoord, zoals in de agenda: wie er nu komen
+  /// bij "Ik ben er", anders een regel bij afmelden of "kijken".
+  void _presenterSays(
+    AppLocalizations l10n,
+    EventDetail before,
+    AttendanceStatus option,
+  ) {
+    final type = before.type.name;
+    final line = switch (option) {
+      AttendanceStatus.present => presenterCheerForRsvp(
+        l10n,
+        before.playerCounts.present + 1,
+        type,
+      ),
+      AttendanceStatus.absent => presenterLineForAbsent(l10n, type),
+      AttendanceStatus.nonplay => presenterLineForWatching(l10n, type),
+      AttendanceStatus.pending => null,
+    };
+    if (line == null) return;
+    showPresenterNote(
+      context,
+      line.title,
+      body: line.body,
+      presenter: switch (option) {
+        AttendanceStatus.present => Presenter.daanPlayer,
+        AttendanceStatus.nonplay => Presenter.daanSupporter,
+        _ => Presenter.daan,
+      },
     );
   }
 

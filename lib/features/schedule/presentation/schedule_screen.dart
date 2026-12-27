@@ -115,6 +115,7 @@ class _ScheduleBody extends ConsumerWidget {
     } else if (async.hasError) {
       final error = async.error;
       body = EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('schedule-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.scheduleLoadError,

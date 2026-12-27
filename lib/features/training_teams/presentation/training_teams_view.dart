@@ -263,18 +263,21 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
     final l10n = _l10n;
     return switch (error) {
       ForbiddenException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('training-teams-forbidden'),
         icon: PhosphorIconsDuotone.lockSimple,
         title: l10n.trainingTeamsForbiddenTitle,
         description: l10n.trainingTeamsForbidden,
       ),
       NotFoundException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('training-teams-not-found'),
         icon: PhosphorIconsDuotone.calendarX,
         title: l10n.trainingTeamsNotFoundTitle,
         description: l10n.trainingTeamsNotFound,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('training-teams-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.trainingTeamsLoadError,

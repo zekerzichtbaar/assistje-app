@@ -18,14 +18,44 @@ import 'haptics.dart';
 /// (`Components/Presenter.tsx`). Op het web kiest de server
 /// (`App\Support\Presenter`): Daan op een demoteam, elders de mascotte. In
 /// de app praat altijd Daan; de mascotte blijft voor wie hem expliciet vraagt.
+///
+/// Daan bestaat in vijf uitvoeringen: zijn hoofd ([daan], het standaardgezicht)
+/// en als borstbeeld in de rol die bij het moment past, dezelfde tekeningen als
+/// op de site (`public/seed-roles/daan-*.png` in de assistje-repo): speler
+/// (shirt 9) bij je eigen antwoord en je spelersdingen, trainer (pet en fluit)
+/// bij opstelling, schema en aanwezigheid, penningmeester (muntje) bij boetes
+/// en de pot, supporter (sjaal) langs de lijn, bij live en de ranglijsten.
 enum Presenter {
   assistje(name: 'Assistje', asset: 'assets/presenter/assistje.svg'),
-  daan(name: 'Daan', asset: 'assets/presenter/daan.png');
+  daan(name: 'Daan', asset: 'assets/presenter/daan.png', aspect: 193 / 240),
+  daanPlayer(
+    name: 'Daan',
+    asset: 'assets/presenter/daan-player.png',
+    aspect: 268 / 360,
+  ),
+  daanTrainer(
+    name: 'Daan',
+    asset: 'assets/presenter/daan-trainer.png',
+    aspect: 274 / 360,
+  ),
+  daanTreasurer(
+    name: 'Daan',
+    asset: 'assets/presenter/daan-treasurer.png',
+    aspect: 328 / 360,
+  ),
+  daanSupporter(
+    name: 'Daan',
+    asset: 'assets/presenter/daan-supporter.png',
+    aspect: 310 / 360,
+  );
 
-  const Presenter({required this.name, required this.asset});
+  const Presenter({required this.name, required this.asset, this.aspect = 1});
 
   final String name;
   final String asset;
+
+  /// Breedte gedeeld door hoogte van de tekening: de hoogte bepaalt de maat.
+  final double aspect;
 }
 
 /// Het gezicht. Daan staat als los, uitgesneden poppetje (de dikke inktlijn
@@ -60,10 +90,10 @@ class PresenterAvatar extends StatelessWidget {
         ),
       );
     }
-    // De tekening is 564×700: staand, dus de hoogte bepaalt de maat.
+    // Staande tekeningen: de hoogte bepaalt de maat.
     return Image.asset(
       presenter.asset,
-      width: (size * 0.81).roundToDouble(),
+      width: (size * presenter.aspect).roundToDouble(),
       height: size,
       fit: BoxFit.contain,
     );
@@ -122,6 +152,27 @@ class PresenterFace extends StatelessWidget {
         : l10n.presenterCheerTrainingBuilding,
   );
 }
+
+/// Wat Daan zegt als je je net afmeldde: een van vier titels, met een
+/// tweede regel per soort ([type]: `match`, `training` of `activity`).
+({String title, String body}) presenterLineForAbsent(
+  AppLocalizations l10n,
+  String type, {
+  math.Random? random,
+}) => (
+  title: l10n.presenterAbsentTitle('v${(random ?? math.Random()).nextInt(4)}'),
+  body: l10n.presenterAbsentBody(type),
+);
+
+/// Wat Daan zegt als je net "kijken" koos; zoals [presenterLineForAbsent].
+({String title, String body}) presenterLineForWatching(
+  AppLocalizations l10n,
+  String type, {
+  math.Random? random,
+}) => (
+  title: l10n.presenterWatchTitle('v${(random ?? math.Random()).nextInt(4)}'),
+  body: l10n.presenterWatchBody(type),
+);
 
 /// Wat Daan zegt als het rad [name] aanwees. De tweede regel wisselt, anders
 /// is het na drie keer draaien een riedeltje.
@@ -367,7 +418,11 @@ class _PresenterNoteState extends State<PresenterNote>
                 onTap: _dismiss,
                 child: Material(
                   type: MaterialType.transparency,
-                  child: DaanToast(title: widget.title, message: body),
+                  child: DaanToast(
+                    title: widget.title,
+                    message: body,
+                    presenter: widget.presenter,
+                  ),
                 ),
               ),
             ),

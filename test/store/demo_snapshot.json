@@ -1,0 +1,4262 @@
+{
+ "_bron": "Momentopname van demo-voetbal.assistje.nl (vogels3 DemoTeamSeeder, Inertia-props). Speler-id = 100 + rugnummer, staf 201 (Ronald Kastelein) en 202 (Ed Wiersma); het reviewaccount is weggelaten. Gelezen door test/store/demo_data.dart.",
+ "stats_rows": [
+  {
+   "player_id": 101,
+   "name": "Sem Verlaan",
+   "shirt_number": 1,
+   "position": "K",
+   "avatar_url": null,
+   "attendance_rate": 66.7,
+   "attendance_match_rate": 63.3,
+   "attendance_training_rate": 70,
+   "minutes": 2790,
+   "goals": 0,
+   "assists": 0,
+   "yellow": 2,
+   "red": 0,
+   "matches_played": 31,
+   "matches_present": 31,
+   "minutes_per_match": 90,
+   "flag_minutes": 45,
+   "flag_shifts": 1,
+   "titles": [],
+   "training_points": 70,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "player_id": 102,
+   "name": "Jesse Hoogendam",
+   "shirt_number": 2,
+   "position": "RB",
+   "avatar_url": null,
+   "attendance_rate": 94.9,
+   "attendance_match_rate": 95.9,
+   "attendance_training_rate": 94,
+   "minutes": 3876,
+   "goals": 5,
+   "assists": 3,
+   "yellow": 2,
+   "red": 1,
+   "matches_played": 47,
+   "matches_present": 47,
+   "minutes_per_match": 82,
+   "flag_minutes": 135,
+   "flag_shifts": 3,
+   "titles": [
+    {
+     "key": "sven_van_beek",
+     "icon": "🙃",
+     "label": "Sven van Beek-bokaal"
+    }
+   ],
+   "training_points": 89,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "player_id": 103,
+   "name": "Teun Aalbers",
+   "shirt_number": 3,
+   "position": "CB",
+   "avatar_url": null,
+   "attendance_rate": 94.9,
+   "attendance_match_rate": 100,
+   "attendance_training_rate": 90,
+   "minutes": 3738,
+   "goals": 2,
+   "assists": 2,
+   "yellow": 6,
+   "red": 0,
+   "matches_played": 49,
+   "matches_present": 49,
+   "minutes_per_match": 76,
+   "flag_minutes": 495,
+   "flag_shifts": 11,
+   "titles": [],
+   "training_points": 84,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 104,
+   "name": "Lars Doornbos",
+   "shirt_number": 4,
+   "position": "CB",
+   "avatar_url": null,
+   "attendance_rate": 91.9,
+   "attendance_match_rate": 89.8,
+   "attendance_training_rate": 94,
+   "minutes": 3166,
+   "goals": 3,
+   "assists": 3,
+   "yellow": 3,
+   "red": 0,
+   "matches_played": 44,
+   "matches_present": 44,
+   "minutes_per_match": 72,
+   "flag_minutes": 585,
+   "flag_shifts": 13,
+   "titles": [
+    {
+     "key": "stamgast",
+     "icon": "🎽",
+     "label": "Stamgast"
+    }
+   ],
+   "training_points": 85,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 105,
+   "name": "Guus Ravensberg",
+   "shirt_number": 5,
+   "position": "LB",
+   "avatar_url": null,
+   "attendance_rate": 78.8,
+   "attendance_match_rate": 73.5,
+   "attendance_training_rate": 84,
+   "minutes": 2676,
+   "goals": 1,
+   "assists": 1,
+   "yellow": 2,
+   "red": 0,
+   "matches_played": 36,
+   "matches_present": 36,
+   "minutes_per_match": 74,
+   "flag_minutes": 360,
+   "flag_shifts": 8,
+   "titles": [],
+   "training_points": 92,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "nonplay"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "shirt_number": 6,
+   "position": "CM",
+   "avatar_url": null,
+   "attendance_rate": 88.9,
+   "attendance_match_rate": 89.8,
+   "attendance_training_rate": 88,
+   "minutes": 3219,
+   "goals": 11,
+   "assists": 4,
+   "yellow": 3,
+   "red": 0,
+   "matches_played": 43,
+   "matches_present": 44,
+   "minutes_per_match": 73,
+   "flag_minutes": 360,
+   "flag_shifts": 8,
+   "titles": [],
+   "training_points": 85,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 107,
+   "name": "Mees Kolthoff",
+   "shirt_number": 7,
+   "position": "RW",
+   "avatar_url": null,
+   "attendance_rate": 69.7,
+   "attendance_match_rate": 67.3,
+   "attendance_training_rate": 72,
+   "minutes": 2471,
+   "goals": 11,
+   "assists": 13,
+   "yellow": 1,
+   "red": 0,
+   "matches_played": 32,
+   "matches_present": 33,
+   "minutes_per_match": 75,
+   "flag_minutes": 225,
+   "flag_shifts": 5,
+   "titles": [],
+   "training_points": 70,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "shirt_number": 8,
+   "position": "CM",
+   "avatar_url": null,
+   "attendance_rate": 91.9,
+   "attendance_match_rate": 93.9,
+   "attendance_training_rate": 90,
+   "minutes": 3506,
+   "goals": 14,
+   "assists": 9,
+   "yellow": 5,
+   "red": 1,
+   "matches_played": 46,
+   "matches_present": 46,
+   "minutes_per_match": 76,
+   "flag_minutes": 315,
+   "flag_shifts": 7,
+   "titles": [],
+   "training_points": 93,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "shirt_number": 9,
+   "position": "ST",
+   "avatar_url": null,
+   "attendance_rate": 77.8,
+   "attendance_match_rate": 71.4,
+   "attendance_training_rate": 84,
+   "minutes": 2051,
+   "goals": 18,
+   "assists": 13,
+   "yellow": 3,
+   "red": 0,
+   "matches_played": 33,
+   "matches_present": 35,
+   "minutes_per_match": 59,
+   "flag_minutes": 450,
+   "flag_shifts": 10,
+   "titles": [
+    {
+     "key": "topscorer",
+     "icon": "👑",
+     "label": "Goalgetter"
+    },
+    {
+     "key": "mvp",
+     "icon": "🐐",
+     "label": "Geitje"
+    },
+    {
+     "key": "op_dreef",
+     "icon": "🚀",
+     "label": "Op dreef"
+    }
+   ],
+   "training_points": 78,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "shirt_number": 10,
+   "position": "AM",
+   "avatar_url": null,
+   "attendance_rate": 79.8,
+   "attendance_match_rate": 79.6,
+   "attendance_training_rate": 80,
+   "minutes": 1582,
+   "goals": 7,
+   "assists": 5,
+   "yellow": 2,
+   "red": 0,
+   "matches_played": 31,
+   "matches_present": 39,
+   "minutes_per_match": 41,
+   "flag_minutes": 585,
+   "flag_shifts": 13,
+   "titles": [
+    {
+     "key": "bankzitter",
+     "icon": "🪑",
+     "label": "Bankzitter"
+    }
+   ],
+   "training_points": 75,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 111,
+   "name": "Ruben Oosterveld",
+   "shirt_number": 11,
+   "position": "LW",
+   "avatar_url": null,
+   "attendance_rate": 71.7,
+   "attendance_match_rate": 71.4,
+   "attendance_training_rate": 72,
+   "minutes": 3063,
+   "goals": 9,
+   "assists": 7,
+   "yellow": 4,
+   "red": 0,
+   "matches_played": 35,
+   "matches_present": 35,
+   "minutes_per_match": 88,
+   "flag_minutes": 0,
+   "flag_shifts": 0,
+   "titles": [],
+   "training_points": 71,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 112,
+   "name": "Thijs Kruithof",
+   "shirt_number": 12,
+   "position": "GK",
+   "avatar_url": null,
+   "attendance_rate": 78.8,
+   "attendance_match_rate": 79.6,
+   "attendance_training_rate": 78,
+   "minutes": 1754,
+   "goals": 0,
+   "assists": 0,
+   "yellow": 1,
+   "red": 1,
+   "matches_played": 27,
+   "matches_present": 39,
+   "minutes_per_match": 45,
+   "flag_minutes": 225,
+   "flag_shifts": 5,
+   "titles": [],
+   "training_points": 82,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "nonplay"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 114,
+   "name": "Niels Vogelaar",
+   "shirt_number": 14,
+   "position": "DM",
+   "avatar_url": null,
+   "attendance_rate": 68.7,
+   "attendance_match_rate": 79.6,
+   "attendance_training_rate": 58,
+   "minutes": 3351,
+   "goals": 2,
+   "assists": 1,
+   "yellow": 1,
+   "red": 0,
+   "matches_played": 39,
+   "matches_present": 39,
+   "minutes_per_match": 86,
+   "flag_minutes": 0,
+   "flag_shifts": 0,
+   "titles": [],
+   "training_points": 58,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "player_id": 115,
+   "name": "Koen Bloemendaal",
+   "shirt_number": 15,
+   "position": "CB",
+   "avatar_url": null,
+   "attendance_rate": 70.7,
+   "attendance_match_rate": 75.5,
+   "attendance_training_rate": 66,
+   "minutes": 2379,
+   "goals": 3,
+   "assists": 3,
+   "yellow": 2,
+   "red": 0,
+   "matches_played": 33,
+   "matches_present": 37,
+   "minutes_per_match": 64,
+   "flag_minutes": 315,
+   "flag_shifts": 7,
+   "titles": [],
+   "training_points": 66,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 116,
+   "name": "Sven Rademaker",
+   "shirt_number": 16,
+   "position": "CB",
+   "avatar_url": null,
+   "attendance_rate": 0,
+   "attendance_match_rate": 0,
+   "attendance_training_rate": 0,
+   "minutes": 0,
+   "goals": 0,
+   "assists": 0,
+   "yellow": 0,
+   "red": 0,
+   "matches_played": 0,
+   "matches_present": 0,
+   "minutes_per_match": 0,
+   "flag_minutes": 0,
+   "flag_shifts": 0,
+   "titles": [],
+   "training_points": 0,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "player_id": 117,
+   "name": "Tim Broekhuizen",
+   "shirt_number": 17,
+   "position": "ST",
+   "avatar_url": null,
+   "attendance_rate": 93.9,
+   "attendance_match_rate": 100,
+   "attendance_training_rate": 88,
+   "minutes": 2826,
+   "goals": 14,
+   "assists": 12,
+   "yellow": 2,
+   "red": 0,
+   "matches_played": 36,
+   "matches_present": 49,
+   "minutes_per_match": 58,
+   "flag_minutes": 135,
+   "flag_shifts": 3,
+   "titles": [
+    {
+     "key": "streak",
+     "icon": "🔥",
+     "label": "On fire"
+    }
+   ],
+   "training_points": 90,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 118,
+   "name": "Jelle Poortvliet",
+   "shirt_number": 18,
+   "position": "LB",
+   "avatar_url": null,
+   "attendance_rate": 73.7,
+   "attendance_match_rate": 73.5,
+   "attendance_training_rate": 74,
+   "minutes": 2060,
+   "goals": 1,
+   "assists": 2,
+   "yellow": 2,
+   "red": 0,
+   "matches_played": 26,
+   "matches_present": 36,
+   "minutes_per_match": 57,
+   "flag_minutes": 45,
+   "flag_shifts": 1,
+   "titles": [],
+   "training_points": 73,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 119,
+   "name": "Rick van Zutphen",
+   "shirt_number": 19,
+   "position": "RW",
+   "avatar_url": null,
+   "attendance_rate": 53.5,
+   "attendance_match_rate": 53.1,
+   "attendance_training_rate": 54,
+   "minutes": 1585,
+   "goals": 8,
+   "assists": 4,
+   "yellow": 1,
+   "red": 0,
+   "matches_played": 20,
+   "matches_present": 26,
+   "minutes_per_match": 61,
+   "flag_minutes": 45,
+   "flag_shifts": 1,
+   "titles": [
+    {
+     "key": "vuurwerk",
+     "icon": "🎆",
+     "label": "Vuurwerk"
+    }
+   ],
+   "training_points": 55,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "present"
+    }
+   ]
+  },
+  {
+   "player_id": 120,
+   "name": "Wouter Meeuwsen",
+   "shirt_number": 20,
+   "position": "CM",
+   "avatar_url": null,
+   "attendance_rate": 70.7,
+   "attendance_match_rate": 75.5,
+   "attendance_training_rate": 66,
+   "minutes": 2417,
+   "goals": 6,
+   "assists": 4,
+   "yellow": 3,
+   "red": 0,
+   "matches_played": 33,
+   "matches_present": 37,
+   "minutes_per_match": 65,
+   "flag_minutes": 90,
+   "flag_shifts": 2,
+   "titles": [],
+   "training_points": 70,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "present"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "nonplay"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "present"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "player_id": 121,
+   "name": "Bas Terlouw",
+   "shirt_number": 21,
+   "position": "RB",
+   "avatar_url": null,
+   "attendance_rate": 0,
+   "attendance_match_rate": 0,
+   "attendance_training_rate": 0,
+   "minutes": 0,
+   "goals": 0,
+   "assists": 0,
+   "yellow": 0,
+   "red": 0,
+   "matches_played": 0,
+   "matches_present": 0,
+   "minutes_per_match": 0,
+   "flag_minutes": 0,
+   "flag_shifts": 0,
+   "titles": [],
+   "training_points": 0,
+   "recent_form": [
+    {
+     "event_id": 1,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 2,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 3,
+     "type": "match",
+     "status": "absent"
+    },
+    {
+     "event_id": 4,
+     "type": "training",
+     "status": "absent"
+    },
+    {
+     "event_id": 5,
+     "type": "match",
+     "status": "absent"
+    }
+   ]
+  }
+ ],
+ "fine_rows": [
+  {
+   "key": "p101",
+   "player_id": 101,
+   "user_id": null,
+   "name": "Sem Verlaan",
+   "shirt_number": 1,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 2500,
+   "open_cents": 2000,
+   "count": 5,
+   "is_me": false
+  },
+  {
+   "key": "p102",
+   "player_id": 102,
+   "user_id": null,
+   "name": "Jesse Hoogendam",
+   "shirt_number": 2,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 0,
+   "open_cents": 0,
+   "count": 0,
+   "is_me": false
+  },
+  {
+   "key": "p103",
+   "player_id": 103,
+   "user_id": null,
+   "name": "Teun Aalbers",
+   "shirt_number": 3,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 1500,
+   "open_cents": 1000,
+   "count": 3,
+   "is_me": false
+  },
+  {
+   "key": "p104",
+   "player_id": 104,
+   "user_id": null,
+   "name": "Lars Doornbos",
+   "shirt_number": 4,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 1000,
+   "open_cents": 500,
+   "count": 2,
+   "is_me": false
+  },
+  {
+   "key": "p105",
+   "player_id": 105,
+   "user_id": null,
+   "name": "Guus Ravensberg",
+   "shirt_number": 5,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 4500,
+   "open_cents": 2500,
+   "count": 9,
+   "is_me": false
+  },
+  {
+   "key": "p106",
+   "player_id": 106,
+   "user_id": null,
+   "name": "Stijn Verkerk",
+   "shirt_number": 6,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 2500,
+   "open_cents": 500,
+   "count": 5,
+   "is_me": false
+  },
+  {
+   "key": "p107",
+   "player_id": 107,
+   "user_id": null,
+   "name": "Mees Kolthoff",
+   "shirt_number": 7,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 1000,
+   "open_cents": 500,
+   "count": 2,
+   "is_me": false
+  },
+  {
+   "key": "p108",
+   "player_id": 108,
+   "user_id": null,
+   "name": "Joep Nagelhout",
+   "shirt_number": 8,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 2500,
+   "open_cents": 2000,
+   "count": 5,
+   "is_me": true
+  },
+  {
+   "key": "p109",
+   "player_id": 109,
+   "user_id": null,
+   "name": "Bram Steenbergen",
+   "shirt_number": 9,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 4500,
+   "open_cents": 3500,
+   "count": 9,
+   "is_me": false
+  },
+  {
+   "key": "p110",
+   "player_id": 110,
+   "user_id": null,
+   "name": "Daan Wielinga",
+   "shirt_number": 10,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 4000,
+   "open_cents": 2000,
+   "count": 8,
+   "is_me": false
+  },
+  {
+   "key": "p111",
+   "player_id": 111,
+   "user_id": null,
+   "name": "Ruben Oosterveld",
+   "shirt_number": 11,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 4000,
+   "open_cents": 3000,
+   "count": 8,
+   "is_me": false
+  },
+  {
+   "key": "p112",
+   "player_id": 112,
+   "user_id": null,
+   "name": "Thijs Kruithof",
+   "shirt_number": 12,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 3000,
+   "open_cents": 2000,
+   "count": 6,
+   "is_me": false
+  },
+  {
+   "key": "p114",
+   "player_id": 114,
+   "user_id": null,
+   "name": "Niels Vogelaar",
+   "shirt_number": 14,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 2500,
+   "open_cents": 2000,
+   "count": 5,
+   "is_me": false
+  },
+  {
+   "key": "p115",
+   "player_id": 115,
+   "user_id": null,
+   "name": "Koen Bloemendaal",
+   "shirt_number": 15,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 1500,
+   "open_cents": 1000,
+   "count": 3,
+   "is_me": false
+  },
+  {
+   "key": "p116",
+   "player_id": 116,
+   "user_id": null,
+   "name": "Sven Rademaker",
+   "shirt_number": 16,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 2500,
+   "open_cents": 1500,
+   "count": 5,
+   "is_me": false
+  },
+  {
+   "key": "p117",
+   "player_id": 117,
+   "user_id": null,
+   "name": "Tim Broekhuizen",
+   "shirt_number": 17,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 500,
+   "open_cents": 500,
+   "count": 1,
+   "is_me": false
+  },
+  {
+   "key": "p118",
+   "player_id": 118,
+   "user_id": null,
+   "name": "Jelle Poortvliet",
+   "shirt_number": 18,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 3500,
+   "open_cents": 2500,
+   "count": 7,
+   "is_me": false
+  },
+  {
+   "key": "p119",
+   "player_id": 119,
+   "user_id": null,
+   "name": "Rick van Zutphen",
+   "shirt_number": 19,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 3000,
+   "open_cents": 1500,
+   "count": 6,
+   "is_me": false
+  },
+  {
+   "key": "p120",
+   "player_id": 120,
+   "user_id": null,
+   "name": "Wouter Meeuwsen",
+   "shirt_number": 20,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 500,
+   "open_cents": 0,
+   "count": 1,
+   "is_me": false
+  },
+  {
+   "key": "p121",
+   "player_id": 121,
+   "user_id": null,
+   "name": "Bas Terlouw",
+   "shirt_number": 21,
+   "avatar_url": null,
+   "is_staff": false,
+   "counting": true,
+   "total_cents": 4000,
+   "open_cents": 3000,
+   "count": 8,
+   "is_me": false
+  }
+ ],
+ "fine_totals": {
+  "open_cents": 31500,
+  "all_cents": 49000
+ },
+ "titles": [
+  {
+   "key": "topscorer",
+   "label": "Goalgetter",
+   "icon": "👑",
+   "holder": {
+    "player_id": 109,
+    "name": "Bram Steenbergen",
+    "avatar_url": null
+   },
+   "value": "18",
+   "caption": "goals",
+   "group": "season",
+   "holders": [],
+   "minimum": 1
+  },
+  {
+   "key": "mvp",
+   "label": "Geitje",
+   "icon": "🐐",
+   "holder": {
+    "player_id": 109,
+    "name": "Bram Steenbergen",
+    "avatar_url": null
+   },
+   "value": "18 goals · 13 assists",
+   "caption": "",
+   "group": "season",
+   "holders": [],
+   "minimum": 1
+  },
+  {
+   "key": "streak",
+   "label": "On fire",
+   "icon": "🔥",
+   "holder": {
+    "player_id": 117,
+    "name": "Tim Broekhuizen",
+    "avatar_url": null
+   },
+   "value": "59",
+   "caption": "op rij aanwezig",
+   "group": "season",
+   "holders": [],
+   "minimum": 3
+  },
+  {
+   "key": "trainingsbeest",
+   "label": "Trainingsbeest",
+   "icon": "💪",
+   "holder": {
+    "player_id": 102,
+    "name": "Jesse Hoogendam",
+    "avatar_url": null
+   },
+   "value": "47",
+   "caption": "trainingen",
+   "group": "season",
+   "holders": [
+    {
+     "player_id": 102,
+     "name": "Jesse Hoogendam",
+     "avatar_url": null,
+     "detail": null
+    },
+    {
+     "player_id": 104,
+     "name": "Lars Doornbos",
+     "avatar_url": null,
+     "detail": null
+    }
+   ],
+   "minimum": 3
+  },
+  {
+   "key": "ijzeren_man",
+   "label": "IJzersterk",
+   "icon": "🦾",
+   "holder": {
+    "player_id": 103,
+    "name": "Teun Aalbers",
+    "avatar_url": null
+   },
+   "value": "49",
+   "caption": "wedstrijden",
+   "group": "season",
+   "holders": [
+    {
+     "player_id": 103,
+     "name": "Teun Aalbers",
+     "avatar_url": null,
+     "detail": null
+    },
+    {
+     "player_id": 117,
+     "name": "Tim Broekhuizen",
+     "avatar_url": null,
+     "detail": null
+    }
+   ],
+   "minimum": 3
+  },
+  {
+   "key": "vuurwerk",
+   "label": "Vuurwerk",
+   "icon": "🎆",
+   "holder": {
+    "player_id": 119,
+    "name": "Rick van Zutphen",
+    "avatar_url": null
+   },
+   "value": "3",
+   "caption": "goals in één wedstrijd",
+   "group": "season",
+   "holders": [],
+   "minimum": 1
+  },
+  {
+   "key": "bankzitter",
+   "label": "Bankzitter",
+   "icon": "🪑",
+   "holder": {
+    "player_id": 110,
+    "name": "Daan Wielinga",
+    "avatar_url": null
+   },
+   "value": "1928",
+   "caption": "bankminuten",
+   "group": "season",
+   "holders": [],
+   "minimum": 1
+  },
+  {
+   "key": "sven_van_beek",
+   "label": "Sven van Beek-bokaal",
+   "icon": "🙃",
+   "holder": {
+    "player_id": 102,
+    "name": "Jesse Hoogendam",
+    "avatar_url": null
+   },
+   "value": "2",
+   "caption": "eigen doelpunten",
+   "group": "season",
+   "holders": [],
+   "minimum": 1
+  },
+  {
+   "key": "boetekoning",
+   "label": "Big spender",
+   "icon": "💸",
+   "holder": {
+    "player_id": 105,
+    "name": "Guus Ravensberg",
+    "avatar_url": null
+   },
+   "value": "€ 45,00",
+   "caption": "Periode 1",
+   "group": "season",
+   "holders": [
+    {
+     "player_id": 105,
+     "name": "Guus Ravensberg",
+     "avatar_url": null,
+     "detail": null
+    },
+    {
+     "player_id": 109,
+     "name": "Bram Steenbergen",
+     "avatar_url": null,
+     "detail": null
+    }
+   ],
+   "minimum": 1
+  },
+  {
+   "key": "stamgast",
+   "label": "Stamgast",
+   "icon": "🎽",
+   "holder": {
+    "player_id": 104,
+    "name": "Lars Doornbos",
+    "avatar_url": null
+   },
+   "value": "24",
+   "caption": "trainingen in 90 dagen",
+   "group": "now",
+   "holders": [],
+   "minimum": 3
+  },
+  {
+   "key": "op_dreef",
+   "label": "Op dreef",
+   "icon": "🚀",
+   "holder": {
+    "player_id": 109,
+    "name": "Bram Steenbergen",
+    "avatar_url": null
+   },
+   "value": "4",
+   "caption": "goals in 5 wedstrijden",
+   "group": "now",
+   "holders": [],
+   "minimum": 1
+  }
+ ],
+ "top_scorers": [
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "goals": 18,
+   "avatar_url": null
+  },
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "goals": 14,
+   "avatar_url": null
+  },
+  {
+   "player_id": 117,
+   "name": "Tim Broekhuizen",
+   "goals": 14,
+   "avatar_url": null
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "goals": 11,
+   "avatar_url": null
+  },
+  {
+   "player_id": 107,
+   "name": "Mees Kolthoff",
+   "goals": 11,
+   "avatar_url": null
+  },
+  {
+   "player_id": 111,
+   "name": "Ruben Oosterveld",
+   "goals": 9,
+   "avatar_url": null
+  },
+  {
+   "player_id": 119,
+   "name": "Rick van Zutphen",
+   "goals": 8,
+   "avatar_url": null
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "goals": 7,
+   "avatar_url": null
+  },
+  {
+   "player_id": 120,
+   "name": "Wouter Meeuwsen",
+   "goals": 6,
+   "avatar_url": null
+  },
+  {
+   "player_id": 102,
+   "name": "Jesse Hoogendam",
+   "goals": 5,
+   "avatar_url": null
+  }
+ ],
+ "top_assisters": [
+  {
+   "player_id": 107,
+   "name": "Mees Kolthoff",
+   "assists": 13,
+   "avatar_url": null
+  },
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "assists": 13,
+   "avatar_url": null
+  },
+  {
+   "player_id": 117,
+   "name": "Tim Broekhuizen",
+   "assists": 12,
+   "avatar_url": null
+  },
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "assists": 9,
+   "avatar_url": null
+  },
+  {
+   "player_id": 111,
+   "name": "Ruben Oosterveld",
+   "assists": 7,
+   "avatar_url": null
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "assists": 5,
+   "avatar_url": null
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "assists": 4,
+   "avatar_url": null
+  },
+  {
+   "player_id": 119,
+   "name": "Rick van Zutphen",
+   "assists": 4,
+   "avatar_url": null
+  },
+  {
+   "player_id": 120,
+   "name": "Wouter Meeuwsen",
+   "assists": 4,
+   "avatar_url": null
+  },
+  {
+   "player_id": 102,
+   "name": "Jesse Hoogendam",
+   "assists": 3,
+   "avatar_url": null
+  }
+ ],
+ "top_flaggers": [
+  {
+   "player_id": 104,
+   "name": "Lars Doornbos",
+   "minutes": 585,
+   "shifts": 13,
+   "avatar_url": null
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "minutes": 585,
+   "shifts": 13,
+   "avatar_url": null
+  },
+  {
+   "player_id": 103,
+   "name": "Teun Aalbers",
+   "minutes": 495,
+   "shifts": 11,
+   "avatar_url": null
+  },
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "minutes": 450,
+   "shifts": 10,
+   "avatar_url": null
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "minutes": 360,
+   "shifts": 8,
+   "avatar_url": null
+  },
+  {
+   "player_id": 105,
+   "name": "Guus Ravensberg",
+   "minutes": 360,
+   "shifts": 8,
+   "avatar_url": null
+  },
+  {
+   "player_id": 115,
+   "name": "Koen Bloemendaal",
+   "minutes": 315,
+   "shifts": 7,
+   "avatar_url": null
+  },
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "minutes": 315,
+   "shifts": 7,
+   "avatar_url": null
+  },
+  {
+   "player_id": 112,
+   "name": "Thijs Kruithof",
+   "minutes": 225,
+   "shifts": 5,
+   "avatar_url": null
+  },
+  {
+   "player_id": 107,
+   "name": "Mees Kolthoff",
+   "minutes": 225,
+   "shifts": 5,
+   "avatar_url": null
+  }
+ ],
+ "top_motm": [
+  {
+   "player_id": 117,
+   "name": "Tim Broekhuizen",
+   "wins": 17,
+   "avatar_url": null
+  },
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "wins": 12,
+   "avatar_url": null
+  },
+  {
+   "player_id": 111,
+   "name": "Ruben Oosterveld",
+   "wins": 11,
+   "avatar_url": null
+  },
+  {
+   "player_id": 107,
+   "name": "Mees Kolthoff",
+   "wins": 10,
+   "avatar_url": null
+  },
+  {
+   "player_id": 119,
+   "name": "Rick van Zutphen",
+   "wins": 9,
+   "avatar_url": null
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "wins": 6,
+   "avatar_url": null
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "wins": 5,
+   "avatar_url": null
+  },
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "wins": 3,
+   "avatar_url": null
+  },
+  {
+   "player_id": 120,
+   "name": "Wouter Meeuwsen",
+   "wins": 3,
+   "avatar_url": null
+  },
+  {
+   "player_id": 103,
+   "name": "Teun Aalbers",
+   "wins": 2,
+   "avatar_url": null
+  }
+ ],
+ "top_training_points": [
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "points": 93,
+   "avatar_url": null
+  },
+  {
+   "player_id": 105,
+   "name": "Guus Ravensberg",
+   "points": 92,
+   "avatar_url": null
+  },
+  {
+   "player_id": 117,
+   "name": "Tim Broekhuizen",
+   "points": 90,
+   "avatar_url": null
+  },
+  {
+   "player_id": 102,
+   "name": "Jesse Hoogendam",
+   "points": 89,
+   "avatar_url": null
+  },
+  {
+   "player_id": 104,
+   "name": "Lars Doornbos",
+   "points": 85,
+   "avatar_url": null
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "points": 85,
+   "avatar_url": null
+  },
+  {
+   "player_id": 103,
+   "name": "Teun Aalbers",
+   "points": 84,
+   "avatar_url": null
+  },
+  {
+   "player_id": 112,
+   "name": "Thijs Kruithof",
+   "points": 82,
+   "avatar_url": null
+  },
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "points": 78,
+   "avatar_url": null
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "points": 75,
+   "avatar_url": null
+  }
+ ],
+ "badges": [
+  {
+   "player_id": 109,
+   "name": "Bram Steenbergen",
+   "shirt_number": 9,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "geitje",
+     "icon": "🐐",
+     "label": "Geitje (18)"
+    },
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×12"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (10)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (17)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (3)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 102,
+   "name": "Jesse Hoogendam",
+   "shirt_number": 2,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×2"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (57)"
+    },
+    {
+     "key": "big_stack_bully",
+     "icon": "💸",
+     "label": "Big Stack Bully"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (7)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (5)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 108,
+   "name": "Joep Nagelhout",
+   "shirt_number": 8,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×3"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (7)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (38)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (7)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (8)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 104,
+   "name": "Lars Doornbos",
+   "shirt_number": 4,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×2"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (13)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (28)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (6)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (3)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 106,
+   "name": "Stijn Verkerk",
+   "shirt_number": 6,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×5"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (8)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (22)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (5)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (3)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 103,
+   "name": "Teun Aalbers",
+   "shirt_number": 3,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×2"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (11)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (39)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (7)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (6)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 110,
+   "name": "Daan Wielinga",
+   "shirt_number": 10,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×6"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (13)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (12)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (6)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 105,
+   "name": "Guus Ravensberg",
+   "shirt_number": 5,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×2"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (8)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (14)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (5)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 112,
+   "name": "Thijs Kruithof",
+   "shirt_number": 12,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (5)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (20)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (6)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (4)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 107,
+   "name": "Mees Kolthoff",
+   "shirt_number": 7,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×10"
+    },
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (5)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (11)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (5)"
+    }
+   ]
+  },
+  {
+   "player_id": 119,
+   "name": "Rick van Zutphen",
+   "shirt_number": 19,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "hattrick_hero",
+     "icon": "🥇",
+     "label": "Hattrick hero"
+    },
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×9"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (11)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (5)"
+    }
+   ]
+  },
+  {
+   "player_id": 111,
+   "name": "Ruben Oosterveld",
+   "shirt_number": 11,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×11"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (9)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (6)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (4)"
+    }
+   ]
+  },
+  {
+   "player_id": 117,
+   "name": "Tim Broekhuizen",
+   "shirt_number": 17,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×17"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (59)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (7)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 120,
+   "name": "Wouter Meeuwsen",
+   "shirt_number": 20,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×3"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (11)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (6)"
+    },
+    {
+     "key": "slager",
+     "icon": "🔪",
+     "label": "Slager (3)"
+    }
+   ]
+  },
+  {
+   "player_id": 118,
+   "name": "Jelle Poortvliet",
+   "shirt_number": 18,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (10)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (5)"
+    },
+    {
+     "key": "training_tiger",
+     "icon": "🐯",
+     "label": "Trainingstijger"
+    }
+   ]
+  },
+  {
+   "player_id": 115,
+   "name": "Koen Bloemendaal",
+   "shirt_number": 15,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "flag_and_pennant",
+     "icon": "🚩",
+     "label": "Vlag en wimpel (7)"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (12)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (6)"
+    }
+   ]
+  },
+  {
+   "player_id": 114,
+   "name": "Niels Vogelaar",
+   "shirt_number": 14,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "motm",
+     "icon": "🎖️",
+     "label": "Uitblinker ×2"
+    },
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (8)"
+    },
+    {
+     "key": "the_wall",
+     "icon": "🧱",
+     "label": "De Muur (5)"
+    }
+   ]
+  },
+  {
+   "player_id": 121,
+   "name": "Bas Terlouw",
+   "shirt_number": 21,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "ghost",
+     "icon": "👻",
+     "label": "De Geest (50)"
+    }
+   ]
+  },
+  {
+   "player_id": 101,
+   "name": "Sem Verlaan",
+   "shirt_number": 1,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "eager_beast",
+     "icon": "🐺",
+     "label": "Gretig beest (10)"
+    }
+   ]
+  },
+  {
+   "player_id": 116,
+   "name": "Sven Rademaker",
+   "shirt_number": 16,
+   "avatar_url": null,
+   "badges": [
+    {
+     "key": "ghost",
+     "icon": "👻",
+     "label": "De Geest (50)"
+    }
+   ]
+  }
+ ],
+ "event_players": [
+  {
+   "id": 112,
+   "kind": "player",
+   "row_key": "p112",
+   "name": "Thijs Kruithof",
+   "shirt_number": 12,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": true
+  },
+  {
+   "id": 103,
+   "kind": "player",
+   "row_key": "p103",
+   "name": "Teun Aalbers",
+   "shirt_number": 3,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 104,
+   "kind": "player",
+   "row_key": "p104",
+   "name": "Lars Doornbos",
+   "shirt_number": 4,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 105,
+   "kind": "player",
+   "row_key": "p105",
+   "name": "Guus Ravensberg",
+   "shirt_number": 5,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 115,
+   "kind": "player",
+   "row_key": "p115",
+   "name": "Koen Bloemendaal",
+   "shirt_number": 15,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 118,
+   "kind": "player",
+   "row_key": "p118",
+   "name": "Jelle Poortvliet",
+   "shirt_number": 18,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 106,
+   "kind": "player",
+   "row_key": "p106",
+   "name": "Stijn Verkerk",
+   "shirt_number": 6,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 108,
+   "kind": "player",
+   "row_key": "p108",
+   "name": "Joep Nagelhout",
+   "shirt_number": 8,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": true,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 110,
+   "kind": "player",
+   "row_key": "p110",
+   "name": "Daan Wielinga",
+   "shirt_number": 10,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 107,
+   "kind": "player",
+   "row_key": "p107",
+   "name": "Mees Kolthoff",
+   "shirt_number": 7,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 109,
+   "kind": "player",
+   "row_key": "p109",
+   "name": "Bram Steenbergen",
+   "shirt_number": 9,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 111,
+   "kind": "player",
+   "row_key": "p111",
+   "name": "Ruben Oosterveld",
+   "shirt_number": 11,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 117,
+   "kind": "player",
+   "row_key": "p117",
+   "name": "Tim Broekhuizen",
+   "shirt_number": 17,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 119,
+   "kind": "player",
+   "row_key": "p119",
+   "name": "Rick van Zutphen",
+   "shirt_number": 19,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": true,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 202,
+   "kind": "staff",
+   "row_key": "u202",
+   "name": "Ed Wiersma",
+   "shirt_number": null,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false
+  },
+  {
+   "id": 201,
+   "kind": "staff",
+   "row_key": "u201",
+   "name": "Ronald Kastelein",
+   "shirt_number": null,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "present",
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false
+  },
+  {
+   "id": 101,
+   "kind": "player",
+   "row_key": "p101",
+   "name": "Sem Verlaan",
+   "shirt_number": 1,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "absent",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": true
+  },
+  {
+   "id": 102,
+   "kind": "player",
+   "row_key": "p102",
+   "name": "Jesse Hoogendam",
+   "shirt_number": 2,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "absent",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 116,
+   "kind": "player",
+   "row_key": "p116",
+   "name": "Sven Rademaker",
+   "shirt_number": 16,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": true,
+   "is_on_vacation": false,
+   "status": "absent",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 121,
+   "kind": "player",
+   "row_key": "p121",
+   "name": "Bas Terlouw",
+   "shirt_number": 21,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": true,
+   "is_on_vacation": false,
+   "status": "absent",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 114,
+   "kind": "player",
+   "row_key": "p114",
+   "name": "Niels Vogelaar",
+   "shirt_number": 14,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "absent",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  },
+  {
+   "id": 120,
+   "kind": "player",
+   "row_key": "p120",
+   "name": "Wouter Meeuwsen",
+   "shirt_number": 20,
+   "avatar_url": null,
+   "is_guest": false,
+   "is_injured": false,
+   "is_on_vacation": false,
+   "status": "absent",
+   "reason": null,
+   "responded_at": null,
+   "changed_by": null,
+   "is_me": false,
+   "on_field": false,
+   "is_captain": false,
+   "is_keeper": false
+  }
+ ],
+ "event_counts": {
+  "present": 16,
+  "absent": 6,
+  "nonplay": 0,
+  "pending": 0
+ },
+ "event_player_counts": {
+  "present": 14,
+  "absent": 6,
+  "nonplay": 0,
+  "pending": 0
+ },
+ "motm_eligible": [
+  {
+   "id": 103,
+   "name": "Teun Aalbers",
+   "shirt_number": 3,
+   "avatar_url": null
+  },
+  {
+   "id": 104,
+   "name": "Lars Doornbos",
+   "shirt_number": 4,
+   "avatar_url": null
+  },
+  {
+   "id": 105,
+   "name": "Guus Ravensberg",
+   "shirt_number": 5,
+   "avatar_url": null
+  },
+  {
+   "id": 106,
+   "name": "Stijn Verkerk",
+   "shirt_number": 6,
+   "avatar_url": null
+  },
+  {
+   "id": 107,
+   "name": "Mees Kolthoff",
+   "shirt_number": 7,
+   "avatar_url": null
+  },
+  {
+   "id": 108,
+   "name": "Joep Nagelhout",
+   "shirt_number": 8,
+   "avatar_url": null
+  },
+  {
+   "id": 109,
+   "name": "Bram Steenbergen",
+   "shirt_number": 9,
+   "avatar_url": null
+  },
+  {
+   "id": 110,
+   "name": "Daan Wielinga",
+   "shirt_number": 10,
+   "avatar_url": null
+  },
+  {
+   "id": 111,
+   "name": "Ruben Oosterveld",
+   "shirt_number": 11,
+   "avatar_url": null
+  },
+  {
+   "id": 112,
+   "name": "Thijs Kruithof",
+   "shirt_number": 12,
+   "avatar_url": null
+  },
+  {
+   "id": 115,
+   "name": "Koen Bloemendaal",
+   "shirt_number": 15,
+   "avatar_url": null
+  },
+  {
+   "id": 117,
+   "name": "Tim Broekhuizen",
+   "shirt_number": 17,
+   "avatar_url": null
+  },
+  {
+   "id": 118,
+   "name": "Jelle Poortvliet",
+   "shirt_number": 18,
+   "avatar_url": null
+  },
+  {
+   "id": 119,
+   "name": "Rick van Zutphen",
+   "shirt_number": 19,
+   "avatar_url": null
+  }
+ ],
+ "flag_shifts": [
+  {
+   "key": "p107",
+   "player_id": 107,
+   "user_id": null,
+   "from_minute": 0
+  },
+  {
+   "key": "p115",
+   "player_id": 115,
+   "user_id": null,
+   "from_minute": 45
+  }
+ ],
+ "flag_names": [
+  "Mees Kolthoff",
+  "Koen Bloemendaal"
+ ],
+ "was": {
+  "duty_type_id": 3,
+  "name": "Was",
+  "icon": "🧺",
+  "mode": "individual",
+  "assignment_id": null,
+  "member_key": null,
+  "member_keys": [],
+  "assignee_absent": false,
+  "duty_group_id": null,
+  "label": null,
+  "member_names": [],
+  "notes": null,
+  "done": false,
+  "mine": false,
+  "options": [
+   {
+    "key": "p_121",
+    "name": "Bas Terlouw",
+    "kind": "player"
+   },
+   {
+    "key": "p_109",
+    "name": "Bram Steenbergen",
+    "kind": "player"
+   },
+   {
+    "key": "p_110",
+    "name": "Daan Wielinga",
+    "kind": "player"
+   },
+   {
+    "key": "p_105",
+    "name": "Guus Ravensberg",
+    "kind": "player"
+   },
+   {
+    "key": "p_118",
+    "name": "Jelle Poortvliet",
+    "kind": "player"
+   },
+   {
+    "key": "p_102",
+    "name": "Jesse Hoogendam",
+    "kind": "player"
+   },
+   {
+    "key": "p_108",
+    "name": "Joep Nagelhout",
+    "kind": "player"
+   },
+   {
+    "key": "p_115",
+    "name": "Koen Bloemendaal",
+    "kind": "player"
+   },
+   {
+    "key": "p_104",
+    "name": "Lars Doornbos",
+    "kind": "player"
+   },
+   {
+    "key": "p_107",
+    "name": "Mees Kolthoff",
+    "kind": "player"
+   },
+   {
+    "key": "p_114",
+    "name": "Niels Vogelaar",
+    "kind": "player"
+   },
+   {
+    "key": "p_119",
+    "name": "Rick van Zutphen",
+    "kind": "player"
+   },
+   {
+    "key": "p_111",
+    "name": "Ruben Oosterveld",
+    "kind": "player"
+   },
+   {
+    "key": "p_101",
+    "name": "Sem Verlaan",
+    "kind": "player"
+   },
+   {
+    "key": "p_106",
+    "name": "Stijn Verkerk",
+    "kind": "player"
+   },
+   {
+    "key": "p_116",
+    "name": "Sven Rademaker",
+    "kind": "player"
+   },
+   {
+    "key": "p_103",
+    "name": "Teun Aalbers",
+    "kind": "player"
+   },
+   {
+    "key": "p_112",
+    "name": "Thijs Kruithof",
+    "kind": "player"
+   },
+   {
+    "key": "p_117",
+    "name": "Tim Broekhuizen",
+    "kind": "player"
+   },
+   {
+    "key": "p_120",
+    "name": "Wouter Meeuwsen",
+    "kind": "player"
+   }
+  ]
+ },
+ "lineup_pool": [
+  {
+   "id": 103,
+   "shirt_number": 3,
+   "name": "Teun Aalbers",
+   "position": "CB",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 104,
+   "shirt_number": 4,
+   "name": "Lars Doornbos",
+   "position": "CB",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 105,
+   "shirt_number": 5,
+   "name": "Guus Ravensberg",
+   "position": "LB",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 106,
+   "shirt_number": 6,
+   "name": "Stijn Verkerk",
+   "position": "CM",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 107,
+   "shirt_number": 7,
+   "name": "Mees Kolthoff",
+   "position": "RW",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 108,
+   "shirt_number": 8,
+   "name": "Joep Nagelhout",
+   "position": "CM",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 109,
+   "shirt_number": 9,
+   "name": "Bram Steenbergen",
+   "position": "ST",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 110,
+   "shirt_number": 10,
+   "name": "Daan Wielinga",
+   "position": "AM",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 111,
+   "shirt_number": 11,
+   "name": "Ruben Oosterveld",
+   "position": "LW",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 112,
+   "shirt_number": 12,
+   "name": "Thijs Kruithof",
+   "position": "GK",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 115,
+   "shirt_number": 15,
+   "name": "Koen Bloemendaal",
+   "position": "CB",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 117,
+   "shirt_number": 17,
+   "name": "Tim Broekhuizen",
+   "position": "ST",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 118,
+   "shirt_number": 18,
+   "name": "Jelle Poortvliet",
+   "position": "LB",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  },
+  {
+   "id": 119,
+   "shirt_number": 19,
+   "name": "Rick van Zutphen",
+   "position": "RW",
+   "is_guest": false,
+   "from_team": null,
+   "avatar_url": null
+  }
+ ],
+ "lineup_slots": [
+  {
+   "id": 331,
+   "slot_code": "CM",
+   "player": {
+    "id": 106,
+    "shirt_number": 6,
+    "name": "Stijn Verkerk",
+    "position": "CM",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 325,
+   "slot_code": "GK",
+   "player": {
+    "id": 112,
+    "shirt_number": 12,
+    "name": "Thijs Kruithof",
+    "position": "GK",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 326,
+   "slot_code": "LB",
+   "player": {
+    "id": 118,
+    "shirt_number": 18,
+    "name": "Jelle Poortvliet",
+    "position": "LB",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 327,
+   "slot_code": "LCB",
+   "player": {
+    "id": 104,
+    "shirt_number": 4,
+    "name": "Lars Doornbos",
+    "position": "CB",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 330,
+   "slot_code": "LCM",
+   "player": {
+    "id": 108,
+    "shirt_number": 8,
+    "name": "Joep Nagelhout",
+    "position": "CM",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 333,
+   "slot_code": "LW",
+   "player": {
+    "id": 111,
+    "shirt_number": 11,
+    "name": "Ruben Oosterveld",
+    "position": "LW",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 329,
+   "slot_code": "RB",
+   "player": {
+    "id": 105,
+    "shirt_number": 5,
+    "name": "Guus Ravensberg",
+    "position": "LB",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 328,
+   "slot_code": "RCB",
+   "player": {
+    "id": 103,
+    "shirt_number": 3,
+    "name": "Teun Aalbers",
+    "position": "CB",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 332,
+   "slot_code": "RCM",
+   "player": {
+    "id": 110,
+    "shirt_number": 10,
+    "name": "Daan Wielinga",
+    "position": "AM",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 335,
+   "slot_code": "RW",
+   "player": {
+    "id": 119,
+    "shirt_number": 19,
+    "name": "Rick van Zutphen",
+    "position": "RW",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  },
+  {
+   "id": 334,
+   "slot_code": "ST",
+   "player": {
+    "id": 109,
+    "shirt_number": 9,
+    "name": "Bram Steenbergen",
+    "position": "ST",
+    "is_guest": false,
+    "from_team": null,
+    "avatar_url": null
+   }
+  }
+ ],
+ "formation_slots": [
+  {
+   "code": "GK",
+   "x": 50,
+   "y": 92,
+   "label": "K"
+  },
+  {
+   "code": "LB",
+   "x": 15,
+   "y": 72,
+   "label": "LV"
+  },
+  {
+   "code": "LCB",
+   "x": 35,
+   "y": 78,
+   "label": "CV"
+  },
+  {
+   "code": "RCB",
+   "x": 65,
+   "y": 78,
+   "label": "CV"
+  },
+  {
+   "code": "RB",
+   "x": 85,
+   "y": 72,
+   "label": "RV"
+  },
+  {
+   "code": "LCM",
+   "x": 28,
+   "y": 52,
+   "label": "CM"
+  },
+  {
+   "code": "CM",
+   "x": 50,
+   "y": 58,
+   "label": "CM"
+  },
+  {
+   "code": "RCM",
+   "x": 72,
+   "y": 52,
+   "label": "CM"
+  },
+  {
+   "code": "LW",
+   "x": 18,
+   "y": 28,
+   "label": "LB"
+  },
+  {
+   "code": "ST",
+   "x": 50,
+   "y": 22,
+   "label": "SP"
+  },
+  {
+   "code": "RW",
+   "x": 82,
+   "y": 28,
+   "label": "RB"
+  }
+ ],
+ "formations": [
+  {
+   "key": "4-3-3",
+   "label": "1-4-3-3"
+  },
+  {
+   "key": "4-2-3-1",
+   "label": "1-4-2-3-1"
+  },
+  {
+   "key": "4-4-2",
+   "label": "1-4-4-2"
+  },
+  {
+   "key": "3-5-2",
+   "label": "1-3-5-2"
+  },
+  {
+   "key": "5-3-2",
+   "label": "1-5-3-2"
+  },
+  {
+   "key": "3-2-2-1",
+   "label": "1-3-2-2-1"
+  },
+  {
+   "key": "3-3-2",
+   "label": "1-3-3-2"
+  },
+  {
+   "key": "3-2-3",
+   "label": "1-3-2-3"
+  },
+  {
+   "key": "3-3-1",
+   "label": "1-3-3-1"
+  },
+  {
+   "key": "2-3-2",
+   "label": "1-2-3-2"
+  },
+  {
+   "key": "3-2-2",
+   "label": "1-3-2-2"
+  },
+  {
+   "key": "2-2",
+   "label": "1-2-2"
+  }
+ ],
+ "attendance_rows": [
+  {
+   "kind": "player",
+   "player_id": 101,
+   "user_id": null,
+   "shirt_number": 1,
+   "name": "Sem Verlaan",
+   "position": "K",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "pending",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 112,
+   "user_id": null,
+   "shirt_number": 12,
+   "name": "Thijs Kruithof",
+   "position": "GK",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 102,
+   "user_id": null,
+   "shirt_number": 2,
+   "name": "Jesse Hoogendam",
+   "position": "RB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 103,
+   "user_id": null,
+   "shirt_number": 3,
+   "name": "Teun Aalbers",
+   "position": "CB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 104,
+   "user_id": null,
+   "shirt_number": 4,
+   "name": "Lars Doornbos",
+   "position": "CB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 105,
+   "user_id": null,
+   "shirt_number": 5,
+   "name": "Guus Ravensberg",
+   "position": "LB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "absent",
+   "vacation_note": "Weekendje weg",
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 115,
+   "user_id": null,
+   "shirt_number": 15,
+   "name": "Koen Bloemendaal",
+   "position": "CB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 116,
+   "user_id": null,
+   "shirt_number": 16,
+   "name": "Sven Rademaker",
+   "position": "CB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "absent",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": true
+  },
+  {
+   "kind": "player",
+   "player_id": 118,
+   "user_id": null,
+   "shirt_number": 18,
+   "name": "Jelle Poortvliet",
+   "position": "LB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "absent",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 121,
+   "user_id": null,
+   "shirt_number": 21,
+   "name": "Bas Terlouw",
+   "position": "RB",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "absent",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": true
+  },
+  {
+   "kind": "player",
+   "player_id": 106,
+   "user_id": null,
+   "shirt_number": 6,
+   "name": "Stijn Verkerk",
+   "position": "CM",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 108,
+   "user_id": 7,
+   "shirt_number": 8,
+   "name": "Joep Nagelhout",
+   "position": "CM",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 110,
+   "user_id": null,
+   "shirt_number": 10,
+   "name": "Daan Wielinga",
+   "position": "AM",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 114,
+   "user_id": null,
+   "shirt_number": 14,
+   "name": "Niels Vogelaar",
+   "position": "DM",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 120,
+   "user_id": null,
+   "shirt_number": 20,
+   "name": "Wouter Meeuwsen",
+   "position": "CM",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 107,
+   "user_id": null,
+   "shirt_number": 7,
+   "name": "Mees Kolthoff",
+   "position": "RW",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 109,
+   "user_id": null,
+   "shirt_number": 9,
+   "name": "Bram Steenbergen",
+   "position": "ST",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "pending",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 111,
+   "user_id": null,
+   "shirt_number": 11,
+   "name": "Ruben Oosterveld",
+   "position": "LW",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 117,
+   "user_id": null,
+   "shirt_number": 17,
+   "name": "Tim Broekhuizen",
+   "position": "ST",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "player",
+   "player_id": 119,
+   "user_id": null,
+   "shirt_number": 19,
+   "name": "Rick van Zutphen",
+   "position": "RW",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "staff",
+   "player_id": null,
+   "user_id": 202,
+   "shirt_number": null,
+   "name": "Ed Wiersma",
+   "position": "Trainer / staf",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  },
+  {
+   "kind": "staff",
+   "player_id": null,
+   "user_id": 201,
+   "shirt_number": null,
+   "name": "Ronald Kastelein",
+   "position": "Trainer / staf",
+   "avatar_url": null,
+   "is_guest": false,
+   "status": "present",
+   "vacation_note": null,
+   "standing_absent": false,
+   "is_injured": false
+  }
+ ],
+ "wheel_players": [
+  {
+   "key": "p121",
+   "id": 121,
+   "user_id": null,
+   "name": "Bas Terlouw",
+   "shirt_number": 21,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p109",
+   "id": 109,
+   "user_id": null,
+   "name": "Bram Steenbergen",
+   "shirt_number": 9,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p110",
+   "id": 110,
+   "user_id": null,
+   "name": "Daan Wielinga",
+   "shirt_number": 10,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p105",
+   "id": 105,
+   "user_id": null,
+   "name": "Guus Ravensberg",
+   "shirt_number": 5,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p118",
+   "id": 118,
+   "user_id": null,
+   "name": "Jelle Poortvliet",
+   "shirt_number": 18,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p102",
+   "id": 102,
+   "user_id": null,
+   "name": "Jesse Hoogendam",
+   "shirt_number": 2,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p108",
+   "id": 108,
+   "user_id": null,
+   "name": "Joep Nagelhout",
+   "shirt_number": 8,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p115",
+   "id": 115,
+   "user_id": null,
+   "name": "Koen Bloemendaal",
+   "shirt_number": 15,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p104",
+   "id": 104,
+   "user_id": null,
+   "name": "Lars Doornbos",
+   "shirt_number": 4,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p107",
+   "id": 107,
+   "user_id": null,
+   "name": "Mees Kolthoff",
+   "shirt_number": 7,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p114",
+   "id": 114,
+   "user_id": null,
+   "name": "Niels Vogelaar",
+   "shirt_number": 14,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p119",
+   "id": 119,
+   "user_id": null,
+   "name": "Rick van Zutphen",
+   "shirt_number": 19,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p111",
+   "id": 111,
+   "user_id": null,
+   "name": "Ruben Oosterveld",
+   "shirt_number": 11,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p101",
+   "id": 101,
+   "user_id": null,
+   "name": "Sem Verlaan",
+   "shirt_number": 1,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p106",
+   "id": 106,
+   "user_id": null,
+   "name": "Stijn Verkerk",
+   "shirt_number": 6,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p116",
+   "id": 116,
+   "user_id": null,
+   "name": "Sven Rademaker",
+   "shirt_number": 16,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p103",
+   "id": 103,
+   "user_id": null,
+   "name": "Teun Aalbers",
+   "shirt_number": 3,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p112",
+   "id": 112,
+   "user_id": null,
+   "name": "Thijs Kruithof",
+   "shirt_number": 12,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p117",
+   "id": 117,
+   "user_id": null,
+   "name": "Tim Broekhuizen",
+   "shirt_number": 17,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "p120",
+   "id": 120,
+   "user_id": null,
+   "name": "Wouter Meeuwsen",
+   "shirt_number": 20,
+   "is_guest": false,
+   "is_staff": false,
+   "avatar_url": null
+  },
+  {
+   "key": "u202",
+   "id": null,
+   "user_id": 202,
+   "name": "Ed Wiersma",
+   "shirt_number": null,
+   "is_guest": false,
+   "is_staff": true,
+   "avatar_url": null
+  },
+  {
+   "key": "u201",
+   "id": null,
+   "user_id": 201,
+   "name": "Ronald Kastelein",
+   "shirt_number": null,
+   "is_guest": false,
+   "is_staff": true,
+   "avatar_url": null
+  }
+ ],
+ "spins": [
+  [
+   9722,
+   110,
+   7
+  ],
+  [
+   9721,
+   111,
+   14
+  ],
+  [
+   9720,
+   108,
+   21
+  ]
+ ],
+ "present_ids": [
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  115,
+  117,
+  118,
+  119
+ ],
+ "bench_ids": [
+  107,
+  115,
+  117
+ ],
+ "pots": [
+  {
+   "id": 3199,
+   "name": "Trainingskamp Ardennen",
+   "amount_cents": 1500,
+   "without_amount": false,
+   "goal_cents": 165000,
+   "months": 10,
+   "member_count": 23,
+   "saved_cents": 157500,
+   "checked_count": 105
+  }
+ ],
+ "duty_types": [
+  {
+   "name": "Kantine",
+   "icon": "🍺",
+   "slug": "canteen",
+   "rota": [
+    "Groep 4",
+    "Groep 1",
+    "Groep 2"
+   ],
+   "groups": [
+    {
+     "id": 41,
+     "name": "Groep 1",
+     "members": [
+      "Guus Ravensberg",
+      "Jesse Hoogendam",
+      "Lars Doornbos",
+      "Sem Verlaan",
+      "Teun Aalbers"
+     ],
+     "mine": false
+    },
+    {
+     "id": 42,
+     "name": "Groep 2",
+     "members": [
+      "Bram Steenbergen",
+      "Daan Wielinga",
+      "Joep Nagelhout",
+      "Mees Kolthoff",
+      "Stijn Verkerk"
+     ],
+     "mine": true
+    },
+    {
+     "id": 43,
+     "name": "Groep 3",
+     "members": [
+      "Koen Bloemendaal",
+      "Niels Vogelaar",
+      "Ruben Oosterveld",
+      "Sven Rademaker",
+      "Thijs Kruithof"
+     ],
+     "mine": false
+    },
+    {
+     "id": 44,
+     "name": "Groep 4",
+     "members": [
+      "Bas Terlouw",
+      "Jelle Poortvliet",
+      "Rick van Zutphen",
+      "Tim Broekhuizen",
+      "Wouter Meeuwsen"
+     ],
+     "mine": false
+    }
+   ]
+  },
+  {
+   "name": "Terrein",
+   "icon": "🧹",
+   "slug": "field",
+   "rota": [
+    "Groep 4",
+    "Groep 1",
+    "Groep 2"
+   ],
+   "groups": [
+    {
+     "id": 51,
+     "name": "Groep 1",
+     "members": [
+      "Jelle Poortvliet",
+      "Mees Kolthoff",
+      "Sem Verlaan",
+      "Stijn Verkerk",
+      "Wouter Meeuwsen"
+     ],
+     "mine": false
+    },
+    {
+     "id": 52,
+     "name": "Groep 2",
+     "members": [
+      "Jesse Hoogendam",
+      "Joep Nagelhout",
+      "Lars Doornbos",
+      "Sven Rademaker",
+      "Tim Broekhuizen"
+     ],
+     "mine": true
+    },
+    {
+     "id": 53,
+     "name": "Groep 3",
+     "members": [
+      "Bram Steenbergen",
+      "Daan Wielinga",
+      "Koen Bloemendaal",
+      "Niels Vogelaar",
+      "Thijs Kruithof"
+     ],
+     "mine": false
+    },
+    {
+     "id": 54,
+     "name": "Groep 4",
+     "members": [
+      "Bas Terlouw",
+      "Guus Ravensberg",
+      "Rick van Zutphen",
+      "Ruben Oosterveld",
+      "Teun Aalbers"
+     ],
+     "mine": false
+    }
+   ]
+  }
+ ],
+ "agenda": {
+  "live": {
+   "title": "Wedstrijd — Assistje vs De Kwikstaarten 2",
+   "venue": "Sportpark De Vogelweide",
+   "counts": {
+    "present": 16,
+    "absent": 6,
+    "nonplay": 0,
+    "pending": 0
+   },
+   "player_counts": {
+    "present": 14,
+    "absent": 6,
+    "nonplay": 0,
+    "pending": 0
+   }
+  },
+  "sun": {
+   "title": "Wedstrijd — Assistje vs VV Beukendal 2",
+   "venue": "Sportpark De Vogelweide",
+   "counts": {
+    "present": 10,
+    "absent": 5,
+    "nonplay": 0,
+    "pending": 7
+   },
+   "player_counts": {
+    "present": 8,
+    "absent": 5,
+    "nonplay": 0,
+    "pending": 7
+   }
+  },
+  "tue": {
+   "title": "Training — afwerken",
+   "venue": "Veld 2",
+   "counts": {
+    "present": 12,
+    "absent": 5,
+    "nonplay": 1,
+    "pending": 4
+   },
+   "player_counts": {
+    "present": 10,
+    "absent": 5,
+    "nonplay": 1,
+    "pending": 4
+   }
+  },
+  "thu": {
+   "title": "Training — standaardsituaties",
+   "venue": "Veld 2",
+   "counts": {
+    "present": 12,
+    "absent": 7,
+    "nonplay": 2,
+    "pending": 1
+   },
+   "player_counts": {
+    "present": 10,
+    "absent": 7,
+    "nonplay": 2,
+    "pending": 1
+   }
+  },
+  "fri": {
+   "title": "Teamavond — bowlen",
+   "venue": "Bowlingcentrum De Kegelhof",
+   "counts": {
+    "present": 13,
+    "absent": 6,
+    "nonplay": 1,
+    "pending": 2
+   },
+   "player_counts": {
+    "present": 11,
+    "absent": 6,
+    "nonplay": 1,
+    "pending": 2
+   }
+  },
+  "sun2": {
+   "title": "Wedstrijd — De Kwikstaarten 2 vs Assistje",
+   "venue": "Sportpark De Kleiberg",
+   "counts": {
+    "present": 13,
+    "absent": 4,
+    "nonplay": 1,
+    "pending": 4
+   },
+   "player_counts": {
+    "present": 11,
+    "absent": 4,
+    "nonplay": 1,
+    "pending": 4
+   }
+  }
+ }
+}

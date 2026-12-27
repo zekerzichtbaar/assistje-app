@@ -303,6 +303,7 @@ class _AgendaTrainerEmptyStateState
     }
 
     return EmptyState(
+      presenter: Presenter.daanTrainer,
       key: const ValueKey('agenda-empty'),
       icon: PhosphorIconsDuotone.calendarBlank,
       glyph: GlyphName.agenda,

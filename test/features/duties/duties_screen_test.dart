@@ -689,17 +689,21 @@ void main() {
         _faceDecoration(tester, action(121, 'done')).color,
         AssistjeDesign.grass,
       );
+      // Gedaan staat als groen labeltje achter de titel, als in "Jouw beurten".
+      expect(_key('duties-assignment-121-done-tag'), findsOneWidget);
+      expect(_key('duties-assignment-120-done-tag'), findsNothing);
+      // De drie acties staan in dezelfde rij als de titel.
       expect(
-        find.descendant(
-          of: action(120, 'done'),
-          matching: find.text('Afvinken'),
-        ),
-        findsOneWidget,
+        tester.getCenter(action(120, 'done')).dy,
+        moreOrLessEquals(tester.getCenter(action(120, 'delete')).dy),
       );
       expect(find.bySemanticsLabel('Afvinken als gedaan'), findsOneWidget);
       expect(find.bySemanticsLabel('Toch niet gedaan'), findsOneWidget);
-      // Wijzigen wit, verwijderen wit met de prullenbak in rode letter.
-      expect(_faceDecoration(tester, action(120, 'edit')).color, Colors.white);
+      // Wijzigen zon-geel, verwijderen wit met de prullenbak in rode letter.
+      expect(
+        _faceDecoration(tester, action(120, 'edit')).color,
+        AssistjeDesign.sun,
+      );
       expect(
         _faceDecoration(tester, action(120, 'delete')).color,
         Colors.white,

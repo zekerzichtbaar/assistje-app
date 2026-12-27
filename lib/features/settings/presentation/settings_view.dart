@@ -316,12 +316,14 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     final l10n = _l10n;
     return switch (error) {
       ForbiddenException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('settings-forbidden'),
         icon: PhosphorIconsDuotone.lockSimple,
         title: l10n.settingsForbiddenTitle,
         description: l10n.settingsForbidden,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('settings-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.settingsLoadError,

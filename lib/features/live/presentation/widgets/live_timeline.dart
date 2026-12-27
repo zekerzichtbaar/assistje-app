@@ -63,6 +63,7 @@ class LiveTimeline extends StatelessWidget {
         children: [
           heading,
           EmptyState(
+            presenter: Presenter.daanSupporter,
             key: const ValueKey('live-timeline-empty'),
             icon: PhosphorIconsDuotone.listBullets,
             title: l10n.liveTimelineEmpty,

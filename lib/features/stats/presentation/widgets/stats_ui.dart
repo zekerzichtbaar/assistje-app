@@ -118,6 +118,7 @@ class StatsErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return EmptyState(
+      presenter: Presenter.daanPlayer,
       icon: error is NotFoundException
           ? PhosphorIconsDuotone.chartBar
           : PhosphorIconsDuotone.warningCircle,

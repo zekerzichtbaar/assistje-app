@@ -268,6 +268,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
         padding: EdgeInsets.all(side),
         children: [
           EmptyState(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('savings-pot-error'),
             icon: PhosphorIconsDuotone.warningCircle,
             title: l10n.savingsPotLoadError,
@@ -449,6 +450,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: DaanBubble(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('savings-no-participants'),
             text: pot.scope == SavingsScope.event
                 ? (cancelled

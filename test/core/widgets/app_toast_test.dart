@@ -70,7 +70,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('licht: zwart vlak, ronding 16, harde schaduw 4, Daan-vakje', (
+  testWidgets('licht: witte sticker met inkrand en inkschaduw, Daan-vakje', (
     tester,
   ) async {
     await pumpThemed(
@@ -90,19 +90,41 @@ void main() {
                 )
                 .decoration!
             as BoxDecoration;
-    expect(box.color, AssistjeDesign.ink);
+    expect(box.color, Colors.white);
     expect(box.borderRadius, BorderRadius.circular(16));
+    expect((box.border! as Border).top.color, AssistjeDesign.ink);
     expect(box.boxShadow!.single.offset, const Offset(0, 3));
-    expect(box.boxShadow!.single.color, AssistjeDesign.grass);
+    expect(box.boxShadow!.single.color, AssistjeDesign.ink);
     expect(box.boxShadow!.single.blurRadius, 0);
-    // 32×40 met padding 5/3: 42×46.
     expect(
       tester.getSize(find.byKey(const ValueKey('daan-toast-face'))),
-      const Size(42, 46),
+      DaanToast.faceSize,
     );
     final text = tester.widget<Text>(find.text('Top, je staat erbij.'));
-    expect(text.style!.color, Colors.white);
+    expect(text.style!.color, AssistjeDesign.ink);
     expect(text.style!.fontWeight, FontWeight.w700);
+  });
+
+  testWidgets('een rol van Daan staat op de onderrand van zijn vakje', (
+    tester,
+  ) async {
+    await pumpThemed(
+      tester,
+      const Center(
+        child: DaanToast(
+          title: 'Genoteerd.',
+          presenter: Presenter.daanTreasurer,
+        ),
+      ),
+      dark: false,
+    );
+    final face = find.byKey(const ValueKey('daan-toast-face'));
+    final image = find.descendant(of: face, matching: find.byType(Image));
+    // De inkrand van het vakje (1,5) ligt eronder.
+    expect(
+      tester.getBottomLeft(image).dy,
+      moreOrLessEquals(tester.getBottomLeft(face).dy - 1.5, epsilon: 0.5),
+    );
   });
 
   testWidgets('nieuwe toast vervangt de vorige', (tester) async {

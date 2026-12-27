@@ -252,18 +252,21 @@ class _LineupViewState extends ConsumerState<LineupView> {
     final l10n = AppLocalizations.of(context);
     return switch (error) {
       ForbiddenException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('lineup-not-shared'),
         icon: PhosphorIconsDuotone.clipboardText,
         title: l10n.lineupNotSharedTitle,
         description: l10n.lineupNotSharedBody,
       ),
       NotFoundException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('lineup-not-found'),
         icon: PhosphorIconsDuotone.question,
         title: l10n.lineupNotFoundTitle,
         description: l10n.lineupNotFoundBody,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('lineup-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.lineupLoadError,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
@@ -430,6 +431,46 @@ class DutiesCheckList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "gedaan" als veldgroen labeltje met inkrand, zonder schaduw (het informeert
+/// alleen). Op het dienstenoverzicht en op het bord van de trainer.
+class DutiesDoneTag extends StatelessWidget {
+  const DutiesDoneTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('duty-overview-done'),
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(
+      color: AssistjeDesign.grass,
+      borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
+      border: Border.all(
+        color: AssistjeDesign.ink,
+        width: AssistjeDesign.stickerBorder,
+      ),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          PhosphorIconsBold.check,
+          size: 12,
+          color: AssistjeDesign.ink,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          AppLocalizations.of(context).dutiesDone.toUpperCase(),
+          style: DesignType.cond(
+            fontSize: 11,
+            color: AssistjeDesign.ink,
+            height: 1.2,
+            letterSpacing: 11 * 0.06,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Het datumblok van een beurt (zoals op het bord Diensten). 52 breed, inkrand,

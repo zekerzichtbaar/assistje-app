@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../theme/assistje_design.dart';
+import '../theme/assistje_tokens.dart';
 import 'presenter.dart';
 
 /// Soort toast; bepaalt alleen de soortkleur.
@@ -21,13 +22,15 @@ enum AppToastVariant {
 
   const AppToastVariant(this.accent);
 
-  /// De kleur van de harde schaduw en van Daans vakje.
+  /// De kleur van Daans vakje.
   final Color accent;
 }
 
-/// De toast van het stickervel ("Toast: Daan meldt het"): een zwart vlak
-/// met ronding 16 en een harde schaduw 4 in de soortkleur, links Daan in
-/// een vakje van die kleur (32×40, ronding 10), de tekst wit en vet.
+/// De toast van het stickervel ("Toast: Daan meldt het"): een sticker op
+/// het kaartvlak met inkrand en harde inkschaduw, ronding 16, links Daan in
+/// een vakje van de soortkleur (ronding 10). Een borstbeeld (een rol van
+/// Daan) staat op de onderrand van het vakje; zijn hoofd zweeft in het
+/// midden. Titel in inkt en vet, de regel eronder iets zachter.
 ///
 /// Ook het kaartje van [showPresenterNote].
 class DaanToast extends StatelessWidget {
@@ -37,13 +40,20 @@ class DaanToast extends StatelessWidget {
     this.message,
     this.accent = AssistjeDesign.grass,
     this.trailing,
+    this.presenter = Presenter.daan,
   });
+
+  /// Welke Daan er in het vakje staat (zijn hoofd, of een rol).
+  final Presenter presenter;
 
   final String title;
   final String? message;
 
-  /// Schaduw en vakje: veld, roze of ijs ([AppToastVariant.accent]).
+  /// Daans vakje: veld, perzik of ijs ([AppToastVariant.accent]).
   final Color accent;
+
+  /// Het vakje waar Daan in staat.
+  static const Size faceSize = Size(44, 48);
 
   /// Bijv. de sluitknop; staat rechts, verticaal gecentreerd.
   final Widget? trailing;
@@ -51,29 +61,41 @@ class DaanToast extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = this.message;
+    // De mascotte is een svg-logo; in het vakje staat altijd een Daan.
+    final who = presenter == Presenter.assistje ? Presenter.daan : presenter;
+    final t = AssistjeTokens.of(context);
+    final design = AssistjeDesign.of(context);
+    final bust = who != Presenter.daan;
     return Container(
       constraints: const BoxConstraints(maxWidth: 384),
-      padding: EdgeInsets.fromLTRB(10, 10, trailing == null ? 16 : 4, 10),
+      padding: EdgeInsets.fromLTRB(8, 8, trailing == null ? 16 : 4, 8),
       decoration: BoxDecoration(
-        color: AssistjeDesign.ink,
+        color: t.surface,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: accent, offset: Offset(0, StickerLift.card.depth)),
-        ],
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
+        ),
+        boxShadow: design.shadow(StickerLift.card),
       ),
       child: Row(
         children: [
           Container(
             key: const ValueKey('daan-toast-face'),
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            width: faceSize.width,
+            height: faceSize.height,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: accent,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AssistjeDesign.ink, width: 1.5),
             ),
+            // Een borstbeeld op de onderrand, zijn hoofd in het midden.
+            alignment: bust ? Alignment.bottomCenter : Alignment.center,
+            padding: bust ? null : const EdgeInsets.all(4),
             child: Image.asset(
-              Presenter.daan.asset,
-              width: 32,
-              height: 40,
+              who.asset,
+              height: bust ? faceSize.height - 6 : null,
               fit: BoxFit.contain,
               excludeFromSemantics: true,
             ),
@@ -86,11 +108,11 @@ class DaanToast extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: t.ink,
                   ),
                 ),
                 if (message != null)
@@ -98,10 +120,10 @@ class DaanToast extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       message,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         height: 1.35,
-                        color: Color(0xD9FFFFFF),
+                        color: t.inkSoft,
                       ),
                     ),
                   ),
@@ -257,13 +279,13 @@ class _ToastHostState extends State<_ToastHost>
         behavior: HitTestBehavior.opaque,
         onTap: dismiss,
         // Tikvlak 44×44 pt; het kruisje zelf blijft klein.
-        child: const SizedBox.square(
+        child: SizedBox.square(
           dimension: 44,
           child: Center(
             child: PhosphorIcon(
               PhosphorIconsRegular.x,
               size: 18,
-              color: Color(0xB3FFFFFF),
+              color: AssistjeTokens.of(context).muted,
             ),
           ),
         ),

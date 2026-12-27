@@ -732,10 +732,6 @@ class _AssignmentSticker extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  /// "gedaan" → "Gedaan" (de knop op het bord).
-  static String _sentence(String text) =>
-      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -743,40 +739,53 @@ class _AssignmentSticker extends StatelessWidget {
     final a = assignment;
     final date = a.date;
     final (title, detail) = _assignmentLines(l10n, overview, a);
-    Widget square(String key, String label, Widget icon, VoidCallback on) =>
-        DutiesStickerButton(
-          key: ValueKey(key),
-          label: label,
-          width: 40,
-          height: 40,
-          radius: 12,
-          lift: StickerLift.dot,
-          onTap: on,
-          child: icon,
-        );
+    Widget square(
+      String key,
+      String label,
+      Color fill,
+      Widget icon,
+      VoidCallback on,
+    ) => DutiesStickerButton(
+      key: ValueKey(key),
+      label: label,
+      fill: fill,
+      width: 40,
+      height: 40,
+      radius: 12,
+      lift: StickerLift.dot,
+      onTap: on,
+      child: icon,
+    );
 
+    // Dezelfde sticker als in "Jouw beurten" op het dienstenoverzicht: één
+    // rij met het datumblok (perzik band, de kleur van een dienst), de titel
+    // met het groene "gedaan"-labeltje en eronder de tijd. De drie acties
+    // staan als vierkante stickers rechts in dezelfde rij.
     return AppCard(
       key: ValueKey('duties-assignment-${a.id}'),
-      // Het bord: 12/14 rondom en 10 tussen de regels. De tikvlakken (44)
-      // steken 2 buiten de knoppen (40): rechts, onder en erboven 2 minder.
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      // 12/14 rondom, als "Jouw beurten". De tikvlakken (44) steken 2 buiten
+      // de knoppen (40): rechts 2 minder.
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      child: Row(
         children: [
-          Row(
-            children: [
-              if (date != null) ...[
-                // VoiceOver leest de datum uit het blok, behalve als de
-                // titel hem al noemt (een beurt zonder wie).
-                ExcludeSemantics(
-                  excluding: title == dutiesDateLabel(a.scheduledFor),
-                  child: DutiesDateBlock(date: date),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          if (date != null) ...[
+            // VoiceOver leest de datum uit het blok, behalve als de titel hem
+            // al noemt (een beurt zonder wie).
+            ExcludeSemantics(
+              excluding: title == dutiesDateLabel(a.scheduledFor),
+              child: DutiesDateBlock(date: date),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       title,
@@ -789,86 +798,66 @@ class _AssignmentSticker extends StatelessWidget {
                         height: 1.25,
                       ),
                     ),
-                    if (detail.isNotEmpty)
-                      Text(
-                        detail,
-                        maxLines: fitLines(context, 2),
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: t.inkSoft,
-                          height: 1.3,
-                        ),
+                    if (a.isDone)
+                      DutiesDoneTag(
+                        key: ValueKey('duties-assignment-${a.id}-done-tag'),
                       ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Flexible(
-                child: DutiesStickerButton(
-                  key: ValueKey('duties-assignment-${a.id}-done'),
-                  label: a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
-                  fill: a.isDone ? AssistjeDesign.grass : null,
-                  height: 40,
-                  radius: 12,
-                  lift: StickerLift.dot,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  tooltip: false,
-                  onTap: onToggleDone,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        PhosphorIconsBold.check,
-                        size: 16,
-                        color: a.isDone ? AssistjeDesign.ink : t.ink,
+                if (detail.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      detail,
+                      maxLines: fitLines(context, 2),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: t.inkSoft,
+                        height: 1.3,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          a.isDone
-                              ? _sentence(l10n.dutiesDone)
-                              : l10n.dutiesCheckOff,
-                          maxLines: fitLines(context),
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: a.isDone ? AssistjeDesign.ink : t.ink,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              // 8 tussen de stickers: "Gedaan" is breder dan 44 (zijn
-              // tikvlak steekt niet uit), het potlood wel 2.
-              const SizedBox(width: 6),
-              square(
-                'duties-assignment-${a.id}-edit',
-                l10n.dutiesEdit,
-                Icon(PhosphorIconsBold.pencilSimple, size: 18, color: t.ink),
-                onEdit,
-              ),
-              const SizedBox(width: 4),
-              // Rood alleen in de letter (de prullenbak), nooit als vlak.
-              square(
-                'duties-assignment-${a.id}-delete',
-                l10n.dutiesDelete,
-                Icon(
-                  PhosphorIconsBold.trash,
-                  size: 18,
-                  color: AssistjeDesign.of(context).danger,
-                ),
-                onDelete,
-              ),
-            ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Afvinken: wit zolang hij open staat, veldgroen als hij gedaan is.
+          square(
+            'duties-assignment-${a.id}-done',
+            a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
+            a.isDone ? AssistjeDesign.grass : t.surface,
+            Icon(
+              PhosphorIconsBold.check,
+              size: 18,
+              color: a.isDone ? AssistjeDesign.ink : t.ink,
+            ),
+            onToggleDone,
+          ),
+          const SizedBox(width: 4),
+          square(
+            'duties-assignment-${a.id}-edit',
+            l10n.dutiesEdit,
+            AssistjeDesign.sun,
+            const Icon(
+              PhosphorIconsBold.pencilSimple,
+              size: 18,
+              color: AssistjeDesign.ink,
+            ),
+            onEdit,
+          ),
+          const SizedBox(width: 4),
+          // Rood alleen in de letter (de prullenbak), nooit als vlak.
+          square(
+            'duties-assignment-${a.id}-delete',
+            l10n.dutiesDelete,
+            t.surface,
+            Icon(
+              PhosphorIconsBold.trash,
+              size: 18,
+              color: AssistjeDesign.of(context).danger,
+            ),
+            onDelete,
           ),
         ],
       ),
