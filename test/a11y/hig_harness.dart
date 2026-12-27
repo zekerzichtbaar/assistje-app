@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:assistje/app.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../features/notifications/notification_fixtures.dart';
 import '../helpers/api_fixtures.dart';
 import '../helpers/fake_http_adapter.dart';
+import '../helpers/field_names.dart';
 import '../helpers/test_app.dart';
 
 class _Device {
@@ -32,6 +34,8 @@ class _Device {
 const _devices = [
   _Device('se', Size(375, 667), 2, 20, 0),
   _Device('promax', Size(440, 956), 3, 62, 34),
+  // A common narrow Android phone.
+  _Device('smal', Size(360, 640), 2, 24, 0),
 ];
 
 /// Tekstgroottes: standaard en AX5 (Body 53 pt / 17 pt).
@@ -80,6 +84,11 @@ class AuditScreen {
   final Map<String, Object> Function()? prefs;
 }
 
+/// "RUST" and "PAUZE" stand on the halfway line and the centre circle of the match field:
+/// in the dark theme the meter takes the mowing stripes for the letters. The
+/// real contrast (ink on ground, stripe and line) is in sport_ground_test.dart.
+const restOnTheField = ['RUST', 'PAUZE'];
+
 /// Contrast-vals-alarm op elk scherm: het tablabel "Meer" staat op promax op
 /// een gebroken x-positie (320,4). Bij 10,5 pt op 1× dekt dan geen letterpixel
 /// volledig en de histogram-heuristiek pakt een half gedekte randpixel
@@ -101,6 +110,41 @@ String? _withoutContrastFor(String reason, List<String> labels) {
       .where((node) => node.contains('SemanticsNode#'))
       .toList();
   return kept.isEmpty ? null : kept.join();
+}
+
+/// The other way round: something you can tap that says nothing about being a
+/// button, a field or a choice. A screen reader reads it as plain text.
+String? _tapWithoutRole(WidgetTester tester) {
+  final found = <String>{};
+  bool visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    final flags = data.flagsCollection;
+    final hasRole =
+        flags.isButton ||
+        flags.isLink ||
+        flags.isTextField ||
+        flags.isSlider ||
+        flags.isChecked != ui.CheckedState.none ||
+        flags.isToggled != ui.Tristate.none ||
+        flags.isSelected != ui.Tristate.none;
+    if (!node.isMergedIntoParent &&
+        !node.isInvisible &&
+        !flags.isHidden &&
+        !hasRole &&
+        data.label.isNotEmpty &&
+        data.label != 'Sluiten' && // The area next to a sheet.
+        data.hasAction(ui.SemanticsAction.tap)) {
+      found.add(data.label.replaceAll('\n', ' / '));
+    }
+    node.visitChildren(visit);
+    return true;
+  }
+
+  for (final view in tester.binding.renderViews) {
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root != null) visit(root);
+  }
+  return found.isEmpty ? null : 'Tikbaar zonder rol: ${found.join(' | ')}';
 }
 
 /// Knoppen en links die een schermlezer wel voorleest, maar niet kan
@@ -132,6 +176,27 @@ String? _unreachableButtons(WidgetTester tester) {
   return found.isEmpty
       ? null
       : 'Knop zonder tikactie voor schermlezers: ${found.join(' | ')}';
+}
+
+/// Text inside something you can tap that loses its end. The reader cannot
+/// know what the button does.
+String? _cutOffLabels(WidgetTester tester) {
+  final found = <String>{};
+  void visit(RenderObject node) {
+    if (node is RenderParagraph && node.didExceedMaxLines) {
+      found.add(node.text.toPlainText());
+    }
+    node.visitChildren(visit);
+  }
+
+  for (final element
+      in find
+          .byType(TapArea)
+          .evaluate()
+          .followedBy(find.byType(InkWell).evaluate())) {
+    visit(element.renderObject!);
+  }
+  return found.isEmpty ? null : 'Afgekapt: ${found.join(' | ')}';
 }
 
 const auditFeatures = {
@@ -226,6 +291,9 @@ void registerAudit(List<AuditScreen> screens) {
     for (final MapEntry(key: prefix, value: mode) in _modes.entries) {
       for (final scale in _scales.entries) {
         if (mode == ThemeMode.dark && scale.value != 1) continue;
+        // The narrow phone is there for the layout, not for the colours.
+        final narrow = device.name == 'smal';
+        if (narrow && mode == ThemeMode.dark) continue;
         for (final screen in screens) {
           final name =
               '$prefix${device.name}-${scale.key}${screen.path.replaceAll('/', '_')}'
@@ -311,7 +379,7 @@ void registerAudit(List<AuditScreen> screens) {
               for (final guideline in [
                 iOSTapTargetGuideline,
                 labeledTapTargetGuideline,
-                if (scale.value == 1) textContrastGuideline,
+                if (scale.value == 1 && !narrow) textContrastGuideline,
               ]) {
                 final result = await guideline.evaluate(tester);
                 if (result.passed) continue;
@@ -324,6 +392,15 @@ void registerAudit(List<AuditScreen> screens) {
                 if (reason != null) findings.add(reason);
               }
               if (_unreachableButtons(tester) case final reason?) {
+                findings.add(reason);
+              }
+              if (_tapWithoutRole(tester) case final reason?) {
+                findings.add(reason);
+              }
+              if (_cutOffLabels(tester) case final reason?) {
+                findings.add(reason);
+              }
+              if (await fieldsWithoutName(tester) case final reason?) {
                 findings.add(reason);
               }
               // Donker is licht met andere kleuren: alles staat op dezelfde

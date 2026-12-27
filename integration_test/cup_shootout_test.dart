@@ -35,7 +35,7 @@ void main() {
     await confirm();
     await tapOn(tester, key('live-next'));
     await confirm();
-    await waitFor(tester, find.textContaining('verlenging'));
+    await waitFor(tester, find.textContaining('1E VERLENGING'));
 
     // Weer afgefloten, nog gelijk → alleen strafschoppen.
     await tapOn(tester, key('live-stop'));
@@ -62,13 +62,17 @@ void main() {
       findsOneWidget,
     );
 
-    final suffix = await waitFor(tester, key('live-result-suffix'));
+    // Under the clock on the field: "4–3 NA STRAFSCHOPPEN". The board is out
+    // of view by now, and a lazy list drops what is out of view.
+    final below = key('match-field-below');
+    await tester.scrollUntilVisible(
+      below,
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
-      find.descendant(
-        of: suffix,
-        matching: find.textContaining('na strafschoppen'),
-      ),
-      findsWidgets,
+      tester.widget<Text>(below).data,
+      matches(RegExp(r'^\d+.\d+ NA STRAFSCHOPPEN$')),
     );
   });
 }

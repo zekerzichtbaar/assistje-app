@@ -175,6 +175,38 @@ final _sheets = <AuditScreen>[
   ),
   AuditScreen(
     '/players',
+    label: 'uitgenodigd',
+    setup: (h) => h.on(
+      'GET /teams/3/players',
+      200,
+      PmFixtures.overview(
+        players: [
+          PmFixtures.kees(inviteStatus: 'pending', email: 'kees@example.com'),
+        ],
+        trainers: [
+          PmFixtures.tom(),
+          PmFixtures.anja()..['invite_status'] = 'pending',
+        ],
+      ),
+    ),
+    open: _taps(['pm-player-13']),
+  ),
+  AuditScreen(
+    '/players',
+    label: 'trainer-uitgenodigd',
+    setup: (h) => h.on(
+      'GET /teams/3/players',
+      200,
+      PmFixtures.overview(
+        trainers: [
+          PmFixtures.tom(),
+          PmFixtures.anja()..['invite_status'] = 'pending',
+        ],
+      ),
+    ),
+  ),
+  AuditScreen(
+    '/players',
     label: 'bewerken',
     // Meting pakt de rand van het veld eronder; de tekst (inkSoft op wit)
     // haalt > 9:1.
@@ -211,19 +243,34 @@ final _sheets = <AuditScreen>[
     '/profile',
     trainer: false,
     label: 'account-verwijderen',
-    // De dagpil, de meldingenrijen en de weergavesegmenten zijn voor de
+    // De dagpil, het rugnummer, de meldingenrijen en de weergavesegmenten zijn voor de
     // meting onder de vervaging bovenin gescrold (de segmenten liggen er
     // half onder: crème op crème meet 1,00); in rust staan ze vrij.
     contrastFalsePositives: [
       'do',
-      'Vervanging dienst',
-      'Uitleg bij Vervanging dienst.',
-      'Dienst afgezegd',
-      'Uitleg bij Dienst afgezegd.',
+      'Rugnummer',
+      'CM',
+      'ma',
+      'di',
+      'wo',
+      'vr',
+      'za',
+      'zo',
+      'Vaste afwezigheid',
+      'Trainingen op deze dagen staan vanzelf op afwezig. '
+          'Kun je een keer wél, tik dat dan aan bij die training.',
+      'MELDINGEN',
       'Systeem volgt je toestel: licht overdag, donker als je telefoon dat is.',
       'LICHT',
       'DONKER',
       'SYSTEEM',
+      // Since the shirt number row these also sit under the fading top bar
+      // (y 55-98) on the SE; the same red button is measured on /players.
+      'SPELER',
+      'Je speelt mee',
+      'Verwijderen',
+      '8',
+      'Wijzigen',
     ],
     setup: (h) => h.on('GET /teams/3/profile', 200, ProfileFixtures.profile()),
     open: _taps(['profile-delete-open']),

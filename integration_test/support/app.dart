@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:assistje/app.dart';
+import 'package:assistje/core/api/api_client.dart';
+import 'package:assistje/core/offline/offline_store.dart';
 import 'package:assistje/core/push/push_messaging.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -18,14 +21,34 @@ import 'waits.dart';
 /// SharedPreferences (gekozen team, thema) gaan eerst leeg.
 Future<ProviderContainer> startApp(WidgetTester tester) async {
   await const FlutterSecureStorage().deleteAll();
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.clear();
+  await (await SharedPreferences.getInstance()).clear();
+  (await openOfflineStore()).clear();
+  return _launch(tester);
+}
 
+/// The next cold start: the same device, still signed in. [adapter] replaces
+/// the network.
+Future<ProviderContainer> restartApp(
+  WidgetTester tester, {
+  HttpClientAdapter? adapter,
+}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  return _launch(tester, adapter: adapter);
+}
+
+Future<ProviderContainer> _launch(
+  WidgetTester tester, {
+  HttpClientAdapter? adapter,
+}) async {
   final container = ProviderContainer(
     overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
+      sharedPreferencesProvider.overrideWithValue(
+        await SharedPreferences.getInstance(),
+      ),
+      offlineStoreProvider.overrideWithValue(await openOfflineStore()),
       // Geen Firebase in e2e: push staat uit, geen toestemmingsvraag.
       pushMessagingProvider.overrideWithValue(null),
+      if (adapter != null) apiHttpAdapterProvider.overrideWithValue(adapter),
     ],
   );
   addTearDown(container.dispose);
@@ -72,7 +95,38 @@ Future<ProviderContainer> startSignedIn(
       timeout: const Duration(seconds: 30),
     );
   }
+  await acceptTerms(tester);
   return container;
+}
+
+/// A fresh account has to accept the terms first: that gate covers the whole
+/// app and swallows every tap otherwise. Does nothing when it is not there.
+Future<void> acceptTerms(WidgetTester tester) async {
+  await pumpFor(tester, const Duration(seconds: 1));
+  final accept = find.byKey(const Key('terms-accept'));
+  if (accept.evaluate().isEmpty) return;
+  await tapOn(tester, accept);
+  await waitUntil(
+    tester,
+    () => accept.evaluate().isEmpty,
+    what: 'voorwaarden geaccepteerd',
+  );
+}
+
+/// Fills in "Ziek" when the team asks for a reason on declining (feature
+/// "reden bij afmelden"). Does nothing without that sheet.
+Future<void> giveAbsenceReason(WidgetTester tester) async {
+  await pumpFor(tester, const Duration(seconds: 1));
+  final quick = find.byKey(const ValueKey('reason-quick-Ziek'));
+  final input = find.byKey(const ValueKey('reason-input'));
+  if (quick.evaluate().isNotEmpty) {
+    await tapOn(tester, quick);
+  } else if (input.evaluate().isNotEmpty) {
+    await enterInto(tester, input, 'Ziek');
+  } else {
+    return;
+  }
+  await tapOn(tester, find.byKey(const ValueKey('reason-submit')));
 }
 
 /// Opent een event: via de kaart in de agenda als die te vinden is, anders

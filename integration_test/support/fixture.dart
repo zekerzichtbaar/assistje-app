@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
 
 /// De seed van `php artisan assistje:e2e`, doorgegeven door `tool/e2e.dart`
 /// als dart-define `E2E_FIXTURE` (JSON-string). Ids verschillen per ronde:
@@ -44,6 +47,31 @@ class E2eLogin {
 
   final String email;
   final String code;
+}
+
+/// The code from the last mail to [email], read from the log of the local
+/// server (`E2E_SERVER_LOG`). For accounts the seed does not know, such as a
+/// new trainer. Works on a simulator only: it can read files on the Mac.
+Future<String> mailedCode(String email) async {
+  const path = String.fromEnvironment('E2E_SERVER_LOG');
+  if (path.isEmpty) {
+    throw StateError(
+      'Geen serverlog (E2E_SERVER_LOG); niet met --reuse-server.',
+    );
+  }
+  for (var i = 0; i < 40; i++) {
+    final log = utf8.decode(
+      await File(path).readAsBytes(),
+      allowMalformed: true,
+    );
+    final mail = log.lastIndexOf('To: $email');
+    final code = mail < 0
+        ? null
+        : RegExp(r'code in[^:\n]*: (\d{6})').firstMatch(log.substring(mail));
+    if (code != null) return code.group(1)!;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+  }
+  throw TestFailure('Geen mail met code voor $email in $path');
 }
 
 Map<String, Object?> _decode(String raw, String name) {

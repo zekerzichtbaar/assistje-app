@@ -249,6 +249,8 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/events/412/live',
     label: 'beheer',
+    // Op de Pro Max staat dit kopje voor de meting achter de tabbalk.
+    contrastFalsePositives: ['Tijdlijn', ...restOnTheField],
     setup: (h) {
       _me(h, _liveMember());
       h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
@@ -335,6 +337,7 @@ final _sheets = <AuditScreen>[
   AuditScreen(
     '/events/412/live',
     label: 'verlenging',
+    contrastFalsePositives: restOnTheField,
     setup: (h) {
       _me(h, _liveMember());
       h.on(

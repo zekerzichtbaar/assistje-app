@@ -2,6 +2,7 @@
 //
 // Flow 4: de trainer zet twee mensen op een "één of meer"-dienst (Rijden) bij
 // de komende wedstrijd.
+import 'package:assistje/core/widgets/option_card.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -31,25 +32,23 @@ void main() {
     // Twee opties uit de sheet; bij "multi" blijft hij open na elke tik.
     final options = byKeyPrefix(
       'event-duty-option-',
-      except: {'event-duty-option-none', 'event-duty-option-check'},
+      except: {'event-duty-option-none'},
     );
     await waitFor(tester, options);
     final names = <String>[];
     for (var i = 0; i < 2; i++) {
       final option = options.at(i);
-      names.add(
-        tester
-            .widget<Text>(
-              find.descendant(of: option, matching: find.byType(Text)).first,
-            )
-            .data!,
+      // "Naam  staf": the name is the first part of a rich text.
+      final title = tester.widget<Text>(
+        find.descendant(of: option, matching: find.byType(Text)).first,
       );
+      names.add((title.textSpan! as TextSpan).text!);
       await tapOn(tester, option);
       await waitUntil(
         tester,
         () =>
             find
-                .byKey(const ValueKey('event-duty-option-check'))
+                .byWidgetPredicate((w) => w is OptionRow && w.selected)
                 .evaluate()
                 .length ==
             i + 1,

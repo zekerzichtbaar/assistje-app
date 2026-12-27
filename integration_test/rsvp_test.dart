@@ -46,24 +46,7 @@ void main() {
     );
 
     await tapOn(tester, absent);
-    // Met de feature "reden bij afmelden" volgt eerst een sheet.
-    await pumpFor(tester, const Duration(seconds: 1));
-    final reason = find.byKey(const ValueKey('reason-quick-Ziek'));
-    if (reason.evaluate().isNotEmpty) {
-      // Kiezen, dan Afmelden.
-      await tapOn(tester, reason);
-      await tapOn(tester, find.byKey(const ValueKey('reason-submit')));
-    } else if (find
-        .byKey(const ValueKey('reason-input'))
-        .evaluate()
-        .isNotEmpty) {
-      await enterInto(
-        tester,
-        find.byKey(const ValueKey('reason-input')),
-        'Ziek',
-      );
-      await tapOn(tester, find.byKey(const ValueKey('reason-submit')));
-    }
+    await giveAbsenceReason(tester);
     await waitUntil(tester, () => selected(absent), what: 'afwezig gekozen');
 
     await pullToRefresh(tester, agenda);

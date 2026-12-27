@@ -47,6 +47,15 @@ import '../features/wheel/wheel_fixtures.dart';
 import '../helpers/api_fixtures.dart';
 import 'hig_harness.dart';
 
+Map<String, dynamic> _sportMe(String sport) => ApiFixtures.meResponse(
+  teams: [
+    ApiFixtures.membership(
+      features: {...auditFeatures, 'live': true},
+      fieldVariant: sport,
+    ),
+  ],
+);
+
 final _screens = <AuditScreen>[
   AuditScreen(
     '/agenda',
@@ -126,8 +135,10 @@ final _screens = <AuditScreen>[
     // voor de groepskop die op se net onder de tabbalk valt.
     contrastFalsePositives: const [
       'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo', //
-      'Live wedstrijd', 'Uitleg bij Live wedstrijd.', 'Vervanging dienst',
-      'Dienst afgezegd', 'Uitleg bij Dienst afgezegd.',
+      'Vaste afwezigheid',
+      'Trainingen op deze dagen staan vanzelf op afwezig. '
+          'Kun je een keer wél, tik dat dan aan bij die training.',
+      'MELDINGEN',
       'ASSISTJE',
       // Na het scrollen staan deze voetregels op een halve pixel (y ,5): de
       // 12 pt-tekst wordt wazig en de meting zakt naar 3,4. Echt: `muted` op
@@ -199,6 +210,8 @@ final _screens = <AuditScreen>[
   AuditScreen(
     '/events/413',
     label: 'activiteit-pot',
+    // On promax this heading lies half under the tab bar: the meter sees the bar.
+    contrastFalsePositives: const ['INLEG'],
     setup: (h) => h.on(
       'GET /teams/3/events/413',
       200,
@@ -244,10 +257,68 @@ final _screens = <AuditScreen>[
   ),
   AuditScreen(
     '/events/412/live',
+    contrastFalsePositives: restOnTheField,
     setup: (h) => h
       ..on('GET /teams/3/events/412', 200, EventFixtures.eventDetail())
       ..on(LiveFixtures.get, 200, LiveFixtures.response()),
   ),
+  // The match field has its own ground and lines per sport.
+  for (final sport in ['football', 'hockey', 'korfball', 'volleyball'])
+    AuditScreen(
+      '/agenda',
+      label: sport,
+      // Scrolled away under the bar; still measured there.
+      contrastFalsePositives: const ['Agenda'],
+      setup: (h) => h
+        ..on('GET /me', 200, _sportMe(sport))
+        ..on(
+          'GET /teams/3/agenda',
+          200,
+          ApiFixtures.agendaResponse(
+            upcoming: [
+              {...ApiFixtures.agendaEvent(), 'competition': 'friendly'},
+            ],
+          ),
+        ),
+      open: (t) async {
+        await t.scrollUntilVisible(
+          find.byKey(const ValueKey('b4-match-field')),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(CustomScrollView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await pumpAuditFrames(t);
+      },
+    ),
+  for (final sport in ['hockey', 'korfball', 'volleyball']) ...[
+    AuditScreen(
+      '/events/412',
+      label: sport,
+      setup: (h) => h
+        ..on('GET /me', 200, _sportMe(sport))
+        ..on(
+          'GET /teams/3/events/412',
+          200,
+          EventFixtures.eventDetail({
+            'starts_at': '2026-10-11T14:30:00+02:00',
+            'home_score': 2,
+            'away_score': 1,
+          }),
+        ),
+    ),
+    AuditScreen(
+      '/events/412/live',
+      label: sport,
+      setup: (h) => h
+        ..on('GET /me', 200, _sportMe(sport))
+        ..on('GET /teams/3/events/412', 200, EventFixtures.eventDetail())
+        ..on(LiveFixtures.get, 200, LiveFixtures.response()),
+    ),
+  ],
   AuditScreen(
     '/events/512/teams',
     setup: (h) => h.on(

@@ -51,7 +51,8 @@ Future<void> pumpFor(WidgetTester tester, Duration duration) async {
 /// Wacht op [finder], scrolt hem in beeld en tikt erop.
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await waitFor(tester, finder);
-  await tester.ensureVisible(finder.first);
+  // In the middle: at the top lie the bar and the toasts.
+  await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.5);
   await pumpFor(tester, const Duration(milliseconds: 300));
   await tester.tap(finder.first);
   await pumpFor(tester, const Duration(milliseconds: 300));

@@ -98,7 +98,8 @@ Wat de runner doet:
    `// e2e-rol: trainer|player|spectator` (`assistje:e2e --code-for=<rol>`,
    zet ook de throttles terug), dan `flutter test <bestand> -d <udid>
    --dart-define-from-file=.dart_tool/e2e/<bestand>.json` met `API_BASE_URL`,
-   `E2E_FIXTURE` en `E2E_LOGIN`.
+   `E2E_FIXTURE`, `E2E_LOGIN` en `E2E_SERVER_LOG` (daaruit leest
+   `mailedCode()` de code uit een mail; niet met `--reuse-server`).
 4. Simulator: een opgestarte iPhone, anders wordt "iPhone 16" (of de eerste
    iPhone) opgestart.
 
@@ -106,7 +107,8 @@ Flows (één bestand per flow, gedeelde helpers in `integration_test/support/`):
 inloggen (`login`), aan-/afmelden (`rsvp`), beker met verlenging +
 strafschoppen (`cup_shootout`), meerdere mensen op één dienst (`duty_multi`),
 afvinklijst-spaarpot (`savings_checklist`), teambericht zonder toeschouwers
-(`team_message`), toeschouwer → Diensten (`spectator_duties`).
+(`team_message`), toeschouwer → Diensten (`spectator_duties`), meedoen via de
+teamlink (`join`), nieuw team aanmelden (`signup`).
 
 Afspraken: elke test start uitgelogd (`startApp` leegt Keychain en
 SharedPreferences) en logt via het echte inlogscherm in. Geen `pumpAndSettle`
@@ -118,6 +120,8 @@ of key is.
 ## Opbouw
 
 - `lib/core/` — config (`Env`), theme (tokens, teamkleur, licht/donker), gedeelde widgets.
+  `lib/core/offline/` bewaart de laatste agenda per account en team in de cachemap van de app
+  (alleen lezen, niet in de back-up, weg bij uitloggen).
 - `lib/features/<gebied>/{data,application,presentation}` — per functioneel gebied.
 - `lib/l10n/arb/<gebied>_nl.arb` — alle copy (Nederlands), per gebied een fragment
   (zie *Copy* hieronder). `lib/l10n/app_nl.arb` en `lib/l10n/generated/` zijn gegenereerd.

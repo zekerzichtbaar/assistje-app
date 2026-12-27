@@ -93,6 +93,16 @@ Future<void> _clubChosen(WidgetTester tester) async {
   // Het toetsenbord dicht: de audit gaat over het scherm, niet over de
   // focusring.
   FocusManager.instance.primaryFocus?.unfocus();
+  // Met grote tekst past de stap niet: vanaf de sportchips. Midden in de kaart
+  // meet de audit van een half weggescrolde knop alleen het zichtbare stukje.
+  final sport = find.byKey(const ValueKey('signup-sport-football'));
+  if (sport.evaluate().isNotEmpty) await tester.ensureVisible(sport);
+  await pumpAuditFrames(tester);
+  // Nothing half under the fade at the top: its contrast says nothing.
+  final hint = find.text('Zo zien je spelers het team straks.');
+  if (hint.evaluate().isNotEmpty && tester.getTopLeft(hint).dy < 90) {
+    await Scrollable.ensureVisible(tester.element(hint), alignment: 0.1);
+  }
   await pumpAuditFrames(tester);
 }
 
@@ -220,6 +230,22 @@ final _screens = <AuditScreen>[
     prefs: _pendingSignup,
     open: _codeReady,
   ),
+  // Je teamlink plakken, met de melding als er geen link in zit.
+  AuditScreen(
+    AppRoutes.pasteLink,
+    signedIn: false,
+    open: (t) async {
+      final field = find.byKey(const Key('paste-link'));
+      if (field.evaluate().isEmpty) {
+        debugPrint('HIG-audit: plakveld niet gevonden');
+        return;
+      }
+      await t.enterText(field, 'Zaterdag om tien uur');
+      await pumpAuditFrames(t);
+      await _tapAll(t, ['paste-link-submit']);
+      await _keyboardDown(t);
+    },
+  ),
   // Meedoen: "Tik je naam aan".
   AuditScreen(
     AppRoutes.joinLink(JoinFixtures.token),
@@ -237,6 +263,27 @@ final _screens = <AuditScreen>[
       await _tapAll(t, ['join-player-12', 'join-claim-yes']);
       await _keyboardDown(t);
     },
+  ),
+  // A parent for a second child: the name step, and "you are in already".
+  AuditScreen(
+    AppRoutes.joinLink(JoinFixtures.token),
+    signedIn: false,
+    label: 'naam-kind',
+    setup: _join,
+    open: (t) async {
+      await _tapAll(t, ['join-not-listed']);
+      await _keyboardDown(t);
+    },
+  ),
+  AuditScreen(
+    AppRoutes.joinLink(JoinFixtures.token),
+    signedIn: false,
+    label: 'al-lid',
+    setup: (h) => h.on(
+      'GET ${JoinFixtures.joinPath}',
+      200,
+      JoinFixtures.link(alreadyMember: true, memberName: 'Sam'),
+    ),
   ),
   // Meedoen met een bekend adres: de code-stap.
   AuditScreen(

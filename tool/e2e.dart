@@ -115,7 +115,7 @@ Future<void> _run(List<String> args) async {
     }
   }
 
-  ProcessSignal.sigint.watch().listen((_) async {
+  final interrupted = ProcessSignal.sigint.watch().listen((_) async {
     await cleanup();
     exit(130);
   });
@@ -171,6 +171,8 @@ Future<void> _run(List<String> args) async {
             'API_BASE_URL': apiBaseUrl,
             'APP_VERSION': '1.0.0+1',
             'E2E_FIXTURE': jsonEncode(fixture),
+            // The mails (codes) are in here; the simulator can read the file.
+            if (!reuseServer) 'E2E_SERVER_LOG': '${tmp.path}/server.log',
             if (login != null) 'E2E_LOGIN': jsonEncode(login),
           }),
         );
@@ -194,6 +196,8 @@ Future<void> _run(List<String> args) async {
     keepTmp = failed.isNotEmpty;
     exitCode = failed.isEmpty ? 0 : 1;
   } finally {
+    // Still listening keeps this script running after the last test.
+    await interrupted.cancel();
     await cleanup();
   }
 }

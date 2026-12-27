@@ -1,7 +1,8 @@
 // e2e-rol: trainer
 //
 // Flow 6: de trainer stuurt een teambericht, zonder toeschouwers.
-import 'package:flutter/material.dart';
+import 'package:assistje/core/widgets/app_switch.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -35,20 +36,22 @@ void main() {
       const ValueKey('messages-compose-spectators'),
     );
     if (spectators.evaluate().isNotEmpty) {
-      final toggle = find.descendant(
-        of: spectators,
-        matching: find.byType(Switch),
-        matchRoot: true,
-      );
-      if (tester.widget<Switch>(toggle.first).value) {
-        await tapOn(tester, toggle);
-      }
-      expect(tester.widget<Switch>(toggle.first).value, isFalse);
+      bool on() => tester.widget<StickerSwitch>(spectators).value;
+      if (on()) await tapOn(tester, spectators);
+      expect(on(), isFalse);
     }
 
     await tapOn(tester, find.byKey(const ValueKey('messages-compose-send')));
     await tapOn(tester, find.byKey(const ValueKey('messages-confirm-send')));
     await waitFor(tester, find.text('Bericht verstuurd'));
-    await waitFor(tester, find.text(title));
+    // Someone without an account misses it: the names stay until you close them.
+    final done = find.byKey(const ValueKey('messages-sent-done'));
+    if (done.evaluate().isNotEmpty) await tapOn(tester, done);
+    // The sent list is below the automatic messages.
+    await scrollTo(
+      tester,
+      find.text(title),
+      within: find.byKey(const ValueKey('messages-screen')),
+    );
   });
 }
