@@ -121,7 +121,7 @@ class LineupBench extends StatelessWidget {
       children: [
         // Sier: de kop zegt het al.
         const ExcludeSemantics(
-          child: PresenterAvatar(presenter: Presenter.daan, size: 45),
+          child: PresenterAvatar(presenter: Presenter.daanTrainer, size: 45),
         ),
         const SizedBox(width: 10),
         Expanded(

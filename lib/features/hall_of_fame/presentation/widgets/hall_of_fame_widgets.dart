@@ -198,6 +198,7 @@ class _HofPodiumState extends State<HofPodium> {
                 ),
                 if (rows.isEmpty)
                   EmptyState(
+                    presenter: Presenter.daanSupporter,
                     icon: widget.icon,
                     glyph: widget.glyph,
                     title: l10n.hallOfFameLeaderboardEmpty,

@@ -77,6 +77,7 @@ class _StandingAbsencesScreenState
       slivers = [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('standing-feature-off'),
             icon: PhosphorIconsDuotone.calendarX,
             title: l10n.absencesStandingFeatureOff,
@@ -97,6 +98,7 @@ class _StandingAbsencesScreenState
         slivers = [
           SliverToBoxAdapter(
             child: EmptyState(
+              presenter: Presenter.daanPlayer,
               key: const ValueKey('standing-error'),
               icon: PhosphorIconsDuotone.warningCircle,
               title: l10n.absencesLoadError,
@@ -133,6 +135,7 @@ class _StandingAbsencesScreenState
       return [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('standing-no-player'),
             icon: PhosphorIconsDuotone.userCircle,
             title: l10n.absencesNoPlayerTitle,
@@ -146,6 +149,7 @@ class _StandingAbsencesScreenState
       return [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('standing-no-choices'),
             icon: PhosphorIconsDuotone.calendarX,
             title: l10n.absencesStandingNoChoicesTitle,

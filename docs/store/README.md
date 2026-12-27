@@ -1,8 +1,10 @@
 # Storebeelden en app-icoon
 
-Alles hier wordt **gegenereerd uit de echte app**, met een fictief demoteam
-(FC Dijkzicht 1, `test/store/demo_data.dart`). Verandert er iets aan de UI?
-Draai het script opnieuw, dan lopen de beelden mee.
+Alles hier wordt **gegenereerd uit de echte app**, met de data van de
+openbare demo (team Assistje, demo-voetbal.assistje.nl): een momentopname in
+`test/store/demo_snapshot.json`, met de datums en routes in
+`test/store/demo_data.dart`. Verandert er iets aan de UI? Draai het script
+opnieuw, dan lopen de beelden mee.
 
 ```sh
 # Screenshots + Play-featuregraphic (docs/store/…)
@@ -10,6 +12,9 @@ STORE_OUT=docs/store flutter test test/store --tags store
 
 # … en ook het app-icoon (iOS-appiconset, Android-mipmaps, Play 512)
 STORE_OUT=docs/store STORE_ICONS=1 flutter test test/store --tags store
+
+# Alleen de kale schermen voor assistje.nl (docs/store/site/…)
+STORE_OUT=docs/store STORE_SITE=1 flutter test test/store --tags store --plain-name site
 ```
 
 Zonder `STORE_OUT` slaan de tests zichzelf over, dus CI (`flutter test
@@ -25,6 +30,7 @@ van Linux oogt minder scherp.
 | `android/phone/01…07-*.png` | 1080 × 1920 | Google Play, telefoon (9:16) |
 | `android/feature-graphic-1024x500.png` | 1024 × 500 | Google Play, featuregraphic |
 | `android/icon-512.png` | 512 × 512 | Google Play, app-icoon (vol vierkant; Play rondt zelf af) |
+| `site/<naam>.png` | 880 × 1912 | assistje.nl: kaal iPhone 6.9"-scherm (2×) met statusbalk, zonder toestel/kop (alleen met `STORE_SITE=1`) |
 | `ios/Runner/Assets.xcassets/AppIcon.appiconset/*` | 20–1024 px | iOS-app-icoon |
 | `android/app/src/main/res/mipmap-*/ic_launcher.png` | 48–192 px | Android-icoon voor API 24–25 (afgerond, met alfa) |
 
@@ -79,6 +85,13 @@ licentie verbiedt commercieel gebruik.
   houdt de app groot.
 - **Het mascotje** komt alleen terug op het eerste en het laatste beeld, als
   begin en afsluiting.
+
+Kale siteschermen (naam → route) staan in `_siteShots`; een tik vóór de
+opname (bv. het rad vullen) als `prepare`. `site/terugblik.png` ("Jouw
+seizoen") is een webpagina in een webview en rendert niet in `flutter test`:
+maak een kaal schermbeeld van de vogels3-pagina `/wrapped` in een browser
+(440 × 956, 2×, `--app-inset-top: 62px`) en geef dat mee met
+`STORE_SITE_WRAPPED=<pad.png>`; de generator zet er alleen de statusbalk op.
 
 Teksten aanpassen: `_shots` in `test/store/store_assets_test.dart`
 (`*woord*` = markeerpil). Kleuren en layout: `store_frames.dart`.

@@ -66,6 +66,7 @@ class SavingsFormScreen extends ConsumerWidget {
         padding: EdgeInsets.all(side),
         children: [
           EmptyState(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('savings-form-load-error'),
             icon: PhosphorIconsDuotone.warningCircle,
             title: l10n.savingsFormLoadError,

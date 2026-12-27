@@ -384,7 +384,7 @@ class _DutySticker extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [title, if (row.done) const _DoneTag()],
+                  children: [title, if (row.done) const DutiesDoneTag()],
                 ),
                 if (detail.isNotEmpty)
                   Padding(
@@ -414,46 +414,6 @@ class _DutySticker extends StatelessWidget {
     );
     return eventId == null ? card : Semantics(button: true, child: card);
   }
-}
-
-/// "gedaan" als veldgroen labeltje met inkrand, zonder schaduw (het informeert
-/// alleen).
-class _DoneTag extends StatelessWidget {
-  const _DoneTag();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    key: const ValueKey('duty-overview-done'),
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-    decoration: BoxDecoration(
-      color: AssistjeDesign.grass,
-      borderRadius: BorderRadius.circular(AssistjeTokens.radiusFull),
-      border: Border.all(
-        color: AssistjeDesign.ink,
-        width: AssistjeDesign.stickerBorder,
-      ),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(
-          PhosphorIconsBold.check,
-          size: 12,
-          color: AssistjeDesign.ink,
-        ),
-        const SizedBox(width: 3),
-        Text(
-          AppLocalizations.of(context).dutiesDone.toUpperCase(),
-          style: DesignType.cond(
-            fontSize: 11,
-            color: AssistjeDesign.ink,
-            height: 1.2,
-            letterSpacing: 11 * 0.06,
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// De groepen van een groepsdienst in één kaart met stippellijnen. Hij

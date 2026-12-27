@@ -33,6 +33,7 @@ class SettingsDutyTypesTab extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     if (types.isEmpty) {
       return EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('settings-duty-empty'),
         icon: PhosphorIconsDuotone.broom,
         title: l10n.settingsDutyEmptyTitle,

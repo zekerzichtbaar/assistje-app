@@ -474,6 +474,55 @@ class _Device extends StatelessWidget {
   }
 }
 
+/// Het kale schermbeeld (rechthoekig, zonder toestel) met een nette
+/// statusbalk, voor assistje.nl.
+class StoreScreen extends StatelessWidget {
+  const StoreScreen({
+    super.key,
+    required this.screen,
+    required this.screenSize,
+    required this.topInset,
+    this.kind = DeviceKind.iphone,
+    this.lightStatusBar = false,
+  });
+
+  final ui.Image screen;
+  final Size screenSize;
+  final double topInset;
+  final DeviceKind kind;
+  final bool lightStatusBar;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.fromSize(
+      size: screenSize,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: RawImage(
+              image: screen,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: topInset,
+            child: _StatusBar(
+              kind: kind,
+              scale: 1,
+              color: lightStatusBar ? Colors.white : Colors.black,
+              island: false,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Statusbalk met 9:41, volle balkjes en batterij (Apple-conventie) en het
 /// eiland/cameragaatje.
 class _StatusBar extends StatelessWidget {
@@ -481,11 +530,16 @@ class _StatusBar extends StatelessWidget {
     required this.kind,
     required this.scale,
     required this.color,
+    this.island = true,
   });
 
   final DeviceKind kind;
   final double scale;
   final Color color;
+
+  /// Het Dynamic Island tekenen (niet op een kaal schermbeeld: een echte
+  /// screenshot heeft hem ook niet).
+  final bool island;
 
   @override
   Widget build(BuildContext context) {
@@ -528,17 +582,18 @@ class _StatusBar extends StatelessWidget {
             child: Center(child: icons),
           ),
           // Dynamic Island.
-          Align(
-            alignment: const Alignment(0, -0.1),
-            child: Container(
-              width: 124 * s,
-              height: 36 * s,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(18 * s),
+          if (island)
+            Align(
+              alignment: const Alignment(0, -0.1),
+              child: Container(
+                width: 124 * s,
+                height: 36 * s,
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(18 * s),
+                ),
               ),
             ),
-          ),
         ],
       ),
       DeviceKind.ipad => Padding(

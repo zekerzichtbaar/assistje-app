@@ -588,14 +588,14 @@ void main() {
       expect(tester.getSize(tap).height, greaterThanOrEqualTo(44));
     });
 
-    testWidgets('bank: Daan als heel poppetje in de kop, stickergroep zonder '
+    testWidgets('bank: Daan als trainer in de kop, stickergroep zonder '
         'plank en dezelfde rondjes', (tester) async {
       await _open(tester);
       final bench = _key('lineup-bench');
       final daan = tester.widget<PresenterAvatar>(
         find.descendant(of: bench, matching: find.byType(PresenterAvatar)),
       );
-      expect(daan.presenter, Presenter.daan);
+      expect(daan.presenter, Presenter.daanTrainer);
       expect(daan.size, 45);
       expect(
         find.descendant(of: bench, matching: find.byType(PresenterFace)),

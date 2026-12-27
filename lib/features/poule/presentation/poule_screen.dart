@@ -80,6 +80,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
         content = [
           SliverToBoxAdapter(
             child: EmptyState(
+              presenter: Presenter.daanSupporter,
               key: const ValueKey('poule-error'),
               icon: PhosphorIconsDuotone.warningCircle,
               title: l10n.pouleLoadError,
@@ -180,6 +181,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
 
   Widget _noPoule(AppLocalizations l10n) => SliverToBoxAdapter(
     child: EmptyState(
+      presenter: Presenter.daanSupporter,
       key: const ValueKey('poule-none'),
       icon: PhosphorIconsDuotone.trophy,
       title: l10n.pouleNoPouleTitle,
@@ -194,6 +196,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
       return [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanSupporter,
             key: const ValueKey('poule-not-synced'),
             icon: PhosphorIconsDuotone.hourglass,
             title: l10n.pouleNotSyncedTitle,
@@ -205,6 +208,7 @@ class _PouleScreenState extends ConsumerState<PouleScreen> {
 
     Widget empty(String key, String text) => SliverToBoxAdapter(
       child: EmptyState(
+        presenter: Presenter.daanSupporter,
         key: ValueKey(key),
         icon: PhosphorIconsDuotone.soccerBall,
         glyph: GlyphName.poule,

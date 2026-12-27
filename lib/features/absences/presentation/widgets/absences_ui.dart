@@ -124,6 +124,7 @@ class AbsencesScaffold extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: DaanBubble(
+                    presenter: Presenter.daanPlayer,
                     key: const ValueKey('absences-intro'),
                     text: intro,
                   ),

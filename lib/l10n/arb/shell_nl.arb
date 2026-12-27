@@ -87,6 +87,42 @@
     }
   },
   "presenterCheerTrainingBuilding": "Het begint ergens op te lijken.",
+  "presenterAbsentTitle": "{variant, select, v0{Jammer!} v1{Balen.} v2{Helder, genoteerd.} other{Oké, fijn dat je het laat weten.}}",
+  "@presenterAbsentTitle": {
+    "description": "Daan nadat je je afmeldde; een van vier zinnen, willekeurig",
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterAbsentBody": "{type, select, match{Dan duim ik vanaf de bank voor het team.} training{Tot de volgende training!} other{Volgende keer ben je er weer bij.}}",
+  "@presenterAbsentBody": {
+    "description": "Tweede regel van Daan na afmelden, per soort (match, training, activity)",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterWatchTitle": "{variant, select, v0{Een supporter erbij!} v1{Gezellig, langs de lijn!} v2{Neem jij de koffie mee?} other{Dan juich jij het hardst.}}",
+  "@presenterWatchTitle": {
+    "description": "Daan nadat je 'kijken' koos; een van vier zinnen, willekeurig",
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "presenterWatchBody": "{type, select, match{Langs de lijn telt ook.} training{Kijken mag, meedoen volgende keer weer.} other{Gezellig dat je erbij bent.}}",
+  "@presenterWatchBody": {
+    "description": "Tweede regel van Daan na 'kijken', per soort (match, training, activity)",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "presenterWheelTitle": "Pech, {name}.",
   "@presenterWheelTitle": {
     "description": "Daan na een draai aan het rad: de naam van wie het rad aanwees",

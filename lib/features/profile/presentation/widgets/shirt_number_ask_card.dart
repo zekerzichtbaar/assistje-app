@@ -78,7 +78,13 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
     }
     unawaited(Haptics.success());
     await _done(userId);
-    if (mounted) showPresenterNote(context, l10n.shirtAskSaved(number));
+    if (mounted) {
+      showPresenterNote(
+        context,
+        l10n.shirtAskSaved(number),
+        presenter: Presenter.daanPlayer,
+      );
+    }
   }
 
   @override
@@ -109,7 +115,7 @@ class _ShirtNumberAskCardState extends ConsumerState<ShirtNumberAskCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const ExcludeSemantics(
-              child: PresenterAvatar(presenter: Presenter.daan, size: 64),
+              child: PresenterAvatar(presenter: Presenter.daanPlayer, size: 64),
             ),
             const SizedBox(width: 10),
             Expanded(

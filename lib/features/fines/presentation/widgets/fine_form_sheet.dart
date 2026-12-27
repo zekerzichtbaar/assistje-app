@@ -49,6 +49,7 @@ Future<bool?> showFineFormSheet(
         : Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: DaanBubble(
+              presenter: Presenter.daanTreasurer,
               key: const ValueKey('fine-form-daan'),
               title: l10n.finesFormCurrentPeriodNote,
               alignment: MainAxisAlignment.end,

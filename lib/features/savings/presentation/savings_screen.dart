@@ -94,6 +94,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
       content = [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('savings-error'),
             icon: PhosphorIconsDuotone.warningCircle,
             title: l10n.savingsLoadError,
@@ -157,6 +158,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
       return [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('savings-empty'),
             icon: PhosphorIconsDuotone.piggyBank,
             title: l10n.savingsEmptyTitle,

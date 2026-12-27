@@ -247,6 +247,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       content = [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('fines-error'),
             icon: PhosphorIconsDuotone.warningCircle,
             title: l10n.finesLoadError,
@@ -418,6 +419,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
       if (overview.rows.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanTreasurer,
             key: const ValueKey('fines-empty'),
             icon: PhosphorIconsDuotone.coins,
             title: l10n.finesEmptyTitle,

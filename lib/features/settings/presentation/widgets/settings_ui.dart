@@ -175,6 +175,7 @@ class SettingsDaan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DaanBubble(
+    presenter: Presenter.daanTrainer,
     title: title,
     text: text,
     size: inSheet ? 64 : 80,

@@ -18,7 +18,11 @@ class DaanBubble extends StatelessWidget {
     this.size = 80,
     this.alignment = MainAxisAlignment.center,
     this.textAlign = TextAlign.start,
+    this.presenter = Presenter.daan,
   }) : assert(title != null || text != null);
+
+  /// Welke Daan er staat: zijn hoofd, of de rol die bij het scherm past.
+  final Presenter presenter;
 
   /// De vette regel (Figtree 700).
   final String? title;
@@ -123,7 +127,7 @@ class DaanBubble extends StatelessWidget {
         ExcludeSemantics(
           child: PresenterAvatar(
             key: const ValueKey('daan-bubble-daan'),
-            presenter: Presenter.daan,
+            presenter: presenter,
             size: size,
           ),
         ),

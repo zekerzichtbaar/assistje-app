@@ -46,6 +46,40 @@ void main() {
     expect(bodies.length, greaterThan(1));
   });
 
+  testWidgets('afmelden en kijken: wisselende titel, regel per soort', (
+    tester,
+  ) async {
+    final l10n = await l10nOf(tester);
+    final absentTitles = {
+      for (var seed = 0; seed < 40; seed++)
+        presenterLineForAbsent(l10n, 'match', random: math.Random(seed)).title,
+    };
+    expect(absentTitles, contains('Jammer!'));
+    expect(absentTitles.length, greaterThan(1));
+    expect(
+      presenterLineForAbsent(l10n, 'match').body,
+      'Dan duim ik vanaf de bank voor het team.',
+    );
+    expect(
+      presenterLineForAbsent(l10n, 'training').body,
+      'Tot de volgende training!',
+    );
+
+    final watchTitles = {
+      for (var seed = 0; seed < 40; seed++)
+        presenterLineForWatching(
+          l10n,
+          'match',
+          random: math.Random(seed),
+        ).title,
+    };
+    expect(watchTitles, contains('Een supporter erbij!'));
+    expect(
+      presenterLineForWatching(l10n, 'match').body,
+      'Langs de lijn telt ook.',
+    );
+  });
+
   testWidgets('boete: bij één persoon bedrag en naam, anders het aantal', (
     tester,
   ) async {

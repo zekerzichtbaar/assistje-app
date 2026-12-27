@@ -65,6 +65,7 @@ class TrainingDrawPrompt extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: DaanBubble(
+              presenter: Presenter.daanTrainer,
               key: const ValueKey('training-draw-daan'),
               text: message,
               size: 88,

@@ -146,6 +146,7 @@ class _PlayerDetailScreenState extends ConsumerState<PlayerDetailScreen> {
       content = [
         SliverToBoxAdapter(
           child: EmptyState(
+            presenter: Presenter.daanPlayer,
             key: const ValueKey('player-error'),
             icon: PhosphorIconsDuotone.warningCircle,
             title: l10n.playerDetailLoadError,

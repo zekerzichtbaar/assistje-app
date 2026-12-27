@@ -184,18 +184,21 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     final l10n = _l10n;
     return switch (error) {
       ForbiddenException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('attendance-forbidden'),
         icon: PhosphorIconsDuotone.lockSimple,
         title: l10n.attendanceForbiddenTitle,
         description: l10n.attendanceForbidden,
       ),
       NotFoundException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('attendance-not-found'),
         icon: PhosphorIconsDuotone.calendarX,
         title: l10n.attendanceNotFoundTitle,
         description: l10n.attendanceNotFound,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('attendance-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.attendanceLoadError,
@@ -284,6 +287,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
     final children = <Widget>[
       if (!editable)
         DaanBubble(
+          presenter: Presenter.daanTrainer,
           key: const ValueKey('attendance-locked'),
           text: attendance.event.isCancelled
               ? l10n.attendanceCancelledNotice
@@ -330,6 +334,7 @@ class _AttendanceViewState extends ConsumerState<AttendanceView> {
       // (hooguit één Daan per scherm).
       if (rows.isEmpty && editable)
         DaanBubble(
+          presenter: Presenter.daanTrainer,
           key: const ValueKey('attendance-empty'),
           text: l10n.attendanceNoRows,
         )

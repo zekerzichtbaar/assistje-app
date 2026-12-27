@@ -253,6 +253,7 @@ class FinesDaan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DaanBubble(
+    presenter: Presenter.daanTreasurer,
     title: title,
     text: text,
     size: size,
@@ -369,6 +370,7 @@ void showFineGivenNote(
     context,
     l10n.presenterFineTitle,
     body: fineGivenLine(l10n, overview, draft, count),
+    presenter: Presenter.daanTreasurer,
   );
 }
 
@@ -436,5 +438,6 @@ void maybeShowFineReceived(
     context,
     l10n.presenterFineReceivedTitle(formatCents(added)),
     body: l10n.presenterFineReceivedBody('v${math.Random().nextInt(3)}'),
+    presenter: Presenter.daanTreasurer,
   );
 }

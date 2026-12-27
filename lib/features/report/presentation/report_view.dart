@@ -91,6 +91,7 @@ class ReportView extends ConsumerWidget {
   }
 
   static Widget _forbidden(AppLocalizations l10n) => EmptyState(
+    presenter: Presenter.daanTrainer,
     key: const ValueKey('report-forbidden'),
     icon: PhosphorIconsDuotone.lockSimple,
     title: l10n.reportForbiddenTitle,
@@ -107,12 +108,14 @@ class ReportView extends ConsumerWidget {
     return switch (error) {
       ForbiddenException() => _forbidden(l10n),
       NotFoundException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('report-not-found'),
         icon: PhosphorIconsDuotone.question,
         title: l10n.reportNotFoundTitle,
         description: l10n.reportNotFoundBody,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('report-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.reportLoadError,
@@ -258,6 +261,7 @@ class _ReportBody extends ConsumerWidget {
           )
         else
           DaanBubble(
+            presenter: Presenter.daanTrainer,
             key: const ValueKey('report-timeline-note'),
             text: l10n.reportTimelineNote,
           ),
@@ -647,6 +651,7 @@ class _StatsCard extends StatelessWidget {
         ],
         if (players.isEmpty)
           DaanBubble(
+            presenter: Presenter.daanTrainer,
             key: const ValueKey('report-stats-empty'),
             text: l10n.reportStatsEmpty,
           )
@@ -720,6 +725,7 @@ class _StatsCard extends StatelessWidget {
           ),
           SizedBox(height: gap),
           DaanBubble(
+            presenter: Presenter.daanTrainer,
             key: const ValueKey('report-stats-hint'),
             title: l10n.reportStatsEditHint,
             text: l10n.reportStatsFootnote,

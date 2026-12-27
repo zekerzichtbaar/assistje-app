@@ -241,12 +241,14 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     final l10n = _l10n;
     return switch (error) {
       ForbiddenException() => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('pm-forbidden'),
         icon: PhosphorIconsDuotone.lockSimple,
         title: l10n.pmForbiddenTitle,
         description: l10n.pmForbidden,
       ),
       _ => EmptyState(
+        presenter: Presenter.daanTrainer,
         key: const ValueKey('pm-error'),
         icon: PhosphorIconsDuotone.warningCircle,
         title: l10n.pmLoadError,
@@ -310,6 +312,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         ),
       if (isEmpty)
         EmptyState(
+          presenter: Presenter.daanTrainer,
           key: const ValueKey('pm-empty'),
           icon: PhosphorIconsDuotone.users,
           glyph: GlyphName.team,

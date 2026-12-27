@@ -174,7 +174,26 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             _comingWithYou(event),
             event.type.name,
           );
-          showPresenterNote(context, cheer.title, body: cheer.body);
+          showPresenterNote(
+            context,
+            cheer.title,
+            body: cheer.body,
+            presenter: Presenter.daanPlayer,
+          );
+        } else if (option != event.myStatus) {
+          // Afgemeld of langs de lijn: ook dan zegt Daan iets terug.
+          final line = _presenterLineFor(l10n, option, event.type.name);
+          if (line != null) {
+            showPresenterNote(
+              context,
+              line.title,
+              body: line.body,
+              // Langs de lijn met sjaal; bij afmelden gewoon zijn hoofd.
+              presenter: option == AttendanceStatus.nonplay
+                  ? Presenter.daanSupporter
+                  : Presenter.daan,
+            );
+          }
         }
         // Nog niets besloten over meldingen? Nu, na de uitleg, vragen.
         unawaited(offerPushAfterRsvp(context, ref));
@@ -203,6 +222,17 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
         );
     }
   }
+
+  /// Daans regel na afmelden of "kijken"; `null` bij een ander antwoord.
+  static ({String title, String body})? _presenterLineFor(
+    AppLocalizations l10n,
+    AttendanceStatus option,
+    String type,
+  ) => switch (option) {
+    AttendanceStatus.absent => presenterLineForAbsent(l10n, type),
+    AttendanceStatus.nonplay => presenterLineForWatching(l10n, type),
+    _ => null,
+  };
 
   /// Wie er na jouw "Ik ben er" komen, jij meegeteld: dezelfde som als
   /// "N aanwezig" in de rij (spelers en gasten; bij een activiteit ook de
