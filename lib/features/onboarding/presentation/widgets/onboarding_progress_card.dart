@@ -16,7 +16,8 @@ import '../../data/models/onboarding_models.dart';
 import 'onboarding_ui.dart';
 
 /// De voortgangskaart bovenaan de agenda: "Nog N stappen" met de
-/// eerstvolgende actie uit de checklist. Tikken opent "Aan de slag".
+/// eerstvolgende actie uit de checklist. Tikken opent "Aan de slag"; het
+/// kruisje haalt de stappen na een vraag voorgoed weg.
 ///
 /// Alleen voor de trainer van een echt (geen demo-)team met open onboarding.
 /// Laden, een laadfout of een checklist waarin alles al gedaan is: geen kaart.
@@ -44,20 +45,43 @@ class OnboardingProgressCard extends ConsumerWidget {
   }
 
   /// De eerstvolgende actie, kort, voor de kaart.
-  static String nextAction(AppLocalizations l10n, Onboarding onboarding) {
-    final step = onboarding.steps[onboarding.currentIndex];
-    return switch (step.key) {
-      'team' => l10n.onboardingCardNextTeam,
-      'schedule' =>
-        onboarding.scheduleRequest == ScheduleRequestState.available
-            ? l10n.onboardingCardNextScheduleRequest
-            : l10n.onboardingCardNextSchedule,
-      'attendance' => l10n.onboardingCardNextAttendance,
-      _ =>
-        step.title.endsWith('.')
-            ? step.title.substring(0, step.title.length - 1)
-            : step.title,
-    };
+  static String _nextAction(
+    AppLocalizations l10n,
+    Onboarding onboarding,
+    OnboardingStep step,
+  ) => switch (step.key) {
+    'team' => l10n.onboardingCardNextTeam,
+    'schedule' =>
+      onboarding.scheduleRequest == ScheduleRequestState.available
+          ? l10n.onboardingCardNextScheduleRequest
+          : l10n.onboardingCardNextSchedule,
+    'attendance' => l10n.onboardingCardNextAttendance,
+    _ =>
+      step.title.endsWith('.')
+          ? step.title.substring(0, step.title.length - 1)
+          : step.title,
+  };
+
+  /// The cross: gone for good, so it asks first and says where things are.
+  Future<void> _dismiss(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    unawaited(Haptics.light());
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.onboardingDismissTitle,
+      message: l10n.onboardingDismissBody,
+      confirmLabel: l10n.onboardingDismissConfirm,
+      cancelLabel: l10n.cancel,
+      cancelKey: const ValueKey('onboarding-dismiss-cancel'),
+      confirmKey: const ValueKey('onboarding-dismiss-confirm'),
+    );
+    if (!ok || !context.mounted) return;
+    final error = await ref
+        .read(onboardingControllerProvider(membership.team.id).notifier)
+        .complete();
+    if (error != null && context.mounted) {
+      showOnboardingError(context, l10n.onboardingDismissFailed, error);
+    }
   }
 
   @override
@@ -73,9 +97,12 @@ class OnboardingProgressCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
 
-    final step = onboarding.steps[onboarding.currentIndex];
+    final shared = ref.watch(teamLinkSharedProvider(membership.team.id));
+    final step = onboarding.steps[onboarding.focusIndex(shared: shared)];
     final title = l10n.onboardingCardTitle(onboarding.left);
-    final action = nextAction(l10n, onboarding);
+    final next = shared && step.key == 'team'
+        ? l10n.onboardingCardWaiting
+        : l10n.onboardingCardNext(_nextAction(l10n, onboarding, step));
 
     void open() {
       unawaited(Haptics.light());
@@ -84,38 +111,40 @@ class OnboardingProgressCard extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Semantics(
-        container: true,
-        button: true,
-        label: '$title. ${l10n.onboardingCardNext(action)}',
+      child: AppCard(
+        key: const ValueKey('onboarding-progress-card'),
+        // The cross brings its own room at the top and on the right.
+        padding: const EdgeInsets.fromLTRB(14, 4, 4, 14),
         onTap: open,
-        excludeSemantics: true,
-        child: AppCard(
-          key: const ValueKey('onboarding-progress-card'),
-          padding: const EdgeInsets.all(14),
-          onTap: open,
-          child: Row(
-            children: [
-              Container(
-                key: const ValueKey('onboarding-progress-tile'),
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: t.raised,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AssistjeDesign.ink,
-                    width: AssistjeDesign.stickerBorder,
-                  ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              key: const ValueKey('onboarding-progress-tile'),
+              margin: const EdgeInsets.only(top: 10),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: t.raised,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AssistjeDesign.ink,
+                  width: AssistjeDesign.stickerBorder,
                 ),
-                alignment: Alignment.center,
-                child: Glyph(onboardingStepGlyph(step.key), size: 28),
               ),
-              const SizedBox(width: 12),
-              Expanded(
+              alignment: Alignment.center,
+              child: Glyph(onboardingStepGlyph(step.key), size: 28),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              // Inside the card, so it names the button and not a node beside it.
+              child: Semantics(
+                label: '$title. $next',
+                excludeSemantics: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const SizedBox(height: 10),
                     Text(
                       title,
                       key: const ValueKey('onboarding-progress-title'),
@@ -128,10 +157,8 @@ class OnboardingProgressCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      l10n.onboardingCardNext(action),
+                      next,
                       key: const ValueKey('onboarding-progress-next'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.3,
@@ -146,15 +173,30 @@ class OnboardingProgressCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              PhosphorIcon(
-                PhosphorIconsBold.caretRight,
-                key: const ValueKey('onboarding-progress-chevron'),
-                size: 14,
-                color: t.ink,
-              ),
-            ],
-          ),
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const ValueKey('onboarding-progress-dismiss'),
+                  tooltip: l10n.onboardingDismiss,
+                  onPressed: () => _dismiss(context, ref),
+                  icon: PhosphorIcon(
+                    PhosphorIconsBold.x,
+                    size: 18,
+                    color: t.muted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                PhosphorIcon(
+                  PhosphorIconsBold.caretRight,
+                  key: const ValueKey('onboarding-progress-chevron'),
+                  size: 14,
+                  color: t.ink,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

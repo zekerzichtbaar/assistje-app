@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/sticker_icon_button.dart';
+import '../../../../core/widgets/tap_area.dart';
 import '../../../auth/presentation/widgets/door_board.dart';
 
 // Aanmelden op de deur van het bord Inloggen (`door_board.dart`): dezelfde
@@ -174,7 +175,7 @@ class _SignupStickerState extends State<SignupSticker> {
       hint: widget.hint,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,
@@ -256,7 +257,7 @@ class _SignupCheckState extends State<SignupCheck> {
       label: widget.label,
       onTap: enabled ? toggle : null,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,

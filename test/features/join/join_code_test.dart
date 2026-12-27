@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/api_fixtures.dart';
+import '../../helpers/field_names.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/test_app.dart';
 import 'join_fixtures.dart';
@@ -153,6 +154,7 @@ void main() {
       ..on(_join, 202, JoinFixtures.confirmationSent())
       ..on(_code, 200, JoinFixtures.tokenResponse());
     await pumpUntilFound(tester, find.byKey(const Key('login-email')));
+    await expectNamedFields(tester);
     app.container
         .read(routerProvider)
         .go(AppRoutes.joinLink(JoinFixtures.token));
@@ -237,6 +239,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byKey(const Key('login-code-open-mail')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('login-code-open-mail')));
     await tester.pump();
     expect(app.mail.opened, 1);
@@ -274,6 +277,76 @@ void main() {
     expect(app.stored, isFalse);
   });
 
+  /// B-028: the address belongs to Bas, who is already in this team.
+  Future<_Harness> codeOfBas(WidgetTester tester, {String? token}) async {
+    final app = await _launch(tester, pending: _stored(), token: token);
+    app.backend.http
+      ..on(
+        _code,
+        200,
+        JoinFixtures.tokenResponse(name: 'Bas', alreadyMember: true),
+      )
+      ..on('POST /auth/logout', 200, const <String, dynamic>{});
+    await pumpUntilFound(tester, _codeCard);
+    await tester.enterText(find.byKey(const Key('login-code')), '042917');
+    await pumpUntilFound(tester, find.byKey(const Key('join-member-yes')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ben jij Bas?'), findsOneWidget);
+    expect(
+      find.textContaining('Met dit adres zit Bas al in dit team.'),
+      findsOneWidget,
+    );
+    // Nobody else is logged in yet.
+    expect(app.backend.tokens.token, token);
+    return app;
+  }
+
+  testWidgets('adres van iemand die al in het team zit: "Ja" opent het team', (
+    tester,
+  ) async {
+    final app = await codeOfBas(tester);
+    await _tap(tester, find.byKey(const Key('join-member-yes')));
+    await _expectAgendaWithTip(tester, app);
+    expect(app.backend.tokens.token, '41|Zk2pQ');
+    expect(app.backend.http.requestsTo('POST /auth/logout'), isEmpty);
+  });
+
+  for (final token in [null, '12|abc']) {
+    testWidgets('"Nee, iemand anders": terug naar een leeg adres, er is niets '
+        'veranderd (${token == null ? 'uitgelogd' : 'ingelogd'})', (
+      tester,
+    ) async {
+      final app = await codeOfBas(tester, token: token);
+      await _tap(tester, find.byKey(const Key('join-member-no')));
+
+      final email = find.byKey(const Key('join-email'));
+      expect(tester.widget<TextField>(email).controller!.text, isEmpty);
+      expect(
+        app.container.read(authControllerProvider),
+        token == null ? AuthStatus.signedOut : AuthStatus.signedIn,
+      );
+      expect(app.backend.tokens.token, token);
+      expect(app.stored, isFalse);
+      // The token of Bas is revoked, not the one of this device.
+      expect(
+        app.backend.http.requestsTo('POST /auth/logout').single.authorization,
+        'Bearer 41|Zk2pQ',
+      );
+
+      // The picked name is kept.
+      app.backend.http.on(_join, 202, JoinFixtures.confirmationSent());
+      await tester.enterText(email, 'rik@example.com');
+      await _tap(tester, find.byKey(const Key('join-submit')));
+      expect(
+        app.backend.http.requestsTo(_join).single.body,
+        allOf(
+          containsPair('player_id', 12),
+          containsPair('email', 'rik@example.com'),
+        ),
+      );
+    });
+  }
+
   testWidgets('foute code: veld leeg met focus en Daan legt het uit; daarna '
       'werkt de goede code', (tester) async {
     final app = await _launch(tester, pending: _stored());
@@ -288,7 +361,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-code')), '000000');
     await pumpUntilFound(tester, find.byKey(const Key('login-code-error')));
 
-    expect(find.text('Deze code klopt niet of is verlopen.'), findsOneWidget);
+    expect(
+      find.textContaining('Deze code klopt niet of is verlopen.'),
+      findsOneWidget,
+    );
     expect(_codeField(tester).controller!.text, isEmpty);
     expect(_codeField(tester).focusNode!.hasFocus, isTrue);
     expect(app.container.read(authControllerProvider), AuthStatus.signedOut);
@@ -302,7 +378,7 @@ void main() {
     await _expectAgendaWithTip(tester, app);
   });
 
-  testWidgets('te vaak fout (429): Daan zegt dat je een nieuwe code vraagt', (
+  testWidgets('te veel pogingen (429): Daan zegt dat je een kwartier wacht', (
     tester,
   ) async {
     final app = await _launch(tester, pending: _stored());
@@ -311,7 +387,7 @@ void main() {
       429,
       JoinFixtures.validation(
         'code',
-        'Te vaak een verkeerde code. Vraag een nieuwe inlogmail aan.',
+        'Te veel pogingen. Probeer het over een kwartier opnieuw.',
       ),
     );
     await pumpUntilFound(tester, _codeCard);
@@ -320,10 +396,51 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-code')), '000000');
     await pumpUntilFound(tester, find.byKey(const Key('login-code-error')));
     expect(
-      find.text('Te veel pogingen. Vraag een nieuwe code aan.'),
+      find.text(
+        'Te veel pogingen. Wacht een kwartier en vraag dan een nieuwe code aan.',
+      ),
       findsOneWidget,
     );
     expect(_codeField(tester).controller!.text, isEmpty);
+  });
+
+  testWidgets('opnieuw sturen terwijl je naam net gekozen is: terug naar een '
+      'verse lijst (B-031)', (tester) async {
+    final app = await _launch(tester, pending: _stored());
+    await pumpUntilFound(tester, _codeCard);
+    await tester.pumpAndSettle();
+    app.backend.http
+      ..on(
+        'POST ${JoinFixtures.joinPath}',
+        422,
+        JoinFixtures.validation(
+          'player_id',
+          'De gekozen speler bestaat niet (meer).',
+        ),
+      )
+      ..on(
+        'GET ${JoinFixtures.joinPath}',
+        200,
+        JoinFixtures.link(
+          players: [
+            {'id': 14, 'name': 'Linda de Lange', 'shirt_number': null},
+          ],
+        ),
+      );
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.ensureVisible(find.byKey(const Key('login-code-help')));
+    await tester.tap(find.byKey(const Key('login-code-help')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('login-code-resend')));
+    await tester.tap(find.byKey(const Key('login-code-resend')));
+    await pumpUntilFound(tester, find.byKey(const Key('join-error')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Iemand anders koos deze naam'), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-player-14')), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-player-12')), findsNothing);
+    expect(app.pending, isNull);
   });
 
   testWidgets('opnieuw sturen: eerst een zichtbare wachttijd, dan dezelfde '
@@ -428,14 +545,14 @@ void main() {
     expect(app.stored, isFalse);
   });
 
-  testWidgets('de link van de lopende join is ingetrokken: "Naar de app" '
+  testWidgets('de link van de lopende join is ingetrokken: "Naar inloggen" '
       'laat hem vallen, en je komt niet steeds terug', (tester) async {
     final app = await _launch(tester, pending: _stored());
     app.backend.http.on(_show, 410, JoinFixtures.expired());
     await pumpUntilFound(tester, find.byKey(const ValueKey('join-invalid')));
     await tester.pumpAndSettle();
 
-    await _tap(tester, find.text('Naar de app'));
+    await _tap(tester, find.text('Naar inloggen'));
     await pumpUntilFound(tester, find.byKey(const Key('login-email')));
     await tester.pumpAndSettle();
 

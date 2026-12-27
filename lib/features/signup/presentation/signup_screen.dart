@@ -10,11 +10,13 @@ import '../../../core/attribution/install_referrer.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/legal_links.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/session/session_providers.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/widgets/door_board.dart';
 import '../../auth/presentation/widgets/edge_swipe_back.dart';
 import '../../join/presentation/widgets/join_board.dart';
+import '../../join/presentation/widgets/join_door.dart';
 import '../application/pending_signup.dart';
 import '../application/signup_controller.dart';
 import '../data/models/signup_models.dart';
@@ -31,8 +33,9 @@ import 'widgets/signup_widgets.dart';
 /// (1) sport, club en team op één kaart (de sportchips vallen weg als de
 /// sport uit de link kwam; een nieuwe club is een subscherm), (2) wie je
 /// bent en (3) de trainingen. Daarna uitgelogd het codescherm
-/// ([AppRoutes.signupCode]), ingelogd "staat klaar" ([SignupSentView]); een
-/// sport die we niet doen wordt een aanvraag ([SignupRequestedView]).
+/// ([AppRoutes.signupCode]); ingelogd opent het nieuwe team, of "staat klaar"
+/// ([SignupSentView]) als het bij een ander account hoort. Een sport die we niet
+/// doen wordt een aanvraag ([SignupRequestedView]).
 ///
 /// Invullen werkt zoals in een native app: het eerste veld van een stap
 /// krijgt focus, Volgende gaat naar het volgende veld en Gereed op het
@@ -82,6 +85,25 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _emailFocus = FocusNode(debugLabel: 'signup-email');
 
   SignupStep _step = SignupStep.team;
+
+  /// For the progress bar: the card on screen, its step, and the step of the
+  /// card before it. The bar grows from there instead of from zero.
+  String? _card;
+  int _cardStep = 0;
+  int _fromStep = 0;
+
+  String _cardFor(int step) {
+    final card = _askingOther
+        ? 'signup-other'
+        : 'signup-step-${_step.name}${_editingClub ? '-club' : ''}';
+    if (card != _card) {
+      _card = card;
+      _fromStep = _cardStep;
+      _cardStep = step;
+    }
+    return card;
+  }
+
   String? _sport;
   bool _sportFromLink = false;
   bool _sportApplied = false;
@@ -111,6 +133,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   /// De laatste fout was de verbinding: de knop zegt "Opnieuw".
   bool _offline = false;
   Map<String, List<String>> _errors = const {};
+
+  /// Name and address came from the logged-in account.
+  bool _prefilled = false;
 
   SignupSent? _sent;
   SignupRequested? _requested;
@@ -177,29 +202,38 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     SignupStep.team when _editingClub => _clubNameFocus,
     SignupStep.team when _sport == null => null,
     SignupStep.team => _hasClub ? _designationFocus : _clubSearchFocus,
-    SignupStep.you => _nameFocus,
+    // Prefilled: no keyboard covering the checkboxes.
+    SignupStep.you => _prefilled ? null : _nameFocus,
     SignupStep.trainings => null,
   };
 
-  /// Focus op [node] na het volgende frame (dan staat het veld er); `null`
-  /// sluit het toetsenbord.
+  /// Focus op [node]; `null` sluit het toetsenbord. Meteen, ook als het veld
+  /// pas in het volgende frame komt (het krijgt de focus dan bij het bouwen):
+  /// wachten liet het toetsenbord eerst zakken en dan weer opkomen.
   void _focus(FocusNode? node) {
     if (node == null) {
       FocusManager.instance.primaryFocus?.unfocus();
       return;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && node.context != null && !node.hasFocus) {
-        node.requestFocus();
-      }
-    });
+    node.requestFocus();
   }
 
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
 
   // ── Navigatie ──────────────────────────────────────────────────────────
 
+  /// Logged in: your own name and (confirmed) address are prefilled.
+  void _prefillAccount() {
+    if (_name.text.isNotEmpty || _email.text.isNotEmpty) return;
+    final user = ref.read(meProvider).value?.user;
+    if (user == null) return;
+    _name.text = user.name;
+    _email.text = user.email ?? '';
+    _prefilled = _name.text.isNotEmpty && _email.text.isNotEmpty;
+  }
+
   void _show(SignupStep step) {
+    if (step == SignupStep.you) _prefillAccount();
     setState(() {
       _step = step;
       _error = null;
@@ -428,10 +462,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         // Mail of een herstart.
         await ref.read(pendingSignupProvider.notifier).save(sent);
         if (mounted) context.goNamed(AppRoutes.signupCodeName);
+        // Still busy: the button spins until the next screen covers it.
         return;
       }
-      ref.read(signupFlowProvider).refreshMe();
+      if (await ref.read(signupFlowProvider).openTeam(sent.team)) {
+        // Same place as after the code; an existing team opens on the agenda.
+        if (mounted) {
+          context.go(sent.already ? AppRoutes.home : AppRoutes.onboarding);
+        }
+        return;
+      }
+      if (!mounted) return;
       setState(() {
+        _busy = false;
         _errors = const {};
         _sent = sent;
       });
@@ -440,6 +483,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       final field = _firstError(error.errors);
       final step = field == null ? null : signupStepOf(field);
       setState(() {
+        _busy = false;
         _errors = error.errors;
         if (field == null || step == null) {
           // Geen veld om naartoe te gaan: Daan zegt het op deze stap.
@@ -459,12 +503,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       // wat er is en de knop probeert het opnieuw.
       if (mounted) {
         setState(() {
+          _busy = false;
           _error = signupErrorText(l10n, error);
           _offline = error is NetworkException;
         });
       }
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -481,33 +524,25 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: GestureDetector(
-        // Naast een veld tikken sluit het toetsenbord; knoppen en velden
-        // winnen hun eigen tik.
-        behavior: HitTestBehavior.opaque,
-        // Geen knop voor VoiceOver: het is de grond, geen bediening.
-        excludeFromSemantics: true,
-        onTap: _unfocus,
-        child: KeyedSubtree(
-          key: const ValueKey('signup-screen'),
-          child: switch (options) {
-            AsyncData(:final value) => _loaded(l10n, value),
-            AsyncError(:final error) => _closable(
-              l10n,
-              JoinBoardMessage(
-                key: const ValueKey('signup-load-error'),
-                title: l10n.signupLoadTitle,
-                message: signupErrorText(l10n, error),
-                actionLabel: l10n.signupRetry,
-                onAction: () =>
-                    ref.invalidate(signupOptionsProvider(_effectiveSport)),
-                secondaryLabel: l10n.signupToApp,
-                onSecondary: _close,
-              ),
+      child: KeyedSubtree(
+        key: const ValueKey('signup-screen'),
+        child: switch (options) {
+          AsyncData(:final value) => _loaded(l10n, value),
+          AsyncError(:final error) => _closable(
+            l10n,
+            JoinBoardMessage(
+              key: const ValueKey('signup-load-error'),
+              title: l10n.signupLoadTitle,
+              message: signupErrorText(l10n, error),
+              actionLabel: l10n.signupRetry,
+              onAction: () =>
+                  ref.invalidate(signupOptionsProvider(_effectiveSport)),
+              secondaryLabel: leaveLabel(l10n, ref),
+              onSecondary: _close,
             ),
-            _ => _closable(l10n, const JoinBoardLoading()),
-          },
-        ),
+          ),
+          _ => _closable(l10n, const JoinBoardLoading()),
+        },
       ),
     );
   }
@@ -539,11 +574,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     if (requested != null) {
       return _closable(
         l10n,
-        SignupRequestedView(requested: requested, onClose: _close),
+        SignupRequestedView(
+          requested: requested,
+          closeLabel: leaveLabel(l10n, ref),
+          onClose: _close,
+        ),
       );
     }
 
     final index = signupSteps.indexOf(_step);
+    final card = _cardFor(index + 1);
     final first = index == 0 && !_askingOther && !_editingClub;
 
     return EdgeSwipeBack(
@@ -567,11 +607,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     setState(() => _requested = requested),
               )
             : DoorBoardCard(
-                key: ValueKey(
-                  'signup-step-${_step.name}${_editingClub ? '-club' : ''}',
-                ),
+                key: ValueKey(card),
                 children: [
-                  SignupProgress(step: index + 1, total: signupSteps.length),
+                  SignupProgress(
+                    step: index + 1,
+                    from: _fromStep,
+                    total: signupSteps.length,
+                  ),
                   ..._stepBody(l10n, options),
                 ],
               ),
@@ -621,7 +663,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final duplicate = _fieldError('duplicate');
     final taken = _taken;
     if ((taken != null || duplicate != null) && !_duplicateOk) {
-      return _takenView(l10n, taken, duplicate);
+      // Not found up front (a typed club, or the check failed): the same
+      // message, with the name the trainer entered. The server's own text
+      // points to a web address you cannot tap.
+      return _takenView(l10n, taken?.name ?? _teamLabel);
     }
     final designation = options.sportFor(_sport)?.designation;
     final word = designation == null || designation.word.isEmpty
@@ -643,7 +688,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       SignupHeading(
         title: l10n.signupTeamTitle,
         text: l10n.signupFootnoteAddress,
-        daan: daan,
+        daan: _hasClub ? null : daan,
       ),
       if (!_sportFromLink) _sportChips(l10n, options),
       if (_sport != null)
@@ -660,7 +705,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           onManual: _openManual,
           onEditManual: _editManual,
         ),
-      if (_hasClub)
+      // Daan vraagt nu om het team: vlak boven dat veld, zodat de vraag op een
+      // klein scherm samen met het veld boven het toetsenbord past.
+      if (_hasClub) ...[
+        DoorBoardNote(key: const ValueKey('signup-daan'), text: daan),
         SignupField(
           fieldKey: const Key('signup-designation'),
           controller: _designation,
@@ -676,8 +724,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             _duplicateOk = false;
             _clearError('designation');
           }),
-          onSubmitted: (_) => _afterTeam(),
+          onEditingComplete: () {},
+          onSubmitted: (_) => _teamReady ? _afterTeam() : _unfocus(),
         ),
+      ],
       ..._errorNote(),
       DoorBoardButton(
         key: const Key('signup-next'),
@@ -763,25 +813,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     ),
   );
 
-  List<Widget> _takenView(
-    AppLocalizations l10n,
-    SignupTeam? taken,
-    String? duplicate,
-  ) => [
+  List<Widget> _takenView(AppLocalizations l10n, String team) => [
     SignupHeading(
       key: const ValueKey('signup-taken'),
       eyebrow: _clubLabel,
-      title: taken != null
-          ? l10n.signupTakenTitle(taken.name)
-          : l10n.signupTakenFallbackTitle,
-      daan: taken != null ? l10n.signupTakenSubtitle : duplicate,
+      title: l10n.signupTakenTitle(team),
+      daan: l10n.signupTakenSubtitle,
     ),
-    if (taken != null)
-      DoorBoardButton(
-        key: const Key('signup-taken-login'),
-        label: l10n.signupTakenLogin(taken.name),
-        onPressed: () => context.go(AppRoutes.login),
-      ),
+    DoorBoardButton(
+      key: const Key('signup-taken-login'),
+      label: l10n.signupTakenLogin(team),
+      onPressed: () => context.go(AppRoutes.login),
+    ),
     JoinBoardLinks(
       links: [
         DoorBoardLink(
@@ -863,13 +906,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             enableSuggestions: false,
             textInputAction: TextInputAction.done,
             maxLength: 255,
-            error:
-                _fieldError('email') ??
-                (emailText.contains('@') &&
-                        emailText.length > 5 &&
-                        !signupEmailPattern.hasMatch(emailText)
-                    ? l10n.signupEmailInvalid
-                    : null),
+            error: _fieldError('email'),
+            invalid: emailText.isEmpty || signupEmailPattern.hasMatch(emailText)
+                ? null
+                : l10n.signupEmailInvalid,
             onChanged: (_) => setState(() => _clearError('email')),
             onSubmitted: (_) {
               if (_youReady) _go(1);

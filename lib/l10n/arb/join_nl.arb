@@ -8,9 +8,64 @@
       }
     }
   },
+  "joinAccountTitle": "Met dit account meedoen?",
+  "joinAccountDaan": "Welkom bij {team}! Je bent ingelogd als {name}.{teams, plural, =0{} other{ Je andere teams blijven gewoon staan.}} Doe je dit voor een ander kind? Dat kan ook met dit account.",
+  "@joinAccountDaan": {
+    "placeholders": {
+      "teams": {
+        "type": "int"
+      },
+      "team": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinRoleParent": "Doe je dit voor je kind? Kies dan ‘Ik speel mee’ en vul de naam van je kind in.",
+  "joinPickParent": "Doe je dit voor je kind? Kies de naam van je kind.",
+  "joinNameTitlePlayer": "Wie doet er mee?",
+  "joinNameLabelPlayer": "Naam van de speler",
+  "joinNameDaanAccount": "Dit is de naam van je account. Doe je dit voor je kind? Vul dan de naam van je kind in. Die geldt alleen in dit team.",
+  "joinSameNameTitle": "Er staat al een {name} in dit team",
+  "@joinSameNameTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinSameNameBody": "Gaat het om dezelfde speler? Ga dan niet door, maar vraag je trainer om hulp. Zijn er twee spelers met deze naam, dan kun je gewoon doorgaan.",
+  "joinSameNameGoOn": "Toch doorgaan",
+  "joinSameNameBack": "Naam aanpassen",
+  "joinAlreadyMemberTitle": "Je zit al in dit team",
+  "joinAlreadyMemberTitleNamed": "Je zit al in dit team als {name}",
+  "@joinAlreadyMemberTitleNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinAlreadyMemberBody": "Met één account kun je in elk team één speler zijn. Is dit voor een tweede kind in hetzelfde team? Vraag je trainer om dat kind toe te voegen.",
+  "joinAlreadyMemberEnter": "Naar het team",
+  "joinAccountYes": "Ja, met dit account",
+  "joinMemberDaan": "Met dit adres zit {name} al in dit team. Iemand anders, of een tweede kind? Kies een ander e-mailadres.",
+  "@joinMemberDaan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "joinRoleQuestion": "Wat doe jij bij dit team?",
   "joinRolePlayer": "Ik speel mee",
   "joinRoleSpectator": "Ik kijk alleen mee",
+  "joinPickSpectator": "Kijk je alleen mee? Tik hier.",
+  "@joinPickSpectator": {
+    "description": "Link boven de namenlijst, voor wie niet speelt"
+  },
   "joinPickTitle": "Tik je naam aan",
   "joinPickNotListed": "Mijn naam staat er niet bij",
   "joinBack": "Terug",
@@ -22,7 +77,7 @@
       }
     }
   },
-  "joinClaimShirt": "Dan neem ik je plek in het team over, met rugnummer {number}.",
+  "joinClaimShirt": "Dan krijg jij deze plek in het team, met rugnummer {number}.",
   "@joinClaimShirt": {
     "placeholders": {
       "number": {
@@ -30,11 +85,11 @@
       }
     }
   },
-  "joinClaimNoShirt": "Dan zet ik je op deze plek in het team.",
-  "joinClaimYes": "Ja, dat ben ik",
+  "joinClaimNoShirt": "Dan krijg jij deze plek in het team.",
+  "joinClaimYes": "Ja, dat klopt",
   "joinClaimNo": "Nee, iemand anders",
   "joinNameTitle": "Hoe heet je?",
-  "joinNameDaanPlayer": "Leuk dat je meedoet! Gebruik de naam die je team kent.",
+  "joinNameDaanPlayer": "Gebruik de naam die het team kent. Doe je dit voor je kind? Vul dan de naam van je kind in.",
   "joinNameDaanSpectator": "Leuk dat je meekijkt! Je ziet de agenda en de uitslagen, en je hoeft niets door te geven.",
   "joinNameLabel": "Je naam",
   "joinNext": "Verder",
@@ -52,6 +107,9 @@
   "joinEmailLabel": "E-mailadres",
   "joinEmailPlaceholder": "naam@voorbeeld.nl",
   "joinEmailInvalid": "Vul een geldig e-mailadres in.",
+  "joinEmailEmpty": "Vul je e-mailadres in, of tik op Sla over.",
+  "joinMailSentTitle": "Ik heb je een mail gestuurd",
+  "joinMailSentBody": "Tik op de link, dan klopt je adres.",
   "joinSubmit": "Doe mee",
   "joinSkip": "Sla over",
   "joinCodeTitle": "Wat is de code uit je mail?",
@@ -64,15 +122,20 @@
     }
   },
   "joinCodeFootnote": "Niets ontvangen? Kijk in je spam.",
-  "joinInvalidTitle": "Deze teamlink werkt niet meer",
+  "joinInvalidTitle": "Deze teamlink werkt niet",
+  "joinInvalidIncomplete": "Deze link is niet compleet of werkt niet meer. Kopieer hem opnieuw, of vraag je trainer om een nieuwe.",
   "joinInvalidFallback": "Vraag je trainer om een nieuwe link.",
   "joinToApp": "Naar de app",
+  "joinToLogin": "Naar inloggen",
+  "joinSubmitOffline": "Meedoen lukte niet. Controleer je verbinding en probeer het opnieuw.",
   "joinRetry": "Opnieuw proberen",
-  "joinLoadError": "Laden lukte niet. Controleer je verbinding en probeer het opnieuw.",
+  "joinLoadErrorTitle": "Laden lukt nu niet",
+  "joinLoadBusy": "Het is nu erg druk. Wacht een paar minuten en probeer het opnieuw.",
+  "joinNameTaken": "Iemand anders koos deze naam net. Ben jij dit toch? Vraag je trainer.",
   "joinGenericError": "Er ging iets mis. Probeer het opnieuw.",
   "joinThrottled": "Te veel pogingen. Probeer het later opnieuw.",
   "joinConfirmInvalidTitle": "Deze link werkt niet meer",
-  "joinConfirmInvalidSubtitle": "Hij is verlopen of al gebruikt. Tik opnieuw op de teamlink uit de groepsapp, dan sturen we een nieuwe.",
+  "joinConfirmInvalidSubtitle": "Hij is niet compleet, verlopen of al gebruikt. Tik opnieuw op de teamlink uit de groepsapp, dan sturen we een nieuwe.",
   "joinConfirmToTeamlink": "Naar de teamlink",
   "joinConfirmHello": "Hoi {name}",
   "@joinConfirmHello": {
@@ -82,7 +145,7 @@
       }
     }
   },
-  "joinConfirmSubtitle": "Je doet mee met {team}, {as}. Je andere teams blijven gewoon staan.",
+  "joinConfirmSubtitle": "Je doet {as} mee met {team}. Je andere teams blijven gewoon staan.",
   "@joinConfirmSubtitle": {
     "placeholders": {
       "team": {
@@ -121,9 +184,18 @@
     }
   },
   "inviteHelloAnonymous": "Hallo",
-  "inviteSubtitle": "Je bent uitgenodigd voor je team. Tik op Doorgaan, dan log je meteen in.",
+  "inviteSubtitle": "Je trainer heeft je uitgenodigd. Tik op Doorgaan, dan log je meteen in.",
   "inviteContinue": "Doorgaan",
-  "inviteInvalidTitle": "Uitnodiging verlopen",
-  "inviteInvalidFallback": "Deze uitnodiging is verlopen of ongeldig. Vraag een inlogcode aan met je e-mailadres.",
-  "inviteToLogin": "Inloggen met een code"
+  "inviteInvalidTitle": "Deze uitnodiging is al gebruikt of verlopen",
+  "inviteInvalidFallback": "Log in met een code. Die mail ik je.",
+  "inviteToLogin": "Inloggen met een code",
+  "inviteSubtitleTeam": "Je bent uitgenodigd voor {team}. Tik op Doorgaan, dan log je meteen in.",
+  "@inviteSubtitleTeam": {
+    "description": "Als de server de teamnaam meestuurt; anders inviteSubtitle",
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  }
 }

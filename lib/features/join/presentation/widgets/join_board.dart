@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/app_spinner.dart';
 import '../../../../core/widgets/sticker_icon_button.dart';
+import '../../../../core/widgets/tap_area.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/door_board.dart';
 
@@ -53,22 +54,35 @@ class JoinBoard extends StatelessWidget {
   }
 }
 
-/// Laden: de kaart met een spinner in inkt, zodat de kaart al ligt waar de
-/// stap straks komt.
+/// Laden: een kaart met een spinner in inkt. Pas na een seconde (net als
+/// `LateProgress`): bij een snelle server flitste er anders een lege kaart
+/// voorbij. [late] uit: je tikte net, dus meteen laten zien dat hij bezig is.
 class JoinBoardLoading extends StatelessWidget {
-  const JoinBoardLoading({super.key});
+  const JoinBoardLoading({this.late = true, super.key});
+
+  final bool late;
 
   @override
   Widget build(BuildContext context) {
-    return const DoorBoardCard(
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 32),
-          child: Center(child: AppSpinner(size: 32, color: AssistjeDesign.ink)),
-        ),
-      ],
+    if (!late) return _card;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1200),
+      curve: const Interval(1000 / 1200, 1),
+      builder: (context, opacity, child) =>
+          Opacity(opacity: opacity, child: child),
+      child: _card,
     );
   }
+
+  static const Widget _card = DoorBoardCard(
+    children: [
+      Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: AppSpinner(size: 32, color: AssistjeDesign.ink)),
+      ),
+    ],
+  );
 }
 
 /// Een kop, Daan die zegt wat er is, en een knop en/of link; voor "link werkt
@@ -108,6 +122,38 @@ class JoinBoardMessage extends StatelessWidget {
   }
 }
 
+/// You are already in this team as [name], and one account is one player per
+/// team: a second child needs something else.
+class JoinAlreadyMember extends StatelessWidget {
+  const JoinAlreadyMember({
+    required this.onEnter,
+    this.name,
+    this.message,
+    super.key,
+  });
+
+  final String? name;
+
+  /// What the server says about it; otherwise the text of the app.
+  final String? message;
+  final VoidCallback onEnter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name = this.name;
+    return JoinBoardMessage(
+      key: const ValueKey('join-already-member'),
+      title: name == null || name.isEmpty
+          ? l10n.joinAlreadyMemberTitle
+          : l10n.joinAlreadyMemberTitleNamed(name),
+      message: message ?? l10n.joinAlreadyMemberBody,
+      actionLabel: l10n.joinAlreadyMemberEnter,
+      onAction: onEnter,
+    );
+  }
+}
+
 /// Links onder elkaar, zonder de ruimte van de kaart ertussen (elke link
 /// heeft al een tikvlak van 44).
 class JoinBoardLinks extends StatelessWidget {
@@ -124,8 +170,8 @@ class JoinBoardLinks extends StatelessWidget {
 /// Een vlak in de kaart (inkrand 1,5, ronding 14, minstens 52 hoog).
 ///
 /// Met [onTap] een witte sticker met knopschaduw die ingedrukt in zijn
-/// schaduw schuift (regel 2: wat je aanraakt heeft een schaduw). Zonder: crème
-/// zoals een veld, alleen informerend, dus zonder schaduw.
+/// schaduw schuift (regel 2: wat je aanraakt heeft een schaduw). Zonder: alleen
+/// de vette tekst, want met een rand leek je e-mailadres een invulveld.
 class JoinBoardPanel extends StatefulWidget {
   const JoinBoardPanel({
     required this.child,
@@ -157,7 +203,7 @@ class _JoinBoardPanelState extends State<JoinBoardPanel> {
   Widget build(BuildContext context) {
     final onTap = widget.onTap;
     final tappable = onTap != null;
-    final pressed = _pressed && tappable;
+    final pressed = _pressed;
     final offset = _light.pressedOffset(StickerLift.button);
 
     final content = DefaultTextStyle.merge(
@@ -184,6 +230,8 @@ class _JoinBoardPanelState extends State<JoinBoardPanel> {
           : widget.child,
     );
 
+    if (!tappable) return content;
+
     final face = AnimatedContainer(
       key: const Key('join-panel-face'),
       duration: const Duration(milliseconds: 90),
@@ -194,24 +242,21 @@ class _JoinBoardPanelState extends State<JoinBoardPanel> {
           ? Matrix4.translationValues(offset.dx, offset.dy, 0)
           : Matrix4.identity(),
       decoration: BoxDecoration(
-        color: tappable ? Colors.white : DoorBoardColors.input,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
         border: Border.all(
           color: AssistjeDesign.ink,
           width: AssistjeDesign.stickerBorder,
         ),
-        boxShadow: tappable && !pressed
-            ? _light.shadow(StickerLift.button)
-            : null,
+        boxShadow: pressed ? null : _light.shadow(StickerLift.button),
       ),
       child: content,
     );
 
-    if (!tappable) return face;
     return MergeSemantics(
       child: Semantics(
         button: true,
-        child: GestureDetector(
+        child: TapArea(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => _set(true),
           onTapUp: (_) => _set(false),

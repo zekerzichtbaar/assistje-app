@@ -9,8 +9,8 @@ import '../../data/models/onboarding_models.dart';
 import 'onboarding_ui.dart';
 
 /// Eén rij in de gegroepeerde lijst (`StepRow` in de PWA). Gedaan = één regel
-/// met een vinkje en aantikbaar, nu = open met de ene knop (of met [action],
-/// wat je in de stap zelf doet), straks = titel en een regel tekst, gedimd.
+/// met een vinkje en aantikbaar, open = de tekst met een knop (of met [action],
+/// wat je in de stap zelf doet). Alleen bij de stap van nu valt die knop op.
 ///
 /// De rij van het bord Profiel (12/14, titel 700 16, tekst 13/14), de tekening
 /// in een crème vak met inkrand, gedaan als veldgroen stickertje met een
@@ -25,6 +25,7 @@ class OnboardingStepRow extends StatelessWidget {
     required this.scheduleRequest,
     required this.waiting,
     required this.onOpen,
+    this.shared = false,
     this.action,
   });
 
@@ -40,7 +41,10 @@ class OnboardingStepRow extends StatelessWidget {
 
   final VoidCallback onOpen;
 
-  /// Wat de huidige stap zelf laat doen, in plaats van de ene knop naar een
+  /// The team link was shared, but nobody has joined yet.
+  final bool shared;
+
+  /// Wat de stap zelf laat doen, in plaats van de ene knop naar een
   /// ander scherm (de teamlink delen, het programma koppelen).
   final Widget? action;
 
@@ -54,7 +58,9 @@ class OnboardingStepRow extends StatelessWidget {
 
   String _subtitle(AppLocalizations l10n) => _pending
       ? l10n.onboardingSchedulePending
-      : waiting && state == OnboardingStepState.current
+      : shared
+      ? l10n.onboardingShared
+      : waiting
       ? l10n.onboardingAttendanceWaiting
       : step.text;
 
@@ -62,38 +68,33 @@ class OnboardingStepRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final title = _title;
     final subtitle = _subtitle(l10n);
-    final upcoming = state == OnboardingStepState.upcoming;
     final titleStyle = TextStyle(
       fontSize: 16,
       height: 1.25,
       fontWeight: FontWeight.w700,
-      color: upcoming ? t.muted : t.ink,
+      color: t.ink,
     );
 
-    // De tekening in een crème vak met inkrand; een stap die nog moet
-    // komen is gedimd.
-    final tile = Opacity(
-      opacity: upcoming ? 0.5 : 1,
-      child: Container(
-        key: ValueKey('onboarding-step-${step.key}-tile'),
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: t.raised,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
+    // De tekening in een crème vak met inkrand.
+    final tile = Container(
+      key: ValueKey('onboarding-step-${step.key}-tile'),
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: t.raised,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AssistjeDesign.ink,
+          width: AssistjeDesign.stickerBorder,
         ),
-        alignment: Alignment.center,
-        child: Glyph(onboardingStepGlyph(step.key), size: 26),
       ),
+      alignment: Alignment.center,
+      child: Glyph(onboardingStepGlyph(step.key), size: 26),
     );
 
     final Widget content;
     if (state == OnboardingStepState.done) {
-      content = InkWell(
+      content = TapInk(
         key: ValueKey('onboarding-step-${step.key}-open'),
         onTap: onOpen,
         child: ConstrainedBox(
@@ -110,7 +111,7 @@ class OnboardingStepRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: fitLines(context),
                         overflow: TextOverflow.ellipsis,
                         style: titleStyle,
                       ),
@@ -136,7 +137,8 @@ class OnboardingStepRow extends StatelessWidget {
         ),
       );
     } else {
-      final current = state == OnboardingStepState.current;
+      final cta = waiting ? l10n.onboardingOpenAgenda : step.cta;
+      final ctaKey = ValueKey('onboarding-step-${step.key}-cta');
       content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -160,12 +162,13 @@ class OnboardingStepRow extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        maxLines: current ? null : 1,
-                        overflow: current ? null : TextOverflow.ellipsis,
+                        key: shared
+                            ? ValueKey('onboarding-step-${step.key}-waiting')
+                            : null,
                         style: TextStyle(
-                          fontSize: current ? 14 : 13,
+                          fontSize: 14,
                           height: 1.35,
-                          color: current ? t.inkSoft : t.muted,
+                          color: t.inkSoft,
                         ),
                       ),
                     ],
@@ -173,18 +176,23 @@ class OnboardingStepRow extends StatelessWidget {
                 ),
               ],
             ),
-            if (current && action != null) ...[
-              const SizedBox(height: 14),
-              action!,
-            ] else if (current && !waiting) ...[
-              const SizedBox(height: 14),
+            const SizedBox(height: 14),
+            if (action case final action?)
+              action
+            else if (state == OnboardingStepState.current)
               PrimaryButton(
-                key: ValueKey('onboarding-step-${step.key}-cta'),
-                label: step.cta,
+                key: ctaKey,
+                label: cta,
+                expand: true,
+                onPressed: onOpen,
+              )
+            else
+              SecondaryButton(
+                key: ctaKey,
+                label: cta,
                 expand: true,
                 onPressed: onOpen,
               ),
-            ],
           ],
         ),
       );
@@ -242,7 +250,7 @@ class OnboardingMatchRow extends StatelessWidget {
               children: [
                 Text(
                   match.title,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16,

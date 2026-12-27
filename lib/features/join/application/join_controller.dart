@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/auth/auth_repository.dart';
 import '../../../core/session/session_providers.dart';
 import '../../agenda/application/rsvp_tip.dart';
 import '../data/join_repository.dart';
@@ -65,6 +66,7 @@ class JoinFlow {
     int? playerId,
     String? name,
     String? email,
+    bool? nameConfirmed,
   }) async {
     final outcome = await _repository.join(
       token,
@@ -72,6 +74,7 @@ class JoinFlow {
       playerId: playerId,
       name: name,
       email: email,
+      nameConfirmed: nameConfirmed,
     );
     switch (outcome) {
       case JoinSignedIn(token: final accessToken):
@@ -91,14 +94,39 @@ class JoinFlow {
     return outcome;
   }
 
+  /// `POST /join/{token}/account`: adds the team of [link] to the logged-in
+  /// account, without a new login, and then opens it.
+  Future<void> joinWithAccount(
+    String token,
+    JoinLink link, {
+    required JoinRole role,
+    int? playerId,
+    String? name,
+    bool? nameConfirmed,
+  }) async {
+    await _repository.joinWithAccount(
+      token,
+      role: role,
+      playerId: playerId,
+      name: name,
+      nameConfirmed: nameConfirmed,
+    );
+    await enterTeam(link.team.id);
+    await _markJoined(link.team.id);
+  }
+
   /// `POST /join/{token}/code` met de code uit `JoinConfirmMail` en de keuze
   /// van de lopende join. Daarna ingelogd in dat team, met de agenda-tip
   /// klaar. Fouten (`ApiException`) gaan door; de lopende join blijft dan
   /// staan.
-  Future<void> joinWithCode(String code) async {
+  ///
+  /// Zat het account al in dit team, dan komt het antwoord terug en is er nog
+  /// niemand ingelogd: het scherm vraagt eerst "ben jij dat?" en kiest
+  /// [enterAsMember] of [declineMember]. Anders `null`.
+  Future<JoinTokenResult?> joinWithCode(String code) async {
     final pending = _ref.read(pendingJoinProvider);
     if (pending == null) throw StateError('Geen lopende join');
-    final accessToken = await _repository.joinWithCode(
+    final result = await _repository.joinWithCode(
       pending.token,
       email: pending.email,
       code: code,
@@ -106,9 +134,24 @@ class JoinFlow {
       playerId: pending.playerId,
       name: pending.name,
     );
-    await _signIn(accessToken, teamId: pending.teamId);
+    if (result.memberName != null) {
+      // The code is used up: the code screen must not come back.
+      await cancelPending();
+      return result;
+    }
+    await _signIn(result.token, teamId: pending.teamId);
     await cancelPending();
+    return null;
   }
+
+  /// "Ja, dat ben ik": log in as the person who was already in the team.
+  Future<void> enterAsMember(JoinTokenResult member, int teamId) =>
+      _signIn(member.token, teamId: teamId);
+
+  /// "Nee, iemand anders": discard the token unused. Whoever was logged in on
+  /// this device stays logged in.
+  Future<void> declineMember(JoinTokenResult member) =>
+      _ref.read(authRepositoryProvider).revokeToken(member.token);
 
   /// "Stuur een nieuwe code": dezelfde `POST /join/{token}` nog eens, met de
   /// keuze van de lopende join. Er gaat een nieuwe mail; de vorige code werkt
@@ -140,22 +183,25 @@ class JoinFlow {
       _ref.read(pendingJoinProvider.notifier).clear();
 
   /// `POST /join/{token}/confirm/{login}` met de keuze uit de maillink.
-  Future<void> confirm(
+  /// Gives your name in the team if you were already in it: then nothing was
+  /// added.
+  Future<String?> confirm(
     String token,
     String login,
     JoinConfirmation confirmation,
   ) async {
-    final accessToken = await _repository.confirm(
+    final result = await _repository.confirm(
       token,
       login,
       role: confirmation.role,
       playerId: confirmation.playerId,
       name: confirmation.name,
     );
-    await _signIn(accessToken, teamId: confirmation.team.id);
+    await _signIn(result.token, teamId: confirmation.team.id);
     // De link uit de mail is de reserve voor de code: het codescherm hoeft
     // niet meer terug te komen.
     await cancelPending();
+    return result.memberName;
   }
 
   /// `POST /invites/{token}/accept`. De uitnodiging noemt geen team: `/me`
@@ -168,12 +214,8 @@ class JoinFlow {
   }
 
   /// Al lid (`already_member` of `409`): alleen naar dat team wisselen.
-  Future<void> enterTeam(int teamId) async {
-    final me = await _ref.read(meProvider.future);
-    if (me?.teams.any((m) => m.team.id == teamId) ?? false) {
-      await _ref.read(currentTeamIdProvider.notifier).select(teamId);
-    }
-  }
+  Future<void> enterTeam(int teamId) =>
+      _ref.read(currentTeamIdProvider.notifier).enter(teamId);
 
   Future<void> _signIn(String accessToken, {int? teamId}) async {
     await _ref.read(authControllerProvider.notifier).adoptToken(accessToken);

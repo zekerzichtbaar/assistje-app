@@ -46,8 +46,8 @@ void main() {
     expect(onboarding.left, 1);
     expect(onboarding.currentIndex, 2);
     expect(onboarding.allDone, isFalse);
-    expect(onboarding.stateOf(0), OnboardingStepState.done);
-    expect(onboarding.stateOf(2), OnboardingStepState.current);
+    expect(onboarding.stateOf(0, shared: false), OnboardingStepState.done);
+    expect(onboarding.stateOf(2, shared: false), OnboardingStepState.current);
   });
 
   test('null-velden: geen aanbod en geen wedstrijd', () async {
@@ -63,9 +63,9 @@ void main() {
     final onboarding = await repository.fetch(3);
     expect(onboarding.scheduleRequest, ScheduleRequestState.none);
     expect(onboarding.nextMatch, isNull);
-    expect(onboarding.stateOf(0), OnboardingStepState.current);
-    expect(onboarding.stateOf(1), OnboardingStepState.upcoming);
-    expect(onboarding.stateOf(2), OnboardingStepState.upcoming);
+    expect(onboarding.stateOf(0, shared: false), OnboardingStepState.current);
+    expect(onboarding.stateOf(1, shared: false), OnboardingStepState.upcoming);
+    expect(onboarding.stateOf(2, shared: false), OnboardingStepState.upcoming);
   });
 
   test('complete post zonder body en leest het nieuwe antwoord', () async {

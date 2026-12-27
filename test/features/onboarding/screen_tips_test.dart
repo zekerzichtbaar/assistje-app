@@ -294,6 +294,11 @@ void main() {
 
       expect(_key('lineup-tip'), findsOneWidget);
       expect(find.text('Hier zet je je opstelling neer.'), findsOneWidget);
+      // Live is off for this team: no promise, but where to turn it on (B-077).
+      expect(
+        find.textContaining('Zet het aan bij Instellingen.'),
+        findsOneWidget,
+      );
       expect(
         tester.getRect(_key('lineup-tip')).bottom,
         lessThanOrEqualTo(tester.getRect(_key('lineup-field-sticker')).top),

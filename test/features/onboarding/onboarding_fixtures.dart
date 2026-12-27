@@ -66,7 +66,11 @@ abstract final class OnboardingFixtures {
       'steps': [
         step('team', done: teamDone),
         step('schedule', done: scheduleDone),
-        step('attendance', done: attendanceDone),
+        step(
+          'attendance',
+          done: attendanceDone,
+          href: withMatch ? null : '/agenda',
+        ),
       ],
       'schedule_request': scheduleRequest,
       'next_match': withMatch ? nextMatch() : null,

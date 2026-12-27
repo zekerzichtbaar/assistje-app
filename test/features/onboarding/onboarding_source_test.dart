@@ -161,7 +161,7 @@ void main() {
     );
     expect(
       tester.getBottomLeft(question).dy,
-      lessThan(tester.getTopLeft(_key('onboarding-skip')).dy),
+      lessThan(tester.getTopLeft(_key('onboarding-later')).dy),
     );
   });
 

@@ -36,6 +36,9 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
   bool _busy = false;
   String? _error;
 
+  /// Already in the team before this link: as whom.
+  String? _memberName;
+
   JoinConfirmKey get _key =>
       (token: widget.token, login: widget.login, query: widget.query);
 
@@ -48,19 +51,21 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
       _error = null;
     });
     try {
-      await ref
+      final memberName = await ref
           .read(joinFlowProvider)
           .confirm(widget.token, widget.login, confirmation);
-      if (mounted) _goHome();
+      if (!mounted) return;
+      // Whoever wanted to add a second child must know that did not happen.
+      if (memberName == null || confirmation.isSpectator) return _goHome();
+      setState(() => _memberName = memberName);
     } on Object catch (error) {
       if (!mounted) return;
-      setState(
-        () => _error =
+      setState(() {
+        _busy = false;
+        _error =
             (error is ValidationException ? error.fieldError('login') : null) ??
-            joinErrorText(l10n, error),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
+            joinErrorText(l10n, error);
+      });
     }
   }
 
@@ -73,18 +78,28 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
       child: JoinBoard(
         onClose: _goHome,
         card: switch (confirmation) {
+          _ when _memberName != null => JoinAlreadyMember(
+            name: _memberName,
+            onEnter: _goHome,
+          ),
           AsyncData(:final value) =>
             value.valid ? _confirm(l10n, value) : _expired(l10n),
+          // An incomplete link: the team link itself may still be fine.
+          AsyncError(error: NotFoundException()) => _expired(l10n),
+          AsyncError(:final error) when isInvalidLinkError(error) =>
+            JoinBoardMessage(
+              key: const ValueKey('join-invalid'),
+              title: l10n.joinInvalidTitle,
+              message: joinErrorText(l10n, error),
+              actionLabel: leaveLabel(l10n, ref),
+              onAction: _goHome,
+            ),
           AsyncError(:final error) => JoinBoardMessage(
-            key: const ValueKey('join-invalid'),
-            title: l10n.joinInvalidTitle,
-            message: joinErrorText(l10n, error),
-            actionLabel: isInvalidLinkError(error)
-                ? l10n.joinToApp
-                : l10n.joinRetry,
-            onAction: isInvalidLinkError(error)
-                ? _goHome
-                : () => ref.invalidate(joinConfirmationProvider(_key)),
+            key: const ValueKey('join-load-error'),
+            title: l10n.joinLoadErrorTitle,
+            message: joinLoadErrorText(l10n, error),
+            actionLabel: l10n.joinRetry,
+            onAction: () => ref.invalidate(joinConfirmationProvider(_key)),
           ),
           _ => const JoinBoardLoading(),
         },
@@ -101,7 +116,7 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
   );
 
   Widget _confirm(AppLocalizations l10n, JoinConfirmation confirmation) {
-    final playerName = confirmation.playerName;
+    final playerName = confirmation.playerName ?? confirmation.name;
     final as = confirmation.isSpectator
         ? l10n.joinConfirmAsSpectator
         : playerName != null && playerName.isNotEmpty

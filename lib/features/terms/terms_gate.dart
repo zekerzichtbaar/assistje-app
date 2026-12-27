@@ -36,18 +36,26 @@ class _TermsGateState extends ConsumerState<TermsGate> {
       _error = null;
     });
     try {
-      await ref
-          .read(apiClientProvider)
-          .post('/profile/terms', data: {'version': version});
-    } on ApiException catch (error) {
-      // 409: de tekst veranderde onderweg; /me geeft de nieuwe versie.
-      if (error.statusCode != 409 && mounted) {
+      try {
+        await ref
+            .read(apiClientProvider)
+            .post('/profile/terms', data: {'version': version});
+      } on ApiException catch (error) {
+        // 409: de tekst veranderde onderweg; /me geeft de nieuwe versie.
+        if (error.statusCode != 409) rethrow;
+      }
+      if (!mounted) return;
+      ref.invalidate(meProvider);
+      // Busy until this door is gone: a button that wakes up again looks like
+      // it failed.
+      await ref.read(meProvider.future).then((_) {}, onError: (_) {});
+    } on ApiException {
+      if (mounted) {
         setState(() => _error = AppLocalizations.of(context).termsFailed);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    ref.invalidate(meProvider);
   }
 
   void _open(Uri uri) =>
@@ -59,47 +67,56 @@ class _TermsGateState extends ConsumerState<TermsGate> {
     if (terms == null || terms.accepted) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final error = _error;
-    return DoorBoardScaffold(
-      key: const Key('terms-gate'),
-      hero: const DoorBoardHero(),
-      card: DoorBoardCard(
-        children: [
-          DoorBoardHeading(title: l10n.termsTitle),
-          DoorBoardNote(text: l10n.termsBody),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DoorBoardLink(
-                key: const Key('terms-open-terms'),
-                label: l10n.signupTermsLink,
-                onPressed: () => _open(
-                  Uri.tryParse(terms.termsUrl ?? '') ?? LegalLinks.terms,
+    // The app stays under the door; a screen reader must not reach it.
+    return BlockSemantics(
+      child: DoorBoardScaffold(
+        key: const Key('terms-gate'),
+        hero: const DoorBoardHero(),
+        card: DoorBoardCard(
+          children: [
+            DoorBoardHeading(title: l10n.termsTitle),
+            DoorBoardNote(text: l10n.termsBody),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DoorBoardLink(
+                  key: const Key('terms-open-terms'),
+                  label: l10n.signupTermsLink,
+                  onPressed: _busy
+                      ? null
+                      : () => _open(
+                          Uri.tryParse(terms.termsUrl ?? '') ??
+                              LegalLinks.terms,
+                        ),
                 ),
-              ),
-              DoorBoardLink(
-                key: const Key('terms-open-privacy'),
-                label: l10n.signupPrivacyLink,
-                onPressed: () => _open(
-                  Uri.tryParse(terms.privacyUrl ?? '') ?? LegalLinks.privacy,
+                DoorBoardLink(
+                  key: const Key('terms-open-privacy'),
+                  label: l10n.signupPrivacyLink,
+                  onPressed: _busy
+                      ? null
+                      : () => _open(
+                          Uri.tryParse(terms.privacyUrl ?? '') ??
+                              LegalLinks.privacy,
+                        ),
                 ),
-              ),
-            ],
-          ),
-          // Daan zegt wat er mis is, zonder rood vlak (regel 6).
-          if (error != null)
-            DoorBoardNote(
-              key: const Key('terms-error'),
-              text: error,
-              error: true,
+              ],
             ),
-          DoorBoardButton(
-            key: const Key('terms-accept'),
-            label: l10n.termsAccept,
-            icon: PhosphorIconsBold.check,
-            busy: _busy,
-            onPressed: () => _accept(terms.version),
-          ),
-        ],
+            // Daan zegt wat er mis is, zonder rood vlak (regel 6).
+            if (error != null)
+              DoorBoardNote(
+                key: const Key('terms-error'),
+                text: error,
+                error: true,
+              ),
+            DoorBoardButton(
+              key: const Key('terms-accept'),
+              label: l10n.termsAccept,
+              icon: PhosphorIconsBold.check,
+              busy: _busy,
+              onPressed: () => _accept(terms.version),
+            ),
+          ],
+        ),
       ),
     );
   }

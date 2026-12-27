@@ -219,7 +219,7 @@ void main() {
           playerId: 12,
           name: '',
         ),
-        '42|x',
+        (token: '42|x', memberName: null),
       );
       expect(backend.http.requestsTo(confirm).single.body, {
         'role': 'player',
@@ -275,7 +275,7 @@ void main() {
           playerId: 12,
           name: '  ',
         ),
-        '44|c',
+        (token: '44|c', memberName: null),
       );
       expect(backend.http.requestsTo(code).single.body, {
         'email': 'jeroen@example.com',
@@ -285,6 +285,21 @@ void main() {
         'name': null,
         'device_name': 'iPhone',
       });
+    });
+
+    test('al lid: de naam van het account erbij', () async {
+      backend.http.on(
+        code,
+        200,
+        JoinFixtures.tokenResponse(name: 'Bas', alreadyMember: true),
+      );
+      final result = await repository.joinWithCode(
+        JoinFixtures.token,
+        email: 'jeroen@example.com',
+        code: '042917',
+        role: JoinRole.player,
+      );
+      expect(result.memberName, 'Bas');
     });
 
     test('toeschouwer: nooit een player_id, wel de naam', () async {
@@ -308,7 +323,7 @@ void main() {
     });
 
     test('422 foute code, 429 te vaak, 410 verlopen teamlink', () async {
-      Future<String> send() => repository.joinWithCode(
+      Future<JoinTokenResult> send() => repository.joinWithCode(
         JoinFixtures.token,
         email: 'jeroen@example.com',
         code: '000000',

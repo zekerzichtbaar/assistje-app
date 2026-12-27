@@ -18,6 +18,9 @@ abstract class JoinPlayer with _$JoinPlayer {
       _$JoinPlayerFromJson(json);
 }
 
+Object? _hasMemberName(Map<dynamic, dynamic> json, String _) =>
+    json.containsKey('member_name');
+
 /// `GET /join/{token}`: het aanmeldscherm van de teamlink.
 @freezed
 abstract class JoinLink with _$JoinLink {
@@ -27,7 +30,21 @@ abstract class JoinLink with _$JoinLink {
 
     /// De ingelogde gebruiker is al lid: meteen naar het team.
     @Default(false) bool alreadyMember,
+
+    /// Name of the logged-in account, if it can join with `POST
+    /// /join/{token}/account`. `null` = logged out, not possible, or an older
+    /// server: use the regular route.
+    String? accountName,
     @Default(<JoinPlayer>[]) List<JoinPlayer> players,
+
+    /// Your name as a player of this team, when you are already in it.
+    String? memberName,
+
+    /// Whether an account can have its own name in this team. An older server
+    /// does not send `member_name` and always uses the name of the account.
+    @JsonKey(readValue: _hasMemberName, includeToJson: false)
+    @Default(false)
+    bool ownNamePerTeam,
   }) = _JoinLink;
 
   factory JoinLink.fromJson(Map<String, dynamic> json) =>
@@ -56,12 +73,15 @@ abstract class JoinConfirmation with _$JoinConfirmation {
   bool get isSpectator => role == JoinRole.spectator.name;
 }
 
-/// `GET /invites/{token}`: alleen de naam, voor de begroeting.
+/// `GET /invites/{token}`: je naam en het team, voor de begroeting.
 @freezed
 abstract class InviteInfo with _$InviteInfo {
   const factory InviteInfo({
     @Default('') String name,
     @Default(true) bool valid,
+
+    /// The team that invites you; `null` with an older server.
+    String? teamName,
   }) = _InviteInfo;
 
   factory InviteInfo.fromJson(Map<String, dynamic> json) =>
@@ -70,6 +90,12 @@ abstract class InviteInfo with _$InviteInfo {
 
 /// Meedoen als speler of als toeschouwer.
 enum JoinRole { player, spectator }
+
+/// Outcome of `POST /join/{token}/code` and `…/confirm/{login}`: the new
+/// token. [memberName] is the
+/// name in this team if the account was already in it (`already_member`);
+/// `null` = just joined, or an older server.
+typedef JoinTokenResult = ({String token, String? memberName});
 
 /// Afloop van `POST /join/{token}`.
 sealed class JoinOutcome {

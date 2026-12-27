@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/app_spinner.dart';
+import '../../../../core/widgets/large_text.dart';
 import '../../../../core/widgets/sticker_icon_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/door_board.dart';
@@ -79,6 +80,10 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
   /// al tijdens het typen op.
   bool _searched = false;
 
+  /// Why the last search failed, or `null`. Not the same as "nothing found":
+  /// then you would add a club that already exists.
+  Object? _failure;
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -89,7 +94,10 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
   void _onTerm(String value) {
     _timer?.cancel();
     final seq = ++_seq;
-    setState(() => _searched = false);
+    setState(() {
+      _searched = false;
+      _failure = null;
+    });
     if (value.trim().length < widget.minChars) {
       setState(() {
         _results = const [];
@@ -103,15 +111,14 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
 
   Future<void> _search(String term, int seq) async {
     setState(() => _searching = true);
-    SignupClubResults found;
+    var found = const SignupClubResults();
+    Object? failure;
     try {
       found = await ref
           .read(signupFlowProvider)
           .searchClubs(term, widget.sport);
-    } on Object {
-      // Een fout leest als "niets gevonden"; daaronder staat de weg naar
-      // zelf intikken.
-      found = const SignupClubResults();
+    } on Object catch (error) {
+      failure = error;
     }
     // Een nieuwere aanslag heeft het overgenomen.
     if (!mounted || seq != _seq) return;
@@ -120,8 +127,20 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
       _more = found.more;
       _searching = false;
       _searched = true;
+      _failure = failure;
+    });
+    // The answer appears below the field, so behind the keyboard: put the
+    // field at the top, with as much of the answer as fits below it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.searchFocus.hasFocus) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 150),
+      );
     });
   }
+
+  void _retry() => unawaited(_search(_term.text, ++_seq));
 
   void _restart() {
     _timer?.cancel();
@@ -132,6 +151,7 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
       _more = 0;
       _searching = false;
       _searched = false;
+      _failure = null;
     });
   }
 
@@ -241,6 +261,7 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
 
   Widget _searchView(AppLocalizations l10n) {
     final term = _term.text.trim();
+    final failure = _failure;
     return SignupCardColumn(
       key: const ValueKey('signup-club-search-view'),
       children: [
@@ -257,6 +278,7 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
           onChanged: _onTerm,
           onSubmitted: (_) {
             if (_results.length == 1) widget.onPick(_results.single);
+            if (failure != null && !_searching) _retry();
           },
           suffix: _searching
               ? const Padding(
@@ -269,7 +291,20 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
               : null,
         ),
         // Daan zoekt mee: niets gevonden zegt hij zelf (regel 6).
-        if (!_searching && _searched && _results.isEmpty)
+        if (failure != null) ...[
+          DoorBoardNote(
+            key: const Key('signup-club-failed'),
+            text: failure is NetworkException
+                ? l10n.signupClubSearchFailed
+                : signupErrorText(l10n, failure),
+            error: true,
+          ),
+          DoorBoardLink(
+            key: const Key('signup-club-retry'),
+            label: l10n.signupRetry,
+            onPressed: _searching ? null : _retry,
+          ),
+        ] else if (!_searching && _searched && _results.isEmpty)
           DoorBoardNote(
             key: const Key('signup-club-none'),
             text: l10n.signupClubNone(term),
@@ -293,11 +328,16 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(club.name, overflow: TextOverflow.ellipsis),
+                            Text(
+                              club.name,
+                              maxLines: fitLines(context),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             if (club.place case final place?
                                 when place.isNotEmpty)
                               Text(
                                 place,
+                                maxLines: fitLines(context),
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 13,
@@ -320,15 +360,16 @@ class _SignupClubStepState extends ConsumerState<SignupClubStep> {
             key: const Key('signup-club-more'),
             text: l10n.signupClubMore(_more),
           ),
-        DoorBoardLink(
-          key: const Key('signup-club-not-listed'),
-          label: l10n.signupClubNotListed,
-          onPressed: () {
-            _timer?.cancel();
-            _seq++;
-            widget.onManual(_term.text.trim());
-          },
-        ),
+        if (failure == null)
+          DoorBoardLink(
+            key: const Key('signup-club-not-listed'),
+            label: l10n.signupClubNotListed,
+            onPressed: () {
+              _timer?.cancel();
+              _seq++;
+              widget.onManual(_term.text.trim());
+            },
+          ),
       ],
     );
   }
@@ -390,9 +431,8 @@ class SignupClubManual extends StatelessWidget {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
               error: error,
-              onSubmitted: (_) {
-                if (canGo) onDone();
-              },
+              onEditingComplete: () {},
+              onSubmitted: (_) => canGo ? onDone() : focusNode.unfocus(),
             ),
             _logoTile(l10n),
             if (logoError != null) DoorBoardNote(text: logoError, error: true),

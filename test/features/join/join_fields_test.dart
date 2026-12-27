@@ -87,9 +87,9 @@ void main() {
     );
 
     await _tap(tester, find.byKey(const Key('join-not-listed')));
-    expect(find.text('Hoe heet je?'), findsOneWidget);
+    expect(find.text('Wie doet er mee?'), findsOneWidget);
     expect(
-      find.text('Leuk dat je meedoet! Gebruik de naam die je team kent.'),
+      find.textContaining('Vul dan de naam van je kind in'),
       findsOneWidget,
     );
     expect(_focused(tester, const Key('join-name')), isTrue);
@@ -103,7 +103,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('join-name')), 'S');
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pumpAndSettle();
-    expect(find.text('Hoe heet je?'), findsOneWidget);
+    expect(find.text('Wie doet er mee?'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('join-name')), 'Sam Proef');
     await tester.testTextInput.receiveAction(TextInputAction.next);

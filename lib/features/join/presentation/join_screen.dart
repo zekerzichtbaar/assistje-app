@@ -8,6 +8,8 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
 import '../../../core/theme/assistje_design.dart';
+import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/widgets/door_board.dart';
 import '../../auth/presentation/widgets/edge_swipe_back.dart';
@@ -23,14 +25,18 @@ import 'widgets/join_door.dart';
 
 final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-enum _Step { pick, confirm, name, email, sent }
+enum _Step { pick, confirm, name, email, sent, member }
 
 /// Meedoen via de teamlink (`/meedoen/{token}`): eerst één scherm met de
-/// namenlijst ("Tik je naam aan"), met daaronder "Mijn naam staat er niet
-/// bij" en "Ik kijk alleen mee". Een speler die zijn naam aantikt bevestigt
+/// namenlijst ("Tik je naam aan"), met erboven "Kijk je alleen mee?" en
+/// eronder "Mijn naam staat er niet bij". Een speler die zijn naam aantikt bevestigt
 /// eerst "ben jij …?" (de server laat een claim zonder bevestiging niet
 /// door). Daarna het e-mailadres. Daan praat in elke stap; de kop is alleen
 /// de vraag.
+///
+/// Wie al is ingelogd krijgt eerst de vraag "Met dit account meedoen?". Ja: na
+/// het aantikken van je naam sta je in het team, zonder naam, adres en code. Nee
+/// (of een server die dit niet kent): de route hierboven.
 ///
 /// Native velden zoals bij het aanmelden: het veld van de stap krijgt focus,
 /// Volgende/Gereed gaat verder, naast een veld tikken sluit het toetsenbord,
@@ -40,7 +46,8 @@ enum _Step { pick, confirm, name, email, sent }
 /// Afloop: nieuw account → meteen ingelogd in dit team; bestaand adres →
 /// het codescherm (stap `sent`, gedeelde [LoginCodeCard]): de code uit de
 /// mail zet je in het team, de knop in de mail blijft de reserve; al lid →
-/// naar dit team.
+/// naar dit team. Zat het adres van de code al in dit team, dan eerst "Ben jij
+/// …?" (stap `member`): zo wordt niemand ongemerkt zijn broer.
 ///
 /// De keuze na een `202` staat in de lopende join ([pendingJoinProvider]):
 /// na een uitstapje naar Mail, ook als het systeem de app intussen sloot,
@@ -63,6 +70,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   _Step _step = _Step.pick;
   JoinRole _role = JoinRole.player;
 
+  /// Join with the logged-in account; `null` = not asked yet.
+  bool? _withAccount;
+
+  /// Who is already in the team with the address of the code.
+  JoinTokenResult? _member;
+
   /// De aangetikte naam, zolang hij nog bevestigd moet worden.
   JoinPlayer? _picked;
 
@@ -73,11 +86,18 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   _Step _claimFrom = _Step.pick;
 
   bool _busy = false;
+
+  /// On the way to the app: stay busy, or the question slides away again.
+  bool _leaving = false;
   bool _entering = false;
   String? _error;
   String? _nameError;
   String? _emailError;
   String? _sentEmail;
+
+  /// The server said you are already in this team, and why that is all one
+  /// account can do.
+  String? _alreadyMember;
 
   /// Een ongeldige link die pas bij het verzenden bleek (`404`/`410`).
   String? _invalid;
@@ -107,10 +127,14 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     super.dispose();
   }
 
-  void _goHome() => context.go(AppRoutes.home);
+  void _goHome() {
+    _leaving = true;
+    context.go(AppRoutes.home);
+  }
 
   /// Sluiten: een lopende join vervalt, dan de app in.
   void _close() {
+    _dropMember();
     unawaited(ref.read(joinFlowProvider).cancelPending());
     _goHome();
   }
@@ -124,18 +148,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     _ => null,
   };
 
-  /// Focus op [node] na het volgende frame (dan staat het veld er); `null`
-  /// sluit het toetsenbord.
+  /// Focus op [node]; `null` sluit het toetsenbord. Meteen, ook als het veld
+  /// pas in het volgende frame komt (het krijgt de focus dan bij het bouwen):
+  /// wachten liet het toetsenbord eerst zakken en dan weer opkomen.
   void _focus(FocusNode? node) {
     if (node == null) {
       _unfocus();
       return;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && node.context != null && !node.hasFocus) {
-        node.requestFocus();
-      }
-    });
+    node.requestFocus();
   }
 
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
@@ -153,19 +174,28 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   /// Terug: de vorige stap, met wat er al stond. Op het eerste scherm is
-  /// terug sluiten; vanaf het codescherm is het de adresstap (ander adres),
+  /// terug sluiten (of de vraag over je account); vanaf het codescherm is het de adresstap (ander adres),
   /// en de lopende join vervalt.
   void _back() {
     if (_busy) return;
     switch (_step) {
+      case _Step.pick when _withAccount != null:
+        _withAccount = null;
+        _show(_Step.pick);
       case _Step.pick:
         _close();
+      case _Step.member:
+        _rejectMember();
       case _Step.sent:
         unawaited(ref.read(joinFlowProvider).cancelPending());
         _show(_Step.email);
       case _Step.confirm:
         _picked = null;
-        _show(_claimFrom == _Step.name ? _Step.name : _Step.pick);
+        _show(
+          _claimFrom == _Step.name && (_withAccount != true || _ownNamePerTeam)
+              ? _Step.name
+              : _Step.pick,
+        );
       case _Step.name:
         _show(_Step.pick);
       case _Step.email:
@@ -173,13 +203,31 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     }
   }
 
+  void _chooseAccount({required bool own}) {
+    _withAccount = own;
+    _show(_Step.pick);
+  }
+
+  /// Whether joining with your account asks for the name in this team.
+  bool get _ownNamePerTeam =>
+      ref.read(joinLinkProvider(widget.token)).value?.ownNamePerTeam ?? false;
+
   /// Naar het naamveld, als speler die niet in de lijst staat of als
-  /// toeschouwer.
-  void _chooseRole(JoinRole role) {
+  /// toeschouwer. Een toeschouwer met een account heeft al een naam; een speler
+  /// kan hier een andere naam hebben (een ouder met kinderen in twee teams).
+  void _chooseRole(JoinRole role, JoinLink link) {
     _role = role;
     _picked = null;
     _playerId = null;
-    _show(_Step.name);
+    if (_withAccount == true &&
+        (role == JoinRole.spectator || !link.ownNamePerTeam)) {
+      _afterName(link, link.accountName ?? '');
+    } else {
+      if (_withAccount == true && _name.text.isEmpty) {
+        _name.text = link.accountName ?? '';
+      }
+      _show(_Step.name);
+    }
   }
 
   void _pick(JoinPlayer player) {
@@ -189,20 +237,19 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     _show(_Step.confirm);
   }
 
-  void _confirmClaim() {
+  void _confirmClaim(JoinLink link) {
     final picked = _picked;
     if (picked == null) return;
     _playerId = picked.id;
-    _toEmail();
+    _afterWho(link);
   }
 
-  void _rejectClaim() {
-    _picked = null;
+  void _rejectClaim(JoinLink link) {
     _playerId = null;
     // Tikte hij zijn naam in, dan betekent "nee": een tweede speler met
     // dezelfde naam. Terug naar de lijst zou een kringetje zijn.
     if (_claimFrom == _Step.name) {
-      _toEmail();
+      _afterWho(link);
     } else {
       _show(_Step.pick);
     }
@@ -213,15 +260,14 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   bool get _nameReady => _name.text.trim().length > 1;
 
-  /// Verder vanaf het naamveld: staat de naam onbezet in de selectie, dan
-  /// dezelfde vraag als bij aantikken.
-  void _afterName(JoinLink link) {
-    if (!_nameReady) return;
+  /// Verder vanaf het naamveld (of met de naam van je account): staat [name]
+  /// onbezet in de selectie, dan dezelfde vraag als bij aantikken.
+  void _afterName(JoinLink link, String name) {
     if (_role == JoinRole.player) {
       // De lijst toont voornaam + initiaal; een ingetypte volledige naam
       // telt als dezelfde als hij zo verkort gelijk is.
-      final typed = _normalized(_name.text);
-      final typedShort = _normalized(shortName(_name.text));
+      final typed = _normalized(name);
+      final typedShort = _normalized(shortName(name));
       for (final player in link.players) {
         final listed = _normalized(player.name);
         if (listed == typed || listed == typedShort) {
@@ -232,13 +278,24 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         }
       }
     }
-    _toEmail();
+    _afterWho(link);
+  }
+
+  /// The app knows who you are: the logged-in account joins right away,
+  /// otherwise ask for the address first.
+  void _afterWho(JoinLink link) {
+    if (_withAccount == true) {
+      unawaited(_submit(link));
+    } else {
+      _toEmail();
+    }
   }
 
   void _toEmail() {
     // Ingelogd: het eigen adres alvast invullen — dan komt dit team via de
-    // bevestigingsmail bij het bestaande account.
-    if (_email.text.isEmpty) {
+    // bevestigingsmail bij het bestaande account. Niet na "Nee, iemand
+    // anders": dan is het juist het verkeerde adres.
+    if (_email.text.isEmpty && _withAccount == null) {
       final own = ref.read(meProvider).value?.user.email;
       if (own != null) _email.text = own;
     }
@@ -264,11 +321,24 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     return name.isEmpty ? '' : name.split(RegExp(r'\s+')).first;
   }
 
-  Future<void> _submit(JoinLink link, {bool withoutEmail = false}) async {
+  /// [nameConfirmed]: yes, someone with this name is in the team already.
+  Future<void> _submit(
+    JoinLink link, {
+    bool withoutEmail = false,
+    bool nameConfirmed = false,
+  }) async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
-    final email = withoutEmail ? '' : _email.text.trim();
-    if (email.isNotEmpty && !_emailPattern.hasMatch(email)) {
-      setState(() => _emailError = l10n.joinEmailInvalid);
+    final account = _withAccount == true;
+    final email = withoutEmail || account ? '' : _email.text.trim();
+    // An empty field is no silent "Sla over": without an address you only get
+    // back in on this device.
+    if (!withoutEmail && !account && !_emailPattern.hasMatch(email)) {
+      setState(
+        () => _emailError = email.isEmpty
+            ? l10n.joinEmailEmpty
+            : l10n.joinEmailInvalid,
+      );
       _focus(_emailFocus);
       return;
     }
@@ -278,7 +348,24 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _nameError = null;
       _emailError = null;
     });
+    var sameName = false;
     try {
+      if (account) {
+        await ref
+            .read(joinFlowProvider)
+            .joinWithAccount(
+              widget.token,
+              link,
+              role: _role,
+              playerId: _playerId,
+              name: _role == JoinRole.player && link.ownNamePerTeam
+                  ? _name.text
+                  : null,
+              nameConfirmed: link.ownNamePerTeam ? nameConfirmed : null,
+            );
+        if (mounted) _goHome();
+        return;
+      }
       final outcome = await ref
           .read(joinFlowProvider)
           .join(
@@ -288,11 +375,20 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             playerId: _playerId,
             name: _playerId == null ? _name.text : null,
             email: email,
+            nameConfirmed: link.ownNamePerTeam ? nameConfirmed : null,
           );
       if (!mounted) return;
       switch (outcome) {
         case JoinSignedIn():
           _goHome();
+          if (email.isNotEmpty) {
+            // At the top: the terms come next, with their button below.
+            showAppToast(
+              context,
+              title: l10n.joinMailSentTitle,
+              message: l10n.joinMailSentBody,
+            );
+          }
         case JoinConfirmationSent(:final email):
           _unfocus();
           setState(() {
@@ -300,17 +396,30 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             _step = _Step.sent;
           });
       }
-    } on ConflictException {
-      await _enter(link);
+    } on ConflictException catch (error) {
+      // An older server only says that you are in; then you go in.
+      if (link.ownNamePerTeam && mounted) {
+        _unfocus();
+        setState(
+          () => _alreadyMember = error.message ?? l10n.joinAlreadyMemberBody,
+        );
+      } else {
+        await _enter(link);
+      }
     } on ValidationException catch (error) {
       if (!mounted) return;
+      sameName = error.fieldError('name_confirmed') != null;
+      if (sameName) return;
+      if (error.fieldError('player_id') != null) {
+        await _nameTaken(l10n);
+        return;
+      }
       final nameError = _playerId == null ? error.fieldError('name') : null;
       final emailError = error.fieldError('email');
       setState(() {
         _nameError = nameError;
         _emailError = nameError == null ? emailError : null;
         _error =
-            error.fieldError('player_id') ??
             error.fieldError('claim_confirmed') ??
             error.fieldError('role') ??
             error.fieldError('device_name') ??
@@ -335,8 +444,49 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         }
       });
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && !_leaving) setState(() => _busy = false);
+      if (sameName && mounted) {
+        unawaited(_askSameName(link, withoutEmail: withoutEmail));
+      }
     }
+  }
+
+  /// Two people can have the same name, but more often it is the other parent
+  /// or a second try.
+  Future<void> _askSameName(JoinLink link, {required bool withoutEmail}) async {
+    final l10n = AppLocalizations.of(context);
+    final name = _name.text.trim();
+    final goOn = await showConfirmDialog(
+      context,
+      title: l10n.joinSameNameTitle(name),
+      message: l10n.joinSameNameBody,
+      confirmLabel: l10n.joinSameNameGoOn,
+      cancelLabel: l10n.joinSameNameBack,
+      confirmKey: const Key('join-same-name-yes'),
+      cancelKey: const Key('join-same-name-no'),
+    );
+    if (!mounted) return;
+    if (goOn) {
+      await _submit(link, withoutEmail: withoutEmail, nameConfirmed: true);
+    } else {
+      _show(_Step.name);
+    }
+  }
+
+  /// The picked name is no longer free: back to a fresh list, without it. What
+  /// was typed stays.
+  Future<void> _nameTaken(AppLocalizations l10n) async {
+    try {
+      ref.invalidate(joinLinkProvider(widget.token));
+      await ref.read(joinLinkProvider(widget.token).future);
+    } on Object {
+      // The screen shows the load error with a retry, and then the list.
+    }
+    if (!mounted) return;
+    _picked = null;
+    _playerId = null;
+    _show(_Step.pick);
+    setState(() => _error = l10n.joinNameTaken);
   }
 
   /// Al lid: naar dit team en de app in.
@@ -380,16 +530,63 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// de kaart: die wacht op een antwoord dat niet meer komt en verdwijnt met
   /// dit scherm.
   Future<void> _resendCode() async {
-    final signedIn = await ref.read(joinFlowProvider).resendCode();
-    if (!signedIn) return;
-    if (mounted) _goHome();
+    final l10n = AppLocalizations.of(context);
+    final flow = ref.read(joinFlowProvider);
+    try {
+      if (!await flow.resendCode()) return;
+      if (mounted) _goHome();
+    } on ValidationException catch (error) {
+      if (error.fieldError('player_id') == null || !mounted) rethrow;
+      unawaited(flow.cancelPending());
+      await _nameTaken(l10n);
+    }
     await Completer<void>().future;
   }
 
-  /// De code uit de mail: in het team, en dan de agenda in.
+  /// De code uit de mail: in het team, en dan de agenda in. Zat dit adres al
+  /// in het team, dan eerst vragen of jij dat bent.
   Future<void> _submitCode(String code) async {
-    await ref.read(joinFlowProvider).joinWithCode(code);
+    final flow = ref.read(joinFlowProvider);
+    final member = await flow.joinWithCode(code);
+    if (!mounted) {
+      if (member != null) unawaited(flow.declineMember(member));
+      return;
+    }
+    if (member == null) {
+      _goHome();
+      return;
+    }
+    _member = member;
+    _show(_Step.member);
+  }
+
+  Future<void> _confirmMember(JoinLink link) async {
+    final member = _member;
+    if (member == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(joinFlowProvider).enterAsMember(member, link.team.id);
+      _member = null;
+    } on Object {
+      // Logged in, but `/me` fails: the start screen offers a retry.
+    }
     if (mounted) _goHome();
+  }
+
+  /// "Nee, iemand anders": back to the address, now empty. Nothing has changed;
+  /// the name you picked is kept.
+  void _rejectMember() {
+    _dropMember();
+    _email.clear();
+    _show(_Step.email);
+  }
+
+  void _dropMember() {
+    final member = _member;
+    // Busy = "Ja" was already tapped: that token is the login now.
+    if (member == null || _busy) return;
+    _member = null;
+    unawaited(ref.read(joinFlowProvider).declineMember(member));
   }
 
   /// De wachttijd voor "Stuur een nieuwe code" loopt vanaf het versturen,
@@ -413,7 +610,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         loaded != null &&
         !loaded.alreadyMember &&
         _invalid == null &&
-        _step != _Step.pick;
+        (_step != _Step.pick || _withAccount != null);
     return PopScope(
       // Terug is altijd de vorige stap (of sluiten): de stappen wisselen
       // binnen deze ene route.
@@ -421,26 +618,19 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) stepping ? _back() : _close();
       },
-      child: GestureDetector(
-        // Naast een veld tikken sluit het toetsenbord; knoppen en velden
-        // winnen hun eigen tik.
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: _unfocus,
-        child: KeyedSubtree(
-          key: const ValueKey('join-screen'),
-          child: EdgeSwipeBack(
-            swipeKey: const Key('join-edge-swipe'),
-            enabled: stepping,
-            onBack: _back,
-            child: JoinBoard(
-              onClose: _close,
-              card: switch (link) {
-                AsyncData(:final value) => _content(l10n, value),
-                AsyncError(:final error) => _loadError(l10n, error),
-                _ => const JoinBoardLoading(),
-              },
-            ),
+      child: KeyedSubtree(
+        key: const ValueKey('join-screen'),
+        child: EdgeSwipeBack(
+          swipeKey: const Key('join-edge-swipe'),
+          enabled: stepping,
+          onBack: _back,
+          child: JoinBoard(
+            onClose: _close,
+            card: switch (link) {
+              AsyncData(:final value) => _content(l10n, value),
+              AsyncError(:final error) => _loadError(l10n, error),
+              _ => const JoinBoardLoading(),
+            },
           ),
         ),
       ),
@@ -448,27 +638,26 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Widget _loadError(AppLocalizations l10n, Object error) {
-    if (isInvalidLinkError(error)) return _invalidLink(l10n, error);
+    if (isInvalidLinkError(error)) {
+      return _invalidLink(l10n, joinErrorText(l10n, error));
+    }
     return JoinBoardMessage(
       key: const ValueKey('join-load-error'),
-      title: l10n.joinInvalidTitle,
-      message: joinErrorText(l10n, error),
+      title: l10n.joinLoadErrorTitle,
+      message: joinLoadErrorText(l10n, error),
       actionLabel: l10n.joinRetry,
       onAction: () => ref.invalidate(joinLinkProvider(widget.token)),
-      secondaryLabel: l10n.joinToApp,
+      secondaryLabel: leaveLabel(l10n, ref),
       onSecondary: _close,
     );
   }
 
-  Widget _invalidLink(AppLocalizations l10n, Object? error) {
+  Widget _invalidLink(AppLocalizations l10n, String message) {
     return JoinBoardMessage(
       key: const ValueKey('join-invalid'),
       title: l10n.joinInvalidTitle,
-      message:
-          _invalid ??
-          (error is ApiException ? error.message : null) ??
-          l10n.joinInvalidFallback,
-      actionLabel: l10n.joinToApp,
+      message: message,
+      actionLabel: leaveLabel(l10n, ref),
       // Ook een lopende join vervalt: anders stuurt de router je hierheen
       // terug.
       onAction: _close,
@@ -476,21 +665,55 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Widget _content(AppLocalizations l10n, JoinLink link) {
+    if (_alreadyMember case final message?) {
+      return JoinAlreadyMember(
+        name: link.memberName,
+        message: message,
+        onEnter: () => _enter(link),
+      );
+    }
+    final memberName = link.memberName;
+    // A trainer or spectator has no place as a player to explain.
+    final isPlayer =
+        ref
+            .watch(meProvider)
+            .value
+            ?.teams
+            .where((m) => m.team.id == link.team.id)
+            .every((m) => m.playerName != null) ??
+        true;
+    // Not when a code or link just got you in.
+    if (link.alreadyMember &&
+        memberName != null &&
+        isPlayer &&
+        !_entering &&
+        ref.read(pendingJoinProvider)?.token != widget.token) {
+      return JoinAlreadyMember(name: memberName, onEnter: () => _enter(link));
+    }
     if (link.alreadyMember) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _enter(link));
       return const JoinBoardLoading();
     }
-    if (_invalid != null) return _invalidLink(l10n, null);
+    if (_invalid case final invalid?) return _invalidLink(l10n, invalid);
     if (_step == _Step.sent) return _codeCard(l10n, link);
+    // Joining with your account has no button of its own that can spin.
+    if (_busy && _withAccount == true) {
+      return const JoinBoardLoading(late: false);
+    }
+    final accountName = link.accountName;
+    final asking =
+        accountName != null && _withAccount == null && _step == _Step.pick;
     final children = switch (_step) {
+      _Step.pick when asking => _accountStep(l10n, link, accountName),
       _Step.pick => _pickStep(l10n, link),
-      _Step.confirm => _confirmStep(l10n),
+      _Step.confirm => _confirmStep(l10n, link),
+      _Step.member => _memberStep(l10n, link),
       _Step.name => _nameStep(l10n, link),
       _Step.email => _emailStep(l10n, link),
       _Step.sent => const <Widget>[],
     };
     return DoorBoardCard(
-      key: ValueKey('join-step-${_step.name}'),
+      key: ValueKey('join-step-${asking ? 'account' : _step.name}'),
       children: children,
     );
   }
@@ -507,31 +730,83 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     onPressed: _busy ? null : _back,
   );
 
-  /// Het eerste scherm: de namenlijst, met daaronder "Mijn naam staat er
-  /// niet bij" en "Ik kijk alleen mee". Zonder selectie (nog geen spelers)
+  /// Already logged in: with this account, or is someone else on this device?
+  List<Widget> _accountStep(AppLocalizations l10n, JoinLink link, String name) {
+    return [
+      SignupHeading(
+        title: l10n.joinAccountTitle,
+        daan: l10n.joinAccountDaan(
+          ref.read(meProvider).value?.teams.length ?? 0,
+          link.team.name,
+          name,
+        ),
+      ),
+      DoorBoardButton(
+        key: const Key('join-account-yes'),
+        label: l10n.joinAccountYes,
+        onPressed: () => _chooseAccount(own: true),
+      ),
+      DoorBoardLink(
+        key: const Key('join-account-no'),
+        label: l10n.joinClaimNo,
+        onPressed: () => _chooseAccount(own: false),
+      ),
+    ];
+  }
+
+  /// After the code: the address belongs to someone already in this team.
+  List<Widget> _memberStep(AppLocalizations l10n, JoinLink link) {
+    final name = _member?.memberName ?? '';
+    return [
+      SignupHeading(
+        title: l10n.joinClaimTitle(name),
+        daan: l10n.joinMemberDaan(name),
+      ),
+      DoorBoardButton(
+        key: const Key('join-member-yes'),
+        label: l10n.joinClaimYes,
+        busy: _busy,
+        onPressed: () => _confirmMember(link),
+      ),
+      DoorBoardLink(
+        key: const Key('join-member-no'),
+        label: l10n.joinClaimNo,
+        onPressed: _busy ? null : _rejectMember,
+      ),
+    ];
+  }
+
+  /// Het eerste scherm: de namenlijst, met erboven "Kijk je alleen mee?" en
+  /// eronder "Mijn naam staat er niet bij". Zonder selectie (nog geen spelers)
   /// de keuze meedoen of meekijken.
   List<Widget> _pickStep(AppLocalizations l10n, JoinLink link) {
     final welcome = l10n.joinDaanWelcome(link.team.name);
-    final spectator = DoorBoardLink(
+    DoorBoardLink spectator(String label) => DoorBoardLink(
       key: const Key('join-role-spectator'),
-      label: l10n.joinRoleSpectator,
-      onPressed: () => _chooseRole(JoinRole.spectator),
+      label: label,
+      onPressed: () => _chooseRole(JoinRole.spectator, link),
     );
     if (link.players.isEmpty) {
       return [
         SignupHeading(title: l10n.joinRoleQuestion, daan: welcome),
+        _forChild(l10n.joinRoleParent),
+        ..._errorNote(),
         DoorBoardButton(
           key: const Key('join-role-player'),
           label: l10n.joinRolePlayer,
-          onPressed: () => _chooseRole(JoinRole.player),
+          onPressed: () => _chooseRole(JoinRole.player, link),
         ),
-        spectator,
+        spectator(l10n.joinRoleSpectator),
       ];
     }
     // Heeft iemand een rugnummer, dan staan alle namen even ver in.
     final numbered = link.players.any((player) => player.shirtNumber != null);
     return [
       SignupHeading(title: l10n.joinPickTitle, daan: welcome),
+      _forChild(l10n.joinPickParent),
+      ..._errorNote(),
+      // Boven de lijst: wie niet speelt hoeft niet langs alle namen.
+      spectator(l10n.joinPickSpectator),
       Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -564,20 +839,27 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           ],
         ],
       ),
-      JoinBoardLinks(
-        links: [
-          DoorBoardLink(
-            key: const Key('join-not-listed'),
-            label: l10n.joinPickNotListed,
-            onPressed: () => _chooseRole(JoinRole.player),
-          ),
-          spectator,
-        ],
+      DoorBoardLink(
+        key: const Key('join-not-listed'),
+        label: l10n.joinPickNotListed,
+        onPressed: () => _chooseRole(JoinRole.player, link),
       ),
     ];
   }
 
-  List<Widget> _confirmStep(AppLocalizations l10n) {
+  /// What to do if you are a parent. Below the heading, not in it: this has to
+  /// be read on a small phone too.
+  Widget _forChild(String text) => Text(
+    text,
+    key: const Key('join-for-child'),
+    style: const TextStyle(
+      fontSize: 15,
+      height: 1.45,
+      color: DoorBoardColors.inkSoft,
+    ),
+  );
+
+  List<Widget> _confirmStep(AppLocalizations l10n, JoinLink link) {
     final picked = _picked!;
     final number = picked.shirtNumber;
     return [
@@ -587,15 +869,16 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             ? l10n.joinClaimNoShirt
             : l10n.joinClaimShirt(number),
       ),
+      ..._errorNote(),
       DoorBoardButton(
         key: const Key('join-claim-yes'),
         label: l10n.joinClaimYes,
-        onPressed: _confirmClaim,
+        onPressed: () => _confirmClaim(link),
       ),
       DoorBoardLink(
         key: const Key('join-claim-no'),
         label: l10n.joinClaimNo,
-        onPressed: _rejectClaim,
+        onPressed: () => _rejectClaim(link),
       ),
     ];
   }
@@ -605,16 +888,22 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       child: SignupCardColumn(
         children: [
           SignupHeading(
-            title: l10n.joinNameTitle,
-            daan: _role == JoinRole.player
-                ? l10n.joinNameDaanPlayer
-                : l10n.joinNameDaanSpectator,
+            title: _role == JoinRole.player
+                ? l10n.joinNameTitlePlayer
+                : l10n.joinNameTitle,
+            daan: _role == JoinRole.spectator
+                ? l10n.joinNameDaanSpectator
+                : _withAccount == true
+                ? l10n.joinNameDaanAccount
+                : l10n.joinNameDaanPlayer,
           ),
           SignupField(
             fieldKey: const Key('join-name'),
             controller: _name,
             focusNode: _nameFocus,
-            label: l10n.joinNameLabel,
+            label: _role == JoinRole.player
+                ? l10n.joinNameLabelPlayer
+                : l10n.joinNameLabel,
             maxLength: 120,
             keyboardType: TextInputType.name,
             textCapitalization: TextCapitalization.words,
@@ -622,7 +911,9 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             textInputAction: TextInputAction.next,
             error: _nameError,
             onChanged: (_) => setState(() => _nameError = null),
-            onSubmitted: (_) => _afterName(link),
+            onEditingComplete: () {},
+            onSubmitted: (_) =>
+                _nameReady ? _afterName(link, _name.text) : _unfocus(),
           ),
         ],
       ),
@@ -631,7 +922,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     DoorBoardButton(
       key: const Key('join-next'),
       label: l10n.joinNext,
-      onPressed: _nameReady ? () => _afterName(link) : null,
+      onPressed: _nameReady ? () => _afterName(link, _name.text) : null,
     ),
     _backLink(),
   ];
@@ -642,12 +933,28 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       AutofillGroup(
         child: SignupCardColumn(
           children: [
-            SignupHeading(
-              title: l10n.joinEmailTitle,
-              text: l10n.joinEmailSkipNote,
-              daan: firstName.isEmpty
-                  ? l10n.joinEmailDaanNoName
-                  : l10n.joinEmailDaan(firstName),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SignupHeading(
+                  title: l10n.joinEmailTitle,
+                  daan: firstName.isEmpty
+                      ? l10n.joinEmailDaanNoName
+                      : l10n.joinEmailDaan(firstName),
+                ),
+                const SizedBox(height: 4),
+                // Vlak boven het veld: wat overslaan betekent moet je zien,
+                // ook als een klein toestel de kop niet meer kwijt kan.
+                Text(
+                  l10n.joinEmailSkipNote,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.45,
+                    color: DoorBoardColors.inkSoft,
+                  ),
+                ),
+              ],
             ),
             SignupField(
               fieldKey: const Key('join-email'),

@@ -361,13 +361,7 @@ void _expectTeamStep(WidgetTester tester) {
   );
   expect(heading.style!.fontFamily, 'ArchivoBlack');
   expect(heading.style!.fontSize, 24);
-  expect(
-    find.text(
-      'Hiervan maken we het webadres van je omgeving, en dat ligt daarna '
-      'vast.',
-    ),
-    findsOneWidget,
-  );
+  expect(find.text('Zo zien je spelers het team straks.'), findsOneWidget);
   // Daan praat (regel 6), in de kaart: geen losse Daan met gele ballon meer.
   _expectDaanNote(
     tester,
@@ -516,7 +510,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Het veld van de dag met het label erboven.
-      expect(find.text('VELD (OPTIONEEL)'), findsNWidgets(2));
+      expect(find.text('ZAAL OF VELD (OPTIONEEL)'), findsNWidgets(2));
       final venue = tester.widget<TextField>(
         find.byKey(const ValueKey('signup-venue-2')),
       );
@@ -582,6 +576,10 @@ void main() {
       await _type(tester, const Key('signup-email'), 'sanne@ex');
       await tester.pumpAndSettle();
       const invalid = 'Vul een geldig e-mailadres in.';
+      // Not while you are still typing (B-023), only after leaving the field.
+      expect(find.text(invalid), findsNothing);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       _expectDaanNote(tester, invalid, error: true);
       final errorRect = tester.getRect(find.text(invalid));
       expect(
@@ -596,18 +594,11 @@ void main() {
           tester.getRect(_buttonFace(find.byKey(const Key('signup-next')))).top,
         ),
       );
-      // Geen rode rand in of om het veld; het veld houdt zijn focus.
+      // Geen rode rand in of om het veld.
       final field = tester.widget<TextField>(
         find.byKey(const Key('signup-email')),
       );
       expect(field.decoration!.errorText, isNull);
-      final editable = tester.widget<EditableText>(
-        find.descendant(
-          of: find.byKey(const Key('signup-email')),
-          matching: find.byType(EditableText),
-        ),
-      );
-      expect(editable.focusNode.hasFocus, isTrue);
 
       // Een fout van de server bij versturen: tussen de dag en de knop.
       http.on(_submit, 429, SignupFixtures.throttled());
@@ -639,7 +630,7 @@ void main() {
       );
     });
 
-    testWidgets('verstuurd: het codescherm met Daan, het adres crème', (
+    testWidgets('verstuurd: het codescherm met Daan, het adres als tekst', (
       tester,
     ) async {
       await _openHockey(tester);
@@ -656,13 +647,11 @@ void main() {
         'Het staat! Ik heb je een code van zes cijfers gemaild. Vul hem '
         'hieronder in, dan ben je binnen. Niets ontvangen? Kijk in je spam.',
       );
-      final email = _animated(
-        tester,
+      // Only text: with a border it looked like a field to fill in.
+      expect(
         _panelFace(find.byKey(const Key('signup-code-email'))),
+        findsNothing,
       );
-      expect(email.color, const Color(0xFFFFFEFA));
-      expect(email.boxShadow, isNull);
-      _expectInkBorder(email);
       _expectInkButton(
         tester,
         find.ancestor(
@@ -704,7 +693,7 @@ void main() {
       _expectField(tester, const Key('signup-other-club'), 'CLUBNAAM');
       _expectDaanNote(
         tester,
-        'Er komt nu geen omgeving. We nemen contact op zodra jouw sport '
+        'Er komt nu nog geen team in de app. We nemen contact op zodra jouw sport '
         'erbij komt.',
       );
       _expectInkButton(tester, find.byKey(const Key('signup-other-submit')));

@@ -5,6 +5,7 @@ import 'package:assistje/core/attribution/install_referrer.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
+import 'package:assistje/core/widgets/sticker_progress_bar.dart';
 import 'package:assistje/features/signup/application/pending_signup.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -136,7 +137,11 @@ Future<void> _clubTeamYou(WidgetTester tester) async {
 /// Hockey uit de link: club zelf intikken (subscherm), team, en tot op de
 /// stap "jij".
 Future<void> _hockeyToYou(WidgetTester tester) async {
-  await _tap(tester, find.byKey(const Key('signup-club-not-listed')));
+  // Still step 1: the bar stays where it was, it does not start again at zero.
+  await tester.tap(find.byKey(const Key('signup-club-not-listed')));
+  await tester.pump();
+  expect(tester.widgetList<StickerBar>(find.byType(StickerBar)).last.from, 1);
+  await tester.pumpAndSettle();
   await _type(tester, const Key('signup-club-name'), 'HC Proef');
   await _tap(tester, find.byKey(const Key('signup-club-done')));
   await _type(tester, const Key('signup-designation'), 'Heren 3');
@@ -251,7 +256,7 @@ void main() {
         'Sportpark De Breehoek',
       );
       await tester.pump();
-      expect(find.text('Maak mijn omgeving'), findsOneWidget);
+      expect(find.text('Maak mijn team aan'), findsOneWidget);
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
       // Meteen het codescherm, in de app, met het adres erbij.
@@ -394,6 +399,51 @@ void main() {
     expect(tester.testTextInput.hasAnyClients, isFalse);
   });
 
+  testWidgets('club zoeken mislukt: geen "niet gevonden" en geen nieuwe club, '
+      'wel opnieuw (B-013)', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      AppRoutes.signup,
+      until: find.byKey(const ValueKey('signup-sport-football')),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options())
+        ..routes[_clubs] = (request) => throw DioException.connectionError(
+          requestOptions: request.options,
+          reason: 'offline',
+        ),
+    );
+    await _tap(tester, find.byKey(const ValueKey('signup-sport-football')));
+    final search = find.byKey(const Key('signup-club-search'));
+    await tester.enterText(search, 'vogel');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Zoeken lukt nu niet. Controleer je internet.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('signup-club-none')), findsNothing);
+    expect(find.byKey(const Key('signup-club-not-listed')), findsNothing);
+
+    // Te veel verzoeken: niet de schuld van het internet.
+    http.on(_clubs, 429, SignupFixtures.throttled());
+    await _tap(tester, find.byKey(const Key('signup-club-retry')));
+    expect(find.textContaining('Controleer je internet'), findsNothing);
+    expect(find.textContaining('Wacht even'), findsOneWidget);
+
+    // Weer verbinding: dezelfde zoekterm, zonder opnieuw te typen.
+    http.on(_clubs, 200, SignupFixtures.clubs());
+    await _tap(tester, find.byKey(const Key('signup-club-retry')));
+    expect(find.byKey(const ValueKey('signup-club-412')), findsOneWidget);
+    expect(find.byKey(const Key('signup-club-failed')), findsNothing);
+    expect(find.byKey(const Key('signup-club-not-listed')), findsOneWidget);
+    expect(tester.widget<TextField>(search).controller!.text, 'vogel');
+    expect(
+      http.requestsTo(_clubs).last.options.uri.queryParameters,
+      containsPair('q', 'vogel'),
+    );
+  });
+
   testWidgets('sport uit de link: het zoekveld heeft focus na de overgang; '
       'naast een veld tikken sluit het toetsenbord', (tester) async {
     await _open(
@@ -446,8 +496,8 @@ void main() {
     await pumpUntilFound(tester, find.byKey(const Key('signup-club-none')));
     expect(
       find.text(
-        'Geen club gevonden voor “proef”. Typ de naam hieronder zelf, '
-        'dan maken we hem aan.',
+        'Geen club gevonden voor “proef”. Tik op ‘Mijn club staat er '
+        'niet tussen’, dan vul je hem zelf in.',
       ),
       findsOneWidget,
     );
@@ -483,7 +533,7 @@ void main() {
     await _agree(tester);
     await _tap(tester, find.byKey(const Key('signup-next')));
     expect(find.text('STAP 3 VAN 3'), findsOneWidget);
-    expect(find.text('Maak mijn omgeving'), findsOneWidget);
+    expect(find.text('Maak mijn team aan'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
     final body = http.requestsTo(_submit).single.body! as Map;
@@ -695,7 +745,7 @@ void main() {
 
       // Terug → loginscherm (uitgelogd), en de aanmelding is opgeruimd.
       await _tap(tester, find.byKey(const Key('signup-code-back')));
-      expect(_location(container), AppRoutes.login);
+      expect(_location(container), startsWith('${AppRoutes.login}?email='));
       expect(container.read(pendingSignupProvider), isNull);
     },
   );
@@ -722,10 +772,16 @@ void main() {
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
     expect(find.text('STAP 1 VAN 3'), findsOneWidget);
-    expect(find.text('Dit team staat er al'), findsOneWidget);
-    expect(find.text(SignupFixtures.duplicateMessage), findsOneWidget);
-    expect(find.byKey(const Key('signup-taken-login')), findsNothing);
+    // The same message and button as for a club from the list, with the name
+    // the trainer entered; the web address from the server is not shown.
+    expect(find.text('HC Proef Heren 3 staat er al'), findsOneWidget);
+    expect(find.textContaining('Heb je hem zelf aangemaakt?'), findsOneWidget);
+    expect(find.text(SignupFixtures.duplicateMessage), findsNothing);
+    expect(find.textContaining('assistje.nl'), findsNothing);
     expect(http.requestsTo(_submit), hasLength(1));
+
+    await _tap(tester, find.byKey(const Key('signup-taken-login')));
+    expect(find.byKey(const Key('login-email')), findsOneWidget);
   });
 
   testWidgets('429 bij versturen: eigen melding, blijft op de stap', (
@@ -1077,5 +1133,74 @@ void main() {
     expect(find.byKey(const Key('signup-to-app')), findsOneWidget);
     expect(http.requestsTo('GET /me').length, greaterThan(meCalls));
     expect(container.read(currentMembershipProvider), isNull);
+  });
+
+  group('ingelogd een tweede team (B-017)', () {
+    Future<(ProviderContainer, FakeHttpAdapter)> submit(
+      WidgetTester tester, {
+      required bool mine,
+    }) async {
+      final (container, http) = await _start(
+        tester,
+        token: '12|abc',
+        teams: [ApiFixtures.vogelsMembership()],
+        ready: find.byKey(const Key('glass-tab-bar')),
+        setup: (http) => http
+          ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
+          ..on('GET /teams/3/agenda', 200, ApiFixtures.emptyAgendaResponse())
+          ..on('GET /teams/31/agenda', 200, ApiFixtures.emptyAgendaResponse())
+          ..on(_submit, 202, SignupFixtures.sent()),
+      );
+      container.read(routerProvider).go(AppRoutes.signup);
+      await pumpUntilFound(tester, find.byKey(const Key('signup-club-search')));
+      await _hockeyToYou(tester);
+
+      // Name and address are prefilled, and the keyboard stays closed.
+      String text(String key) => _field(tester, Key(key)).controller!.text;
+      expect(text('signup-name'), 'Sam de Vries');
+      expect(text('signup-email'), 'sam@example.com');
+      expect(_focused(tester, const Key('signup-name')), isFalse);
+      await _agree(tester);
+      await _tap(tester, find.byKey(const Key('signup-next')));
+
+      if (mine) {
+        http.on(
+          'GET /me',
+          200,
+          ApiFixtures.meResponse(
+            teams: [ApiFixtures.vogelsMembership(), _newTeamMembership()],
+          ),
+        );
+      }
+      await tester.tap(find.byKey(const Key('signup-trainings-continue')));
+      return (container, http);
+    }
+
+    testWidgets('naam en e-mail ingevuld, daarna opent het nieuwe team', (
+      tester,
+    ) async {
+      final (container, http) = await submit(tester, mine: true);
+      await pumpUntil(
+        tester,
+        () => container.read(currentMembershipProvider)?.team.id == 31,
+      );
+      await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
+      expect(find.byKey(const ValueKey('signup-sent')), findsNothing);
+      expect(_location(container), isNot(AppRoutes.signup));
+      expect(
+        http.requestsTo(_submit).single.body,
+        allOf(
+          containsPair('name', 'Sam de Vries'),
+          containsPair('email', 'sam@example.com'),
+        ),
+      );
+    });
+
+    testWidgets('hoort het team bij een ander account, dan "staat klaar" en '
+        'blijf je in je eigen team', (tester) async {
+      final (container, _) = await submit(tester, mine: false);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('signup-sent')));
+      expect(container.read(currentMembershipProvider)?.team.id, 3);
+    });
   });
 }

@@ -103,9 +103,20 @@ abstract class Onboarding with _$Onboarding {
 
   int get left => steps.length - completed;
 
-  OnboardingStepState stateOf(int index) {
+  /// The step that stands out: the first open one. Once the team link is
+  /// [shared], that step only waits for the players, so adding the matches
+  /// goes first.
+  int focusIndex({required bool shared}) {
+    if (!shared || allDone || steps[currentIndex].key != 'team') {
+      return currentIndex;
+    }
+    final schedule = steps.indexWhere((s) => s.key == 'schedule' && !s.done);
+    return schedule == -1 ? currentIndex : schedule;
+  }
+
+  OnboardingStepState stateOf(int index, {required bool shared}) {
     if (steps[index].done) return OnboardingStepState.done;
-    return index == currentIndex
+    return index == focusIndex(shared: shared)
         ? OnboardingStepState.current
         : OnboardingStepState.upcoming;
   }

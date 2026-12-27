@@ -29,9 +29,10 @@ import 'widgets/onboarding_step_row.dart';
 import 'widgets/onboarding_ui.dart';
 
 /// "Aan de slag" (`Pages/Onboarding/Index` in de PWA): de checklist van een
-/// nog niet ingericht team, voor de trainer. Drie stappen (alleen de eerste
-/// open stap heeft een knop), de eerste wedstrijd met hoeveel spelers al
-/// reageerden, en "Naar de app" om af te ronden. Stap 1 deelt de teamlink
+/// nog niet ingericht team, voor de trainer. Drie stappen, elk met een knop
+/// (alleen die van de stap van nu valt op), en de eerste wedstrijd met hoeveel
+/// spelers al reageerden. "Later, naar de app" laat de stappen in de agenda
+/// staan; is alles gedaan, dan rondt "Naar de app" af. Stap 1 deelt de teamlink
 /// hier zelf (WhatsApp, kopiëren, QR), stap 2 koppelt het programma of laat
 /// het ons invoeren.
 ///
@@ -44,7 +45,7 @@ import 'widgets/onboarding_ui.dart';
 /// Opzet (ronde zonder bord, in de stijl van het bord Profiel): 18 van de kant,
 /// het team als kop (logo in een sticker, naam in Archivo Black), Daan zegt hoe
 /// ver jullie zijn (en onderaan eenmalig zijn vraag), sectiekoppen in cond 14 inkt,
-/// de stappen in één kaart met stippellijnen en "Overslaan" als witte
+/// de stappen in één kaart met stippellijnen en "Later" als witte
 /// stickerknop.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -218,14 +219,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     final match = onboarding.nextMatch;
     final steps = onboarding.steps;
+    // Counts until the first player joins.
+    final shared = ref.watch(teamLinkSharedProvider(teamId));
     final currentKey = onboarding.allDone
         ? null
-        : steps[onboarding.currentIndex].key;
+        : steps[onboarding.focusIndex(shared: shared)].key;
     // Daan zegt wat nu de bedoeling is; bij de laatste stap hoe ver jullie
     // zijn.
     final summary = switch (currentKey) {
       null => l10n.onboardingAllDone,
-      'team' => l10n.onboardingDaanTeam,
+      'team' => shared ? l10n.onboardingShared : l10n.onboardingDaanTeam,
       'schedule' => l10n.onboardingDaanSchedule,
       _ => l10n.onboardingStepsLeft(onboarding.left),
     };
@@ -257,22 +260,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             for (final (index, step) in steps.indexed)
               OnboardingStepRow(
                 step: step,
-                state: onboarding.stateOf(index),
+                state: onboarding.stateOf(index, shared: shared),
                 first: index == 0,
                 scheduleRequest: step.key == 'schedule'
                     ? onboarding.scheduleRequest
                     : ScheduleRequestState.none,
                 waiting: step.key == 'attendance' && match == null,
+                shared: step.key == 'team' && shared,
                 onOpen: () => _open(step.href),
                 action: switch (step.key) {
                   'team' => OnboardingInvite(
                     teamId: teamId,
+                    primary: currentKey == 'team' && !shared,
                     teamName: onboarding.team.name.isEmpty
                         ? membership.team.name
                         : onboarding.team.name,
                   ),
                   'schedule' => OnboardingSchedule(
                     membership: membership,
+                    primary: currentKey == 'schedule',
                     request: onboarding.scheduleRequest,
                     onChanged: () => _refresh(teamId),
                   ),
@@ -306,11 +312,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         )
       else
         SecondaryButton(
-          key: const ValueKey('onboarding-skip'),
-          label: l10n.onboardingSkip,
+          key: const ValueKey('onboarding-later'),
+          label: l10n.onboardingLater,
           expand: true,
-          loading: _completing,
-          onPressed: _completing ? null : () => _complete(teamId),
+          // Not finished: the steps stay on the agenda and under "Meer".
+          onPressed: () => context.go(AppRoutes.home),
         ),
     ];
   }
@@ -376,7 +382,7 @@ class _BoardTeamHeader extends StatelessWidget {
               Text(
                 name,
                 key: const ValueKey('onboarding-team-name'),
-                maxLines: 2,
+                maxLines: fitLines(context, 2),
                 overflow: TextOverflow.ellipsis,
                 style: DesignType.wide(fontSize: 22, height: 1.1, color: t.ink),
               ),
@@ -401,6 +407,7 @@ class _Caption extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 7),
       child: Semantics(
+        container: true,
         header: true,
         child: Text(
           text.toUpperCase(),

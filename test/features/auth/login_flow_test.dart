@@ -1,8 +1,10 @@
 import 'package:assistje/app.dart';
+import 'package:assistje/core/auth/auth_controller.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,14 +126,41 @@ void main() {
     expect(find.textContaining('Zit je nog niet in een team?'), findsOneWidget);
     expect(find.byKey(const Key('login-code-teamlink')), findsOneWidget);
     expect(find.byKey(const Key('login-code-resend')), findsOneWidget);
+    // Scrolled into view by itself, also on a small phone.
+    expect(find.byKey(const Key('login-code-signup')).hitTestable(), findsOne);
 
-    await tester.ensureVisible(find.byKey(const Key('login-code-signup')));
     await tester.tap(find.byKey(const Key('login-code-signup')));
     await tester.pumpAndSettle();
     expect(container.read(routerProvider).state.uri.path, AppRoutes.signup);
   });
 
-  testWidgets('foute code toont de 422-melding, slot de 429-melding', (
+  testWidgets('terug van het codescherm (ook Android-terug): je adres staat er '
+      'nog', (tester) async {
+    await launch(tester);
+    backend.http.on('POST /auth/request', 202, ApiFixtures.requestResponse());
+    await pumpUntilFound(tester, find.text('Log in bij je team'));
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'sam@exmaple.com',
+    );
+    await tester.tap(find.text('Stuur mij een code'));
+    await pumpUntilFound(tester, find.text('Vul je code in'));
+    await tester.pumpAndSettle();
+
+    // Nothing below it on the stack: without our own back, Android closes the
+    // app here.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('login-email')))
+          .controller!
+          .text,
+      'sam@exmaple.com',
+    );
+  });
+
+  testWidgets('foute code, code op slot, en te veel pogingen (B-012)', (
     tester,
   ) async {
     await launch(tester);
@@ -155,20 +184,45 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-code')), '000000');
     await pumpUntilFound(
       tester,
-      find.text('Deze code klopt niet of is verlopen.'),
+      find.text(
+        'Deze code klopt niet of is verlopen. Kijk nog eens, of vraag een nieuwe.',
+      ),
     );
     expect(backend.tokens.token, isNull);
 
+    // Tien pogingen in een kwartier: een nieuwe code helpt niet, wachten wel.
+    // Ook de algemene grens van de server (Engels, zonder veld) zegt dat.
+    const wait =
+        'Te veel pogingen. Wacht een kwartier en vraag dan een nieuwe code aan.';
+    for (final body in [
+      {
+        'message': 'Te veel pogingen. Probeer het over een kwartier opnieuw.',
+        'errors': {
+          'code': ['Te veel pogingen. Probeer het over een kwartier opnieuw.'],
+        },
+      },
+      {'message': 'Too Many Attempts.'},
+    ]) {
+      backend.http.on('POST /auth/exchange', 429, body);
+      await tester.enterText(find.byKey(const Key('login-code')), '111111');
+      await pumpUntilFound(tester, find.text(wait));
+    }
+
+    // Alleen deze code op slot: precies de melding van een foute code.
+    const locked =
+        'Te vaak een verkeerde code. Vraag een nieuwe inlogmail aan.';
     backend.http.on('POST /auth/exchange', 429, {
-      'message': 'Te veel pogingen.',
+      'message': locked,
       'errors': {
-        'code': ['Te veel pogingen.'],
+        'code': [locked],
       },
     });
-    await tester.enterText(find.byKey(const Key('login-code')), '111111');
+    await tester.enterText(find.byKey(const Key('login-code')), '222222');
     await pumpUntilFound(
       tester,
-      find.text('Te veel pogingen. Vraag een nieuwe code aan.'),
+      find.text(
+        'Deze code klopt niet of is verlopen. Kijk nog eens, of vraag een nieuwe.',
+      ),
     );
 
     // Nieuwe code aanvragen: pas na de zichtbare wachttijd.
@@ -181,6 +235,35 @@ void main() {
       find.text('Nieuwe code verstuurd. Kijk in je mail.'),
     );
     expect(backend.http.requestsTo('POST /auth/request'), hasLength(2));
+  });
+
+  testWidgets('geen verbinding bij de code: de code blijft staan en werkt '
+      'daarna gewoon', (tester) async {
+    final container = await launch(tester);
+    backend.http
+      ..on('POST /auth/request', 202, ApiFixtures.requestResponse())
+      ..on('GET /me', 200, ApiFixtures.meResponse())
+      ..routes['POST /auth/exchange'] = (request) => throw DioException(
+        requestOptions: request.options,
+        type: DioExceptionType.connectionError,
+      );
+    await pumpUntilFound(tester, find.text('Log in bij je team'));
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'sam@example.com',
+    );
+    await tester.tap(find.text('Stuur mij een code'));
+    final code = find.byKey(const Key('login-code'));
+    await pumpUntilFound(tester, code);
+    await tester.enterText(code, '042917');
+    await pumpUntilFound(tester, find.byKey(const Key('login-code-error')));
+    expect(tester.widget<TextField>(code).controller!.text, '042917');
+
+    backend.http.on('POST /auth/exchange', 200, ApiFixtures.exchangeResponse());
+    await tester.ensureVisible(find.text('Inloggen'));
+    await tester.tap(find.text('Inloggen'));
+    await pumpUntilFound(tester, find.byKey(const Key('glass-tab-bar')));
+    expect(container.read(authControllerProvider), AuthStatus.signedIn);
   });
 
   testWidgets('teamwissel verandert de kleur en blijft bewaard', (

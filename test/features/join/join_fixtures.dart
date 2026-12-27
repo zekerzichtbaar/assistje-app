@@ -26,11 +26,17 @@ abstract final class JoinFixtures {
     bool alreadyMember = false,
     List<Map<String, dynamic>>? players,
     int teamId = 3,
+    String? accountName,
+    bool ownNamePerTeam = false,
+    String? memberName,
   }) => {
     'data': {
       'team': team(id: teamId),
       'expires_at': '2026-11-09T20:15:00+01:00',
       'already_member': alreadyMember,
+      // An older server does not send this field.
+      'account_name': ?accountName,
+      if (ownNamePerTeam || memberName != null) 'member_name': memberName,
       'players':
           players ??
           [
@@ -43,10 +49,12 @@ abstract final class JoinFixtures {
   static Map<String, dynamic> tokenResponse({
     String token = '41|Zk2pQ',
     String name = 'Jeroen Bakker',
+    bool? alreadyMember,
   }) => {
     'data': {
       'token': token,
       'token_type': 'Bearer',
+      'already_member': ?alreadyMember,
       'user': {
         'id': 88,
         'name': name,
@@ -101,8 +109,9 @@ abstract final class JoinFixtures {
     },
   };
 
-  static Map<String, dynamic> inviteInfo() => {
-    'data': {'name': 'Sam de Vries', 'valid': true},
+  /// Zonder [teamName] het antwoord van een oudere server.
+  static Map<String, dynamic> inviteInfo({String? teamName}) => {
+    'data': {'name': 'Sam de Vries', 'team_name': ?teamName, 'valid': true},
   };
 
   static String get joinPath => '/join/$token';

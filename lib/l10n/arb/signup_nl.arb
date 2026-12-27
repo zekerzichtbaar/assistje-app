@@ -28,15 +28,15 @@
   "signupNetworkError": "Geen verbinding. Controleer je internet en probeer het opnieuw.",
   "signupThrottled": "Je hebt het al een paar keer geprobeerd. Wacht even en probeer het dan opnieuw.",
   "signupGenericError": "Er ging iets mis. Probeer het opnieuw.",
-  "signupFootnoteAddress": "Hiervan maken we het webadres van je omgeving, en dat ligt daarna vast.",
-  "signupFootnoteProgramme": "Laat je dit leeg, dan staat je omgeving er ook.",
+  "signupFootnoteAddress": "Zo zien je spelers het team straks.",
+  "signupFootnoteProgramme": "Laat je dit leeg, dan staat je team er ook.",
   "signupFootnoteLater": "Dit pas je later zelf aan.",
   "signupClubSearchHint": "Clubnaam of plaats",
   "signupClubSearchLabel": "Zoek je club",
   "@signupClubSearchLabel": {
     "description": "Label boven het zoekveld; de placeholder is signupClubSearchHint"
   },
-  "signupClubNone": "Geen club gevonden voor “{term}”. Typ de naam hieronder zelf, dan maken we hem aan.",
+  "signupClubNone": "Geen club gevonden voor “{term}”. Tik op ‘Mijn club staat er niet tussen’, dan vul je hem zelf in.",
   "@signupClubNone": {
     "placeholders": {
       "term": {
@@ -44,6 +44,7 @@
       }
     }
   },
+  "signupClubSearchFailed": "Zoeken lukt nu niet. Controleer je internet.",
   "signupClubMore": "{count, plural, =1{Nog 1 club. Typ verder om je club te vinden.} other{Nog {count} clubs. Typ verder om je club te vinden.}}",
   "@signupClubMore": {
     "placeholders": {
@@ -79,7 +80,6 @@
       }
     }
   },
-  "signupTakenFallbackTitle": "Dit team staat er al",
   "signupTakenSubtitle": "Heb je hem zelf aangemaakt? Log hieronder in met je e-mailadres, dan mailen we je een code. Anders: vraag de trainer om de teamlink uit de groepsapp, dan doe je mee in dezelfde agenda.",
   "signupTakenLogin": "Inloggen op {team}",
   "@signupTakenLogin": {
@@ -89,7 +89,7 @@
       }
     }
   },
-  "signupTakenCreate": "Toch een nieuwe omgeving maken",
+  "signupTakenCreate": "Toch een nieuw team maken",
   "signupTakenOther": "Ander team kiezen",
   "signupYouTitle": "Wie ben jij?",
   "signupNameLabel": "Je naam",
@@ -104,7 +104,7 @@
   "signupTermsLink": "Voorwaarden",
   "signupPrivacyLink": "Privacyverklaring",
   "signupTrainingsTitle": "Wanneer trainen jullie?",
-  "signupVenueLabel": "Veld (optioneel)",
+  "signupVenueLabel": "Zaal of veld (optioneel)",
   "signupTrainingBackwards": "Op {day} eindigt de training vóór hij begint.",
   "@signupTrainingBackwards": {
     "placeholders": {
@@ -143,7 +143,7 @@
   "signupDayFri": "vrijdag",
   "signupDaySat": "zaterdag",
   "signupDaySun": "zondag",
-  "signupSubmit": "Maak mijn omgeving",
+  "signupSubmit": "Maak mijn team aan",
   "signupProgrammeTitle": "Waar staat jullie programma?",
   "signupFeedLabel": "Link naar het programma",
   "signupOtherTitle": "Welke sport doen jullie?",
@@ -158,7 +158,7 @@
   "signupOtherSubtitleGeneric": "Laat weten wat jullie spelen, dan weten wij waar de vraag zit.",
   "signupOtherSportLabel": "Je sport",
   "signupOtherSubmit": "Laat het ons weten",
-  "signupOtherFootnote": "Er komt nu geen omgeving. We nemen contact op zodra jouw sport erbij komt.",
+  "signupOtherFootnote": "Er komt nu nog geen team in de app. We nemen contact op zodra jouw sport erbij komt.",
   "signupAnd": "en",
   "signupSentTitle": "{team} staat klaar",
   "@signupSentTitle": {
@@ -189,7 +189,7 @@
       }
     }
   },
-  "signupRequestedFootnote": "Op dit adres laten we weten wanneer jouw sport erbij komt. Er is nu nog geen omgeving voor je gemaakt.",
+  "signupRequestedFootnote": "Op dit adres laten we weten wanneer jouw sport erbij komt. Er is nu nog geen team voor je gemaakt.",
   "signupDaanClubManual": "Staat je club er niet bij? Geen punt, typ de naam gewoon voluit.",
   "signupDaanTrainings": "Ik zet alle trainingen van het seizoen alvast in de agenda. Scheelt jou een hoop getik.",
   "signupDaanProgramme": "Dan haal ik jullie wedstrijden er zelf bij.",
@@ -204,7 +204,7 @@
       }
     }
   },
-  "signupSentAddressCopy": "Kopieer het webadres",
+  "signupSentAddressCopy": "Webadres kopiëren",
   "signupSentAddressCopied": "Webadres gekopieerd",
   "signupTeamTitle": "Voor welk team ben jij trainer?",
   "signupDaanTeamStart": "Hoi, ik ben Daan! Kies je sport en club, en vul je team in. Dan zet ik alles voor je klaar.",

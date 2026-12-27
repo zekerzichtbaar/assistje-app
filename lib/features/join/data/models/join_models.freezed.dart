@@ -285,7 +285,13 @@ as int?,
 mixin _$JoinLink {
 
  Team get team; String? get expiresAt;/// De ingelogde gebruiker is al lid: meteen naar het team.
- bool get alreadyMember; List<JoinPlayer> get players;
+ bool get alreadyMember;/// Name of the logged-in account, if it can join with `POST
+/// /join/{token}/account`. `null` = logged out, not possible, or an older
+/// server: use the regular route.
+ String? get accountName; List<JoinPlayer> get players;/// Your name as a player of this team, when you are already in it.
+ String? get memberName;/// Whether an account can have its own name in this team. An older server
+/// does not send `member_name` and always uses the name of the account.
+@JsonKey(readValue: _hasMemberName, includeToJson: false) bool get ownNamePerTeam;
 /// Create a copy of JoinLink
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -298,16 +304,16 @@ $JoinLinkCopyWith<JoinLink> get copyWith => _$JoinLinkCopyWithImpl<JoinLink>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JoinLink&&(identical(other.team, team) || other.team == team)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.alreadyMember, alreadyMember) || other.alreadyMember == alreadyMember)&&const DeepCollectionEquality().equals(other.players, players));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JoinLink&&(identical(other.team, team) || other.team == team)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.alreadyMember, alreadyMember) || other.alreadyMember == alreadyMember)&&(identical(other.accountName, accountName) || other.accountName == accountName)&&const DeepCollectionEquality().equals(other.players, players)&&(identical(other.memberName, memberName) || other.memberName == memberName)&&(identical(other.ownNamePerTeam, ownNamePerTeam) || other.ownNamePerTeam == ownNamePerTeam));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,team,expiresAt,alreadyMember,const DeepCollectionEquality().hash(players));
+int get hashCode => Object.hash(runtimeType,team,expiresAt,alreadyMember,accountName,const DeepCollectionEquality().hash(players),memberName,ownNamePerTeam);
 
 @override
 String toString() {
-  return 'JoinLink(team: $team, expiresAt: $expiresAt, alreadyMember: $alreadyMember, players: $players)';
+  return 'JoinLink(team: $team, expiresAt: $expiresAt, alreadyMember: $alreadyMember, accountName: $accountName, players: $players, memberName: $memberName, ownNamePerTeam: $ownNamePerTeam)';
 }
 
 
@@ -318,7 +324,7 @@ abstract mixin class $JoinLinkCopyWith<$Res>  {
   factory $JoinLinkCopyWith(JoinLink value, $Res Function(JoinLink) _then) = _$JoinLinkCopyWithImpl;
 @useResult
 $Res call({
- Team team, String? expiresAt, bool alreadyMember, List<JoinPlayer> players
+ Team team, String? expiresAt, bool alreadyMember, String? accountName, List<JoinPlayer> players, String? memberName,@JsonKey(readValue: _hasMemberName, includeToJson: false) bool ownNamePerTeam
 });
 
 
@@ -335,13 +341,16 @@ class _$JoinLinkCopyWithImpl<$Res>
 
 /// Create a copy of JoinLink
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? team = null,Object? expiresAt = freezed,Object? alreadyMember = null,Object? players = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? team = null,Object? expiresAt = freezed,Object? alreadyMember = null,Object? accountName = freezed,Object? players = null,Object? memberName = freezed,Object? ownNamePerTeam = null,}) {
   return _then(_self.copyWith(
 team: null == team ? _self.team : team // ignore: cast_nullable_to_non_nullable
 as Team,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as String?,alreadyMember: null == alreadyMember ? _self.alreadyMember : alreadyMember // ignore: cast_nullable_to_non_nullable
-as bool,players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
-as List<JoinPlayer>,
+as bool,accountName: freezed == accountName ? _self.accountName : accountName // ignore: cast_nullable_to_non_nullable
+as String?,players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
+as List<JoinPlayer>,memberName: freezed == memberName ? _self.memberName : memberName // ignore: cast_nullable_to_non_nullable
+as String?,ownNamePerTeam: null == ownNamePerTeam ? _self.ownNamePerTeam : ownNamePerTeam // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of JoinLink
@@ -435,10 +444,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Team team,  String? expiresAt,  bool alreadyMember,  List<JoinPlayer> players)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Team team,  String? expiresAt,  bool alreadyMember,  String? accountName,  List<JoinPlayer> players,  String? memberName, @JsonKey(readValue: _hasMemberName, includeToJson: false)  bool ownNamePerTeam)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JoinLink() when $default != null:
-return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.players);case _:
+return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.accountName,_that.players,_that.memberName,_that.ownNamePerTeam);case _:
   return orElse();
 
 }
@@ -456,10 +465,10 @@ return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.players);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Team team,  String? expiresAt,  bool alreadyMember,  List<JoinPlayer> players)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Team team,  String? expiresAt,  bool alreadyMember,  String? accountName,  List<JoinPlayer> players,  String? memberName, @JsonKey(readValue: _hasMemberName, includeToJson: false)  bool ownNamePerTeam)  $default,) {final _that = this;
 switch (_that) {
 case _JoinLink():
-return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.players);case _:
+return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.accountName,_that.players,_that.memberName,_that.ownNamePerTeam);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -476,10 +485,10 @@ return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.players);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Team team,  String? expiresAt,  bool alreadyMember,  List<JoinPlayer> players)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Team team,  String? expiresAt,  bool alreadyMember,  String? accountName,  List<JoinPlayer> players,  String? memberName, @JsonKey(readValue: _hasMemberName, includeToJson: false)  bool ownNamePerTeam)?  $default,) {final _that = this;
 switch (_that) {
 case _JoinLink() when $default != null:
-return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.players);case _:
+return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.accountName,_that.players,_that.memberName,_that.ownNamePerTeam);case _:
   return null;
 
 }
@@ -491,13 +500,17 @@ return $default(_that.team,_that.expiresAt,_that.alreadyMember,_that.players);ca
 @JsonSerializable()
 
 class _JoinLink implements JoinLink {
-  const _JoinLink({required this.team, this.expiresAt, this.alreadyMember = false, final  List<JoinPlayer> players = const <JoinPlayer>[]}): _players = players;
+  const _JoinLink({required this.team, this.expiresAt, this.alreadyMember = false, this.accountName, final  List<JoinPlayer> players = const <JoinPlayer>[], this.memberName, @JsonKey(readValue: _hasMemberName, includeToJson: false) this.ownNamePerTeam = false}): _players = players;
   factory _JoinLink.fromJson(Map<String, dynamic> json) => _$JoinLinkFromJson(json);
 
 @override final  Team team;
 @override final  String? expiresAt;
 /// De ingelogde gebruiker is al lid: meteen naar het team.
 @override@JsonKey() final  bool alreadyMember;
+/// Name of the logged-in account, if it can join with `POST
+/// /join/{token}/account`. `null` = logged out, not possible, or an older
+/// server: use the regular route.
+@override final  String? accountName;
  final  List<JoinPlayer> _players;
 @override@JsonKey() List<JoinPlayer> get players {
   if (_players is EqualUnmodifiableListView) return _players;
@@ -505,6 +518,11 @@ class _JoinLink implements JoinLink {
   return EqualUnmodifiableListView(_players);
 }
 
+/// Your name as a player of this team, when you are already in it.
+@override final  String? memberName;
+/// Whether an account can have its own name in this team. An older server
+/// does not send `member_name` and always uses the name of the account.
+@override@JsonKey(readValue: _hasMemberName, includeToJson: false) final  bool ownNamePerTeam;
 
 /// Create a copy of JoinLink
 /// with the given fields replaced by the non-null parameter values.
@@ -519,16 +537,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _JoinLink&&(identical(other.team, team) || other.team == team)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.alreadyMember, alreadyMember) || other.alreadyMember == alreadyMember)&&const DeepCollectionEquality().equals(other._players, _players));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _JoinLink&&(identical(other.team, team) || other.team == team)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.alreadyMember, alreadyMember) || other.alreadyMember == alreadyMember)&&(identical(other.accountName, accountName) || other.accountName == accountName)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.memberName, memberName) || other.memberName == memberName)&&(identical(other.ownNamePerTeam, ownNamePerTeam) || other.ownNamePerTeam == ownNamePerTeam));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,team,expiresAt,alreadyMember,const DeepCollectionEquality().hash(_players));
+int get hashCode => Object.hash(runtimeType,team,expiresAt,alreadyMember,accountName,const DeepCollectionEquality().hash(_players),memberName,ownNamePerTeam);
 
 @override
 String toString() {
-  return 'JoinLink(team: $team, expiresAt: $expiresAt, alreadyMember: $alreadyMember, players: $players)';
+  return 'JoinLink(team: $team, expiresAt: $expiresAt, alreadyMember: $alreadyMember, accountName: $accountName, players: $players, memberName: $memberName, ownNamePerTeam: $ownNamePerTeam)';
 }
 
 
@@ -539,7 +557,7 @@ abstract mixin class _$JoinLinkCopyWith<$Res> implements $JoinLinkCopyWith<$Res>
   factory _$JoinLinkCopyWith(_JoinLink value, $Res Function(_JoinLink) _then) = __$JoinLinkCopyWithImpl;
 @override @useResult
 $Res call({
- Team team, String? expiresAt, bool alreadyMember, List<JoinPlayer> players
+ Team team, String? expiresAt, bool alreadyMember, String? accountName, List<JoinPlayer> players, String? memberName,@JsonKey(readValue: _hasMemberName, includeToJson: false) bool ownNamePerTeam
 });
 
 
@@ -556,13 +574,16 @@ class __$JoinLinkCopyWithImpl<$Res>
 
 /// Create a copy of JoinLink
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? team = null,Object? expiresAt = freezed,Object? alreadyMember = null,Object? players = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? team = null,Object? expiresAt = freezed,Object? alreadyMember = null,Object? accountName = freezed,Object? players = null,Object? memberName = freezed,Object? ownNamePerTeam = null,}) {
   return _then(_JoinLink(
 team: null == team ? _self.team : team // ignore: cast_nullable_to_non_nullable
 as Team,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as String?,alreadyMember: null == alreadyMember ? _self.alreadyMember : alreadyMember // ignore: cast_nullable_to_non_nullable
-as bool,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
-as List<JoinPlayer>,
+as bool,accountName: freezed == accountName ? _self.accountName : accountName // ignore: cast_nullable_to_non_nullable
+as String?,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
+as List<JoinPlayer>,memberName: freezed == memberName ? _self.memberName : memberName // ignore: cast_nullable_to_non_nullable
+as String?,ownNamePerTeam: null == ownNamePerTeam ? _self.ownNamePerTeam : ownNamePerTeam // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -881,7 +902,8 @@ $TeamCopyWith<$Res> get team {
 /// @nodoc
 mixin _$InviteInfo {
 
- String get name; bool get valid;
+ String get name; bool get valid;/// The team that invites you; `null` with an older server.
+ String? get teamName;
 /// Create a copy of InviteInfo
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -894,16 +916,16 @@ $InviteInfoCopyWith<InviteInfo> get copyWith => _$InviteInfoCopyWithImpl<InviteI
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InviteInfo&&(identical(other.name, name) || other.name == name)&&(identical(other.valid, valid) || other.valid == valid));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InviteInfo&&(identical(other.name, name) || other.name == name)&&(identical(other.valid, valid) || other.valid == valid)&&(identical(other.teamName, teamName) || other.teamName == teamName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,valid);
+int get hashCode => Object.hash(runtimeType,name,valid,teamName);
 
 @override
 String toString() {
-  return 'InviteInfo(name: $name, valid: $valid)';
+  return 'InviteInfo(name: $name, valid: $valid, teamName: $teamName)';
 }
 
 
@@ -914,7 +936,7 @@ abstract mixin class $InviteInfoCopyWith<$Res>  {
   factory $InviteInfoCopyWith(InviteInfo value, $Res Function(InviteInfo) _then) = _$InviteInfoCopyWithImpl;
 @useResult
 $Res call({
- String name, bool valid
+ String name, bool valid, String? teamName
 });
 
 
@@ -931,11 +953,12 @@ class _$InviteInfoCopyWithImpl<$Res>
 
 /// Create a copy of InviteInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? valid = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? valid = null,Object? teamName = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,valid: null == valid ? _self.valid : valid // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,teamName: freezed == teamName ? _self.teamName : teamName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -1020,10 +1043,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  bool valid)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  bool valid,  String? teamName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InviteInfo() when $default != null:
-return $default(_that.name,_that.valid);case _:
+return $default(_that.name,_that.valid,_that.teamName);case _:
   return orElse();
 
 }
@@ -1041,10 +1064,10 @@ return $default(_that.name,_that.valid);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  bool valid)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  bool valid,  String? teamName)  $default,) {final _that = this;
 switch (_that) {
 case _InviteInfo():
-return $default(_that.name,_that.valid);case _:
+return $default(_that.name,_that.valid,_that.teamName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1061,10 +1084,10 @@ return $default(_that.name,_that.valid);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  bool valid)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  bool valid,  String? teamName)?  $default,) {final _that = this;
 switch (_that) {
 case _InviteInfo() when $default != null:
-return $default(_that.name,_that.valid);case _:
+return $default(_that.name,_that.valid,_that.teamName);case _:
   return null;
 
 }
@@ -1076,11 +1099,13 @@ return $default(_that.name,_that.valid);case _:
 @JsonSerializable()
 
 class _InviteInfo implements InviteInfo {
-  const _InviteInfo({this.name = '', this.valid = true});
+  const _InviteInfo({this.name = '', this.valid = true, this.teamName});
   factory _InviteInfo.fromJson(Map<String, dynamic> json) => _$InviteInfoFromJson(json);
 
 @override@JsonKey() final  String name;
 @override@JsonKey() final  bool valid;
+/// The team that invites you; `null` with an older server.
+@override final  String? teamName;
 
 /// Create a copy of InviteInfo
 /// with the given fields replaced by the non-null parameter values.
@@ -1095,16 +1120,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InviteInfo&&(identical(other.name, name) || other.name == name)&&(identical(other.valid, valid) || other.valid == valid));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InviteInfo&&(identical(other.name, name) || other.name == name)&&(identical(other.valid, valid) || other.valid == valid)&&(identical(other.teamName, teamName) || other.teamName == teamName));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,valid);
+int get hashCode => Object.hash(runtimeType,name,valid,teamName);
 
 @override
 String toString() {
-  return 'InviteInfo(name: $name, valid: $valid)';
+  return 'InviteInfo(name: $name, valid: $valid, teamName: $teamName)';
 }
 
 
@@ -1115,7 +1140,7 @@ abstract mixin class _$InviteInfoCopyWith<$Res> implements $InviteInfoCopyWith<$
   factory _$InviteInfoCopyWith(_InviteInfo value, $Res Function(_InviteInfo) _then) = __$InviteInfoCopyWithImpl;
 @override @useResult
 $Res call({
- String name, bool valid
+ String name, bool valid, String? teamName
 });
 
 
@@ -1132,11 +1157,12 @@ class __$InviteInfoCopyWithImpl<$Res>
 
 /// Create a copy of InviteInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? valid = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? valid = null,Object? teamName = freezed,}) {
   return _then(_InviteInfo(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,valid: null == valid ? _self.valid : valid // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,teamName: freezed == teamName ? _self.teamName : teamName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

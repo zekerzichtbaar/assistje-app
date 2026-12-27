@@ -219,7 +219,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-code')), '000000');
     await pumpUntilFound(tester, find.byKey(const Key('login-code-error')));
 
-    expect(find.text('Deze code klopt niet of is verlopen.'), findsOneWidget);
+    expect(
+      find.textContaining('Deze code klopt niet of is verlopen.'),
+      findsOneWidget,
+    );
     expect(_codeField(tester).controller!.text, isEmpty);
     expect(_codeField(tester).focusNode!.hasFocus, isTrue);
     expect(app.container.read(authControllerProvider), AuthStatus.signedOut);
@@ -316,14 +319,15 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('login-code-help')));
     await tester.tap(find.byKey(const Key('login-code-help')));
     await tester.pumpAndSettle();
-    expect(find.text('Nieuwe code over 30 s'), findsOneWidget);
+    // The help scrolls into view first, meanwhile the clock may tick once.
+    expect(find.textContaining(RegExp('over (29|30) s')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('login-code-resend')));
     await tester.tap(find.byKey(const Key('login-code-resend')));
     await tester.pump();
     expect(app.backend.http.requestsTo('POST /auth/request'), isEmpty);
 
     await tester.pump(const Duration(seconds: 10));
-    expect(find.text('Nieuwe code over 20 s'), findsOneWidget);
+    expect(find.textContaining(RegExp('over (19|20) s')), findsOneWidget);
     await tester.pump(const Duration(seconds: 20));
     expect(find.text('Stuur een nieuwe code'), findsOneWidget);
 
@@ -373,7 +377,7 @@ void main() {
     await tester.tap(find.byKey(const Key('signup-code-back')));
     await pumpUntilFound(tester, find.byKey(const Key('login-email')));
 
-    expect(app.location, AppRoutes.login);
+    expect(app.location, startsWith('${AppRoutes.login}?email='));
     expect(app.container.read(pendingSignupProvider), isNull);
     expect(
       app.backend.prefs.containsKey(PendingSignupNotifier.storageKey),

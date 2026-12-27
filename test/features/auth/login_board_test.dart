@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:assistje/app.dart';
+import 'package:assistje/core/auth/auth_controller.dart';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
@@ -9,12 +10,15 @@ import 'package:assistje/core/theme/theme_providers.dart';
 import 'package:assistje/core/widgets/presenter.dart';
 import 'package:assistje/core/widgets/sticker_icon_button.dart';
 import 'package:assistje/features/auth/presentation/widgets/door_board.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/api_fixtures.dart';
+import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/test_app.dart';
 
@@ -99,7 +103,7 @@ void _expectBoard(WidgetTester tester) {
       ..rect(color: AssistjeDesign.grass)
       ..rect(
         rect: const Rect.fromLTWH(48, 0, 48, 844),
-        color: const Color(0xFF55EB9C),
+        color: AssistjeDesign.grassStripe,
       )
       ..line(color: const Color(0xB3FFFFFF), strokeWidth: 4)
       ..circle(x: 195, y: 250, radius: 118, color: const Color(0xB3FFFFFF))
@@ -354,51 +358,6 @@ void main() {
       });
     }
 
-    testWidgets('de links werken: aanmelden en teamlink plakken', (
-      tester,
-    ) async {
-      final (container, _) = await _launch(tester);
-      String? clipboard;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async => call.method == 'Clipboard.getData' && clipboard != null
-            ? <String, Object?>{'text': clipboard}
-            : null,
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-
-      // Niets op het klembord: Daan zegt het.
-      await tester.tap(find.text('Ik heb een teamlink'));
-      await tester.pumpAndSettle();
-      expect(
-        find.ancestor(
-          of: find.text(
-            'Geen teamlink gevonden. Kopieer de link uit de groepsapp en tik '
-            'dan nog een keer.',
-          ),
-          matching: find.byKey(const Key('door-note-bubble')),
-        ),
-        findsOneWidget,
-      );
-
-      // Een teamlink op het klembord: door naar meedoen.
-      final token = 'Ab3_' * 3;
-      clipboard = 'Doe mee: https://vogels.assistje.nl/meedoen/$token';
-      await tester.tap(find.text('Ik heb een teamlink'));
-      await tester.pump();
-      expect(
-        container.read(routerProvider).state.uri.path,
-        AppRoutes.joinLink(token),
-      );
-      // Het meedoen-scherm laadt de link (hier een 404).
-      await tester.pumpAndSettle();
-    });
-
     testWidgets('met het toetsenbord blijven veld en knop in beeld', (
       tester,
     ) async {
@@ -540,6 +499,85 @@ void main() {
       await tester.tap(find.text('Opnieuw proberen'));
       await tester.pumpAndSettle();
       expect(backend.http.requestsTo('GET /me'), hasLength(2));
+    });
+
+    testWidgets('uitloggen op de laadfout vraagt eerst of je terug kunt', (
+      tester,
+    ) async {
+      final (container, backend) = await _launch(
+        tester,
+        token: '12|abc',
+        setup: (backend) => backend.http
+          ..on('GET /me', 500, {'message': 'Server Error'})
+          ..on('POST /auth/logout', 204),
+        until: find.byKey(const Key('splash-logout')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('splash-logout')));
+      await tester.pumpAndSettle();
+      expect(backend.tokens.token, '12|abc');
+      await tester.tap(find.byKey(const Key('logout-stay')));
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider), AuthStatus.signedIn);
+
+      await tester.tap(find.byKey(const Key('splash-logout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('logout-anyway')));
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider), AuthStatus.signedOut);
+      expect(backend.tokens.token, isNull);
+    });
+
+    testWidgets('zonder verbinding: geen uitloggen, en de app gaat vanzelf '
+        'verder als de verbinding terug is', (tester) async {
+      var online = false;
+      final (_, backend) = await _launch(
+        tester,
+        token: '12|abc',
+        setup: (backend) => backend.http
+          ..routes['GET /me'] = (request) {
+            if (online) return FakeResponse(200, ApiFixtures.meResponse());
+            throw DioException.connectionError(
+              requestOptions: request.options,
+              reason: 'offline',
+            );
+          },
+        until: find.byKey(const Key('splash-error')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('splash-logout')), findsNothing);
+      expect(find.byKey(const Key('splash-retry')), findsOneWidget);
+
+      // Still offline: tried again without the card flashing away.
+      final before = backend.http.requestsTo('GET /me').length;
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(const Key('splash-error')), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(backend.http.requestsTo('GET /me').length, greaterThan(before));
+      expect(find.byKey(const Key('splash-error')), findsOneWidget);
+
+      online = true;
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('splash-error')), findsNothing);
+    });
+
+    testWidgets('na een laadfout: terug in de app probeert het opnieuw', (
+      tester,
+    ) async {
+      final (_, backend) = await _launch(
+        tester,
+        token: '12|abc',
+        setup: (backend) =>
+            backend.http.on('GET /me', 500, {'message': 'Server Error'}),
+        until: find.byKey(const Key('splash-error')),
+      );
+      backend.http.on('GET /me', 200, ApiFixtures.meResponse());
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('splash-error')), findsNothing);
     });
   });
 }

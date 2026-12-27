@@ -268,13 +268,10 @@ class _SignupOtherSportState extends ConsumerState<SignupOtherSport> {
             enableSuggestions: false,
             textInputAction: TextInputAction.done,
             maxLength: 255,
-            error:
-                _field('email') ??
-                (emailText.contains('@') &&
-                        emailText.length > 5 &&
-                        !signupEmailPattern.hasMatch(emailText)
-                    ? l10n.signupEmailInvalid
-                    : null),
+            error: _field('email'),
+            invalid: emailText.isEmpty || signupEmailPattern.hasMatch(emailText)
+                ? null
+                : l10n.signupEmailInvalid,
             onChanged: (_) => _changed('email'),
             onSubmitted: (_) {
               if (_ready) {

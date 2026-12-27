@@ -94,11 +94,12 @@ Future<(ProviderContainer, FakeHttpAdapter)> _openJoin(
   double top = 47,
   double bottom = 34,
   double textScale = 1,
+  Finder? until,
   void Function(FakeHttpAdapter http)? setup,
 }) => _open(
   tester,
   location: AppRoutes.joinLink(JoinFixtures.token),
-  until: find.byKey(const Key('join-role-spectator')),
+  until: until ?? find.byKey(const Key('join-role-spectator')),
   dark: dark,
   size: size,
   top: top,
@@ -358,7 +359,7 @@ void main() {
       expect(find.text('Ben jij Jeroen Bakker?'), findsOneWidget);
       _expectDaanNote(
         tester,
-        'Dan neem ik je plek in het team over, met rugnummer 7.',
+        'Dan krijg jij deze plek in het team, met rugnummer 7.',
       );
       _expectInkButton(tester, find.byKey(const Key('join-claim-yes')));
       _expectLink(tester, find.byKey(const Key('join-claim-no')));
@@ -471,14 +472,14 @@ void main() {
       await _tap(tester, find.byKey(const Key('join-submit')));
 
       expect(find.text('Wat is de code uit je mail?'), findsOneWidget);
-      final face = find.descendant(
-        of: find.byKey(const Key('join-sent-email')),
-        matching: find.byKey(const Key('join-panel-face')),
+      // Only text: with a border it looked like a field to fill in.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('join-sent-email')),
+          matching: find.byKey(const Key('join-panel-face')),
+        ),
+        findsNothing,
       );
-      final deco = _animated(tester, face);
-      expect(deco.color, const Color(0xFFFFFEFA));
-      expect(deco.boxShadow, isNull);
-      _expectInkBorder(deco);
       expect(find.byKey(const Key('join-code-login')), findsNothing);
       expect(find.byKey(const Key('login-code')), findsOneWidget);
       _expectDaanNote(
@@ -500,12 +501,12 @@ void main() {
         setup: (http) => http.on(_show, 410, JoinFixtures.expired()),
       );
       _expectDoor(tester);
-      expect(find.text('Deze teamlink werkt niet meer'), findsOneWidget);
+      expect(find.text('Deze teamlink werkt niet'), findsOneWidget);
       _expectDaanNote(tester, JoinFixtures.expiredMessage);
       _expectInkButton(
         tester,
         find.ancestor(
-          of: find.text('Naar de app'),
+          of: find.text('Naar inloggen'),
           matching: find.byType(DoorBoardButton),
         ),
       );
@@ -607,6 +608,58 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('join-skip')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('SE met grote tekst ($scale×): "met dit account" en "ben jij '
+          '…?" na de code', (tester) async {
+        await _openJoin(
+          tester,
+          size: const Size(375, 667),
+          top: 20,
+          bottom: 0,
+          textScale: scale,
+          setup: (http) => http
+            ..on(
+              _show,
+              200,
+              JoinFixtures.link(accountName: 'Sam van den Broek-Hendriksen'),
+            )
+            ..on(
+              '$_join/code',
+              200,
+              JoinFixtures.tokenResponse(
+                name: 'Bas van den Broek-Hendriksen',
+                alreadyMember: true,
+              ),
+            ),
+          until: find.byKey(const Key('join-account-no')),
+        );
+        final handle = tester.ensureSemantics();
+        Future<void> check(String key) async {
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getRect(find.byKey(Key(key))).bottom,
+            lessThanOrEqualTo(667),
+          );
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        }
+
+        await check('join-account-no');
+        await _tap(tester, find.byKey(const Key('join-account-no')));
+        await _toEmail(tester);
+        await tester.enterText(
+          find.byKey(const Key('join-email')),
+          'jeroen@example.com',
+        );
+        await _tap(tester, find.byKey(const Key('join-submit')));
+        await tester.enterText(find.byKey(const Key('login-code')), '042917');
+        await pumpUntilFound(tester, find.byKey(const Key('join-member-no')));
+        await check('join-member-no');
+        handle.dispose();
       });
     }
   });

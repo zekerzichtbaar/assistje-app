@@ -27,7 +27,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
   String? _error;
 
   /// Ongeldig gebleken bij het accepteren (`404`/`410`).
-  String? _invalid;
+  bool _invalid = false;
 
   void _goHome() => context.go(AppRoutes.home);
 
@@ -43,14 +43,13 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
+        _busy = false;
         if (isInvalidLinkError(error)) {
-          _invalid = joinErrorText(l10n, error);
+          _invalid = true;
         } else {
           _error = joinErrorText(l10n, error);
         }
       });
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -62,19 +61,17 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
       key: const ValueKey('invite-screen'),
       child: JoinBoard(
         onClose: _goHome,
-        card: _invalid != null
-            ? _expired(l10n, _invalid!)
+        card: _invalid
+            ? _expired(l10n)
             : switch (invite) {
                 AsyncData(:final value) =>
-                  value.valid
-                      ? _welcome(l10n, value)
-                      : _expired(l10n, l10n.inviteInvalidFallback),
+                  value.valid ? _welcome(l10n, value) : _expired(l10n),
                 AsyncError(:final error) when isInvalidLinkError(error) =>
-                  _expired(l10n, joinErrorText(l10n, error)),
+                  _expired(l10n),
                 AsyncError(:final error) => JoinBoardMessage(
                   key: const ValueKey('invite-load-error'),
-                  title: l10n.inviteInvalidTitle,
-                  message: joinErrorText(l10n, error),
+                  title: l10n.joinLoadErrorTitle,
+                  message: joinLoadErrorText(l10n, error),
                   actionLabel: l10n.joinRetry,
                   onAction: () =>
                       ref.invalidate(inviteInfoProvider(widget.token)),
@@ -85,11 +82,12 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     );
   }
 
-  /// De app biedt dan het gewone inloggen met een code aan.
-  Widget _expired(AppLocalizations l10n, String message) => JoinBoardMessage(
+  /// De app biedt dan het gewone inloggen met een code aan. Niet de zin van de
+  /// server: die gaat over het webscherm ("vraag hieronder een inlog-link aan").
+  Widget _expired(AppLocalizations l10n) => JoinBoardMessage(
     key: const ValueKey('invite-invalid'),
     title: l10n.inviteInvalidTitle,
-    message: message,
+    message: l10n.inviteInvalidFallback,
     actionLabel: l10n.inviteToLogin,
     onAction: () => context.go(AppRoutes.login),
   );
@@ -104,7 +102,12 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
               ? l10n.inviteHelloAnonymous
               : l10n.inviteHello(invite.name),
         ),
-        DoorBoardNote(text: l10n.inviteSubtitle),
+        DoorBoardNote(
+          text: switch (invite.teamName) {
+            final team? when team.isNotEmpty => l10n.inviteSubtitleTeam(team),
+            _ => l10n.inviteSubtitle,
+          },
+        ),
         // Daan zegt wat er mis is, zonder rood vlak (regel 6).
         if (error != null) DoorBoardNote(text: error, error: true),
         DoorBoardButton(

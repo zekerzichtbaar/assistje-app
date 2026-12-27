@@ -83,6 +83,8 @@ void main() {
         lessThan(tester.getTopLeft(_key('agenda-tabs')).dy),
       );
       expect(http.requestsTo(_show), hasLength(1));
+      // The label sits on the button itself, not on a node beside it.
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     });
 
     testWidgets('volgende actie volgt de checklist: programma laten invoeren', (
@@ -124,8 +126,17 @@ void main() {
       expect(_key('onboarding-steps'), findsOneWidget);
     });
 
-    testWidgets('na afronden in "Aan de slag" is de kaart weg', (tester) async {
+    testWidgets('the cross asks first, then the steps are gone (B-014)', (
+      tester,
+    ) async {
       final (container, http) = await _start(tester);
+      final handle = tester.ensureSemantics();
+      expect(
+        find.semantics.byPredicate((n) => n.tooltip == 'Stappen weghalen'),
+        findsOne,
+      );
+      expect(find.semantics.byLabel(RegExp('^Nog 1 stap. Volgende')), findsOne);
+      handle.dispose();
       http.on(_complete, 200, OnboardingFixtures.completed());
       // Na afronden meldt `/me` de onboarding niet meer open.
       http.on(
@@ -134,18 +145,69 @@ void main() {
         ApiFixtures.meResponse(teams: [_membership(open: false)]),
       );
 
-      await tester.tap(_key('onboarding-progress-title'));
-      await pumpUntilFound(tester, _key('onboarding-screen'));
+      // "Annuleren" changes nothing.
+      await tester.tap(_key('onboarding-progress-dismiss'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(_key('onboarding-skip'));
+      expect(_location(container), AppRoutes.agenda);
+      expect(find.textContaining('De teamlink vind je'), findsOneWidget);
+      await tester.tap(_key('onboarding-dismiss-cancel'));
       await tester.pumpAndSettle();
-      await tester.tap(_key('onboarding-skip'));
-      await pumpUntilFound(tester, _key('agenda-tabs'));
+      expect(http.requestsTo(_complete), isEmpty);
+      expect(_key('onboarding-progress-card'), findsOneWidget);
+
+      await tester.tap(_key('onboarding-progress-dismiss'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('onboarding-dismiss-confirm'));
       await tester.pumpAndSettle();
 
       expect(http.requestsTo(_complete), hasLength(1));
       expect(_location(container), AppRoutes.agenda);
       expect(_key('onboarding-progress-card'), findsNothing);
+    });
+
+    testWidgets('clearing the steps fails: a message, and the card stays', (
+      tester,
+    ) async {
+      final (_, http) = await _start(tester);
+      http.on(_complete, 500, const {});
+
+      await tester.tap(_key('onboarding-progress-dismiss'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('onboarding-dismiss-confirm'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Weghalen mislukt'), findsOneWidget);
+      expect(_key('onboarding-progress-card'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('link shared: the card names what is next, not sharing again', (
+      tester,
+    ) async {
+      final (container, http) = await _start(
+        tester,
+        checklist: OnboardingFixtures.checklist(
+          teamDone: false,
+          scheduleDone: false,
+        ),
+      );
+      await container.read(teamLinkSharedProvider(3).notifier).set(true);
+      await tester.pumpAndSettle();
+      expect(
+        _text(tester, 'onboarding-progress-next'),
+        'Volgende: zet de wedstrijden in de agenda',
+      );
+
+      http.on(_show, 200, OnboardingFixtures.checklist(teamDone: false));
+      unawaited(
+        container.read(onboardingControllerProvider(3).notifier).refresh(),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        _text(tester, 'onboarding-progress-next'),
+        'Link gedeeld. Nu wachten op je spelers.',
+      );
     });
 
     testWidgets('alle stappen gedaan: geen kaart', (tester) async {

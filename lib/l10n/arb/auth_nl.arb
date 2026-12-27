@@ -17,12 +17,12 @@
   "loginEmailHint": "naam@voorbeeld.nl",
   "loginEmailInvalid": "Vul een geldig e-mailadres in.",
   "loginSendCode": "Stuur mij een code",
-  "loginRequestThrottled": "Je hebt al een paar keer een code aangevraagd. Probeer het over een minuut opnieuw.",
+  "loginRequestThrottled": "Te veel pogingen. Probeer het later opnieuw, of gebruik de link uit de laatste mail.",
   "@loginRequestThrottled": {
     "description": "429 bij het aanvragen van een inlogmail"
   },
   "loginCodeHeadline": "Vul je code in",
-  "loginCodeIntro": "Ik heb een code van zes cijfers gemaild naar {email}.",
+  "loginCodeIntro": "Als ik {email} ken, staat er zo een code in je mail.",
   "@loginCodeIntro": {
     "description": "Uitleg op het codescherm",
     "placeholders": {
@@ -34,13 +34,13 @@
   },
   "loginCodeLabel": "Inlogcode",
   "loginCodeSubmit": "Inloggen",
-  "loginCodeInvalid": "Deze code klopt niet of is verlopen.",
+  "loginCodeInvalid": "Deze code klopt niet of is verlopen. Kijk nog eens, of vraag een nieuwe.",
   "@loginCodeInvalid": {
-    "description": "422 bij het inwisselen van de code"
+    "description": "422 bij het inwisselen van de code, en 429 als alleen deze code op slot zit"
   },
-  "loginCodeLocked": "Te veel pogingen. Vraag een nieuwe code aan.",
+  "loginCodeLocked": "Te veel pogingen. Wacht een kwartier en vraag dan een nieuwe code aan.",
   "@loginCodeLocked": {
-    "description": "429 bij het inwisselen van de code (op slot)"
+    "description": "429 bij het inwisselen van de code (te veel pogingen)"
   },
   "loginCodeResend": "Stuur een nieuwe code",
   "loginCodeResent": "Nieuwe code verstuurd. Kijk in je mail.",
@@ -58,7 +58,6 @@
   "loginCodeOpenMailFailed": "Je mail-app ging niet open. Open hem even zelf.",
   "loginCodeOtherEmail": "Ander e-mailadres",
   "loginTeamLink": "Ik heb een teamlink",
-  "loginTeamLinkMissing": "Geen teamlink gevonden. Kopieer de link uit de groepsapp en tik dan nog een keer.",
   "loginCodeNoAccount": "Kijk ook even in je spam. Zit je nog niet in een team? Dan krijg je geen code. Vraag je trainer om de teamlink, of maak zelf een team aan.",
   "@loginCodeNoAccount": {
     "description": "Daan onder het codescherm: voor een onbekend adres stuurt de server geen code"

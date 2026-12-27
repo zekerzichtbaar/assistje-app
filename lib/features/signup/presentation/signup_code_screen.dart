@@ -74,8 +74,10 @@ class _SignupCodeScreenState extends ConsumerState<SignupCodeScreen> {
 
   void _leave() {
     _forgetTarget(ref.read(deepLinkHandlerProvider));
+    // The team is there: one tap on login sends a new code to this address.
+    final email = ref.read(pendingSignupProvider)?.email;
     unawaited(ref.read(pendingSignupProvider.notifier).clear());
-    context.goNamed(AppRoutes.loginName);
+    context.goNamed(AppRoutes.loginName, queryParameters: {'email': ?email});
   }
 
   /// De wachttijd voor "Stuur een nieuwe code" loopt vanaf het versturen
@@ -95,6 +97,7 @@ class _SignupCodeScreenState extends ConsumerState<SignupCodeScreen> {
     _pending = pending;
 
     return DoorBoardScaffold(
+      onBack: _leave,
       leading: StickerIconButton(
         tapKey: const Key('signup-code-back'),
         label: l10n.shellBack,

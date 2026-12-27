@@ -7,8 +7,9 @@ import '../../../core/auth/device_name.dart';
 import 'models/join_models.dart';
 
 /// De publieke "kom in een team"-endpoints (vogels3
-/// `docs/api/v1/join.md` en `docs/api/v1/invites.md`). Geen token nodig;
-/// een meegestuurd token wordt wel gelezen (`already_member`, `409`).
+/// `docs/api/v1/join.md` en `docs/api/v1/invites.md`). Geen token nodig
+/// (behalve [joinWithAccount]); een meegestuurd token wordt wel gelezen
+/// (`already_member`, `account_name`, `409`).
 ///
 /// Ongeldige link: `404` (`NotFoundException`) of `410`
 /// (`UnknownApiException`, `statusCode` 410), beide met de webzin in
@@ -34,12 +35,17 @@ class JoinRepository {
   /// `POST /join/{token}`. Met [playerId] claimt de gebruiker die naam uit
   /// de selectie (`claim_confirmed` gaat dan mee: het scherm vroeg "ben jij
   /// …?"). Een leeg [email] gaat als `null`.
+  ///
+  /// With [nameConfirmed] `false` the server first checks whether someone with
+  /// that name is in the team already: `422` with `errors.name_confirmed`, and
+  /// nothing happened. `true` goes ahead anyway; `null` does not check.
   Future<JoinOutcome> join(
     String token, {
     required JoinRole role,
     int? playerId,
     String? name,
     String? email,
+    bool? nameConfirmed,
   }) async {
     final claim = role == JoinRole.player ? playerId : null;
     final trimmedName = name?.trim();
@@ -54,6 +60,7 @@ class JoinRepository {
         'email': trimmedEmail == null || trimmedEmail.isEmpty
             ? null
             : trimmedEmail,
+        'name_confirmed': ?_nameCheck(role, claim, nameConfirmed),
         'device_name': _deviceName,
       },
     );
@@ -63,6 +70,33 @@ class JoinRepository {
     }
     return JoinSignedIn(AuthRepository.tokenFrom(body));
   }
+
+  /// `POST /join/{token}/account`: join with the logged-in account. Only the
+  /// token says who that is. [name] is only for this team; the name of the
+  /// account stays. Already a member: `409`.
+  Future<void> joinWithAccount(
+    String token, {
+    required JoinRole role,
+    int? playerId,
+    String? name,
+    bool? nameConfirmed,
+  }) async {
+    final claim = role == JoinRole.player ? playerId : null;
+    await _api.post(
+      '${_join(token)}/account',
+      data: {
+        'role': role.name,
+        'player_id': claim,
+        'claim_confirmed': claim != null,
+        if (claim == null) 'name': ?name?.trim(),
+        'name_confirmed': ?_nameCheck(role, claim, nameConfirmed),
+      },
+    );
+  }
+
+  /// Only a player who is not on the list yet can have a double name.
+  static bool? _nameCheck(JoinRole role, int? playerId, bool? confirmed) =>
+      role == JoinRole.player && playerId == null ? confirmed : null;
 
   /// `GET /join/{token}/confirm/{login}`; [query] is de query uit de
   /// maillink (`role`, `player`, `name`), ongewijzigd.
@@ -81,13 +115,13 @@ class JoinRepository {
 
   /// `POST /join/{token}/confirm/{login}` → het nieuwe Sanctum-token.
   /// Ongeldige link: `422` met `errors.login`.
-  Future<String> confirm(
+  Future<JoinTokenResult> confirm(
     String token,
     String login, {
     required String role,
     int? playerId,
     String? name,
-  }) async => AuthRepository.tokenFrom(
+  }) async => _tokenResult(
     await _api.post(
       _confirm(token, login),
       data: {
@@ -104,7 +138,7 @@ class JoinRepository {
   /// de link; de keuze ([role], [playerId], [name]) is dezelfde als bij de
   /// `202`. Foute of verlopen code: `422` met `errors.code`; te vaak fout:
   /// `429`.
-  Future<String> joinWithCode(
+  Future<JoinTokenResult> joinWithCode(
     String token, {
     required String email,
     required String code,
@@ -113,20 +147,29 @@ class JoinRepository {
     String? name,
   }) async {
     final trimmedName = name?.trim();
-    return AuthRepository.tokenFrom(
-      await _api.post(
-        '${_join(token)}/code',
-        data: {
-          'email': email.trim(),
-          'code': code,
-          'role': role.name,
-          'player_id': role == JoinRole.player ? playerId : null,
-          'name': trimmedName == null || trimmedName.isEmpty
-              ? null
-              : trimmedName,
-          'device_name': _deviceName,
-        },
-      ),
+    final body = await _api.post(
+      '${_join(token)}/code',
+      data: {
+        'email': email.trim(),
+        'code': code,
+        'role': role.name,
+        'player_id': role == JoinRole.player ? playerId : null,
+        'name': trimmedName == null || trimmedName.isEmpty ? null : trimmedName,
+        'device_name': _deviceName,
+      },
+    );
+    return _tokenResult(body);
+  }
+
+  static JoinTokenResult _tokenResult(Map<String, dynamic> body) {
+    final accessToken = AuthRepository.tokenFrom(body);
+    final data = _data(body);
+    final user = data['user'] as Map<String, dynamic>;
+    return (
+      token: accessToken,
+      memberName: data['already_member'] == true
+          ? '${data['member_name'] ?? user['name'] ?? ''}'
+          : null,
     );
   }
 

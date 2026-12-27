@@ -13,6 +13,7 @@ import '../../../player_management/application/teamlink_controller.dart';
 import '../../../player_management/data/models/player_management_models.dart';
 import '../../../player_management/presentation/widgets/pm_ui.dart';
 import '../../../teamlink/presentation/widgets/teamlink_qr_sheet.dart';
+import '../../application/onboarding_controller.dart';
 import 'intro_notifications.dart';
 
 /// Stap 1 van "Aan de slag" (de `team`-stap): het team uitnodigen met de
@@ -30,10 +31,14 @@ class OnboardingInvite extends ConsumerStatefulWidget {
     super.key,
     required this.teamId,
     required this.teamName,
+    this.primary = true,
   });
 
   final int teamId;
   final String teamName;
+
+  /// Is this the step to do now? Otherwise its button does not stand out.
+  final bool primary;
 
   @override
   ConsumerState<OnboardingInvite> createState() => _OnboardingInviteState();
@@ -72,8 +77,9 @@ class _OnboardingInviteState extends ConsumerState<OnboardingInvite> {
     final origin = box == null || !box.hasSize
         ? null
         : box.localToGlobal(Offset.zero) & box.size;
+    final bool shared;
     try {
-      await ref
+      shared = await ref
           .read(shareServiceProvider)
           .share(
             message,
@@ -84,6 +90,9 @@ class _OnboardingInviteState extends ConsumerState<OnboardingInvite> {
       if (mounted) showPmError(context, l10n.pmActionFailed, error);
       return;
     }
+    // Closed without choosing: nothing was shared.
+    if (!shared || !mounted) return;
+    await ref.read(teamLinkSharedProvider(widget.teamId).notifier).set(true);
     await _offerPush();
   }
 
@@ -174,6 +183,8 @@ class _OnboardingInviteState extends ConsumerState<OnboardingInvite> {
     }
 
     final message = l10n.pmTlInviteMessage(widget.teamName, link.url);
+    const shareIcon = PhosphorIcon(PhosphorIconsBold.shareNetwork, size: 20);
+    const buttonKey = ValueKey('onboarding-invite-share');
     return Column(
       key: const ValueKey('onboarding-invite-active'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,16 +193,21 @@ class _OnboardingInviteState extends ConsumerState<OnboardingInvite> {
         KeyedSubtree(
           key: _shareKey,
           child: _tall(
-            PrimaryButton(
-              key: const ValueKey('onboarding-invite-share'),
-              label: l10n.onboardingInviteShare,
-              expand: true,
-              icon: const PhosphorIcon(
-                PhosphorIconsBold.whatsappLogo,
-                size: 20,
-              ),
-              onPressed: () => _share(message),
-            ),
+            widget.primary
+                ? PrimaryButton(
+                    key: buttonKey,
+                    label: l10n.onboardingInviteShare,
+                    expand: true,
+                    icon: shareIcon,
+                    onPressed: () => _share(message),
+                  )
+                : SecondaryButton(
+                    key: buttonKey,
+                    label: l10n.onboardingInviteShare,
+                    expand: true,
+                    icon: shareIcon,
+                    onPressed: () => _share(message),
+                  ),
           ),
         ),
         const SizedBox(height: 10),

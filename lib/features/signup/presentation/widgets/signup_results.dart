@@ -15,8 +15,9 @@ import '../../../player_management/application/share_service.dart';
 import '../../data/models/signup_models.dart';
 import 'signup_board.dart';
 
-/// "Staat klaar" na een aanmelding terwijl je al ingelogd bent (PWA
-/// `Signup/Sent.tsx`): de omgeving staat er, de link ligt ook in de mailbox.
+/// "Staat klaar" na een aanmelding terwijl je met een ander account bent
+/// ingelogd (PWA `Signup/Sent.tsx`): de omgeving staat er, de link ligt in de
+/// mailbox. Is het team van jouw account, dan opent de app het meteen.
 /// Uitgelogd gaat de app meteen naar het codescherm (`SignupCodeScreen`).
 class SignupSentView extends StatelessWidget {
   const SignupSentView({required this.sent, super.key});
@@ -67,11 +68,13 @@ class SignupSentView extends StatelessWidget {
 class SignupRequestedView extends StatelessWidget {
   const SignupRequestedView({
     required this.requested,
+    required this.closeLabel,
     required this.onClose,
     super.key,
   });
 
   final SignupRequested requested;
+  final String closeLabel;
   final VoidCallback onClose;
 
   @override
@@ -91,7 +94,7 @@ class SignupRequestedView extends StatelessWidget {
         DoorBoardNote(text: l10n.signupRequestedFootnote),
         DoorBoardLink(
           key: const Key('signup-requested-close'),
-          label: l10n.signupToApp,
+          label: closeLabel,
           onPressed: onClose,
         ),
       ],

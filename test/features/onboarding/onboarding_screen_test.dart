@@ -95,7 +95,7 @@ void main() {
     expect(find.text('Bekijk de opkomst'), findsOneWidget);
     expect(find.text('Kijk wie er zijn'), findsOneWidget);
     expect(find.text('4 van 14 reageerden'), findsOneWidget);
-    expect(find.byKey(const ValueKey('onboarding-skip')), findsOneWidget);
+    expect(find.byKey(const ValueKey('onboarding-later')), findsOneWidget);
     expect(find.byKey(const ValueKey('onboarding-finish')), findsNothing);
   });
 
@@ -120,10 +120,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const ValueKey('onboarding-step-attendance-cta')),
-      findsNothing,
-    );
+    expect(find.text('Naar de agenda'), findsOneWidget);
     expect(find.byKey(const ValueKey('onboarding-next-match')), findsNothing);
   });
 
@@ -175,13 +172,32 @@ void main() {
     expect(_location(container), AppRoutes.home);
   });
 
-  testWidgets('afronden mislukt: fouttoast en blijft staan', (tester) async {
+  testWidgets('"Later, naar de app": to the agenda, the steps stay (B-014)', (
+    tester,
+  ) async {
     final (container, http) = await _open(
       tester,
       checklist: OnboardingFixtures.checklist(),
+    );
+    expect(find.text('Later, naar de app'), findsOneWidget);
+
+    await _tap(tester, find.byKey(const ValueKey('onboarding-later')));
+
+    expect(_location(container), AppRoutes.home);
+    expect(http.requestsTo(_complete), isEmpty);
+    expect(
+      find.byKey(const ValueKey('onboarding-progress-card')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('afronden mislukt: fouttoast en blijft staan', (tester) async {
+    final (container, http) = await _open(
+      tester,
+      checklist: OnboardingFixtures.checklist(attendanceDone: true),
       setup: (http) => http.on(_complete, 403, {'message': 'Dit is een demo.'}),
     );
-    await _tap(tester, find.byKey(const ValueKey('onboarding-skip')));
+    await _tap(tester, find.byKey(const ValueKey('onboarding-finish')));
     expect(find.text('Afronden mislukt'), findsOneWidget);
     expect(find.text('Dit is een demo.'), findsOneWidget);
     expect(_location(container), AppRoutes.onboarding);

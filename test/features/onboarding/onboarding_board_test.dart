@@ -257,7 +257,7 @@ void main() {
       expect(title.style!.fontSize, 16);
     });
 
-    testWidgets('Overslaan is een witte stickerknop ≥ 44, geen tekstknop', (
+    testWidgets('Later is een witte stickerknop ≥ 44, geen tekstknop', (
       tester,
     ) async {
       await _open(tester);
@@ -266,14 +266,14 @@ void main() {
         find.descendant(of: screen, matching: find.byType(TextButton)),
         findsNothing,
       );
-      expect(tester.widget(_key('onboarding-skip')), isA<SecondaryButton>());
+      expect(tester.widget(_key('onboarding-later')), isA<SecondaryButton>());
       expect(
-        tester.getSize(_key('onboarding-skip')).height,
+        tester.getSize(_key('onboarding-later')).height,
         greaterThanOrEqualTo(44),
       );
-      // Overslaan is de laatste regel, met de kaart erboven op 24.
+      // Later is de laatste regel, met de kaart erboven op 24.
       expect(
-        tester.getRect(_key('onboarding-skip')).top -
+        tester.getRect(_key('onboarding-later')).top -
             tester.getRect(_key('onboarding-next-match')).bottom,
         moreOrLessEquals(24),
       );
@@ -350,7 +350,7 @@ void main() {
         for (final key in [
           'onboarding-step-attendance-cta',
           'onboarding-next-match',
-          'onboarding-skip',
+          'onboarding-later',
         ]) {
           await tester.ensureVisible(_key(key));
           await tester.pumpAndSettle();

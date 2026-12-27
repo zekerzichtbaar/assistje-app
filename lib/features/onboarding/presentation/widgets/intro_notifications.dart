@@ -78,6 +78,7 @@ class _PushPromptSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: Text(
             l10n.pushPromptTitle,

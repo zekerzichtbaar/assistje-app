@@ -106,9 +106,16 @@ class SignupFlow {
       .read(authRepositoryProvider)
       .requestCode(email, team: teamSlug.isEmpty ? null : teamSlug);
 
-  /// Ingelogd aangemeld: `/me` opnieuw laden, want een nieuw team van dit
-  /// account staat er dan bij.
-  void refreshMe() => _ref.invalidate(meProvider);
+  /// Signed up while logged in: open the new team. `false` if this account is
+  /// not in it (signed up with another or unconfirmed address) or `/me` does
+  /// not load; the screen then points to the mail.
+  Future<bool> openTeam(SignupTeam team) async {
+    try {
+      return await _ref.read(currentTeamIdProvider.notifier).enter(team.id);
+    } on Object {
+      return false;
+    }
+  }
 }
 
 final signupFlowProvider = Provider<SignupFlow>(SignupFlow.new);

@@ -13,6 +13,7 @@ import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../onboarding/application/onboarding_controller.dart';
 import '../../player_management/application/share_service.dart';
 import '../../player_management/application/teamlink_controller.dart';
 import '../../player_management/data/models/player_management_models.dart';
@@ -105,20 +106,24 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
     showPmSuccess(context, l10n.pmTlCopied, message: l10n.pmTlCopiedMessage);
   }
 
-  Future<void> _share(String message, String teamName) async {
+  Future<void> _share(int teamId, String message, String teamName) async {
     unawaited(Haptics.light());
     final box = context.findRenderObject() as RenderBox?;
     final origin = box == null || !box.hasSize
         ? null
         : box.localToGlobal(Offset.zero) & box.size;
     try {
-      await ref
+      final shared = await ref
           .read(shareServiceProvider)
           .share(
             message,
             subject: _l10n.pmTlInviteSubject(teamName),
             origin: origin,
           );
+      // "Aan de slag" knows it too.
+      if (shared && mounted) {
+        await ref.read(teamLinkSharedProvider(teamId).notifier).set(true);
+      }
     } on Object catch (error) {
       if (mounted) showPmError(context, _l10n.pmActionFailed, error);
     }
@@ -353,7 +358,6 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.35,
-                  fontFamily: 'monospace',
                   fontWeight: FontWeight.w600,
                   color: t.ink,
                 ),
@@ -370,7 +374,7 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
                   PhosphorIconsBold.shareNetwork,
                   size: 18,
                 ),
-                onPressed: () => _share(message, teamName),
+                onPressed: () => _share(teamId, message, teamName),
               ),
             ),
             const SizedBox(height: 10),
@@ -504,7 +508,7 @@ class _JoinedRow extends StatelessWidget {
               children: [
                 Text(
                   person.name,
-                  maxLines: 1,
+                  maxLines: fitLines(context),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,

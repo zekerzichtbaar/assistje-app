@@ -9,6 +9,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/presentation/widgets/agenda_schedule_import.dart';
 import '../../../schedule/application/schedule_import_controller.dart';
+import '../../../schedule/presentation/widgets/schedule_fields.dart';
 import '../../data/models/onboarding_models.dart';
 import 'onboarding_ui.dart';
 
@@ -25,6 +26,7 @@ class OnboardingSchedule extends ConsumerStatefulWidget {
     required this.membership,
     required this.request,
     required this.onChanged,
+    this.primary = true,
   });
 
   final TeamMembership membership;
@@ -33,6 +35,9 @@ class OnboardingSchedule extends ConsumerStatefulWidget {
   final ScheduleRequestState request;
 
   final Future<void> Function() onChanged;
+
+  /// Is this the step to do now? Otherwise its button does not stand out.
+  final bool primary;
 
   @override
   ConsumerState<OnboardingSchedule> createState() => _OnboardingScheduleState();
@@ -50,6 +55,15 @@ class _OnboardingScheduleState extends ConsumerState<OnboardingSchedule> {
   Future<void> _request() async {
     if (_requesting) return;
     final l10n = AppLocalizations.of(context);
+    // The agenda explains the offer next to its button; here is only a button,
+    // and asking cannot be taken back.
+    final ok = await confirmSchedule(
+      context,
+      title: l10n.scheduleRequestTitle,
+      message: l10n.scheduleRequestBody,
+      confirmLabel: l10n.scheduleRequestButton,
+    );
+    if (!ok || !mounted) return;
     setState(() => _requesting = true);
     final outcome = await ref
         .read(scheduleImportControllerProvider)
@@ -72,19 +86,29 @@ class _OnboardingScheduleState extends ConsumerState<OnboardingSchedule> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    const linkKey = ValueKey('onboarding-schedule-link');
+    const linkIcon = PhosphorIcon(PhosphorIconsBold.linkSimple, size: 18);
     return Column(
       key: const ValueKey('onboarding-schedule-actions'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
-          child: PrimaryButton(
-            key: const ValueKey('onboarding-schedule-link'),
-            label: l10n.onboardingScheduleLink,
-            expand: true,
-            icon: const PhosphorIcon(PhosphorIconsBold.linkSimple, size: 18),
-            onPressed: _link,
-          ),
+          child: widget.primary
+              ? PrimaryButton(
+                  key: linkKey,
+                  label: l10n.onboardingScheduleLink,
+                  expand: true,
+                  icon: linkIcon,
+                  onPressed: _link,
+                )
+              : SecondaryButton(
+                  key: linkKey,
+                  label: l10n.onboardingScheduleLink,
+                  expand: true,
+                  icon: linkIcon,
+                  onPressed: _link,
+                ),
         ),
         if (widget.request == ScheduleRequestState.available) ...[
           const SizedBox(height: 10),

@@ -23,18 +23,23 @@ _JoinLink _$JoinLinkFromJson(Map<String, dynamic> json) => _JoinLink(
   team: Team.fromJson(json['team'] as Map<String, dynamic>),
   expiresAt: json['expires_at'] as String?,
   alreadyMember: json['already_member'] as bool? ?? false,
+  accountName: json['account_name'] as String?,
   players:
       (json['players'] as List<dynamic>?)
           ?.map((e) => JoinPlayer.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <JoinPlayer>[],
+  memberName: json['member_name'] as String?,
+  ownNamePerTeam: _hasMemberName(json, 'own_name_per_team') as bool? ?? false,
 );
 
 Map<String, dynamic> _$JoinLinkToJson(_JoinLink instance) => <String, dynamic>{
   'team': instance.team.toJson(),
   'expires_at': instance.expiresAt,
   'already_member': instance.alreadyMember,
+  'account_name': instance.accountName,
   'players': instance.players.map((e) => e.toJson()).toList(),
+  'member_name': instance.memberName,
 };
 
 _JoinConfirmation _$JoinConfirmationFromJson(Map<String, dynamic> json) =>
@@ -62,7 +67,12 @@ Map<String, dynamic> _$JoinConfirmationToJson(_JoinConfirmation instance) =>
 _InviteInfo _$InviteInfoFromJson(Map<String, dynamic> json) => _InviteInfo(
   name: json['name'] as String? ?? '',
   valid: json['valid'] as bool? ?? true,
+  teamName: json['team_name'] as String?,
 );
 
 Map<String, dynamic> _$InviteInfoToJson(_InviteInfo instance) =>
-    <String, dynamic>{'name': instance.name, 'valid': instance.valid};
+    <String, dynamic>{
+      'name': instance.name,
+      'valid': instance.valid,
+      'team_name': instance.teamName,
+    };

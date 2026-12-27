@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/auth/mail_app_launcher.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/widgets/app_toast.dart';
@@ -49,6 +50,7 @@ class LoginCodeFormatter extends TextInputFormatter {
 ///   plakken met spaties of tekst eromheen ([LoginCodeFormatter]);
 /// - na het zesde cijfer meteen inwisselen;
 /// - een foute of verlopen code: veld leeg, focus terug, Daan zegt wat er is;
+/// - geen verbinding: de code blijft staan, de knop probeert het opnieuw;
 /// - "Open je mail" (iOS/Android) als witte knop onder de hoofdknop;
 /// - één link "Geen mail gekregen?" met daarachter Daans uitleg ([helpText]),
 ///   "Stuur een nieuwe code" met een zichtbare wachttijd en eventuele extra
@@ -62,7 +64,6 @@ class LoginCodeCard extends ConsumerStatefulWidget {
     this.submitLabel,
     this.initialCooldown = loginCodeResendCooldown,
     this.helpText,
-    this.helpError = false,
     this.helpLinks = const [],
     super.key,
   });
@@ -86,9 +87,6 @@ class LoginCodeCard extends ConsumerStatefulWidget {
 
   /// Wat Daan zegt achter "Geen mail gekregen?"; standaard de spamtip.
   final String? helpText;
-
-  /// [helpText] is een fout (rode letters).
-  final bool helpError;
 
   /// Extra links onder "Stuur een nieuwe code" (bij inloggen: teamlink en
   /// zelf een team maken).
@@ -186,20 +184,38 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
       // De router stuurt door zodra de status "ingelogd" is.
     } on Object catch (error) {
       if (!mounted) return;
-      // Leeg en meteen weer klaar voor de volgende poging: het toetsenbord
-      // blijft open (het veld is tijdens het versturen alleen-lezen, niet
-      // uitgeschakeld, zodat het zijn focus houdt).
-      // Fout of verlopen: dan wil je een nieuwe code, en die zit achter
-      // "Geen mail gekregen?"; klap hem meteen open.
+      // Meteen weer klaar voor de volgende poging: het toetsenbord blijft open
+      // (het veld is tijdens het versturen alleen-lezen, niet uitgeschakeld,
+      // zodat het zijn focus houdt).
+      // Fout of verlopen: veld leeg, en een nieuwe code zit achter "Geen mail
+      // gekregen?"; klap dat meteen open. Bij elke andere fout (geen
+      // verbinding) is de code nog goed: laat hem staan.
+      final rejected =
+          error is ValidationException || error is ThrottledException;
       setState(() {
+        // Not after success: the button spins until the next screen is there.
+        _busy = false;
         _error = exchangeErrorText(l10n, error);
-        _help = true;
+        if (rejected) _help = true;
       });
-      _code.clear();
+      if (rejected) _code.clear();
       _codeFocus.requestFocus();
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Opens the help and scrolls its last line into view: on a small phone the
+  /// link for a new code would otherwise appear below the edge.
+  void _showHelp() {
+    setState(() => _help = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _resend() async {
@@ -267,8 +283,15 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
             readOnly: _busy,
             style: codeStyle,
             cursorColor: AssistjeDesign.ink,
-            // De knop onder het veld blijft boven het toetsenbord.
-            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+            // De uitleg erboven blijft in beeld; de knop is bij de code niet
+            // nodig, want na het zesde cijfer gaat hij vanzelf.
+            // Na een fout wel ruimte: daar staat in drie regels wat er mis is.
+            scrollPadding: EdgeInsets.fromLTRB(
+              20,
+              56,
+              20,
+              error == null ? 24 : doorBoardButtonRoom(context) + 24,
+            ),
             decoration: doorBoardInputDecoration(
               hint: '••••••',
               hintStyle: codeStyle.copyWith(color: DoorBoardColors.muted),
@@ -301,7 +324,6 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
           DoorBoardNote(
             key: const Key('login-code-help-note'),
             text: widget.helpText ?? l10n.loginCodeSpam,
-            error: widget.helpError,
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -320,7 +342,7 @@ class _LoginCodeCardState extends ConsumerState<LoginCodeCard> {
           DoorBoardLink(
             key: const Key('login-code-help'),
             label: l10n.loginCodeHelp,
-            onPressed: () => setState(() => _help = true),
+            onPressed: _showHelp,
           ),
       ],
     );
