@@ -6,9 +6,9 @@ import '../../../../core/widgets/large_text.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/data/models/agenda_models.dart';
 import '../../../agenda/presentation/widgets/agenda_b4.dart'
-    show B4LineTone, B4StatusLine, b4RsvpKindColor;
+    show b4RsvpKindColor;
 import '../../../agenda/presentation/widgets/event_card.dart'
-    show fineWarningText, rsvpLabel;
+    show FineWarningSticker, fineWarningCopy, rsvpLabel;
 import '../../data/models/event_detail_models.dart';
 import 'event_sticker.dart';
 
@@ -35,7 +35,7 @@ class EventRsvpSection extends StatelessWidget {
     final reason = event.myReason;
     final warning = locked
         ? null
-        : fineWarningText(
+        : fineWarningCopy(
             l10n,
             event.fineWarning,
             event.myStatus,
@@ -74,13 +74,9 @@ class EventRsvpSection extends StatelessWidget {
           ),
         if (warning != null)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: B4StatusLine(
-              key: const ValueKey('event-fine-warning'),
-              tone: B4LineTone.open,
-              text: warning,
-              wrap: true,
-            ),
+            key: const ValueKey('event-fine-warning'),
+            padding: const EdgeInsets.only(top: 10),
+            child: FineWarningSticker(copy: warning),
           ),
         if (reason != null &&
             reason.isNotEmpty &&

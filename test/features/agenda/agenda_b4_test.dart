@@ -22,6 +22,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/shell.dart';
@@ -299,31 +300,138 @@ void main() {
             }),
           );
           expect(tester.takeException(), isNull);
+          // The last one: the alarm icon is a RichText too.
           final text = tester.renderObject<RenderParagraph>(
-            find.descendant(of: line, matching: find.byType(RichText)),
+            find.descendant(of: line, matching: find.byType(RichText)).last,
           );
           expect(text.didExceedMaxLines, isFalse);
         }
       }
     });
 
-    testWidgets('dag en tijd, met datum als het verder weg is', (tester) async {
-      await _pumpRow(tester, const SizedBox());
-      final l10n = AppLocalizations.of(tester.element(find.byType(SizedBox)));
-      String? text(DateTime deadline) => fineWarningText(
-        l10n,
-        FineWarning(deadline: deadline, amountCents: 250),
-        null,
-        now,
-      );
-      expect(
-        text(DateTime(2099, 10, 9, 14, 30)),
-        'Reageer vóór vr 14:30, anders €\u00a02,50 boete',
-      );
-      expect(
-        text(DateTime(2099, 10, 16, 14, 30)),
-        'Reageer vóór vr 16 okt 14:30, anders €\u00a02,50 boete',
-      );
+    testWidgets(
+      'een etiket: perzik met inkrand, wekker en hoofdletters; VoiceOver '
+      'hoort de hele zin',
+      (tester) async {
+        await _pumpRow(tester, row(ApiFixtures.agendaEvent()));
+        // In the time zone of the device (CI runs in UTC).
+        final time = _local('2099-10-09T14:30:00+02:00');
+        expect(
+          find.descendant(
+            of: line,
+            matching: find.text('UITERLIJK VR $time · €\u00a05 BOETE'),
+          ),
+          findsOneWidget,
+        );
+        final sticker = find.descendant(
+          of: line,
+          matching: find.byType(FineWarningSticker),
+        );
+        final box =
+            tester
+                    .widget<Container>(
+                      find.descendant(
+                        of: sticker,
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(box.color, AssistjeDesign.peach);
+        expect(box.borderRadius, BorderRadius.circular(999));
+        expect(
+          box.border,
+          Border.all(
+            color: AssistjeDesign.ink,
+            width: AssistjeDesign.stickerBorder,
+          ),
+        );
+        expect(
+          find.descendant(
+            of: sticker,
+            matching: find.byIcon(PhosphorIconsBold.alarm),
+          ),
+          findsOneWidget,
+        );
+        final text = tester.widget<Text>(
+          find.descendant(of: sticker, matching: find.byType(Text)),
+        );
+        expect(text.style!.fontFamily, 'ArchivoNarrow');
+        // Read along with the card (one button).
+        expect(
+          find.bySemanticsLabel(
+            RegExp(
+              RegExp.escape(
+                'Reageer uiterlijk vrijdag $time, anders €\u00a05 boete',
+              ),
+            ),
+          ),
+          findsOneWidget,
+        );
+        // Left under the turnout sticker, not under the buttons.
+        expect(
+          tester.getTopLeft(sticker).dx,
+          moreOrLessEquals(
+            tester.getTopLeft(find.byType(B4TurnoutBar)).dx,
+            epsilon: 1,
+          ),
+        );
+        expect(
+          tester.getTopLeft(sticker).dy,
+          greaterThan(tester.getBottomLeft(find.byType(B4TurnoutBar)).dy),
+        );
+      },
+    );
+
+    group('wanneer (lokale tijd)', () {
+      late AppLocalizations l10n;
+      FineWarningCopy? copy(DateTime deadline, {int cents = 250}) =>
+          fineWarningCopy(
+            l10n,
+            FineWarning(deadline: deadline, amountCents: cents),
+            null,
+            now,
+          );
+
+      setUp(() async {
+        await initializeDateFormatting('nl');
+        l10n = await AppLocalizations.delegate.load(const Locale('nl'));
+      });
+
+      test('dag en tijd, met datum als het verder weg is', () {
+        expect(copy(DateTime(2099, 10, 9, 14, 30)), (
+          text: 'Uiterlijk vr 14:30 · €\u00a02,50 boete',
+          spoken: 'Reageer uiterlijk vrijdag 14:30, anders €\u00a02,50 boete',
+        ));
+        expect(copy(DateTime(2099, 10, 16, 14, 30)), (
+          text: 'Uiterlijk vr 16 okt 14:30 · €\u00a02,50 boete',
+          spoken:
+              'Reageer uiterlijk vrijdag 16 oktober 14:30, anders '
+              '€\u00a02,50 boete',
+        ));
+        // Just after midnight is not midnight: then the time.
+        expect(
+          copy(DateTime(2099, 10, 10, 0, 30))?.text,
+          'Uiterlijk za 00:30 · €\u00a02,50 boete',
+        );
+      });
+
+      test('om middernacht: de dag ervóór, zonder tijd', () {
+        expect(copy(DateTime(2099, 10, 10), cents: 500), (
+          text: 'Uiterlijk vr · €\u00a05 boete',
+          spoken: 'Reageer uiterlijk vrijdag, anders €\u00a05 boete',
+        ));
+        // Further away: with the date of that day before.
+        expect(copy(DateTime(2099, 10, 14), cents: 500), (
+          text: 'Uiterlijk di 13 okt · €\u00a05 boete',
+          spoken: 'Reageer uiterlijk dinsdag 13 oktober, anders €\u00a05 boete',
+        ));
+        // Over a month boundary, and from the server in UTC: local counts.
+        expect(
+          copy(DateTime(2099, 11).toUtc(), cents: 500)?.text,
+          'Uiterlijk za 31 okt · €\u00a05 boete',
+        );
+      });
     });
   });
 

@@ -23,7 +23,8 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
 import 'duty_icons.dart';
-import 'event_card.dart' show eventTypeLabel, fineWarningText, rsvpLabel;
+import 'event_card.dart'
+    show FineWarningSticker, eventTypeLabel, fineWarningCopy, rsvpLabel;
 import 'rsvp_fx.dart';
 
 /*
@@ -1166,18 +1167,17 @@ class _B4EventRowState extends State<B4EventRow> {
           )
         : null;
 
-    // What not answering costs you, under the buttons over the full width:
-    // next to the dots there is no room for it on a small phone.
-    final warningText = dots == null || locked || autoAbsent
+    // What not answering costs you: a label under the turnout sticker, over
+    // the full width (next to the dots there is no room on a small phone).
+    final warningCopy = dots == null || locked || autoAbsent
         ? null
-        : fineWarningText(l10n, e.fineWarning, myStatus, clock);
-    final warning = warningText == null
+        : fineWarningCopy(l10n, e.fineWarning, myStatus, clock);
+    final warning = warningCopy == null
         ? null
-        : B4StatusLine(
+        : Padding(
             key: const ValueKey('b4-fine-warning'),
-            tone: B4LineTone.open,
-            text: warningText,
-            wrap: true,
+            padding: const EdgeInsets.only(top: 6),
+            child: FineWarningSticker(copy: warningCopy),
           );
 
     // Het getal los, zodat het kan oplichten als jij er net bij kwam

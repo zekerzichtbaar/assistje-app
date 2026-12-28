@@ -329,8 +329,9 @@ final _screens = <AuditScreen>[
     AuditScreen(
       '/agenda',
       label: sport,
-      // Scrolled away under the bar; still measured there.
-      contrastFalsePositives: const ['Agenda'],
+      // Scrolled away under the bar; still measured there (on the SE also
+      // the "Verleden" tab, half under the fading bar).
+      contrastFalsePositives: const ['Agenda', 'VERLEDEN'],
       setup: (h) => h
         ..on('GET /me', 200, _sportMe(sport))
         ..on(

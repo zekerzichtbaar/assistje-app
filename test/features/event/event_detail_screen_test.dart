@@ -6,6 +6,7 @@ import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -219,7 +220,23 @@ void main() {
       detail: detail({'my_status': 'pending'}),
     );
     expect(line, findsOneWidget);
-    expect(find.textContaining('anders €\u00a05 boete'), findsOneWidget);
+    // Far away, so with the date; the time as the device shows it (CI runs
+    // in UTC).
+    final at = DateTime.parse(warning['deadline']! as String).toLocal();
+    final time = DateFormat('HH:mm').format(at);
+    expect(
+      find.descendant(
+        of: line,
+        matching: find.text('UITERLIJK VR 9 OKT $time · €\u00a05 BOETE'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Reageer uiterlijk vrijdag 9 oktober $time, anders €\u00a05 boete',
+      ),
+      findsOneWidget,
+    );
 
     // Answered: gone at once, also when the server still sends it along.
     http.on(
