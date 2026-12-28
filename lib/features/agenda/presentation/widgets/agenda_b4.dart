@@ -24,7 +24,12 @@ import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
 import 'duty_icons.dart';
 import 'event_card.dart'
-    show RsvpDeadlineNote, eventTypeLabel, rsvpDeadlineCopy, rsvpLabel;
+    show
+        RsvpDeadlineCopy,
+        RsvpDeadlineNote,
+        eventTypeLabel,
+        rsvpDeadlineCopy,
+        rsvpLabel;
 import 'rsvp_fx.dart';
 
 /*
@@ -330,7 +335,11 @@ class B4StatusLine extends StatelessWidget {
     this.icon,
     this.glyph,
     this.wrap = false,
+    this.topGap = 4,
   });
+
+  /// Ruimte boven de regel; 0 onder de stippellijn van een kaart.
+  final double topGap;
 
   final B4LineTone tone;
   final String text;
@@ -357,8 +366,9 @@ class B4StatusLine extends StatelessWidget {
       B4LineTone.alert => AssistjeDesign.of(context).danger,
     };
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: EdgeInsets.only(top: topGap),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (tone == B4LineTone.open) ...[
             Container(
@@ -413,7 +423,11 @@ class B4TurnoutBar extends StatelessWidget {
     required this.comingText,
     this.also,
     this.bump = 0,
+    this.topGap = 6,
   });
+
+  /// Ruimte boven de balk; 0 onder de stippellijn van een kaart.
+  final double topGap;
 
   /// Players only: they are who the team waits for.
   final AttendanceCounts counts;
@@ -519,7 +533,7 @@ class B4TurnoutBar extends StatelessWidget {
           '${also == null ? '' : ', $also'}',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.only(top: 6),
+        padding: EdgeInsets.only(top: topGap),
         child: Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 6,
@@ -1109,22 +1123,29 @@ class _B4EventRowState extends State<B4EventRow> {
       comingText: comingText,
       also: also.isEmpty ? null : also,
       bump: _bump,
+      topGap: e.isMatch ? 6 : 0,
     );
 
     final Widget? status;
     if (e.isCancelled) {
-      status = B4StatusLine(tone: B4LineTone.alert, text: l10n.agendaCancelled);
+      status = B4StatusLine(
+        tone: B4LineTone.alert,
+        text: l10n.agendaCancelled,
+        topGap: e.isMatch ? 4 : 0,
+      );
     } else if (autoAbsent) {
       status = B4StatusLine(
         tone: B4LineTone.muted,
         glyph: injuredOut ? GlyphName.injury : GlyphName.vacation,
         text: injuredOut ? l10n.agendaB4InjuredOut : l10n.agendaB4VacationOut,
         wrap: true,
+        topGap: e.isMatch ? 4 : 0,
       );
     } else if (!canRsvp) {
       if (e.spectatorsCanRsvp) {
         status = B4StatusLine(
           tone: B4LineTone.muted,
+          topGap: e.isMatch ? 4 : 0,
           text: e.spectatorsPresent > 0
               ? l10n.agendaB4Spectators(e.spectatorsPresent)
               : l10n.agendaB4SpectatorsWelcome,
@@ -1330,7 +1351,7 @@ class _B4EventRowState extends State<B4EventRow> {
           comingText: comingText,
           status: status,
           dots: dots,
-          warning: deadline,
+          deadline: deadlineCopy,
         ),
       ),
     );
@@ -1350,7 +1371,7 @@ class _B4EventRowState extends State<B4EventRow> {
     required String comingText,
     required Widget? status,
     required Widget? dots,
-    required Widget? warning,
+    required RsvpDeadlineCopy? deadline,
   }) {
     final t = AssistjeTokens.of(context);
     final l10n = AppLocalizations.of(context);
@@ -1457,13 +1478,31 @@ class _B4EventRowState extends State<B4EventRow> {
               ],
             ],
           ),
-          // Icoon, titel, tijd en rondjes staan op één lijn; de opkomst en de
-          // deadline eronder, links uitgelijnd met het icoon.
-          if (status != null)
-            Padding(padding: const EdgeInsets.only(top: 4), child: status),
           if (dots != null && dotsBelow)
             Align(alignment: AlignmentDirectional.centerEnd, child: dots),
-          ?warning,
+          // Icoon, titel, tijd en rondjes op één lijn; onder een stippellijn
+          // links de opkomst en rechts, klein, tot wanneer je kunt reageren.
+          // Past het niet naast elkaar, dan schuift de deadline eronder.
+          if (status != null || deadline != null) ...[
+            const SizedBox(height: 10),
+            const StickerDivider(),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ?status,
+                if (deadline != null)
+                  RsvpDeadlineNote(
+                    key: const ValueKey('b4-rsvp-deadline'),
+                    copy: deadline,
+                    small: true,
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

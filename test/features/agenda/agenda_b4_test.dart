@@ -310,30 +310,20 @@ void main() {
     });
 
     testWidgets(
-      'een rustige regel: wekker en gedempte tekst zonder vlak, geen bedrag; '
-      'links onder de opkomst',
+      'klein en rustig rechts onder een stippellijn: wekker en gedempte '
+      'tekst zonder vlak, geen bedrag',
       (tester) async {
-        await _pumpRow(tester, row(ApiFixtures.agendaEvent()));
+        await _pumpRow(tester, row(ApiFixtures.agendaEvent(type: 'training')));
         // In the time zone of the device (CI runs in UTC).
         final time = _local('2099-10-09T14:30:00+02:00');
+        expect(find.text('Reageer uiterlijk vr $time'), findsOneWidget);
         expect(
-          find.descendant(
-            of: line,
-            matching: find.text('Reageer uiterlijk vr $time'),
-          ),
-          findsOneWidget,
-        );
-        final note = find.descendant(
-          of: line,
-          matching: find.byType(RsvpDeadlineNote),
-        );
-        expect(
-          find.descendant(of: note, matching: find.byType(Container)),
+          find.descendant(of: line, matching: find.byType(Container)),
           findsNothing,
         );
         expect(
           find.descendant(
-            of: note,
+            of: line,
             matching: find.byIcon(PhosphorIconsBold.alarm),
           ),
           findsOneWidget,
@@ -346,22 +336,27 @@ void main() {
           ),
           findsOneWidget,
         );
-        // Left under the turnout sticker, which is left under the icon.
+        // Icon, title and dots on one line; under a dashed line the turnout
+        // on the left (in line with the icon) and the deadline after it.
         final mark = find.byKey(const ValueKey('b4-training-mark'));
         final turnout = find.byType(B4TurnoutBar);
-        if (mark.evaluate().isNotEmpty) {
-          expect(
-            tester.getTopLeft(turnout).dx,
-            moreOrLessEquals(tester.getTopLeft(mark).dx, epsilon: 1),
-          );
-        }
+        final divider = find.byKey(const ValueKey('sticker-divider'));
+        expect(divider, findsOneWidget);
         expect(
-          tester.getTopLeft(note).dx,
-          moreOrLessEquals(tester.getTopLeft(turnout).dx, epsilon: 1),
+          tester.getTopLeft(divider).dy,
+          greaterThan(tester.getBottomLeft(mark).dy),
         );
         expect(
-          tester.getTopLeft(note).dy,
-          greaterThan(tester.getBottomLeft(turnout).dy),
+          tester.getTopLeft(turnout).dy,
+          greaterThan(tester.getBottomLeft(divider).dy),
+        );
+        expect(
+          tester.getTopLeft(turnout).dx,
+          moreOrLessEquals(tester.getTopLeft(mark).dx, epsilon: 1),
+        );
+        expect(
+          tester.getTopLeft(line).dy,
+          greaterThan(tester.getBottomLeft(divider).dy),
         );
       },
     );

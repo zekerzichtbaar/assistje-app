@@ -69,32 +69,35 @@ RsvpDeadlineCopy? rsvpDeadlineCopy(
   );
 }
 
-/// De deadline-regel onder de opkomst (agendakaart en eventpagina): een
-/// klein wekkertje en gewone tekst in de gedempte kleur, zonder vlak of rand.
-/// Rustig met opzet: de gele rondjes zeggen al dat je nog moet kiezen, dit
-/// zegt alleen tot wanneer. Met grote tekst loopt hij door op een tweede
-/// regel.
+/// Tot wanneer je kunt reageren: een klein wekkertje en gewone tekst in de
+/// gedempte kleur, zonder vlak of rand. Rustig met opzet: de gele rondjes
+/// zeggen al dat je nog moet kiezen, dit zegt alleen tot wanneer. [small]:
+/// rechts naast de opkomst op de agendakaart; anders onder de knoppen van de
+/// eventpagina. Met grote tekst loopt hij door op een tweede regel.
 class RsvpDeadlineNote extends StatelessWidget {
-  const RsvpDeadlineNote({super.key, required this.copy});
+  const RsvpDeadlineNote({super.key, required this.copy, this.small = false});
 
   final RsvpDeadlineCopy copy;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
-    final icon = MediaQuery.textScalerOf(context).scale(14).clamp(14.0, 24.0);
+    final size = small ? 12.0 : 14.0;
+    final icon = MediaQuery.textScalerOf(context).scale(size).clamp(size, 24.0);
     return Semantics(
       label: copy.spoken,
       excludeSemantics: true,
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(PhosphorIconsBold.alarm, size: icon, color: t.muted),
-          const SizedBox(width: 5),
+          SizedBox(width: small ? 4 : 5),
           Flexible(
             child: Text(
               copy.text,
               style: DesignType.cond(
-                fontSize: 14,
+                fontSize: size,
                 color: t.muted,
                 height: 1.2,
               ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
