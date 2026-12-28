@@ -57,9 +57,9 @@ met de hand (*Run workflow*):
 ### API-contractcheck
 
 ```sh
-dart run tool/api_contract.dart --api-repo ../vogels3            # route:list, of parsen
-dart run tool/api_contract.dart --api-repo ../vogels3 --parse    # altijd parsen (geen php nodig)
-dart run tool/api_contract.dart --api-repo ../vogels3 --verbose  # elke aanroep tonen
+dart run tool/api_contract.dart --api-repo ../assistje-server            # route:list, of parsen
+dart run tool/api_contract.dart --api-repo ../assistje-server --parse    # altijd parsen (geen php nodig)
+dart run tool/api_contract.dart --api-repo ../assistje-server --verbose  # elke aanroep tonen
 ```
 
 Scant `lib/` statisch op `ApiClient`/`Dio`-aanroepen (methode + pad; padhelpers
@@ -78,9 +78,9 @@ padhelper), dan controleert de check hem mee.
 lokale vogels3 met een verse seed (`php artisan assistje:e2e`):
 
 ```sh
-dart run tool/e2e.dart --api-repo ../vogels3              # alle flows
-dart run tool/e2e.dart --api-repo ../vogels3 rsvp shoot   # filter op bestandsnaam
-dart run tool/e2e.dart --api-repo ../vogels3 --device <udid> --port 8001
+dart run tool/e2e.dart --api-repo ../assistje-server              # alle flows
+dart run tool/e2e.dart --api-repo ../assistje-server rsvp shoot   # filter op bestandsnaam
+dart run tool/e2e.dart --api-repo ../assistje-server --device <udid> --port 8001
 ```
 
 Wat de runner doet:

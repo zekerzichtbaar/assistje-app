@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import Glyph from '/Users/patrickvansetten/Sites/vogels3/resources/js/Components/Glyph';
+import Glyph from '/Users/patrickvansetten/Sites/assistje-server/resources/js/Components/Glyph';
 import { readFileSync } from 'fs';
-const src = readFileSync('/Users/patrickvansetten/Sites/vogels3/resources/js/Components/Glyph.tsx', 'utf8');
+const src = readFileSync('/Users/patrickvansetten/Sites/assistje-server/resources/js/Components/Glyph.tsx', 'utf8');
 const names = [...src.matchAll(/^\s*\| '([A-Za-z]+)'/gm)].map((m) => m[1]);
 const out: Record<string, Record<string, string>> = {};
 for (const name of names) {

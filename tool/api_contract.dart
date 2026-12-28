@@ -8,9 +8,9 @@
 //     er zijn, anders door `routes/api/v1/**/*.php` te parsen.
 // Exit-code 1 als een aanroep (methode + pad) geen route heeft.
 //
-//   dart run tool/api_contract.dart --api-repo ../vogels3
-//   dart run tool/api_contract.dart --api-repo ../vogels3 --parse   # geen php
-//   dart run tool/api_contract.dart --api-repo ../vogels3 --verbose # alles tonen
+//   dart run tool/api_contract.dart --api-repo ../assistje-server
+//   dart run tool/api_contract.dart --api-repo ../assistje-server --parse   # geen php
+//   dart run tool/api_contract.dart --api-repo ../assistje-server --verbose # alles tonen
 import 'dart:convert';
 import 'dart:io';
 

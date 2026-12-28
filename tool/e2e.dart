@@ -1,10 +1,10 @@
 // End-to-end-tests: de echte app op een iOS-simulator tegen een echte, lokale
 // vogels3 met een verse seed. Zie README → "End-to-end tests".
 //
-//   dart run tool/e2e.dart --api-repo ../vogels3
-//   dart run tool/e2e.dart --api-repo ../vogels3 02_rsvp     # alleen deze
-//   dart run tool/e2e.dart --api-repo ../vogels3 --device <udid> --port 8001
-//   dart run tool/e2e.dart --api-repo ../vogels3 --reuse-server
+//   dart run tool/e2e.dart --api-repo ../assistje-server
+//   dart run tool/e2e.dart --api-repo ../assistje-server 02_rsvp     # alleen deze
+//   dart run tool/e2e.dart --api-repo ../assistje-server --device <udid> --port 8001
+//   dart run tool/e2e.dart --api-repo ../assistje-server --reuse-server
 //
 // Stappen:
 // 1. vogels3 starten op 127.0.0.1:<port> (de PHP-server die ook
@@ -27,7 +27,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-const _defaultRepo = '../vogels3';
+const _defaultRepo = '../assistje-server';
 
 Future<void> main(List<String> args) async {
   try {
