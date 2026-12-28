@@ -50,7 +50,7 @@ met de hand (*Run workflow*):
   debugsleutel (alleen een bouwcheck). Zie *Release (Android)*.
 - **api-contract**: checkt elke API-aanroep in `lib/` tegen de v1-routes van
   vogels3 (zie hieronder). Optioneel: zonder het repo-secret `VOGELS3_TOKEN`
-  (een token met leestoegang op `zekerzichtbaar/vogels3`) slaat de job zichzelf
+  (een token met leestoegang op `zekerzichtbaar/assistje-server`) slaat de job zichzelf
   over. De vogels3-ref komt uit de input `vogels3_ref` (handmatige run), anders
   de repo-variabele `VOGELS3_REF`, anders `prod-deploy` (wat live staat).
 

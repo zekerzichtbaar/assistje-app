@@ -9,7 +9,7 @@
 #                 release).
 # - api-contract: checkt elke API-aanroep in lib/ tegen de v1-routes van
 #                 vogels3. Optioneel: draait alleen als het secret
-#                 VOGELS3_TOKEN bestaat (leestoegang op zekerzichtbaar/vogels3).
+#                 VOGELS3_TOKEN bestaat (leestoegang op zekerzichtbaar/assistje-server).
 name: CI
 
 on:
@@ -186,7 +186,7 @@ jobs:
       - uses: actions/checkout@v5
         if: env.VOGELS3_TOKEN != ''
         with:
-          repository: zekerzichtbaar/vogels3
+          repository: zekerzichtbaar/assistje-server
           ref: ${{ env.VOGELS3_REF }}
           token: ${{ env.VOGELS3_TOKEN }}
           path: .vogels3
