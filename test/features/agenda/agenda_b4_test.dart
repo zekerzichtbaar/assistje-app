@@ -217,8 +217,8 @@ void main() {
     expect(find.byKey(const Key('presenter-note')), findsNothing);
   });
 
-  group('deadline en boete (fine_warning)', () {
-    final line = find.byKey(const ValueKey('b4-fine-warning'));
+  group('deadline (fine_warning)', () {
+    final line = find.byKey(const ValueKey('b4-rsvp-deadline'));
     final now = DateTime(2099, 10, 7, 12);
 
     Widget row(Map<String, dynamic> json, {bool showRsvp = true}) => B4EventRow(
@@ -310,8 +310,8 @@ void main() {
     });
 
     testWidgets(
-      'een etiket: perzik met inkrand, wekker en hoofdletters; VoiceOver '
-      'hoort de hele zin',
+      'een rustige regel: wekker en gedempte tekst zonder vlak, geen bedrag; '
+      'links onder de opkomst',
       (tester) async {
         await _pumpRow(tester, row(ApiFixtures.agendaEvent()));
         // In the time zone of the device (CI runs in UTC).
@@ -319,74 +319,57 @@ void main() {
         expect(
           find.descendant(
             of: line,
-            matching: find.text('UITERLIJK VR $time · €\u00a05 BOETE'),
+            matching: find.text('Reageer uiterlijk vr $time'),
           ),
           findsOneWidget,
         );
-        final sticker = find.descendant(
+        final note = find.descendant(
           of: line,
-          matching: find.byType(FineWarningSticker),
+          matching: find.byType(RsvpDeadlineNote),
         );
-        final box =
-            tester
-                    .widget<Container>(
-                      find.descendant(
-                        of: sticker,
-                        matching: find.byType(Container),
-                      ),
-                    )
-                    .decoration!
-                as BoxDecoration;
-        expect(box.color, AssistjeDesign.peach);
-        expect(box.borderRadius, BorderRadius.circular(999));
         expect(
-          box.border,
-          Border.all(
-            color: AssistjeDesign.ink,
-            width: AssistjeDesign.stickerBorder,
-          ),
+          find.descendant(of: note, matching: find.byType(Container)),
+          findsNothing,
         );
         expect(
           find.descendant(
-            of: sticker,
+            of: note,
             matching: find.byIcon(PhosphorIconsBold.alarm),
           ),
           findsOneWidget,
         );
-        final text = tester.widget<Text>(
-          find.descendant(of: sticker, matching: find.byType(Text)),
-        );
-        expect(text.style!.fontFamily, 'ArchivoNarrow');
+        expect(find.textContaining('boete'), findsNothing);
         // Read along with the card (one button).
         expect(
           find.bySemanticsLabel(
-            RegExp(
-              RegExp.escape(
-                'Reageer uiterlijk vrijdag $time, anders €\u00a05 boete',
-              ),
-            ),
+            RegExp(RegExp.escape('Reageer uiterlijk vrijdag $time')),
           ),
           findsOneWidget,
         );
-        // Left under the turnout sticker, not under the buttons.
+        // Left under the turnout sticker, which is left under the icon.
+        final mark = find.byKey(const ValueKey('b4-training-mark'));
+        final turnout = find.byType(B4TurnoutBar);
+        if (mark.evaluate().isNotEmpty) {
+          expect(
+            tester.getTopLeft(turnout).dx,
+            moreOrLessEquals(tester.getTopLeft(mark).dx, epsilon: 1),
+          );
+        }
         expect(
-          tester.getTopLeft(sticker).dx,
-          moreOrLessEquals(
-            tester.getTopLeft(find.byType(B4TurnoutBar)).dx,
-            epsilon: 1,
-          ),
+          tester.getTopLeft(note).dx,
+          moreOrLessEquals(tester.getTopLeft(turnout).dx, epsilon: 1),
         );
         expect(
-          tester.getTopLeft(sticker).dy,
-          greaterThan(tester.getBottomLeft(find.byType(B4TurnoutBar)).dy),
+          tester.getTopLeft(note).dy,
+          greaterThan(tester.getBottomLeft(turnout).dy),
         );
       },
     );
 
     group('wanneer (lokale tijd)', () {
       late AppLocalizations l10n;
-      FineWarningCopy? copy(DateTime deadline, {int cents = 250}) =>
-          fineWarningCopy(
+      RsvpDeadlineCopy? copy(DateTime deadline, {int cents = 250}) =>
+          rsvpDeadlineCopy(
             l10n,
             FineWarning(deadline: deadline, amountCents: cents),
             null,
@@ -400,36 +383,34 @@ void main() {
 
       test('dag en tijd, met datum als het verder weg is', () {
         expect(copy(DateTime(2099, 10, 9, 14, 30)), (
-          text: 'Uiterlijk vr 14:30 · €\u00a02,50 boete',
-          spoken: 'Reageer uiterlijk vrijdag 14:30, anders €\u00a02,50 boete',
+          text: 'Reageer uiterlijk vr 14:30',
+          spoken: 'Reageer uiterlijk vrijdag 14:30',
         ));
         expect(copy(DateTime(2099, 10, 16, 14, 30)), (
-          text: 'Uiterlijk vr 16 okt 14:30 · €\u00a02,50 boete',
-          spoken:
-              'Reageer uiterlijk vrijdag 16 oktober 14:30, anders '
-              '€\u00a02,50 boete',
+          text: 'Reageer uiterlijk vr 16 okt 14:30',
+          spoken: 'Reageer uiterlijk vrijdag 16 oktober 14:30',
         ));
         // Just after midnight is not midnight: then the time.
         expect(
           copy(DateTime(2099, 10, 10, 0, 30))?.text,
-          'Uiterlijk za 00:30 · €\u00a02,50 boete',
+          'Reageer uiterlijk za 00:30',
         );
       });
 
       test('om middernacht: de dag ervóór, zonder tijd', () {
         expect(copy(DateTime(2099, 10, 10), cents: 500), (
-          text: 'Uiterlijk vr · €\u00a05 boete',
-          spoken: 'Reageer uiterlijk vrijdag, anders €\u00a05 boete',
+          text: 'Reageer uiterlijk vr',
+          spoken: 'Reageer uiterlijk vrijdag',
         ));
         // Further away: with the date of that day before.
         expect(copy(DateTime(2099, 10, 14), cents: 500), (
-          text: 'Uiterlijk di 13 okt · €\u00a05 boete',
-          spoken: 'Reageer uiterlijk dinsdag 13 oktober, anders €\u00a05 boete',
+          text: 'Reageer uiterlijk di 13 okt',
+          spoken: 'Reageer uiterlijk dinsdag 13 oktober',
         ));
         // Over a month boundary, and from the server in UTC: local counts.
         expect(
           copy(DateTime(2099, 11).toUtc(), cents: 500)?.text,
-          'Uiterlijk za 31 okt · €\u00a05 boete',
+          'Reageer uiterlijk za 31 okt',
         );
       });
     });

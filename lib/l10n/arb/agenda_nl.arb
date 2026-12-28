@@ -242,26 +242,11 @@
   "@agendaB4YouNotYet": {
     "description": "Nieuwe stijl: je hebt nog niet gereageerd"
   },
-  "agendaFineWarning": "Uiterlijk {when} · {amount} boete",
-  "@agendaFineWarning": {
-    "description": "Etiket (in hoofdletters) bij de antwoordknoppen (agenda en eventpagina) zolang je niet gereageerd hebt en dat geld kost; when is bv. za 14:30, za 3 okt 14:30 of (deadline om middernacht) di 19 jan",
+  "agendaRsvpDeadline": "Reageer uiterlijk {when}",
+  "@agendaRsvpDeadline": {
+    "description": "Regel onder de opkomst (agenda en eventpagina) zolang je niet gereageerd hebt en dat een boete kost; when is bv. za 14:30, za 3 okt 14:30 of (deadline om middernacht) di 19 jan. VoiceOver krijgt dezelfde zin met when voluit (zaterdag 14:30)",
     "placeholders": {
       "when": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "agendaFineWarningSpoken": "Reageer uiterlijk {when}, anders {amount} boete",
-  "@agendaFineWarningSpoken": {
-    "description": "Wat VoiceOver voorleest bij het boete-etiket; when voluit, bv. zaterdag 14:30, zaterdag 3 oktober 14:30 of dinsdag 19 januari",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      },
-      "amount": {
         "type": "String"
       }
     }

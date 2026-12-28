@@ -750,8 +750,10 @@ class _AssignmentSticker extends StatelessWidget {
 
     // Dezelfde sticker als in "Jouw beurten" op het dienstenoverzicht: één
     // rij met het datumblok (perzik band, de kleur van een dienst), de titel
-    // met het groene "gedaan"-labeltje en eronder de tijd. Afvinken staat
-    // als vierkante sticker rechts in dezelfde rij.
+    // en eronder de tijd. Afvinken staat als vierkante sticker rechts in
+    // dezelfde rij; die zegt al of de beurt gedaan is, dus geen groen
+    // "gedaan"-labeltje erbij (dat staat alleen in "Jouw beurten", zonder
+    // vakje).
     return AppCard(
       key: ValueKey('duties-assignment-${a.id}'),
       onTap: onEdit,
@@ -790,10 +792,6 @@ class _AssignmentSticker extends StatelessWidget {
                         height: 1.25,
                       ),
                     ),
-                    if (a.isDone)
-                      DutiesDoneTag(
-                        key: ValueKey('duties-assignment-${a.id}-done-tag'),
-                      ),
                   ],
                 ),
                 if (detail.isNotEmpty)

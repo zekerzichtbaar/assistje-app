@@ -8,7 +8,7 @@ import '../../../agenda/data/models/agenda_models.dart';
 import '../../../agenda/presentation/widgets/agenda_b4.dart'
     show b4RsvpKindColor;
 import '../../../agenda/presentation/widgets/event_card.dart'
-    show FineWarningSticker, fineWarningCopy, rsvpLabel;
+    show RsvpDeadlineNote, rsvpDeadlineCopy, rsvpLabel;
 import '../../data/models/event_detail_models.dart';
 import 'event_sticker.dart';
 
@@ -35,7 +35,7 @@ class EventRsvpSection extends StatelessWidget {
     final reason = event.myReason;
     final warning = locked
         ? null
-        : fineWarningCopy(
+        : rsvpDeadlineCopy(
             l10n,
             event.fineWarning,
             event.myStatus,
@@ -74,9 +74,9 @@ class EventRsvpSection extends StatelessWidget {
           ),
         if (warning != null)
           Padding(
-            key: const ValueKey('event-fine-warning'),
+            key: const ValueKey('event-rsvp-deadline'),
             padding: const EdgeInsets.only(top: 10),
-            child: FineWarningSticker(copy: warning),
+            child: RsvpDeadlineNote(copy: warning),
           ),
         if (reason != null &&
             reason.isNotEmpty &&

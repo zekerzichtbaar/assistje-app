@@ -199,14 +199,12 @@ void main() {
     expect(http.requestsTo(_agenda).length, greaterThan(agendaBefore));
   });
 
-  testWidgets('deadline en boete onder de knoppen tot je antwoordt', (
-    tester,
-  ) async {
+  testWidgets('deadline onder de knoppen tot je antwoordt', (tester) async {
     const warning = {
       'deadline': '2099-10-09T14:30:00+02:00',
       'amount_cents': 500,
     };
-    final line = find.byKey(const ValueKey('event-fine-warning'));
+    final line = find.byKey(const ValueKey('event-rsvp-deadline'));
     Map<String, dynamic> detail(Map<String, dynamic> overrides) =>
         EventFixtures.withMe({
           'starts_at': _future,
@@ -227,14 +225,12 @@ void main() {
     expect(
       find.descendant(
         of: line,
-        matching: find.text('UITERLIJK VR 9 OKT $time · €\u00a05 BOETE'),
+        matching: find.text('Reageer uiterlijk vr 9 okt $time'),
       ),
       findsOneWidget,
     );
     expect(
-      find.bySemanticsLabel(
-        'Reageer uiterlijk vrijdag 9 oktober $time, anders €\u00a05 boete',
-      ),
+      find.bySemanticsLabel('Reageer uiterlijk vrijdag 9 oktober $time'),
       findsOneWidget,
     );
 
@@ -265,7 +261,7 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey('event-rsvp-locked')), findsOneWidget);
-    expect(find.byKey(const ValueKey('event-fine-warning')), findsNothing);
+    expect(find.byKey(const ValueKey('event-rsvp-deadline')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('event-rsvp-present')));
     await tester.pumpAndSettle();
     expect(http.requestsTo(_rsvp), isEmpty);

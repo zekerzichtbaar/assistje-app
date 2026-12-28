@@ -735,9 +735,8 @@ void main() {
           .value;
       expect(boxValue(120), isFalse);
       expect(boxValue(121), isTrue);
-      // Gedaan staat als groen labeltje achter de titel, als in "Jouw beurten".
-      expect(_key('duties-assignment-121-done-tag'), findsOneWidget);
-      expect(_key('duties-assignment-120-done-tag'), findsNothing);
+      // Het vakje zegt al dat hij gedaan is: geen "gedaan"-labeltje erbij.
+      expect(find.byType(DutiesDoneTag), findsNothing);
       // Het vakje staat in dezelfde rij als de titel, rechts in de kaart; het
       // pijltje (tik = wijzigen) ervoor. Potlood en prullenbak zijn weg.
       final cardRect = tester.getRect(card);

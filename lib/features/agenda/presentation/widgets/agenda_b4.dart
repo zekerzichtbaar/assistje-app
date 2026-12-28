@@ -24,7 +24,7 @@ import '../../application/agenda_items.dart';
 import '../../data/models/agenda_models.dart';
 import 'duty_icons.dart';
 import 'event_card.dart'
-    show FineWarningSticker, eventTypeLabel, fineWarningCopy, rsvpLabel;
+    show RsvpDeadlineNote, eventTypeLabel, rsvpDeadlineCopy, rsvpLabel;
 import 'rsvp_fx.dart';
 
 /*
@@ -1167,17 +1167,17 @@ class _B4EventRowState extends State<B4EventRow> {
           )
         : null;
 
-    // What not answering costs you: a label under the turnout sticker, over
-    // the full width (next to the dots there is no room on a small phone).
-    final warningCopy = dots == null || locked || autoAbsent
+    // Tot wanneer je kunt reageren: een rustige regel onder de opkomst, over
+    // de hele breedte (naast de rondjes is op een kleine telefoon geen plek).
+    final deadlineCopy = dots == null || locked || autoAbsent
         ? null
-        : fineWarningCopy(l10n, e.fineWarning, myStatus, clock);
-    final warning = warningCopy == null
+        : rsvpDeadlineCopy(l10n, e.fineWarning, myStatus, clock);
+    final deadline = deadlineCopy == null
         ? null
         : Padding(
-            key: const ValueKey('b4-fine-warning'),
-            padding: const EdgeInsets.only(top: 6),
-            child: FineWarningSticker(copy: warningCopy),
+            key: const ValueKey('b4-rsvp-deadline'),
+            padding: const EdgeInsets.only(top: 8),
+            child: RsvpDeadlineNote(copy: deadlineCopy),
           );
 
     // Het getal los, zodat het kan oplichten als jij er net bij kwam
@@ -1312,7 +1312,7 @@ class _B4EventRowState extends State<B4EventRow> {
             drivers: drivers,
             status: status,
             trailing: follow ?? dots,
-            warning: warning,
+            warning: deadline,
             extras: [...dutyItems, ?route],
           ),
         ),
@@ -1330,7 +1330,7 @@ class _B4EventRowState extends State<B4EventRow> {
           comingText: comingText,
           status: status,
           dots: dots,
-          warning: warning,
+          warning: deadline,
         ),
       ),
     );
@@ -1448,7 +1448,6 @@ class _B4EventRowState extends State<B4EventRow> {
                           ),
                         ],
                       ),
-                    ?status,
                   ],
                 ),
               ),
@@ -1458,6 +1457,10 @@ class _B4EventRowState extends State<B4EventRow> {
               ],
             ],
           ),
+          // Icoon, titel, tijd en rondjes staan op één lijn; de opkomst en de
+          // deadline eronder, links uitgelijnd met het icoon.
+          if (status != null)
+            Padding(padding: const EdgeInsets.only(top: 4), child: status),
           if (dots != null && dotsBelow)
             Align(alignment: AlignmentDirectional.centerEnd, child: dots),
           ?warning,

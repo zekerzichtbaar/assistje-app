@@ -8,7 +8,6 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../fines/application/money.dart';
 import '../../data/models/agenda_models.dart';
 
 /// Labels voor de RSVP-knoppen.
@@ -20,18 +19,21 @@ String rsvpLabel(AppLocalizations l10n, AttendanceStatus status) =>
       AttendanceStatus.pending => '',
     };
 
-/// Wat niet reageren kost: [text] kort voor op het etiket ("Uiterlijk za
-/// 14:30 · € 5 boete"), [spoken] voluit voor VoiceOver ("Reageer uiterlijk
-/// zaterdag 14:30, anders € 5 boete").
-typedef FineWarningCopy = ({String text, String spoken});
+/// Tot wanneer je kunt reageren: [text] kort onder de kaart ("Reageer
+/// uiterlijk za 14:30"), [spoken] voluit voor VoiceOver ("Reageer uiterlijk
+/// zaterdag 14:30").
+typedef RsvpDeadlineCopy = ({String text, String spoken});
 
-/// De tekst van het boete-etiket ([FineWarningSticker]), of `null` when you
-/// already answered, the deadline has passed or it costs nothing.
+/// De tekst van de deadline-regel ([RsvpDeadlineNote]), of `null` als je al
+/// antwoordde of de deadline voorbij is. Hij staat er alleen als niet
+/// reageren een boete kost (`fine_warning`), maar het bedrag staat er niet
+/// in: de regel helpt je herinneren, hij dreigt niet.
 ///
-/// A deadline a week or more away gets its date, otherwise "za" could be any
-/// Saturday. A deadline at midnight (local) shows the day before without a
-/// time: "uiterlijk di 19 jan", not "vóór wo 20 jan 00:00".
-FineWarningCopy? fineWarningCopy(
+/// "Uiterlijk" en niet "vóór": een deadline om middernacht toont de dag
+/// ervoor zonder tijd ("uiterlijk di 19 jan", niet "vóór wo 20 jan 00:00"),
+/// en "vóór di" zou maandag betekenen. Een deadline over zes dagen of meer
+/// krijgt zijn datum, anders kan "za" elke zaterdag zijn.
+RsvpDeadlineCopy? rsvpDeadlineCopy(
   AppLocalizations l10n,
   FineWarning? warning,
   AttendanceStatus? myStatus,
@@ -51,81 +53,54 @@ FineWarningCopy? fineWarningCopy(
     if (!nearby) date,
     if (!midnight) DateTile.timeLabel(at),
   ].join(' ');
-  // Whole euros without ",00": then it fits on one line on a small phone.
-  final amount = formatCents(warning.amountCents).replaceFirst(',00', '');
   return (
-    text: l10n.agendaFineWarning(
+    text: l10n.agendaRsvpDeadline(
       when(
         DateTile.weekdayLabel(day),
         '${day.day} ${DateTile.monthLabel(day)}',
       ),
-      amount,
     ),
-    spoken: l10n.agendaFineWarningSpoken(
+    spoken: l10n.agendaRsvpDeadline(
       when(
         DateFormat.EEEE('nl').format(day),
         DateFormat('d MMMM', 'nl').format(day),
       ),
-      amount,
     ),
   );
 }
 
-/// Het boete-etiket bij de antwoordknoppen (agendakaart en eventpagina): een
-/// perzik pilletje met inkrand, wekker en de smalle hoofdletter van de
-/// opkomststicker (`B4TurnoutBar`): "UITERLIJK DI 19 JAN · € 5 BOETE". Links
-/// uitgelijnd; met grote tekst loopt het door op een tweede regel. VoiceOver
-/// leest de hele zin.
-class FineWarningSticker extends StatelessWidget {
-  const FineWarningSticker({super.key, required this.copy});
+/// De deadline-regel onder de opkomst (agendakaart en eventpagina): een
+/// klein wekkertje en gewone tekst in de gedempte kleur, zonder vlak of rand.
+/// Rustig met opzet: de gele rondjes zeggen al dat je nog moet kiezen, dit
+/// zegt alleen tot wanneer. Met grote tekst loopt hij door op een tweede
+/// regel.
+class RsvpDeadlineNote extends StatelessWidget {
+  const RsvpDeadlineNote({super.key, required this.copy});
 
-  final FineWarningCopy copy;
+  final RsvpDeadlineCopy copy;
 
   @override
   Widget build(BuildContext context) {
-    const size = 13.0;
+    final t = AssistjeTokens.of(context);
     final icon = MediaQuery.textScalerOf(context).scale(14).clamp(14.0, 24.0);
     return Semantics(
       label: copy.spoken,
       excludeSemantics: true,
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(7, 3, 9, 3),
-          decoration: BoxDecoration(
-            color: AssistjeDesign.peach,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: AssistjeDesign.ink,
-              width: AssistjeDesign.stickerBorder,
+      child: Row(
+        children: [
+          Icon(PhosphorIconsBold.alarm, size: icon, color: t.muted),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              copy.text,
+              style: DesignType.cond(
+                fontSize: 14,
+                color: t.muted,
+                height: 1.2,
+              ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                PhosphorIconsBold.alarm,
-                size: icon,
-                color: AssistjeDesign.ink,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  copy.text.toUpperCase(),
-                  style:
-                      DesignType.cond(
-                        fontSize: size,
-                        color: AssistjeDesign.ink,
-                        height: 1.15,
-                        letterSpacing: size * 0.04,
-                      ).copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
