@@ -462,10 +462,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(_path(container), AppRoutes.profile);
 
-        // De bel.
+        // De bel staat alleen op de vijf tabschermen: niet op Profiel, wel
+        // op een tab, en vandaar opent hij Meldingen.
+        expect(find.byKey(const Key('shell-bell')), findsNothing);
+        container.read(routerProvider).go(AppRoutes.more);
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('shell-bell')));
         await tester.pumpAndSettle();
         expect(_path(container), AppRoutes.notifications);
+        expect(find.byKey(const Key('shell-bell')), findsNothing);
       });
     }
   });
@@ -642,7 +647,9 @@ void main() {
 
         final newEvent = find.byKey(const ValueKey('agenda-new-event'));
         if (role == _Role.trainer) {
+          // De plus opent eerst de keuze; "Zelf inplannen" naar het formulier.
           await _tap(tester, newEvent);
+          await _tap(tester, find.byKey(const ValueKey('agenda-add-plan')));
           expect(_path(container), AppRoutes.schedule);
           await tester.tap(find.byKey(const Key('shell-back')));
           await tester.pumpAndSettle();
@@ -800,7 +807,8 @@ void main() {
         _member(_Role.trainer),
         {'starts_at': past, 'is_trainer': true},
         expected: ['lineup', 'report', 'attendance'],
-        tap: 'report',
+        // "Uitslag" opent hier het venster, geen scherm
+        // (event_score_sheet_test.dart).
         trainerActions: true,
       ),
       _EventCase(
@@ -808,7 +816,6 @@ void main() {
         _member(_Role.speler, abilities: ['lineup']),
         {'starts_at': past},
         expected: ['lineup', 'report'],
-        tap: 'report',
       ),
       _EventCase(
         'gespeelde voetbalwedstrijd, speler: geen knoppen',

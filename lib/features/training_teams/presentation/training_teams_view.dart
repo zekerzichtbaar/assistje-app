@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -14,6 +13,7 @@ import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../event/application/event_detail_controller.dart';
+import '../../player_management/application/share_service.dart';
 import '../../team/application/sport_info.dart';
 import '../application/training_teams_controller.dart';
 import '../data/models/training_teams_models.dart';
@@ -74,28 +74,43 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
     if (error != null && mounted) showTrainingTeamsError(context, error);
   }
 
-  Future<void> _openSetup(int teamId, TrainingTeams data) async {
+  /// Het venster "Teams indelen" (aantal, verdeling, sterktes); Indelen
+  /// deelt meteen in. Ook "Opnieuw indelen" komt hier.
+  Future<void> _openSetup(
+    int teamId,
+    TrainingTeams data,
+    SportInfo sport,
+  ) async {
     unawaited(Haptics.light());
     final count = await showTrainingSetupSheet(
       context,
       eventKey: _key(teamId),
       initialCount: data.usedSides.length < 2 ? 2 : data.usedSides.length,
+      sport: sport,
     );
     if (count == null || !mounted) return;
     await _draw(teamId, teams: count);
   }
 
   Future<void> _draw(int teamId, {int? teams}) async {
+    // Eerst vragen als er iets verloren gaat: wat met de hand geruild is, of
+    // een uitslag (die vervalt met de punten van de partij).
     final scores = ref
         .read(trainingTeamsControllerProvider(_key(teamId)))
         .value
         ?.teams
         .scores;
-    if (scores != null && scores.isNotEmpty) {
+    final scored = scores != null && scores.isNotEmpty;
+    final byHand = _controller(teamId).editedByHand;
+    if (scored || byHand) {
       final go = await confirmTrainingTeams(
         context,
         question: _l10n.trainingTeamsRedrawConfirm,
-        body: _l10n.trainingTeamsRedrawBody,
+        body: scored && byHand
+            ? _l10n.trainingTeamsRedrawBodyBoth
+            : byHand
+            ? _l10n.trainingTeamsRedrawBodySwapped
+            : _l10n.trainingTeamsRedrawBody,
         confirmLabel: _l10n.trainingTeamsRedraw,
       );
       if (!go || !mounted) return;
@@ -163,9 +178,11 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
     unawaited(_quiet(_controller(teamId).move(picked, side)));
   }
 
-  Future<void> _copy(TrainingTeams data) async {
+  /// De indeling als tekst naar het deelmenu (WhatsApp, Berichten, …).
+  Future<void> _share(TrainingTeams data, Rect? origin) async {
     final l10n = _l10n;
-    final title = _eventLabel(data);
+    unawaited(Haptics.light());
+    final header = l10n.trainingTeamsCopyHeader(_eventLabel(data));
     final blocks = [
       for (final side in data.usedSides)
         [
@@ -173,13 +190,23 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
           for (final p in data.teams.playersOf(side)) '· ${p.name}',
         ].join('\n'),
     ];
-    await Clipboard.setData(
-      ClipboardData(
-        text:
-            '${l10n.trainingTeamsCopyHeader(title)}\n\n${blocks.join('\n\n')}',
-      ),
-    );
-    if (mounted) showTrainingTeamsSuccess(context, l10n.trainingTeamsCopied);
+    try {
+      await ref
+          .read(shareServiceProvider)
+          .share(
+            '$header\n\n${blocks.join('\n\n')}',
+            subject: header,
+            origin: origin,
+          );
+    } on Object catch (error) {
+      if (mounted) {
+        showTrainingTeamsError(
+          context,
+          error,
+          title: l10n.trainingTeamsShareFailed,
+        );
+      }
+    }
   }
 
   String _eventLabel(TrainingTeams data) {
@@ -226,11 +253,27 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
     // 18 van de kant, zoals de borden.
     final side = trainingSide(context);
     // Titel in de topbar; het event blijft als ondertitel boven de inhoud.
+    final board = data?.teams;
     return ShellBar(
       title: l10n.screenEventTrainingTeams,
       // Zelfde key als de placeholder: de shell-tests lezen de schermtitel
       // via `placeholder-title`.
       titleKey: const Key('placeholder-title'),
+      // Wissen gaat weg uit de kaart en komt in de balk: zelden nodig, en
+      // het vraagt toch eerst.
+      actions: [
+        if (board != null &&
+            board.tracksTeams &&
+            board.hasTeams &&
+            board.mayAssign)
+          ShellAction(
+            key: const ValueKey('training-clear'),
+            icon: PhosphorIconsDuotone.trash,
+            label: l10n.trainingTeamsClear,
+            destructive: true,
+            onTap: _busy ? null : () => _clear(teamId),
+          ),
+      ],
       child: Scaffold(
         key: const ValueKey('training-teams-screen'),
         body: AppRefresh(
@@ -303,7 +346,7 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
         if (!board.hasTeams)
           TrainingDrawPrompt(
             data: data,
-            onDraw: _busy ? null : () => _openSetup(teamId, data),
+            onDraw: _busy ? null : () => _openSetup(teamId, data, sport),
             onStrengths: () => _openStrengths(teamId, sport),
           )
         else ...[
@@ -313,11 +356,8 @@ class _TrainingTeamsViewState extends ConsumerState<TrainingTeamsView> {
             busy: _busy,
             onTapPlayer: (p) => _tapPlayer(teamId, data, p),
             onMoveTo: (side) => _moveTo(teamId, side),
-            onRedraw: () => _draw(teamId),
-            onStrengths: () => _openStrengths(teamId, sport),
-            onSetup: () => _openSetup(teamId, data),
-            onCopy: () => _copy(data),
-            onClear: () => _clear(teamId),
+            onRedraw: () => _openSetup(teamId, data, sport),
+            onShare: (origin) => _share(data, origin),
           ),
           if (board.tracksPoints)
             TrainingResultCard(

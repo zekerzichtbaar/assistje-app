@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_tokens.dart';
@@ -13,16 +12,51 @@ import '../../data/models/live_models.dart';
 import 'live_board.dart';
 import 'live_ui.dart';
 
-/// Tabblad in de toevoeg-sheet.
+/// Een soort gebeurtenis: elk een eigen knop op het live-scherm.
 enum LiveAddType { goal, opponent, sub, other }
 
 /// Wat er is toegevoegd (voor de trilling bij een doelpunt).
 enum LiveAdded { goal, other }
 
-/// Opent de sheet "Gebeurtenis toevoegen" (`AddLiveEventSheet.tsx`); geeft
-/// terug wat er is vastgelegd, of `null` als de sheet zonder toevoegen sloot.
+/// De soorten die [rules] kent, in de volgorde van de knoppen: geen
+/// doelpunten bij een sport zonder doelpuntenmakers, "Overige" alleen met
+/// kaarten of momenten (strafcorners, lat, enz.).
+List<LiveAddType> liveAddTypes(LiveRules rules) => [
+  if (rules.tracksScorers) ...[LiveAddType.goal, LiveAddType.opponent],
+  LiveAddType.sub,
+  if (rules.cardTypes.isNotEmpty || rules.momentTypes.isNotEmpty)
+    LiveAddType.other,
+];
+
+/// Het woord voor een doelpunt uit het sportprofiel (`terms.goal`), anders
+/// "Goal".
+String liveGoalTerm(AppLocalizations l10n, Map<String, dynamic> sportProfile) {
+  final terms = sportProfile['terms'];
+  if (terms is Map) {
+    final goal = terms['goal'];
+    if (goal is String && goal.trim().isNotEmpty) return goal;
+  }
+  return l10n.liveTabGoal;
+}
+
+/// Hoe de knop voor [type] heet.
+String liveAddLabel(
+  AppLocalizations l10n,
+  LiveAddType type,
+  Map<String, dynamic> sportProfile,
+) => switch (type) {
+  LiveAddType.goal => liveGoalTerm(l10n, sportProfile),
+  LiveAddType.opponent => l10n.liveTabOpponent,
+  LiveAddType.sub => l10n.liveTabSub,
+  LiveAddType.other => l10n.liveTabOther,
+};
+
+/// Opent de sheet voor één soort gebeurtenis (`AddLiveEventSheet.tsx`, zonder
+/// tabbladen: de soort kies je op het scherm); geeft terug wat er is
+/// vastgelegd, of `null` als de sheet zonder toevoegen sloot.
 Future<LiveAdded?> showLiveAddEventSheet(
   BuildContext context, {
+  required LiveAddType type,
   required LiveMatch match,
   required int minute,
   required LiveController controller,
@@ -31,8 +65,11 @@ Future<LiveAdded?> showLiveAddEventSheet(
   final l10n = AppLocalizations.of(context);
   return showAppSheet<LiveAdded>(
     context: context,
-    title: l10n.liveAddTitle,
+    title: type == LiveAddType.opponent
+        ? l10n.liveAddTitleOpponent
+        : liveAddLabel(l10n, type, sportProfile),
     builder: (_) => LiveAddEventForm(
+      type: type,
       match: match,
       minute: minute,
       controller: controller,
@@ -41,23 +78,108 @@ Future<LiveAdded?> showLiveAddEventSheet(
   );
 }
 
-/// Het formulier in de sheet: tabbladen uit `rules` (geen doelpunten bij
-/// een sport zonder doelpuntenmakers, "Overige" alleen met kaarten of
-/// momenten), minuut, en de spelerskeuze uit `pickers` (veld en bank apart
-/// zodra er een opstelling is).
+/// De vier soorten als knoppen op het scherm, twee naast elkaar (wedstrijddag
+/// §3). Alleen [primary] maakt de eerste (Goal) groen; de rest is wit. Past
+/// een woord niet meer naast een ander (grote tekst), dan onder elkaar.
+class LiveAddButtons extends StatelessWidget {
+  const LiveAddButtons({
+    super.key,
+    required this.types,
+    required this.sportProfile,
+    required this.onAdd,
+    this.primary = true,
+  });
+
+  final List<LiveAddType> types;
+  final Map<String, dynamic> sportProfile;
+
+  /// `null` = uitgeschakeld (een klok- of tijdlijnactie loopt).
+  final ValueChanged<LiveAddType>? onAdd;
+  final bool primary;
+
+  static const double _gap = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    Widget button(LiveAddType type) => LiveButton(
+      key: ValueKey('live-add-${type.name}'),
+      label: liveAddLabel(l10n, type, sportProfile),
+      background: AssistjeTokens.of(context).primary,
+      foreground: AssistjeTokens.of(context).primaryContrast,
+      tone: primary && type == LiveAddType.goal
+          ? LiveTone.primary
+          : LiveTone.secondary,
+      expand: true,
+      onPressed: onAdd == null ? null : () => onAdd!(type),
+    );
+
+    return LayoutBuilder(
+      key: const ValueKey('live-add'),
+      builder: (context, constraints) {
+        // Breedste woord plus de binnenmarge (2 × 20) en de rand.
+        var widest = 0.0;
+        for (final type in types) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: liveAddLabel(l10n, type, sportProfile),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            textScaler: scaler,
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+          )..layout();
+          if (painter.width > widest) widest = painter.width;
+          painter.dispose();
+        }
+        final half = (constraints.maxWidth - _gap) / 2;
+        final perRow = widest + 46 <= half ? 2 : 1;
+        final rows = <List<LiveAddType>>[
+          for (var i = 0; i < types.length; i += perRow)
+            types.sublist(i, (i + perRow).clamp(0, types.length)),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, row) in rows.indexed) ...[
+              if (i > 0) const SizedBox(height: _gap),
+              Row(
+                children: [
+                  for (final (j, type) in row.indexed) ...[
+                    if (j > 0) const SizedBox(width: _gap),
+                    Expanded(child: button(type)),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Het formulier in de sheet voor [type]: de spelerskeuze uit `pickers` (veld
+/// en bank apart zodra er een opstelling is) en onderaan de minuut, die al
+/// goed staat.
 ///
-/// Daan legt onder de tabbladen uit wat een tegengoal of moment doet, of zegt
-/// wat er mis is (hooguit één ballon); labels in smalle hoofdletters, keuzes
-/// als stickers en de hoofdactie 52 hoog.
+/// Wat je moet kiezen opent meteen: bij een doelpunt de spelerslijst (met
+/// "Eigen doelpunt van de tegenstander" als regel), bij een wissel "Eruit" en
+/// daarna "Erin". Daan legt uit wat een tegengoal, eigen doelpunt of moment
+/// doet, of zegt wat er mis is (hooguit één ballon); labels in smalle
+/// hoofdletters, keuzes als stickers en de hoofdactie 52 hoog.
 class LiveAddEventForm extends StatefulWidget {
   const LiveAddEventForm({
     super.key,
+    required this.type,
     required this.match,
     required this.minute,
     required this.controller,
     required this.sportProfile,
   });
 
+  final LiveAddType type;
   final LiveMatch match;
   final int minute;
   final LiveController controller;
@@ -71,13 +193,7 @@ class LiveAddEventForm extends StatefulWidget {
 }
 
 class _LiveAddEventFormState extends State<LiveAddEventForm> {
-  late final List<LiveAddType> _types = [
-    if (_rules.tracksScorers) ...[LiveAddType.goal, LiveAddType.opponent],
-    LiveAddType.sub,
-    if (_rules.cardTypes.isNotEmpty || _rules.momentTypes.isNotEmpty)
-      LiveAddType.other,
-  ];
-  late LiveAddType _type = _types.first;
+  LiveAddType get _type => widget.type;
   late int _minute = widget.minute.clamp(0, 120);
   int? _player;
   int? _assist;
@@ -115,28 +231,68 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
 
   bool get _tracksPenalties => widget.sportProfile['tracks_penalties'] == true;
 
-  String _goalTerm(AppLocalizations l10n) {
-    final terms = widget.sportProfile['terms'];
-    if (terms is Map) {
-      final goal = terms['goal'];
-      if (goal is String && goal.trim().isNotEmpty) return goal;
-    }
-    return l10n.liveTabGoal;
+  @override
+  void initState() {
+    super.initState();
+    // Wat je moet kiezen opent meteen (wedstrijddag §3): een goal kost zo
+    // drie tikken, een wissel vier.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openFirst());
   }
 
-  void _choose(LiveAddType type) {
-    setState(() {
-      _type = type;
+  bool get _hasPlayers =>
+      _pickers.players.isNotEmpty ||
+      _pickers.onField.isNotEmpty ||
+      _pickers.bench.isNotEmpty;
+
+  Future<void> _openFirst() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    switch (_type) {
+      case LiveAddType.goal:
+        await _pickScorer(l10n);
+      case LiveAddType.sub when _hasPlayers:
+        final off = await _pick(
+          title: l10n.liveSubOff,
+          current: _off,
+          exclude: _on,
+          benchFirst: false,
+          onPicked: (id) => _off = id,
+        );
+        if (!off || !mounted || _off == null) return;
+        await _pick(
+          title: l10n.liveSubOn,
+          current: _on,
+          exclude: _off,
+          benchFirst: true,
+          onPicked: (id) => _on = id,
+        );
+      case _:
+        break;
+    }
+  }
+
+  /// De spelerslijst voor de maker, met het eigen doelpunt van de
+  /// tegenstander als eigen regel bovenaan.
+  Future<bool> _pickScorer(AppLocalizations l10n) => _pick(
+    title: l10n.liveScorer,
+    current: _opponentOwnGoal ? null : _player,
+    exclude: _assist,
+    benchFirst: false,
+    extraLabel: l10n.liveOpponentOwnGoalToggle,
+    extraSelected: _opponentOwnGoal,
+    onExtra: () {
+      _opponentOwnGoal = true;
       _player = null;
       _assist = null;
-      _off = null;
-      _on = null;
       _penalty = false;
-      _opponentOwnGoal = false;
-      _theirs = false;
       _error = null;
-    });
-  }
+    },
+    onPicked: (id) {
+      _opponentOwnGoal = false;
+      _player = id;
+      if (id != null && id == _assist) _assist = null;
+    },
+  );
 
   bool get _canSubmit => switch (_type) {
     LiveAddType.opponent => true,
@@ -253,13 +409,17 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     Navigator.of(context).pop(added);
   }
 
-  Future<void> _pick({
+  /// Opent de spelerslijst; `true` als er iets gekozen is.
+  Future<bool> _pick({
     required String title,
     required int? current,
     required void Function(int?) onPicked,
     required bool benchFirst,
     int? exclude,
     String? noneLabel,
+    String? extraLabel,
+    bool extraSelected = false,
+    VoidCallback? onExtra,
   }) async {
     final l10n = AppLocalizations.of(context);
     // Otherwise the keyboard of the minute comes back after picking.
@@ -274,11 +434,20 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
         exclude: exclude,
         benchFirst: benchFirst,
         noneLabel: noneLabel,
+        extraLabel: extraLabel,
+        extraSelected: extraSelected,
         l10n: l10n,
       ),
     );
-    if (picked == null || !mounted) return;
-    setState(() => onPicked(picked.id));
+    if (picked == null || !mounted) return false;
+    setState(() {
+      if (picked.extra) {
+        onExtra?.call();
+      } else {
+        onPicked(picked.id);
+      }
+    });
+    return true;
   }
 
   String _nameOf(int? id) {
@@ -350,80 +519,50 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
     final body = <Widget>[];
     switch (_type) {
       case LiveAddType.goal:
-        // Een eigen doelpunt van de tegenstander: telt voor ons, maar niemand
-        // van ons scoorde. Dan geen maker, assist of strafschop.
-        final opponentOwnGoal = StickerCheckTile(
-          key: const ValueKey('live-opponent-own-goal'),
-          value: _opponentOwnGoal,
-          onChanged: (v) => setState(() {
-            _opponentOwnGoal = v;
-            if (v) {
-              _player = null;
-              _assist = null;
-              _penalty = false;
-            }
-            _error = null;
-          }),
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            l10n.liveOpponentOwnGoalToggle,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: t.ink,
+        // Een eigen doelpunt van de tegenstander is een regel in de
+        // spelerslijst: telt voor ons, maar niemand van ons scoorde. Dan geen
+        // assist of strafschop.
+        body.addAll([
+          _Field(
+            label: l10n.liveScorer,
+            child: _PickerButton(
+              key: const ValueKey('live-pick-scorer'),
+              text: _opponentOwnGoal
+                  ? l10n.liveOpponentOwnGoalToggle
+                  : _player == null
+                  ? l10n.liveChoosePlayer
+                  : _nameOf(_player),
+              empty: !_opponentOwnGoal && _player == null,
+              onTap: () => _pickScorer(l10n),
             ),
           ),
-        );
-        if (_opponentOwnGoal) {
-          body.add(opponentOwnGoal);
-          break;
-        }
-        body.addAll([
-          field(
-            l10n.liveScorer,
-            'scorer',
-            value: _player,
-            exclude: _assist,
-            onPicked: (id) {
-              _player = id;
-              if (id != null && id == _assist) _assist = null;
-            },
-          ),
-          field(
-            // "Assistje" in plaats van "Voorzet".
-            l10n.liveAssistjeLabel,
-            'assist',
-            value: _assist,
-            exclude: _player,
-            placeholder: l10n.liveNone,
-            noneLabel: l10n.liveNone,
-            onPicked: (id) => _assist = id,
-          ),
-          if (_tracksPenalties)
-            StickerCheckTile(
-              key: const ValueKey('live-penalty'),
-              value: _penalty,
-              onChanged: (v) => setState(() => _penalty = v),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n.livePenaltyToggle(widget.match.sport),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: t.ink,
+          if (!_opponentOwnGoal) ...[
+            field(
+              // "Assistje" in plaats van "Voorzet".
+              l10n.liveAssistjeLabel,
+              'assist',
+              value: _assist,
+              exclude: _player,
+              placeholder: l10n.liveNone,
+              noneLabel: l10n.liveNone,
+              onPicked: (id) => _assist = id,
+            ),
+            if (_tracksPenalties)
+              StickerCheckTile(
+                key: const ValueKey('live-penalty'),
+                value: _penalty,
+                onChanged: (v) => setState(() => _penalty = v),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n.livePenaltyToggle(widget.match.sport),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
                 ),
               ),
-            ),
-          opponentOwnGoal,
-          Align(
-            alignment: Alignment.centerLeft,
-            child: LiveQuietSticker(
-              key: const ValueKey('live-own-goal-hint'),
-              label: l10n.liveOwnGoalHint,
-              icon: PhosphorIconsBold.caretRight,
-              onTap: () => _choose(LiveAddType.opponent),
-            ),
-          ),
+          ],
         ]);
       case LiveAddType.opponent:
         body.addAll([
@@ -540,26 +679,6 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_types.length > 1)
-          AppTabPills<LiveAddType>(
-            // Four tabs side by side, also on the narrowest iPhone.
-            fullWidth: true,
-            tabs: [
-              for (final type in _types)
-                AppTabPill(
-                  value: type,
-                  label: switch (type) {
-                    LiveAddType.goal => _goalTerm(l10n),
-                    LiveAddType.opponent => l10n.liveTabOpponent,
-                    LiveAddType.sub => l10n.liveTabSub,
-                    LiveAddType.other => l10n.liveTabOther,
-                  },
-                ),
-            ],
-            selected: _type,
-            onChanged: _choose,
-          ),
-        const SizedBox(height: 16),
         Flexible(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -577,6 +696,15 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                       inSheet: true,
                     ),
                   ),
+                for (final (i, w) in body.indexed) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  w,
+                ],
+                // De minuut staat al goed: onderaan.
+                const Padding(
+                  padding: EdgeInsets.only(top: 14, bottom: 12),
+                  child: StickerDivider(),
+                ),
                 _Field(
                   label: l10n.liveMinute,
                   child: Align(
@@ -588,11 +716,6 @@ class _LiveAddEventFormState extends State<LiveAddEventForm> {
                     ),
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.only(top: 14, bottom: 2),
-                  child: StickerDivider(),
-                ),
-                for (final w in body) ...[const SizedBox(height: 12), w],
               ],
             ),
           ),
@@ -645,11 +768,13 @@ class _PickerButton extends StatelessWidget {
   }
 }
 
-/// Keuze uit de spelerslijst; [id] `null` = "niemand".
+/// Keuze uit de spelerslijst; [id] `null` = "niemand", [extra] = de extra
+/// regel (het eigen doelpunt van de tegenstander).
 class _Picked {
-  const _Picked(this.id);
+  const _Picked(this.id, {this.extra = false});
 
   final int? id;
+  final bool extra;
 }
 
 /// De spelerslijst in een sheet: met een opstelling veld en bank apart
@@ -662,6 +787,8 @@ class _PlayerList extends StatelessWidget {
     required this.benchFirst,
     required this.noneLabel,
     required this.l10n,
+    this.extraLabel,
+    this.extraSelected = false,
   });
 
   final LivePickers pickers;
@@ -670,6 +797,10 @@ class _PlayerList extends StatelessWidget {
   final bool benchFirst;
   final String? noneLabel;
   final AppLocalizations l10n;
+
+  /// Een regel boven de spelers die geen speler is.
+  final String? extraLabel;
+  final bool extraSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -689,10 +820,22 @@ class _PlayerList extends StatelessWidget {
     OptionRow option(String label, int? id, Key key) => OptionRow(
       key: key,
       label: label,
-      selected: id == current,
+      selected: !extraSelected && id == current,
       onTap: () => Navigator.of(context).pop(_Picked(id)),
     );
     final boards = [
+      if (extraLabel case final extra?)
+        OptionCard(
+          options: [
+            OptionRow(
+              key: const ValueKey('live-player-opponent-own-goal'),
+              label: extra,
+              selected: extraSelected,
+              onTap: () =>
+                  Navigator.of(context).pop(const _Picked(null, extra: true)),
+            ),
+          ],
+        ),
       if (noneLabel case final none?)
         OptionCard(
           options: [option(none, null, const ValueKey('live-player-none'))],

@@ -204,7 +204,11 @@ class _FlagDutyFormState extends State<FlagDutyForm> {
         const SizedBox(height: 20),
         SettingsSaveButton(
           key: const ValueKey('report-flag-save'),
-          label: l10n.reportSave,
+          // Nog niemand ingedeeld: "Toewijzen", zoals de titel; anders
+          // "Opslaan".
+          label: widget.flag.shifts.isEmpty
+              ? l10n.reportFlagAssignSubmit
+              : l10n.reportSave,
           loading: _busy,
           onPressed: _busy ? null : _save,
         ),

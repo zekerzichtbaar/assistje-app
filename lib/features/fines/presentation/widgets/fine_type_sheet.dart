@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/money.dart';
 import '../../data/models/fines_models.dart';
 import 'fines_ui.dart';
@@ -22,11 +23,14 @@ int? parseFineTypeCents(String input) {
 
 /// Een eigen boetesoort toevoegen ([type] `null`) of bewerken: naam en
 /// standaardbedrag. [onSubmit] doet het verzoek en geeft de fout terug; bij
-/// succes sluit de sheet met `true`.
+/// succes sluit de sheet met `true`. Met [onDelete] staat "Verwijderen"
+/// onderaan (wit met rode letters, eerst een vraag): één regel voor wijzigen
+/// en verwijderen in de hele app.
 Future<bool?> showFineTypeSheet(
   BuildContext context, {
   FineType? type,
   required Future<Object?> Function(String label, int amountCents) onSubmit,
+  Future<Object?> Function()? onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
   final guard = SheetGuard();
@@ -35,8 +39,12 @@ Future<bool?> showFineTypeSheet(
     guard: guard,
     title: type == null ? l10n.finesTypesAdd : l10n.finesTypeEditTitle,
     scrollable: true,
-    builder: (context) =>
-        FineTypeForm(type: type, onSubmit: onSubmit, guard: guard),
+    builder: (context) => FineTypeForm(
+      type: type,
+      onSubmit: onSubmit,
+      onDelete: onDelete,
+      guard: guard,
+    ),
   );
 }
 
@@ -45,6 +53,7 @@ class FineTypeForm extends StatefulWidget {
     super.key,
     this.type,
     required this.onSubmit,
+    this.onDelete,
     this.guard,
   });
 
@@ -52,6 +61,7 @@ class FineTypeForm extends StatefulWidget {
 
   final FineType? type;
   final Future<Object?> Function(String label, int amountCents) onSubmit;
+  final Future<Object?> Function()? onDelete;
 
   @override
   State<FineTypeForm> createState() => _FineTypeFormState();
@@ -87,11 +97,30 @@ class _FineTypeFormState extends State<FineTypeForm> {
     final label = _label.text.trim();
     final cents = parseFineTypeCents(_amount.text);
     if (label.isEmpty || cents == null) return;
+    await _run(() => widget.onSubmit(label, cents));
+  }
+
+  Future<void> _delete() async {
+    final onDelete = widget.onDelete;
+    final type = widget.type;
+    if (onDelete == null || type == null) return;
+    final l10n = AppLocalizations.of(context);
+    final ok = await confirmFinesAction(
+      context,
+      message: l10n.finesTypeDeleteConfirm(type.label),
+      confirmLabel: l10n.finesDelete,
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    await _run(onDelete);
+  }
+
+  Future<void> _run(Future<Object?> Function() request) async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final error = await widget.onSubmit(label, cents);
+    final error = await request();
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop(true);
@@ -162,14 +191,22 @@ class _FineTypeFormState extends State<FineTypeForm> {
           ),
         ),
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('fine-type-form-submit'),
           label: widget.type == null ? l10n.finesTypeAddSubmit : l10n.finesSave,
-          expand: true,
           loading: _busy,
           onPressed: _busy ? null : _submit,
         ),
         const SizedBox(height: 8),
+        if (widget.type != null && widget.onDelete != null) ...[
+          DangerButton(
+            key: const ValueKey('fine-type-form-delete'),
+            label: l10n.finesDelete,
+            expand: true,
+            onPressed: _busy ? null : _delete,
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }

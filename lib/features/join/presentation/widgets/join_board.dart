@@ -16,15 +16,19 @@ import '../../../auth/presentation/widgets/door_board.dart';
 /// Het lichte stickerontwerp, los van het thema: de deur is altijd licht.
 const AssistjeDesign _light = AssistjeDesign(dark: false);
 
-/// Een publiek meedoen-scherm: de sluitknop linksboven (naar de app;
-/// uitgelogd brengt de router je dan naar het loginscherm), het logo op de
-/// middenstip en [card] onderaan.
+/// Een publiek meedoen-scherm: linksboven de sluitknop (naar de app;
+/// uitgelogd brengt de router je dan naar het loginscherm) of, met [onBack],
+/// een pijl terug naar de vorige stap, zoals bij aanmelden. Het logo ligt op
+/// de middenstip en [card] onderaan.
 class JoinBoard extends StatelessWidget {
-  const JoinBoard({required this.card, this.onClose, super.key});
+  const JoinBoard({required this.card, this.onClose, this.onBack, super.key});
 
   /// Meestal een [DoorBoardCard], [JoinBoardMessage] of [JoinBoardLoading].
   final Widget card;
   final VoidCallback? onClose;
+
+  /// Een stap terug; gaat voor [onClose]. Alleen na de eerste stap.
+  final VoidCallback? onBack;
 
   /// Het logo ligt op de middenstip, zoals bij de inlogcode.
   static const double heroTop =
@@ -32,13 +36,27 @@ class JoinBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final onClose = this.onClose;
+    final onBack = this.onBack;
     return DoorBoardScaffold(
-      leading: onClose == null
+      leading: onBack != null
+          ? StickerIconButton(
+              tapKey: const Key('join-back'),
+              label: l10n.joinBack,
+              haptic: false,
+              onTap: onBack,
+              icon: const PhosphorIcon(
+                PhosphorIconsBold.caretLeft,
+                size: 20,
+                color: AssistjeDesign.ink,
+              ),
+            )
+          : onClose == null
           ? null
           : StickerIconButton(
               tapKey: const Key('join-close'),
-              label: AppLocalizations.of(context).joinClose,
+              label: l10n.joinClose,
               haptic: false,
               onTap: onClose,
               icon: const PhosphorIcon(

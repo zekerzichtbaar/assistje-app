@@ -22,7 +22,8 @@ bool canImportSchedule(TeamMembership membership) =>
     membership.isTrainer && !membership.team.isDemo;
 
 /// Opent "Wedstrijdprogramma" voor dit team; "Wedstrijd inplannen" gaat naar
-/// het event-formulier.
+/// het event-formulier. De ingang is de keuze onder de plus naast de
+/// agendatitel (`AgendaAddEventButton`), de wegwijzer en de lege agenda.
 Future<void> openScheduleImport(
   BuildContext context,
   TeamMembership membership,
@@ -34,26 +35,6 @@ Future<void> openScheduleImport(
     federation: FederationImport.fromSport(membership.sport),
     onPlan: () => unawaited(router.push(AppRoutes.scheduleMatch)),
   );
-}
-
-/// Het trofee-knopje naast "+ Nieuw" (trainer): de ingang naar de
-/// import-sheet, zoals "Wedstrijdprogramma" in het plusmenu van de PWA.
-class AgendaScheduleButton extends StatelessWidget {
-  const AgendaScheduleButton({super.key, required this.membership});
-
-  final TeamMembership membership;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    return StickerIconButton(
-      tapKey: const ValueKey('agenda-schedule-import'),
-      label: l10n.agendaScheduleButtonLabel,
-      icon: AppIcon(PhosphorIconsDuotone.trophy, color: t.ink),
-      onTap: () => unawaited(openScheduleImport(context, membership)),
-    );
-  }
 }
 
 /// "Doe dat voor mij" met één tik, plus de busy-vlag. Gedeeld door de

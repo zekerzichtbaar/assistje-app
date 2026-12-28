@@ -31,8 +31,13 @@ import 'widgets/live_timeline.dart';
 import 'widgets/live_ui.dart';
 
 /// De live-wedstrijd [eventId]: scorebord met klok, volgen, meekijkers en de
-/// tijdlijn met duimpjes — en voor wie bijhoudt (`can_manage`) de klok-
-/// bediening, "Gebeurtenis" toevoegen en verwijderen.
+/// tijdlijn met duimpjes — en voor wie bijhoudt (`can_manage`) de vier
+/// soorten (Goal, Tegen, Wissel, Overige), de klokbediening en verwijderen.
+///
+/// Alleen wat je nu nodig hebt staat in beeld (wedstrijddag §2); klok
+/// gelijkzetten, beëindigen (behalve in het laatste deel), meldingen en delen
+/// zitten voor wie bijhoudt achter ⋯ in de bovenbalk, na de eindfluit ook
+/// speelduur, heropenen en wissen. Kijkers houden Delen en Meldingen in beeld.
 ///
 /// Pollt elke 12 s zolang de wedstrijd live is en de app op de voorgrond
 /// staat (zie [LiveController]). De klok tikt lokaal elke seconde door.
@@ -58,6 +63,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
 
   /// Lopende klok- of tijdlijnactie.
   bool _busy = false;
+
+  /// De boetes voor de vraag bij Beëindigen (vanuit ⋯) worden opgezocht.
+  bool _asking = false;
 
   LiveKey _key(int teamId) => (teamId: teamId, eventId: widget.eventId);
 
@@ -112,12 +120,26 @@ class _LiveViewState extends ConsumerState<LiveView> {
     }
   }
 
-  Future<void> _toggleFollow(LiveController controller) async {
+  /// [say]: vanuit ⋯ is er geen knop die laat zien hoe het nu staat; dan zegt
+  /// een toast het.
+  Future<void> _toggleFollow(
+    LiveController controller, {
+    bool say = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     unawaited(Haptics.light());
     final error = await controller.toggleFollow();
-    if (error != null && mounted) {
+    if (!mounted) return;
+    if (error != null) {
       showLiveError(context, l10n.liveFollowError, error);
+    } else if (say) {
+      final on = controller.current?.followingLive ?? false;
+      showAppToast(
+        context,
+        title: on ? l10n.liveFollowOn : l10n.liveFollowOff,
+        variant: AppToastVariant.info,
+        closeLabel: l10n.close,
+      );
     }
   }
 
@@ -230,6 +252,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
     LiveController controller,
     LiveMatch match,
     TeamMembership membership,
+    LiveAddType type,
   ) async {
     final now = DateTime.now();
     final clock = match.clock;
@@ -245,6 +268,7 @@ class _LiveViewState extends ConsumerState<LiveView> {
     if (clock.inPlay && end != null && clock.stoppageAt(now) > 0) minute = end;
     final added = await showLiveAddEventSheet(
       context,
+      type: type,
       match: match,
       minute: minute,
       controller: controller,
@@ -334,6 +358,9 @@ class _LiveViewState extends ConsumerState<LiveView> {
     return ShellBar(
       title: l10n.screenEventLive,
       titleKey: const Key('placeholder-title'),
+      actions: match == null
+          ? const []
+          : _menu(membership, controller, match, isCup: _isCup(key, match)),
       child: Scaffold(
         key: const ValueKey('live-screen'),
         body: Semantics(
@@ -362,6 +389,64 @@ class _LiveViewState extends ConsumerState<LiveView> {
     if (!match.canManage || !match.canDecide(isCup: true)) return false;
     final detail = ref.watch(eventDetailControllerProvider(key)).value;
     return detail?.competition == 'cup';
+  }
+
+  /// Wat er voor wie bijhoudt achter ⋯ zit: de klokacties van dit moment
+  /// ([liveClockMenu]), en zolang de wedstrijd niet af is Meldingen en Delen.
+  /// Kijkers hebben geen ⋯: zij houden Delen en Meldingen in beeld.
+  List<ShellAction> _menu(
+    TeamMembership membership,
+    LiveController controller,
+    LiveMatch match, {
+    required bool isCup,
+  }) {
+    if (!match.canManage) return const [];
+    final l10n = AppLocalizations.of(context);
+    final liveOn = membership.hasFeature('live');
+    final ended = match.clock.isEnded;
+    final flows = LiveClockFlows(
+      context: context,
+      match: match,
+      now: _now,
+      controller: controller,
+      run: _run,
+      busy: _busy || _asking,
+      stopFines: membership.hasFeature('fines')
+          ? () => _stopFines(membership.team.id, match.event)
+          : null,
+      onAsking: (asking) {
+        if (mounted) setState(() => _asking = asking);
+      },
+    );
+    return [
+      if (liveOn)
+        for (final item in liveClockMenu(l10n, match)) flows.action(item),
+      if (liveOn && !ended)
+        ShellAction(
+          key: const ValueKey('live-menu-follow'),
+          // Het icoon zegt hoe het staat (als de bel bij kijkers), het woord
+          // wat een tik doet.
+          icon: match.followingLive
+              ? PhosphorIconsFill.bellRinging
+              : PhosphorIconsDuotone.bell,
+          label: match.followingLive
+              ? l10n.liveFollowTurnOff
+              : l10n.liveFollowTurnOn,
+          onTap: () => _toggleFollow(controller, say: true),
+        ),
+      if (!ended && canShareLive(match.event))
+        ShellAction(
+          key: const ValueKey('live-menu-share'),
+          icon: PhosphorIconsBold.shareNetwork,
+          label: l10n.liveShareButton,
+          onTap: () => shareLive(
+            context,
+            ref,
+            match.event,
+            teamName: membership.team.name,
+          ),
+        ),
+    ];
   }
 
   /// The fines the server hands out at the final whistle: per goal against, or
@@ -430,7 +515,6 @@ class _LiveViewState extends ConsumerState<LiveView> {
     required bool isCup,
   }) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
 
     final feed = buildLiveFeed(match);
     final title = matchLabel(
@@ -484,7 +568,10 @@ class _LiveViewState extends ConsumerState<LiveView> {
           builder: (_, since, _) => LiveScoreboard(
             match: match,
             now: _now,
-            onToggleFollow: liveOn ? () => _toggleFollow(controller) : null,
+            // Voor wie bijhoudt zitten de meldingen achter ⋯.
+            onToggleFollow: liveOn && !match.canManage
+                ? () => _toggleFollow(controller)
+                : null,
             teamName: membership.team.name,
             logoUrl: membership.team.logoUrl,
             logoFills: membership.team.logoFills,
@@ -527,20 +614,18 @@ class _LiveViewState extends ConsumerState<LiveView> {
                       : null,
                 ),
               // Vóór de aftrap valt er nog niets vast te leggen (als het web).
+              // Na de eindfluit is Goal niet meer groen: dan is Delen (of de
+              // bekerkeuze) de volgende stap.
               if (match.canManage && hasRun)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: LiveButton(
-                    key: const ValueKey('live-add'),
-                    label: l10n.liveAddEvent,
-                    icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                    background: t.primary.withValues(alpha: 0.12),
-                    foreground: t.primaryText,
-                    tone: LiveTone.primary,
-                    expand: true,
-                    onPressed: _busy
+                  child: LiveAddButtons(
+                    types: liveAddTypes(match.rules),
+                    sportProfile: membership.sport,
+                    primary: !match.clock.isEnded,
+                    onAdd: _busy
                         ? null
-                        : () => _add(controller, match, membership),
+                        : (type) => _add(controller, match, membership, type),
                   ),
                 ),
               if (canClock)
@@ -549,16 +634,24 @@ class _LiveViewState extends ConsumerState<LiveView> {
                   now: _now,
                   controller: controller,
                   run: _run,
-                  busy: _busy,
+                  // Eén vlag voor het opzoeken vóór het fluitsignaal: zolang
+                  // het menu of de knoppen hier zoeken, staat de rest dicht.
+                  busy: _busy || _asking,
                   isCup: isCup,
                   stopFines: membership.hasFeature('fines')
                       ? () => _stopFines(membership.team.id, match.event)
                       : null,
+                  onAsking: (asking) {
+                    if (mounted) setState(() => _asking = asking);
+                  },
                 ),
             ],
             footer: [
-              // Delen mag iedereen, niet alleen wie de klok bedient.
-              if (canShareLive(match.event))
+              // Delen mag iedereen, niet alleen wie de klok bedient. Wie
+              // bijhoudt deelt tijdens de wedstrijd via ⋯, na de eindfluit
+              // hier.
+              if (canShareLive(match.event) &&
+                  (!match.canManage || match.clock.isEnded))
                 LiveShareRow(
                   event: match.event,
                   teamName: membership.team.name,

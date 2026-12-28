@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_chevron.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../event/application/event_detail_controller.dart';
@@ -15,29 +16,39 @@ import '../../application/training_teams_controller.dart';
 import '../../data/models/training_teams_models.dart';
 import 'training_teams_ui.dart';
 
-/// "Teams indelen": hoeveel ploegen en waarop verdeeld. Geeft het gekozen
-/// aantal terug als er op "Indelen" getikt is (anders `null`). De basis is een
-/// teaminstelling en wordt meteen bewaard.
+/// "Teams indelen": hoeveel ploegen en waarop verdeeld, met bij Speelsterkte
+/// een regel naar de sterktes per speler. Geeft het gekozen aantal terug als
+/// er op "Indelen" getikt is (anders `null`). De basis is een teaminstelling
+/// en wordt meteen bewaard.
 Future<int?> showTrainingSetupSheet(
   BuildContext context, {
   required EventKey eventKey,
   required int initialCount,
+  required SportInfo sport,
 }) {
   final l10n = AppLocalizations.of(context);
   return showAppSheet<int>(
     context: context,
     title: l10n.trainingTeamsSetupTitle,
     scrollable: true,
-    builder: (context) =>
-        _SetupSheet(eventKey: eventKey, initialCount: initialCount),
+    builder: (context) => _SetupSheet(
+      eventKey: eventKey,
+      initialCount: initialCount,
+      sport: sport,
+    ),
   );
 }
 
 class _SetupSheet extends ConsumerStatefulWidget {
-  const _SetupSheet({required this.eventKey, required this.initialCount});
+  const _SetupSheet({
+    required this.eventKey,
+    required this.initialCount,
+    required this.sport,
+  });
 
   final EventKey eventKey;
   final int initialCount;
+  final SportInfo sport;
 
   @override
   ConsumerState<_SetupSheet> createState() => _SetupSheetState();
@@ -52,6 +63,18 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
         .read(trainingTeamsControllerProvider(widget.eventKey).notifier)
         .setBasis(basis);
     if (error != null && mounted) showTrainingTeamsError(context, error);
+  }
+
+  /// De sterktes openen bovenop dit venster; terug is weer hier, bij Indelen.
+  void _openStrengths() {
+    unawaited(Haptics.light());
+    unawaited(
+      showTrainingStrengthSheet(
+        context,
+        eventKey: widget.eventKey,
+        sport: widget.sport,
+      ),
+    );
   }
 
   /// In de taal van de sheets: labels cond 12 in inkt, het aantal en de basis
@@ -106,6 +129,9 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
               selected: data.teams.basis == bases[i],
               onTap: () => _setBasis(bases[i]),
             ),
+            // De cijfers waar Speelsterkte op rekent, er direct onder.
+            if (bases[i] == TrainingBasis.strength)
+              _StrengthsRow(onTap: _openStrengths),
           ],
         ],
         const SizedBox(height: 20),
@@ -134,6 +160,70 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
     ];
 
     return _boardSetup(context, data, present, maxTeams, bases);
+  }
+}
+
+/// "Sterktes ›" onder de tegel Speelsterkte: opent de cijfers per speler.
+/// Een gewone rij met het pijltje (hij opent iets), geen keuze-sticker.
+class _StrengthsRow extends StatelessWidget {
+  const _StrengthsRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const ValueKey('training-setup-strengths'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Row(
+              children: [
+                PhosphorIcon(
+                  PhosphorIconsBold.slidersHorizontal,
+                  size: 16,
+                  color: t.ink,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.trainingTeamsStrengths,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink,
+                        ),
+                      ),
+                      Text(
+                        l10n.trainingTeamsStrengthsRowHint,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.35,
+                          color: t.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const StickerChevron(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -315,11 +405,14 @@ class _StrengthSheet extends ConsumerWidget {
       key: const ValueKey('training-strength-sheet'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Daan legt het uit (stickervel, regel 6).
-        TrainingSheetHint(
-          tracksPoints
+        // Daan legt het uit (stickervel, regel 6): een korte vette kop, de
+        // uitleg gewoon eronder.
+        SettingsDaan(
+          title: l10n.trainingTeamsStrengthsHintTitle,
+          text: tracksPoints
               ? l10n.trainingTeamsStrengthsHintPoints
               : l10n.trainingTeamsStrengthsHint,
+          inSheet: true,
         ),
         const SizedBox(height: 12),
         for (var i = 0; i < players.length; i++) ...[

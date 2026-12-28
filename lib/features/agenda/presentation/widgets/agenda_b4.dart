@@ -216,17 +216,15 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
       final Color bg;
       final Color fg;
       final Border border;
-      var shadow = const <BoxShadow>[];
       // Bord Agenda (`.dot`): wit met een zachte rand; gekozen in de kleur
-      // van het antwoord, met inkrand en de schaduw van een rondje. Nooit
-      // rood.
+      // van het antwoord, met inkrand. Gekozen is plat: schaduw is voor wat
+      // je nog kunt indrukken. Nooit rood.
       bg = chosen ? b4RsvpKindColor(option) : design.chip;
       fg = AssistjeDesign.inkOn(bg);
       border = Border.all(
         color: chosen ? AssistjeDesign.ink : design.softEdge,
         width: AssistjeDesign.stickerBorder,
       );
-      if (chosen) shadow = design.shadow(StickerLift.dot);
 
       final label = rsvpLabel(l10n, option);
       final playing = _popping == option && chosen && !reduceMotion;
@@ -259,7 +257,6 @@ class _B4RsvpDotsState extends State<B4RsvpDots>
           color: bg,
           shape: BoxShape.circle,
           border: border,
-          boxShadow: shadow,
         ),
         alignment: Alignment.center,
         child: icon,
@@ -467,7 +464,8 @@ class B4TurnoutBar extends StatelessWidget {
       color: design.chip,
       padding: half,
       child: Text(
-        l10n.agendaB4Open(counts.pending).toUpperCase(),
+        (complete ? l10n.agendaB4Complete : l10n.agendaB4Open(counts.pending))
+            .toUpperCase(),
         maxLines: 1,
         style: cond(complete ? design.gain : t.muted),
       ),

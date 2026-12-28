@@ -56,12 +56,74 @@ Map<String, dynamic> _sportMe(String sport) => ApiFixtures.meResponse(
   ],
 );
 
+/// Een ouder of trainer met twee teams: linksboven de teamnaam.
+Map<String, dynamic> _twoTeamsMe() => ApiFixtures.meResponse(
+  teams: [
+    ApiFixtures.membership(
+      role: 'trainer',
+      abilities: const ['lineup', 'training_points', 'fines'],
+      features: auditFeatures,
+      hasPoule: true,
+    ),
+    ApiFixtures.membership(
+      teamId: 5,
+      name: 'Zwaluwen JO13-1 zaterdagochtend',
+      features: auditFeatures,
+    ),
+  ],
+);
+
 final _screens = <AuditScreen>[
   AuditScreen(
     '/agenda',
     trainer: false,
     setup: (h) =>
         h.on('GET /teams/3/agenda', 200, ApiFixtures.agendaResponse()),
+  ),
+  // De plus van de trainer: zelf inplannen of het programma ophalen.
+  AuditScreen(
+    '/agenda',
+    label: 'plus-sheet',
+    setup: (h) =>
+        h.on('GET /teams/3/agenda', 200, ApiFixtures.agendaResponse()),
+    open: (t) => auditTap(t, find.byKey(const ValueKey('agenda-new-event'))),
+  ),
+  // Twee teams: de teamknop linksboven en de teams in een sheet.
+  AuditScreen(
+    '/agenda',
+    label: 'twee-teams',
+    setup: (h) => h
+      ..on('GET /me', 200, _twoTeamsMe())
+      ..on('GET /teams/3/agenda', 200, ApiFixtures.agendaResponse()),
+  ),
+  AuditScreen(
+    '/agenda',
+    label: 'team-sheet',
+    setup: (h) => h
+      ..on('GET /me', 200, _twoTeamsMe())
+      ..on('GET /teams/3/agenda', 200, ApiFixtures.agendaResponse()),
+    open: (t) => auditTap(t, find.byKey(const Key('shell-team'))),
+  ),
+  // "Mijn diensten" bij een team met diensten (past het op smal en AX5?).
+  AuditScreen(
+    '/agenda',
+    label: 'mijn-diensten',
+    trainer: false,
+    setup: (h) => h
+      ..on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(
+          teams: [
+            ApiFixtures.membership(
+              features: auditFeatures,
+              hasDuties: true,
+              hasPoule: true,
+            ),
+          ],
+        ),
+      )
+      ..on('GET /teams/3/agenda', 200, ApiFixtures.agendaResponse()),
   ),
   AuditScreen(
     '/stats',
@@ -428,6 +490,18 @@ final _screens = <AuditScreen>[
     '/settings',
     setup: (h) =>
         h.on('GET /teams/3/settings', 200, SettingsFixtures.response()),
+  ),
+  // Een onderdeel van Instellingen als eigen scherm, met de clubkleur
+  // opengeklapt.
+  AuditScreen(
+    '/settings',
+    label: 'team',
+    setup: (h) =>
+        h.on('GET /teams/3/settings', 200, SettingsFixtures.response()),
+    open: (t) async {
+      await auditTap(t, find.byKey(const ValueKey('settings-row-team')));
+      await auditTap(t, find.byKey(const ValueKey('settings-color-row')));
+    },
   ),
   AuditScreen(
     '/feedback',

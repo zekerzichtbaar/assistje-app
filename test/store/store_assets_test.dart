@@ -238,9 +238,9 @@ final _siteShots = [
   const _SiteShot('statistieken', '/stats'),
   const _SiteShot('poule', '/poule'),
   const _SiteShot('boetepot', '/fines'),
-  // Geen 'diensten' meer: diensten zie je in de app in Agenda › Mijn taken
+  // Geen 'diensten' meer: diensten zie je in de app in Agenda › Mijn diensten
   // (shot 'mijn-taken'); het oude overzicht met kalendertegels is er niet meer.
-  // "Wie staat er zaterdag in de kantine?": de agenda, tab Mijn taken.
+  // "Wie staat er zaterdag in de kantine?": de agenda, tab Mijn diensten.
   const _SiteShot('mijn-taken', '/agenda', prepare: _openMyTasks),
   // Het rad met vier namen die er heel op passen, met de hand aangevinkt
   // (de bank van de demo heeft "Tim Broekhuizen", en die kort het rad af).
@@ -275,7 +275,7 @@ final _siteShots = [
 ];
 
 Future<void> _openMyTasks(WidgetTester tester) => tester.tap(
-  find.textContaining(RegExp('mijn taken', caseSensitive: false)).first,
+  find.textContaining(RegExp('mijn diensten', caseSensitive: false)).first,
 );
 
 /// Wist het rad en vinkt Teun, Lars, Stijn en Mees aan; daarna terug naar

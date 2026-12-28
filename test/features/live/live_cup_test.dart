@@ -10,6 +10,7 @@ import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../event/event_fixtures.dart';
 import 'live_fixtures.dart';
+import 'live_menu.dart';
 
 // Klok gelijkzetten, verlenging, strafschoppen en momenten van de
 // tegenstander (vogels3 `docs/api/v1/live.md`, "Beker beslissen").
@@ -20,12 +21,13 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   required Map<String, dynamic> live,
   bool manager = true,
+  bool fines = false,
   String? competition = 'cup',
   void Function(FakeHttpAdapter http)? setup,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
-    teams: [LiveFixtures.membership(manager: manager)],
+    teams: [LiveFixtures.membership(manager: manager, fines: fines)],
     setup: (http) {
       http
         ..on(LiveFixtures.get, 200, live)
@@ -88,7 +90,7 @@ void main() {
       ),
     );
 
-    await _tap(tester, _key('live-clock-set'));
+    await liveMenuTap(tester, 'live-clock-set');
     expect(_key('live-clock-sheet'), findsOneWidget);
     // Voorgevuld met de klok (12:00); de klok staat stil.
     expect(find.text('Zet op 12:00'), findsOneWidget);
@@ -171,7 +173,7 @@ void main() {
     });
     // De klok loopt in de verlenging, vanaf 90.
     expect(tester.widget<Text>(_key('match-field-above')).data, '90:00');
-    expect(_key('live-stop'), findsOneWidget);
+    expect(await liveMenu(tester), contains('live-menu-stop'));
     await _close(tester, container);
   });
 
@@ -183,9 +185,102 @@ void main() {
       competition: 'league',
       live: _cup(live: LiveFixtures.ended()),
     );
-    expect(_key('live-duration'), findsOneWidget);
     expect(_key('live-decide'), findsNothing);
-    expect(_key('live-reopen'), findsOneWidget);
+    expect(await liveMenu(tester), [
+      'live-duration',
+      'live-reopen',
+      'live-reset',
+    ]);
+    await _close(tester, container);
+  });
+
+  group('heropenen vraagt eerst', () {
+    final reopen = LiveFixtures.post('reopen');
+    const title = 'Wedstrijd heropenen?';
+    const fines =
+        'Uitgedeelde boetes voor de uitslag blijven staan; bij de nieuwe '
+        'eindfluit worden ze bijgewerkt.';
+
+    testWidgets('annuleren doet niets, bevestigen heropent', (tester) async {
+      final (container, http) = await _open(
+        tester,
+        competition: 'league',
+        live: _cup(live: LiveFixtures.ended()),
+        setup: (http) => http.on(reopen, 200, _cup(live: LiveFixtures.clock())),
+      );
+
+      await liveMenuTap(tester, 'live-reopen');
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.textContaining('De eindfluit wordt teruggedraaid.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('speler van de wedstrijd al open'),
+        findsOneWidget,
+      );
+      // Zonder boetepot geen zin over boetes.
+      expect(find.textContaining(fines), findsNothing);
+      expect(http.requestsTo(reopen), isEmpty);
+
+      await _tap(tester, _key('live-confirm-cancel'));
+      expect(find.text(title), findsNothing);
+      expect(http.requestsTo(reopen), isEmpty);
+      expect(await liveMenu(tester), contains('live-reopen'));
+
+      await liveMenuTap(tester, 'live-reopen');
+      await _confirm(tester);
+      expect(http.requestsTo(reopen), hasLength(1));
+      expect(await liveMenu(tester), isNot(contains('live-reopen')));
+      await _close(tester, container);
+    });
+
+    testWidgets('met de boetepot: de uitslagboetes blijven staan', (
+      tester,
+    ) async {
+      final (container, http) = await _open(
+        tester,
+        fines: true,
+        competition: 'league',
+        live: _cup(live: LiveFixtures.ended()),
+      );
+      await liveMenuTap(tester, 'live-reopen');
+      expect(find.textContaining(fines), findsOneWidget);
+      await _tap(tester, _key('live-confirm-cancel'));
+      expect(http.requestsTo(reopen), isEmpty);
+      await _close(tester, container);
+    });
+  });
+
+  testWidgets('strafschoppen: eerst de nemer, dan raak of mis', (tester) async {
+    final (container, _) = await _open(
+      tester,
+      live: _cup(
+        live: LiveFixtures.ended(
+          shootout: LiveFixtures.shootout(us: [true], opp: [false]),
+        ),
+      ),
+    );
+    final panel = _key('live-kick-panel-us');
+    Finder inPanel(String key) =>
+        find.descendant(of: panel, matching: _key(key));
+    expect(inPanel('live-shooter'), findsOneWidget);
+    final shooter = tester.getRect(inPanel('live-shooter'));
+    for (final key in ['live-kick-us-scored', 'live-kick-us-missed']) {
+      expect(
+        shooter.bottom,
+        lessThanOrEqualTo(tester.getRect(inPanel(key)).top),
+        reason: key,
+      );
+    }
+    // De tegenstander heeft geen nemer.
+    expect(
+      find.descendant(
+        of: _key('live-kick-panel-opp'),
+        matching: _key('live-shooter'),
+      ),
+      findsNothing,
+    );
     await _close(tester, container);
   });
 
@@ -206,7 +301,7 @@ void main() {
     expect(_key('live-kick-1-scored'), findsOneWidget);
     expect(_key('live-kick-1-missed'), findsOneWidget);
     // Tijdens de serie geen heropenen (en niets meer te beslissen).
-    expect(_key('live-reopen'), findsNothing);
+    expect(await liveMenu(tester), isNot(contains('live-reopen')));
     expect(_key('live-decide'), findsNothing);
     expect(tester.widget<Text>(_key('match-field-above')).data, 'EINDSTAND');
 
@@ -237,7 +332,7 @@ void main() {
     await _confirm(tester);
     expect(http.requestsTo('DELETE $_event/shootout'), hasLength(1));
     expect(_key('live-shootout'), findsNothing);
-    expect(_key('live-reopen'), findsOneWidget);
+    expect(await liveMenu(tester), contains('live-reopen'));
     await _close(tester, container);
   });
 
@@ -301,8 +396,7 @@ void main() {
       ),
     );
 
-    await _tap(tester, _key('live-add'));
-    await _tap(tester, find.text('OVERIGE'));
+    await _tap(tester, _key('live-add-other'));
     await _tap(tester, _key('live-kind-post'));
     expect(_key('live-moment-side'), findsOneWidget);
     expect(_key('live-pick-player'), findsOneWidget);

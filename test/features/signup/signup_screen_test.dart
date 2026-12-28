@@ -6,6 +6,7 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/widgets/sticker_progress_bar.dart';
+import 'package:assistje/features/auth/presentation/widgets/door_board.dart';
 import 'package:assistje/features/signup/application/pending_signup.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -156,6 +157,8 @@ Future<void> _hockeyToTrainings(WidgetTester tester) async {
   await _agree(tester);
   await _tap(tester, find.byKey(const Key('signup-next')));
   expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
+  // Er staat geen dag vooraf aan: de trainer kiest dinsdag.
+  await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
 }
 
 /// Het team dat de aanmelding opleverde, zoals `/me` het na inloggen kent.
@@ -248,7 +251,8 @@ void main() {
         'designation': '3',
       });
 
-      // Tweede trainingsdag erbij (donderdag).
+      // Geen dag vooraf: dinsdag kiezen, en donderdag erbij.
+      await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
       await _tap(tester, find.byKey(const ValueKey('signup-day-4')));
       expect(find.byKey(const ValueKey('signup-slot-4')), findsOneWidget);
       await tester.enterText(
@@ -534,6 +538,7 @@ void main() {
     await _tap(tester, find.byKey(const Key('signup-next')));
     expect(find.text('STAP 3 VAN 3'), findsOneWidget);
     expect(find.text('Maak mijn team aan'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
     await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
     final body = http.requestsTo(_submit).single.body! as Map;
@@ -732,6 +737,7 @@ void main() {
       await _type(tester, const Key('signup-email'), 'sanne@example.com');
       await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
+      await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
 
       // `already`: hetzelfde codescherm, met Daans uitleg.
@@ -782,6 +788,73 @@ void main() {
 
     await _tap(tester, find.byKey(const Key('signup-taken-login')));
     expect(find.byKey(const Key('login-email')), findsOneWidget);
+  });
+
+  testWidgets('trainingen: geen dag vooraf, de knop uit met "Kies minstens '
+      'één dag."; een dag kiezen vult 19:30–21:00 in', (tester) async {
+    final (_, http) = await _open(
+      tester,
+      AppRoutes.signupLink(sport: 'hockey'),
+      until: find.byKey(const Key('signup-club-search')),
+      setup: (http) => http
+        ..on(_options, 200, SignupFixtures.options(sport: 'hockey'))
+        ..on(_submit, 202, SignupFixtures.sent()),
+    );
+    await _hockeyToYou(tester);
+    await _type(tester, const Key('signup-name'), 'Sanne');
+    await _type(tester, const Key('signup-email'), 'sanne@example.com');
+    await _agree(tester);
+    await _tap(tester, find.byKey(const Key('signup-next')));
+    expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
+
+    // Geen enkele dag staat aan, dus ook geen tijden.
+    for (var day = 1; day <= 7; day++) {
+      expect(find.byKey(ValueKey('signup-slot-$day')), findsNothing);
+    }
+    expect(find.text('19:30'), findsNothing);
+    expect(find.text('Kies minstens één dag.'), findsOneWidget);
+    DoorBoardButton button() => tester.widget<DoorBoardButton>(
+      find.byKey(const Key('signup-trainings-continue')),
+    );
+    expect(button().onPressed, isNull);
+    await tester.tap(
+      find.byKey(const Key('signup-trainings-continue')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(http.requestsTo(_submit), isEmpty);
+
+    // Woensdag kiezen: de tijd staat er meteen, de knop gaat aan.
+    await _tap(tester, find.byKey(const ValueKey('signup-day-3')));
+    expect(find.byKey(const ValueKey('signup-slot-3')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('signup-start-3')),
+        matching: find.text('19:30'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('signup-end-3')),
+        matching: find.text('21:00'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Kies minstens één dag.'), findsNothing);
+    expect(button().onPressed, isNotNull);
+
+    // Weer uit: de hint terug en de knop weer uit.
+    await _tap(tester, find.byKey(const ValueKey('signup-day-3')));
+    expect(find.text('Kies minstens één dag.'), findsOneWidget);
+    expect(button().onPressed, isNull);
+
+    await _tap(tester, find.byKey(const ValueKey('signup-day-3')));
+    await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
+    await pumpUntilFound(tester, find.byKey(const ValueKey('signup-code')));
+    expect((http.requestsTo(_submit).single.body! as Map)['trainings'], [
+      {'weekday': 3, 'starts_at': '19:30', 'ends_at': '21:00', 'venue': null},
+    ]);
   });
 
   testWidgets('429 bij versturen: eigen melding, blijft op de stap', (
@@ -1162,6 +1235,7 @@ void main() {
       expect(_focused(tester, const Key('signup-name')), isFalse);
       await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
+      await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
 
       if (mine) {
         http.on(

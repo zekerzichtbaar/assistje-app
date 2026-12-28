@@ -364,4 +364,77 @@ void main() {
     expect(error, isA<ValidationException>());
     expect(current().teams.basis, TrainingBasis.random);
   });
+
+  group('met de hand geruild (editedByHand)', () {
+    test('een gelukte ruil of verplaatsing zet hem aan', () async {
+      final controller = await start((http) {
+        http
+          ..on(_index, 200, TrainingTeamsFixtures.screen())
+          ..on('POST $_base/swap', 200, TrainingTeamsFixtures.screen())
+          ..on('PATCH $_base/52', 200, TrainingTeamsFixtures.screen());
+      });
+      expect(controller.editedByHand, isFalse);
+
+      expect(await controller.swap(37, 41), isNull);
+      expect(controller.editedByHand, isTrue);
+    });
+
+    test('verplaatsen telt ook', () async {
+      final controller = await start((http) {
+        http
+          ..on(_index, 200, TrainingTeamsFixtures.screen())
+          ..on('PATCH $_base/52', 200, TrainingTeamsFixtures.screen());
+      });
+
+      expect(await controller.move(52, 'a'), isNull);
+      expect(controller.editedByHand, isTrue);
+    });
+
+    test('een geweigerde ruil laat hem uit', () async {
+      final controller = await start((http) {
+        http
+          ..on(_index, 200, TrainingTeamsFixtures.screen())
+          ..on('POST $_base/swap', 404, {'message': 'Niets te ruilen.'});
+      });
+
+      expect(await controller.swap(37, 52), isA<NotFoundException>());
+      expect(controller.editedByHand, isFalse);
+    });
+
+    test(
+      'verversen laat hem staan; indelen en wissen zetten hem uit',
+      () async {
+        final controller = await start((http) {
+          http
+            ..on(_index, 200, TrainingTeamsFixtures.screen(scores: const {}))
+            ..on('POST $_base/swap', 200, TrainingTeamsFixtures.screen())
+            ..on(
+              'POST $_base/draw',
+              200,
+              TrainingTeamsFixtures.screen(scores: const {}),
+            )
+            ..on(
+              'DELETE $_base',
+              200,
+              TrainingTeamsFixtures.screen(
+                players: TrainingTeamsFixtures.benchPlayers(),
+              ),
+            );
+        });
+
+        await controller.swap(37, 41);
+        expect(await controller.refresh(), isNull);
+        // De ruil staat nog op de server.
+        expect(controller.editedByHand, isTrue);
+
+        expect(await controller.draw(), isNull);
+        expect(controller.editedByHand, isFalse);
+
+        await controller.swap(37, 41);
+        expect(controller.editedByHand, isTrue);
+        expect(await controller.clear(), isNull);
+        expect(controller.editedByHand, isFalse);
+      },
+    );
+  });
 }

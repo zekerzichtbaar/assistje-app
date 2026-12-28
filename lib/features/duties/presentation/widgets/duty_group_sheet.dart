@@ -232,7 +232,10 @@ class _DutyGroupFormState extends State<DutyGroupForm> {
           constraints: const BoxConstraints(minHeight: 52),
           child: PrimaryButton(
             key: const ValueKey('duty-group-form-save'),
-            label: l10n.dutiesSave,
+            // Nieuw: "Toevoegen"; een bestaande groep: "Opslaan".
+            label: widget.group == null
+                ? l10n.dutiesGroupFormSubmitNew
+                : l10n.dutiesSave,
             expand: true,
             loading: _busy,
             onPressed: _busy ? null : _save,

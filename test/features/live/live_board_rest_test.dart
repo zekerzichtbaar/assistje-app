@@ -22,10 +22,11 @@ import '../../helpers/shell.dart';
 import '../event/event_fixtures.dart';
 import '../team/board_test_helpers.dart';
 import 'live_fixtures.dart';
+import 'live_menu.dart';
 
 // De rest van Wedstrijd live die niet op het bord staat, in licht als
 // stickers: het penaltybord, de klokbediening met de bekerkeuze, de sheets
-// voor klok/speelduur/doorgelopen rust en de sheet "Gebeurtenis toevoegen".
+// voor klok/speelduur/doorgelopen rust en de sheets voor de vier soorten.
 // Donker blijft zoals het was.
 
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
@@ -302,7 +303,7 @@ void main() {
 
   group('klokbediening (licht)', () {
     testWidgets('18 van de kant; op rust: volgend deel in een crème paneel, '
-        'gelijkzetten als kleine sticker', (tester) async {
+        'gelijkzetten achter ⋯', (tester) async {
       final (container, _) = await _open(
         tester,
         live: LiveFixtures.response(canManage: true),
@@ -325,12 +326,8 @@ void main() {
       expectInkBorder(box.border);
       expect(box.boxShadow, isNull);
 
-      expect(tester.widget(byKey('live-clock-set')), isA<LiveQuietSticker>());
-      expectLift(_face(tester, 'live-clock-set').boxShadow, 1);
-      expect(
-        tester.getSize(byKey('live-clock-set')).height,
-        greaterThanOrEqualTo(44),
-      );
+      expect(byKey('live-clock-set'), findsNothing);
+      expect(await liveMenu(tester), contains('live-clock-set'));
       expect(inside(_panel, find.byType(TextButton)), findsNothing);
       expectNoForbiddenColors(tester, _panel);
       await _close(tester, container);
@@ -373,14 +370,16 @@ void main() {
       await _close(tester, container);
     });
 
-    testWidgets('beker beslissen: stippellijn, zin en twee knoppen van 44; '
+    testWidgets('beker beslissen: zin en twee knoppen van 44; '
         'alleen strafschoppen in de clubkleur', (tester) async {
       final (container, _) = await _open(
         tester,
         live: _cup(LiveFixtures.ended()),
       );
       final decide = byKey('live-decide');
-      expect(inside(decide, find.byType(StickerDivider)), findsOneWidget);
+      // Eronder staat niets meer (speelduur en wissen zitten achter ⋯), dus
+      // geen eigen stippellijn.
+      expect(inside(decide, find.byType(StickerDivider)), findsNothing);
       expect(
         _face(tester, 'live-shootout-start').color,
         AssistjeTokens.of(tester.element(decide)).primary,
@@ -390,11 +389,12 @@ void main() {
         expectLift(_face(tester, key).boxShadow, 2);
         expect(tester.getSize(byKey(key)).height, greaterThanOrEqualTo(44));
       }
-      // Wissen is een icoonknop met een label voor VoiceOver.
-      expect(
-        tester.widget<StickerIconButton>(byKey('live-reset')).label,
-        'Verslag verwijderen',
-      );
+      // Na de eindfluit is Goal niet meer groen: de bekerkeuze is de stap.
+      expect(_face(tester, 'live-add-goal').color, Colors.white);
+      // Wissen zit achter ⋯, rood.
+      await liveMenuTap(tester, 'live-reset');
+      expect(find.text('Verslag wissen'), findsOneWidget);
+      await _tap(tester, byKey('live-confirm-cancel'));
       expect(_daans(byKey('live-scoreboard')), 0);
       expectNoForbiddenColors(tester, _panel);
       await _close(tester, container);
@@ -409,7 +409,7 @@ void main() {
         tester,
         live: LiveFixtures.response(canManage: true),
       );
-      await _tap(tester, byKey('live-clock-set'));
+      await liveMenuTap(tester, 'live-clock-set');
       await expectNamedFields(tester);
       expect(_daans(_sheet), 1);
       expect(
@@ -432,7 +432,7 @@ void main() {
       tester,
     ) async {
       final (container, _) = await _open(tester, live: _ended());
-      await _tap(tester, byKey('live-duration'));
+      await liveMenuTap(tester, 'live-duration');
       expect(_daans(_sheet), 1);
       expectLift(_face(tester, 'live-duration-suggest').boxShadow, 1);
       expect(tester.getSize(byKey('live-duration-save')).height, 52);
@@ -488,17 +488,85 @@ void main() {
   });
 
   group('gebeurtenis toevoegen (licht)', () {
-    testWidgets('goal: labels cond, spelerskeuze als sticker, geen Daan, '
-        'Toevoegen 52', (tester) async {
+    testWidgets('vier soorten 2 bij 2, 44 hoog; alleen Goal groen', (
+      tester,
+    ) async {
       final (container, _) = await _open(
         tester,
         live: LiveFixtures.response(canManage: true),
       );
-      await _tap(tester, byKey('live-add'));
+      final keys = ['goal', 'opponent', 'sub', 'other'];
+      final rects = [
+        for (final k in keys) tester.getRect(byKey('live-add-$k')),
+      ];
+      // Twee rijen van twee, even breed, in het paneel boven de klok.
+      expect(rects[0].top, rects[1].top);
+      expect(rects[2].top, rects[3].top);
+      expect(rects[2].top, greaterThan(rects[0].bottom));
+      expect(rects[0].width, moreOrLessEquals(rects[1].width));
+      expect(rects[0].left, rects[2].left);
+      expect(rects[2].bottom, lessThan(tester.getRect(byKey('live-next')).top));
+      for (final (i, k) in keys.indexed) {
+        expect(rects[i].height, greaterThanOrEqualTo(44), reason: k);
+        expect(
+          _face(tester, 'live-add-$k').color,
+          k == 'goal'
+              ? AssistjeTokens.of(tester.element(_panel)).primary
+              : Colors.white,
+          reason: k,
+        );
+      }
+      expect(
+        [
+          for (final k in keys)
+            tester.widget<LiveButton>(byKey('live-add-$k')).label,
+        ],
+        ['Goal', 'Tegen', 'Wissel', 'Overige'],
+      );
+      expectNoForbiddenColors(tester, _panel);
+      await _close(tester, container);
+    });
+
+    testWidgets('grote tekst op een smal toestel: de soorten onder elkaar', (
+      tester,
+    ) async {
+      final (container, _) = await _open(
+        tester,
+        live: LiveFixtures.response(canManage: true),
+        size: const Size(320, 568),
+        textScale: 3.12,
+      );
+      final goal = tester.getRect(byKey('live-add-goal'));
+      final against = tester.getRect(byKey('live-add-opponent'));
+      expect(against.top, greaterThan(goal.bottom));
+      expect(against.left, goal.left);
+      expect(tester.takeException(), isNull);
+      await _close(tester, container);
+    });
+
+    testWidgets('goal: spelerslijst opent meteen; labels cond, spelerskeuze '
+        'als sticker, geen Daan, minuut onderaan, Toevoegen 52', (
+      tester,
+    ) async {
+      final (container, _) = await _open(
+        tester,
+        live: LiveFixtures.response(canManage: true),
+      );
+      await _tap(tester, byKey('live-add-goal'));
+      expect(byKey('live-player-list'), findsOneWidget);
+      expect(find.text('Scorer'), findsOneWidget);
+      await _pop(tester, 'live-player-list');
+      // Geen tabbladen meer: de soort is gekozen op het scherm.
+      expect(inside(_sheet, find.byType(AppTabPills<Object>)), findsNothing);
       expect(_daans(_sheet), 0);
       for (final label in ['MINUUT', 'SCORER', 'ASSISTJE (OPTIONEEL)']) {
         expectCond(tester.widget<Text>(find.text(label)).style);
       }
+      // De minuut staat al goed: onder de keuzes.
+      expect(
+        tester.getRect(byKey('live-add-minute')).top,
+        greaterThan(tester.getRect(byKey('live-pick-assist')).bottom),
+      );
       expectLift(_face(tester, 'live-pick-scorer').boxShadow, 2);
       expect(
         tester.getSize(byKey('live-pick-scorer')).height,
@@ -509,16 +577,37 @@ void main() {
         isA<SettingsSaveButton>(),
       );
       expect(tester.getSize(byKey('live-add-submit')).height, 52);
-      expectNoForbiddenColors(tester, _sheet);
-
-      // Een eigen doelpunt: de sticker brengt je naar Tegen, waar Daan
-      // zegt wat er gebeurt.
-      expectLift(_face(tester, 'live-own-goal-hint').boxShadow, 1);
-      await _tap(tester, byKey('live-own-goal-hint'));
-      expect(byKey('live-pick-own-goal'), findsOneWidget);
-      expect(_daans(_sheet), 1);
+      // Het vinkje voor een eigen doelpunt van de tegenstander is weg.
+      expect(byKey('live-opponent-own-goal'), findsNothing);
+      expect(byKey('live-own-goal-hint'), findsNothing);
       expectNoForbiddenColors(tester, _sheet);
       await _pop(tester, 'live-add-sheet');
+      await _close(tester, container);
+    });
+
+    testWidgets('wissel: eerst Eruit, dan meteen Erin; vier tikken', (
+      tester,
+    ) async {
+      final (container, http) = await _open(
+        tester,
+        live: LiveFixtures.response(canManage: true),
+        setup: (http) => http.on(
+          'POST ${LiveFixtures.event}/subs',
+          201,
+          LiveFixtures.response(canManage: true),
+        ),
+      );
+      await _tap(tester, byKey('live-add-sub'));
+      expect(find.text('Eruit'), findsOneWidget);
+      await _tap(tester, byKey('live-player-21'));
+      expect(find.text('Erin'), findsOneWidget);
+      // Erin: de bank bovenaan, en wie eruit gaat staat er niet in.
+      expect(byKey('live-player-21'), findsNothing);
+      await _tap(tester, byKey('live-player-20'));
+      expect(byKey('live-player-list'), findsNothing);
+      await _tap(tester, byKey('live-add-submit'));
+      expect(http.requestsTo('POST ${LiveFixtures.event}/subs'), hasLength(1));
+      expect(byKey('live-add-sheet'), findsNothing);
       await _close(tester, container);
     });
 
@@ -533,13 +622,17 @@ void main() {
           LiveFixtures.response(canManage: true, homeScore: 2),
         ),
       );
-      await _tap(tester, byKey('live-add'));
-      expect(byKey('live-pick-scorer'), findsOneWidget);
-
-      await tester.ensureVisible(byKey('live-opponent-own-goal'));
-      await _tap(tester, byKey('live-opponent-own-goal'));
-      // Geen maker of assist meer, wel Daans uitleg.
-      expect(byKey('live-pick-scorer'), findsNothing);
+      // Een regel bovenaan de spelerslijst, geen vinkje.
+      await _tap(tester, byKey('live-add-goal'));
+      await _tap(tester, byKey('live-player-opponent-own-goal'));
+      // Geen assist meer, wel Daans uitleg; de maker zegt wat het is.
+      expect(
+        inside(
+          byKey('live-pick-scorer'),
+          find.text('Eigen doelpunt van de tegenstander'),
+        ),
+        findsOneWidget,
+      );
       expect(byKey('live-pick-assist'), findsNothing);
       expect(_daans(_sheet), 1);
 
@@ -560,13 +653,13 @@ void main() {
         tester,
         live: LiveFixtures.response(canManage: true),
       );
-      await _tap(tester, byKey('live-add'));
-      await _tap(tester, byKey('live-pick-scorer'));
+      await _tap(tester, byKey('live-add-goal'));
       final list = byKey('live-player-list');
       final cards = inside(list, find.byType(AppCard));
-      expect(cards, findsNWidgets(2));
-      expectFlatCard(tester, cards.at(0), reason: 'veld');
-      expectFlatCard(tester, cards.at(1), reason: 'bank');
+      expect(cards, findsNWidgets(3));
+      expectFlatCard(tester, cards.at(0), reason: 'eigen doelpunt');
+      expectFlatCard(tester, cards.at(1), reason: 'veld');
+      expectFlatCard(tester, cards.at(2), reason: 'bank');
       expectCond(tester.widget<Text>(find.text('OP HET VELD')).style);
       expect(inside(list, find.byType(ListTile)), findsNothing);
       expectNoForbiddenColors(tester, _sheet);
@@ -582,8 +675,7 @@ void main() {
         tester,
         live: LiveFixtures.response(canManage: true),
       );
-      await _tap(tester, byKey('live-add'));
-      await _tap(tester, find.text('OVERIGE'));
+      await _tap(tester, byKey('live-add-other'));
       // Een kaart: niets uit te leggen.
       expect(_daans(_sheet), 0);
       final card = _face(tester, 'live-kind-card');
@@ -621,8 +713,7 @@ void main() {
               },
             }),
       );
-      await _tap(tester, byKey('live-add'));
-      await _tap(tester, find.text('TEGEN'));
+      await _tap(tester, byKey('live-add-opponent'));
       await _tap(tester, byKey('live-add-submit'));
       expect(byKey('live-add-sheet'), findsOneWidget);
       expect(_daans(), 1);
@@ -630,9 +721,16 @@ void main() {
         inside(byKey('live-add-daan'), find.text('De minuut klopt niet.')),
         findsOneWidget,
       );
-      // Een ander tabblad begint schoon.
-      await _tap(tester, find.text('WISSEL'));
-      expect(_daans(_sheet), 0);
+      // Opnieuw openen begint schoon: weer de uitleg.
+      await _pop(tester, 'live-add-sheet');
+      await _tap(tester, byKey('live-add-opponent'));
+      expect(
+        inside(
+          byKey('live-add-daan'),
+          find.text('Voegt een doelpunt voor de tegenstander toe.'),
+        ),
+        findsOneWidget,
+      );
       await _pop(tester, 'live-add-sheet');
       await _close(tester, container);
     });
@@ -740,10 +838,16 @@ void main() {
         for (final finder in taps) {
           await _tap(tester, finder);
         }
-        await walk(_sheet);
-        Navigator.of(tester.element(_sheet)).pop();
-        await tester.pumpAndSettle();
+        // Een soort opent meteen de spelerslijst erboven: elke sheet langs,
+        // van boven naar beneden.
+        while (find.byType(AppSheet).evaluate().isNotEmpty) {
+          await walk(_sheet);
+          Navigator.of(tester.element(_sheet)).pop();
+          await tester.pumpAndSettle();
+        }
       }
+
+      final menu = byKey('shell-actions');
 
       final (container, http) = await _open(
         tester,
@@ -766,14 +870,17 @@ void main() {
       }
 
       await show(_cup(LiveFixtures.ended()));
-      await sheet([byKey('live-duration')]);
+      await sheet([menu, byKey('live-duration')]);
       await show(_overdue());
       await sheet([byKey('live-overdue')]);
       await show(LiveFixtures.response(canManage: true));
-      await sheet([byKey('live-clock-set')]);
-      await sheet([byKey('live-add')]);
-      await sheet([byKey('live-add'), byKey('live-own-goal-hint')]);
-      await sheet([byKey('live-add'), find.text('OVERIGE')]);
+      await sheet([menu]);
+      await sheet([menu, byKey('live-clock-set')]);
+      await sheet([byKey('live-add-goal')]);
+      await sheet([byKey('live-add-goal'), byKey('live-player-21')]);
+      await sheet([byKey('live-add-opponent')]);
+      await sheet([byKey('live-add-sub')]);
+      await sheet([byKey('live-add-other')]);
       expect(tester.takeException(), isNull);
       await _close(tester, container);
     }

@@ -25,8 +25,19 @@ void main() {
 
     Future<void> confirm() => tapOn(tester, key('live-confirm-ok'));
 
+    // Beëindigen staat in het laatste deel in beeld, anders achter ⋯.
+    Future<void> stop() async {
+      await waitFor(tester, key('live-controls'));
+      if (key('live-stop').evaluate().isNotEmpty) {
+        await tapOn(tester, key('live-stop'));
+      } else {
+        await tapOn(tester, key('shell-actions'));
+        await tapOn(tester, key('live-menu-stop'));
+      }
+    }
+
     // Eindfluit na de reguliere speeltijd: 1-1 → beslissen.
-    await tapOn(tester, key('live-stop'));
+    await stop();
     await confirm();
     await waitFor(tester, key('live-decide'));
 
@@ -38,7 +49,7 @@ void main() {
     await waitFor(tester, find.textContaining('1E VERLENGING'));
 
     // Weer afgefloten, nog gelijk → alleen strafschoppen.
-    await tapOn(tester, key('live-stop'));
+    await stop();
     await confirm();
     await tapOn(tester, key('live-shootout-start'));
     await confirm();

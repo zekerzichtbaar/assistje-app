@@ -440,11 +440,13 @@ class _AttendanceCard extends StatelessWidget {
       statKey: 'attendance-match',
       pct: data.attendanceMatchRate,
       label: l10n.playerDetailAttendanceMatches,
+      training: false,
     );
     final training = _Ring(
       statKey: 'attendance-training',
       pct: data.attendanceTrainingRate,
       label: l10n.playerDetailAttendanceTraining,
+      training: true,
     );
     // Twee gelijke kolommen, zodat grote tekst krimpt in plaats van de rij te
     // laten overlopen.
@@ -470,11 +472,20 @@ class _AttendanceCard extends StatelessWidget {
 }
 
 class _Ring extends StatelessWidget {
-  const _Ring({required this.statKey, required this.pct, required this.label});
+  const _Ring({
+    required this.statKey,
+    required this.pct,
+    required this.label,
+    required this.training,
+  });
 
   final String statKey;
   final double pct;
   final String label;
+
+  /// Training is altijd lila; een wedstrijd veldgroen, onder de 60% perzik.
+  /// Dezelfde kleuren als de opkomstbalken bij Stats (R9).
+  final bool training;
 
   @override
   Widget build(BuildContext context) {
@@ -490,8 +501,8 @@ class _Ring extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Een stickerring (inkrand binnen en buiten) in gras, geel of
-              // perzik, net als de opkomstbalken bij Stats.
+              // Een stickerring (inkrand binnen en buiten) in de soortkleur,
+              // net als de opkomstbalken bij Stats.
               DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -520,7 +531,7 @@ class _Ring extends StatelessWidget {
                   value: rounded / 100,
                   strokeWidth: 9,
                   strokeCap: StrokeCap.butt,
-                  color: attendanceStickerColor(rounded),
+                  color: attendanceKindColor(rounded, training: training),
                   backgroundColor: Colors.transparent,
                 ),
               ),

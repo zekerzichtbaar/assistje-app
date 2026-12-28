@@ -263,6 +263,8 @@ class _WheelScreenState extends ConsumerState<WheelScreen> {
     final winner = _winner;
     final inlineError = _inlineError;
     final tooFew = candidates.length < 2 && !_spinning;
+    final t = AssistjeTokens.of(context);
+    final fillLine = wheelFillLine(l10n, state);
 
     final spin = PrimaryButton(
       key: const ValueKey('wheel-spin'),
@@ -303,7 +305,19 @@ class _WheelScreenState extends ConsumerState<WheelScreen> {
                     semanticLabel: l10n.wheelSemantics(candidates.length),
                   ),
                 ),
-                const SizedBox(height: 20),
+                // Eén regel wie erop staat: het rad begint al gevuld, dus
+                // je ziet zonder scrollen met wie je draait.
+                if (fillLine != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    fillLine,
+                    key: const ValueKey('wheel-fill-line'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: t.muted),
+                  ),
+                  const SizedBox(height: 14),
+                ] else
+                  const SizedBox(height: 20),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 52),
                   child: spin,
@@ -445,8 +459,10 @@ class _WinnerCard extends StatelessWidget {
                 label: winner.isStaff
                     ? l10n.wheelStaffBadge
                     : l10n.wheelGuestBadge,
-                // Staf lila, gast wit (op zon valt een gele badge weg).
-                background: winner.isStaff ? AssistjeDesign.lilac : null,
+                // Hetzelfde label als overal: staf lila, gast perzik.
+                background: winner.isStaff
+                    ? AssistjeDesign.lilac
+                    : AssistjeDesign.peach,
                 small: true,
               ),
             ),
@@ -573,8 +589,9 @@ class _ParticipantsCard extends StatelessWidget {
     Widget section(String title, List<WheelPlayer> list) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // De delen gescheiden door een stippellijn.
-        ...[const SizedBox(height: 10), const StickerDivider()],
+        // De delen gescheiden door een stippellijn, van rand tot rand door de
+        // binnenmarge (12) van de kaart heen.
+        ...[const SizedBox(height: 10), const StickerDivider(bleed: 12)],
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
           child: WheelCardTitle(title),
@@ -677,7 +694,13 @@ class _ParticipantsCard extends StatelessWidget {
       value: state.selected.contains(player.key),
       onChanged: enabled ? (_) => onToggle(player.key) : null,
       titleText: player.name,
-      badge: player.isGuest ? l10n.wheelGuestBadge : null,
+      // Hetzelfde label als overal achter een naam: GAST perzik, STAF lila.
+      badge: player.isGuest
+          ? l10n.wheelGuestBadge
+          : player.isStaff
+          ? l10n.wheelStaffBadge
+          : null,
+      badgeFill: player.isStaff ? AssistjeDesign.lilac : AssistjeDesign.peach,
       title: Text(
         player.name,
         maxLines: fitLines(context),
@@ -719,7 +742,7 @@ class _RecentSpinsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (index, spin) in spins.indexed) ...[
-            if (index > 0) const StickerDivider(indent: 16, endIndent: 16),
+            if (index > 0) const StickerDivider(),
             _row(context, spin, match),
           ],
         ],
@@ -852,4 +875,22 @@ class _RecentSpinsCard extends StatelessWidget {
   Widget _row(BuildContext context, WheelSpin spin, WheelMatch? match) {
     return _boardRow(context, spin, match);
   }
+}
+
+/// De regel onder het rad: "Aanwezig · za 11 okt · Training", "Team" of
+/// "Eigen groepje"; `null` met een leeg rad.
+String? wheelFillLine(AppLocalizations l10n, WheelState state) {
+  final preset = state.overview.preset;
+  String withEvent(String what) => [
+    what,
+    if (preset != null && preset.date.isNotEmpty) preset.date,
+    if (preset != null && preset.label.isNotEmpty) preset.label,
+  ].join(' · ');
+  return switch (state.fill) {
+    null => null,
+    WheelFill.present => withEvent(l10n.wheelOnPresent),
+    WheelFill.bench => withEvent(l10n.wheelOnBench),
+    WheelFill.team => l10n.wheelFillTeam,
+    WheelFill.custom => l10n.wheelOnCustom,
+  };
 }

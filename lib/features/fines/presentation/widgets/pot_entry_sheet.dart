@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/money.dart';
 import '../../data/fines_repository.dart';
 import '../../data/models/fines_models.dart';
@@ -226,7 +227,7 @@ class _PotEntryFormState extends State<PotEntryForm> {
           field: AppPickerField(
             key: const ValueKey('pot-form-date'),
             icon: PhosphorIconsBold.calendarBlank,
-            value: finesDate(_date),
+            value: finesFieldDate(_date),
             placeholder: '',
             onTap: _busy ? null : _pickDate,
           ),
@@ -234,10 +235,12 @@ class _PotEntryFormState extends State<PotEntryForm> {
         if (finesFieldError(error, 'occurred_on') case final dateError?)
           FinesFieldError(dateError),
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('pot-form-save'),
-          label: l10n.finesSave,
-          expand: true,
+          // Nieuw: "Toevoegen"; een bestaande boeking: "Opslaan".
+          label: widget.entry == null
+              ? l10n.finesPotFormSubmitNew
+              : l10n.finesSave,
           loading: _busy,
           onPressed: _busy ? null : _save,
         ),

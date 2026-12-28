@@ -5,6 +5,7 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/event_detail_models.dart';
 import 'event_section_card.dart';
 import 'event_sticker.dart';
@@ -358,10 +359,9 @@ class _CarpoolFormState extends State<_CarpoolForm> {
           ),
         ),
         const SizedBox(height: 16),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('carpool-submit'),
           label: l10n.eventDetailCarpoolConfirm,
-          expand: true,
           onPressed: () => Navigator.of(
             context,
           ).pop<CarpoolChoice>((mode: _mode, seats: _seats)),

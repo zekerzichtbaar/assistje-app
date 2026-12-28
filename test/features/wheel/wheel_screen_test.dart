@@ -74,6 +74,10 @@ WheelPainter _painter(WidgetTester tester) =>
             .painter!
         as WheelPainter;
 
+/// De regel onder het rad (wie erop staat).
+String? _fillLine(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('wheel-fill-line'))).data;
+
 /// De POST-handler: legt de draai vast als id 32 en zet hem daarna bovenaan
 /// de recente draaien (zonder koppeling).
 void _recordAs32(FakeHttpAdapter http, {bool withMatch = true}) {
@@ -107,16 +111,24 @@ void main() {
     await _open(tester);
 
     expect(currentTitle(tester), 'Radje');
-    expect(_painter(tester).names, isEmpty);
-    expect(find.byKey(const ValueKey('wheel-min-hint')), findsOneWidget);
+    // Het rad begint met wie er aanwezig is, met één regel wie dat zijn.
+    expect(_painter(tester).names, [
+      'Sam de Vries',
+      'Kim Bakker',
+      'Coach Ronald',
+    ]);
+    expect(find.text('Aanwezig · za 11 okt · Training'), findsOneWidget);
+    expect(find.byKey(const ValueKey('wheel-min-hint')), findsNothing);
     expect(find.text('Aanwezig 3'), findsOneWidget);
     expect(find.text('Bank 1'), findsOneWidget);
     expect(find.text('za 11 okt · Training'), findsOneWidget);
     expect(find.text('GASTEN'), findsOneWidget);
-    expect(find.text('STAF'), findsOneWidget);
+    // De kop en het label achter Coach Ronald.
+    expect(find.text('STAF'), findsNWidgets(2));
 
     await _tap(tester, find.byKey(const ValueKey('wheel-fill-team')));
     expect(_painter(tester).names, ['Sam de Vries', 'Kim Bakker', 'Joep Smit']);
+    expect(_fillLine(tester), 'Team');
     expect(find.byKey(const ValueKey('wheel-min-hint')), findsNothing);
 
     await _tap(tester, find.byKey(const ValueKey('wheel-fill-present')));
@@ -128,9 +140,14 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('wheel-player-p30')));
     expect(_painter(tester).names, contains('Gast Gerrit'));
+    expect(_fillLine(tester), 'Eigen groepje');
 
+    // Een eigen groepje begint met "Wissen": dan is het rad leeg en praat
+    // Daan weer.
     await _tap(tester, find.byKey(const ValueKey('wheel-fill-clear')));
     expect(_painter(tester).names, isEmpty);
+    expect(find.byKey(const ValueKey('wheel-fill-line')), findsNothing);
+    expect(find.byKey(const ValueKey('wheel-min-hint')), findsOneWidget);
   });
 
   testWidgets('draaien: winnaar, vastleggen en koppelen aan de wedstrijd', (

@@ -149,8 +149,8 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
 
     final canManage = overview?.canManage ?? false;
 
-    // Titel in de topbar, "nieuwe afspraak" onder de ⋯. Zelfde key als de
-    // placeholder: de shell-tests lezen de schermtitel via
+    // Titel in de topbar, "nieuwe afspraak" als groen plusje. Zelfde key als
+    // de placeholder: de shell-tests lezen de schermtitel via
     // `placeholder-title`.
     return ShellBar(
       title: l10n.navAgreements,
@@ -159,6 +159,7 @@ class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
         if (canManage && overview != null)
           ShellAction(
             key: const ValueKey('agreements-add'),
+            add: true,
             icon: PhosphorIconsBold.plus,
             label: l10n.agreementsAdd,
             onTap: () => _openForm(teamId, overview),

@@ -3,6 +3,8 @@
   "statsLoadError": "Statistieken laden mislukt",
   "statsSwitchFailed": "Wisselen mislukt",
   "statsDisabled": "Statistieken staan uit voor dit team.",
+  "statsDisabledTitle": "Statistieken staan uit",
+  "statsDisabledBody": "Dit team houdt geen statistieken bij. De trainer kan ze aanzetten bij Instellingen.",
   "statsWindowSeason": "Seizoen",
   "statsWindowLast10": "Laatste 10",
   "statsWindowLast5": "Laatste 5",

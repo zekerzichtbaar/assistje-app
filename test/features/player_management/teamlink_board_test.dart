@@ -220,6 +220,10 @@ void main() {
         findsOneWidget,
       );
       expect(
+        _in(_key('tl-daan'), find.text('Zo komt je team erbij')),
+        findsOneWidget,
+      );
+      expect(
         _in(
           _key('tl-active'),
           find.textContaining('Plak deze link in de groepsapp.'),
@@ -299,6 +303,10 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        _in(_key('tl-daan'), find.text('Even geen nieuwe aanmeldingen')),
+        findsOneWidget,
+      );
       final card = _key('tl-revoked');
       expectFlatCard(tester, card);
       final disc = _box(tester, _key('tl-state-disc'));
@@ -314,6 +322,10 @@ void main() {
       await _open(tester, state: 'expired');
       expect(
         _in(_key('tl-daan'), find.textContaining('werkt 90 dagen')),
+        findsOneWidget,
+      );
+      expect(
+        _in(_key('tl-daan'), find.text('Tijd voor een nieuwe link')),
         findsOneWidget,
       );
       expect(_box(tester, _key('tl-state-disc')).color, AssistjeDesign.peach);

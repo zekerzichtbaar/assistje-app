@@ -142,9 +142,35 @@ class LineupBench extends StatelessWidget {
                   text: (canEdit ? l10n.lineupBench : l10n.lineupSubstitutes)
                       .toUpperCase(),
                   children: [
-                    TextSpan(
-                      text: '  ${bench.length}',
-                      style: TextStyle(color: t.muted),
+                    const TextSpan(text: '  '),
+                    // Het aantal in een pilletje.
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Container(
+                        key: const ValueKey('lineup-bench-count'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: t.surface,
+                          borderRadius: BorderRadius.circular(
+                            AssistjeTokens.radiusFull,
+                          ),
+                          border: Border.all(
+                            color: AssistjeDesign.ink,
+                            width: AssistjeDesign.stickerBorder,
+                          ),
+                        ),
+                        child: Text(
+                          '${bench.length}',
+                          style: DesignType.cond(
+                            fontSize: 13,
+                            color: t.ink,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

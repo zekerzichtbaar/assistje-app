@@ -362,7 +362,6 @@ class _AddPersonFormState extends State<_AddPersonForm> {
                       LengthLimitingTextInputFormatter(2),
                     ],
                     decoration: InputDecoration(
-                      hintText: l10n.pmOptional,
                       errorText: _fieldErrors['shirt_number'],
                       errorStyle: errorStyle,
                       errorMaxLines: 3,

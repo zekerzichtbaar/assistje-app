@@ -232,7 +232,6 @@ class _GuestFormState extends ConsumerState<_GuestForm> {
                         LengthLimitingTextInputFormatter(2),
                       ],
                       decoration: InputDecoration(
-                        hintText: l10n.attendanceOptional,
                         errorText: _fieldErrors['shirt_number'],
                         errorStyle: errorStyle,
                         errorMaxLines: 3,

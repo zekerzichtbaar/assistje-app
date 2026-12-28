@@ -34,7 +34,7 @@ class _StandingAbsencesScreenState
     if (error != null && mounted) {
       showAbsencesError(
         context,
-        AppLocalizations.of(context).absencesLoadError,
+        AppLocalizations.of(context).absencesStandingLoadError,
         error,
       );
     }
@@ -101,7 +101,7 @@ class _StandingAbsencesScreenState
               presenter: Presenter.daanPlayer,
               key: const ValueKey('standing-error'),
               icon: PhosphorIconsDuotone.warningCircle,
-              title: l10n.absencesLoadError,
+              title: l10n.absencesStandingLoadError,
               description: absencesErrorText(l10n, async.error),
               action: PrimaryButton(
                 key: const ValueKey('standing-retry'),
@@ -124,6 +124,7 @@ class _StandingAbsencesScreenState
       key: const ValueKey('standing-screen'),
       title: l10n.screenStandingAbsences,
       intro: showIntro ? l10n.absencesStandingIntro : null,
+      introTitle: l10n.absencesStandingIntroTitle,
       onRefresh: () => featureOn ? _refresh(teamId) : Future.value(),
       slivers: slivers,
     );

@@ -2,22 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import 'fines_ui.dart';
 
 /// Hoogste lengte van een periodenaam (`name` max. 80).
 const int maxPeriodNameLength = 80;
 
 /// Eén naamveld voor een periode: "Periode hernoemen" (met [initial]) of
-/// "Nieuwe periode". [onSubmit] doet het verzoek en geeft de fout terug; bij
-/// succes sluit de sheet met `true`. Een 422 blijft in de sheet staan, een
-/// 403 sluit hem met een melding.
+/// "Periode afsluiten" (met een voorgestelde naam, [renaming] uit).
+/// [onSubmit] doet het verzoek en geeft de fout terug; bij succes sluit de
+/// sheet met `true`. Een 422 blijft in de sheet staan, een 403 sluit hem met
+/// een melding.
+///
+/// [noteTitle]: een korte vette kop boven een lange [note] (Daan is alleen
+/// bij een korte zin helemaal vet).
 Future<bool?> showPeriodNameSheet(
   BuildContext context, {
   required String title,
   required String label,
   required String note,
+  String? noteTitle,
   required String submitLabel,
   String initial = '',
+  bool renaming = true,
   required Future<Object?> Function(String name) onSubmit,
 }) {
   final guard = SheetGuard();
@@ -29,8 +36,10 @@ Future<bool?> showPeriodNameSheet(
     builder: (context) => PeriodNameForm(
       label: label,
       note: note,
+      noteTitle: noteTitle,
       submitLabel: submitLabel,
       initial: initial,
+      renaming: renaming,
       onSubmit: onSubmit,
       guard: guard,
     ),
@@ -42,8 +51,10 @@ class PeriodNameForm extends StatefulWidget {
     super.key,
     required this.label,
     required this.note,
+    this.noteTitle,
     required this.submitLabel,
     this.initial = '',
+    this.renaming = true,
     required this.onSubmit,
     this.guard,
   });
@@ -52,8 +63,13 @@ class PeriodNameForm extends StatefulWidget {
 
   final String label;
   final String note;
+  final String? noteTitle;
   final String submitLabel;
   final String initial;
+
+  /// Hernoemen: dezelfde naam opslaan heeft geen zin. Bij een nieuwe periode
+  /// is [initial] een voorstel dat je ongewijzigd mag bewaren.
+  final bool renaming;
   final Future<Object?> Function(String name) onSubmit;
 
   @override
@@ -82,7 +98,9 @@ class _PeriodNameFormState extends State<PeriodNameForm> {
 
   /// Hernoemen naar dezelfde naam heeft geen zin (PWA: knop uit).
   bool get _unchanged =>
-      widget.initial.isNotEmpty && _value == widget.initial.trim();
+      widget.renaming &&
+      widget.initial.isNotEmpty &&
+      _value == widget.initial.trim();
 
   Future<void> _submit() async {
     setState(() => _tried = true);
@@ -145,13 +163,16 @@ class _PeriodNameFormState extends State<PeriodNameForm> {
         // Daan legt uit wat er met de periode gebeurt.
         ...[
           const SizedBox(height: 14),
-          FinesDaan(widget.note, key: const ValueKey('period-form-note')),
+          FinesDaan(
+            widget.note,
+            title: widget.noteTitle,
+            key: const ValueKey('period-form-note'),
+          ),
         ],
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('period-form-submit'),
           label: widget.submitLabel,
-          expand: true,
           loading: _busy,
           onPressed: _busy || _unchanged ? null : _submit,
         ),

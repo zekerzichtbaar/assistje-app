@@ -170,7 +170,25 @@ final _sheets = <AuditScreen>[
           'data': {'team_name': 'Vogels 3'},
         });
     },
-    open: _taps(['agenda-schedule-import']),
+    open: _taps(['agenda-new-event', 'agenda-add-import']),
+  ),
+  // Het bestandsdeel staat dicht achter "Ik heb een bestand".
+  AuditScreen(
+    '/agenda',
+    label: 'programma-bestand',
+    setup: (h) {
+      _me(h, importTrainer());
+      h
+        ..on('GET /teams/3/agenda', 200, importAgenda())
+        ..on('GET /teams/3/schedule/options', 200, {
+          'data': {'team_name': 'Vogels 3'},
+        });
+    },
+    open: _taps([
+      'agenda-new-event',
+      'agenda-add-import',
+      'schedule-import-file-toggle',
+    ]),
   ),
   // ── Aanwezigheid ────────────────────────────────────────────────────────
   AuditScreen(
@@ -244,6 +262,20 @@ final _sheets = <AuditScreen>[
       ..on(LineupFixtures.get, 200, LineupFixtures.response()),
     open: _taps(['lineup-share']),
   ),
+  // Tik op een plek: "Wie staat er op LB?" (leeg), en bij een bezette plek
+  // ook aanvoerder en van het veld halen.
+  for (final (label, key) in [
+    ('plek', 'lineup-slot-LB'),
+    ('speler', 'lineup-player-11'),
+  ])
+    AuditScreen(
+      '/events/412/lineup',
+      label: label,
+      setup: (h) => h
+        ..on('GET /teams/3/events/412', 200, EventFixtures.eventDetail())
+        ..on(LineupFixtures.get, 200, LineupFixtures.response()),
+      open: _taps([key]),
+    ),
   // ── Live ────────────────────────────────────────────────────────────────
   // Het beheerdersscherm zelf (knoppen voor de klok en gebeurtenissen).
   AuditScreen(
@@ -286,7 +318,26 @@ final _sheets = <AuditScreen>[
       _me(h, _liveMember());
       h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
     },
-    open: _taps(['live-add']),
+    // Tegen: het formulier zelf (Goal en Wissel openen eerst de lijst).
+    open: _taps(['live-add-opponent']),
+  ),
+  AuditScreen(
+    '/events/412/live',
+    label: 'goal-formulier',
+    setup: (h) {
+      _me(h, _liveMember());
+      h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
+    },
+    open: _taps(['live-add-goal', 'live-player-21']),
+  ),
+  AuditScreen(
+    '/events/412/live',
+    label: 'menu',
+    setup: (h) {
+      _me(h, _liveMember());
+      h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
+    },
+    open: _taps(['shell-actions']),
   ),
   AuditScreen(
     '/events/412/live',
@@ -295,7 +346,8 @@ final _sheets = <AuditScreen>[
       _me(h, _liveMember());
       h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
     },
-    open: _taps(['live-add', 'live-pick-scorer']),
+    // Goal opent meteen de spelerslijst.
+    open: _taps(['live-add-goal']),
   ),
   AuditScreen(
     '/events/412/live',
@@ -308,7 +360,7 @@ final _sheets = <AuditScreen>[
         LiveFixtures.response(canManage: true, live: _ended()),
       );
     },
-    open: _taps(['live-duration']),
+    open: _taps(['shell-actions', 'live-duration']),
   ),
   AuditScreen(
     '/events/412/live',
@@ -321,7 +373,7 @@ final _sheets = <AuditScreen>[
         LiveFixtures.response(canManage: true, live: _ended()),
       );
     },
-    open: _taps(['live-reset']),
+    open: _taps(['shell-actions', 'live-reset']),
   ),
   // Beker beslissen: verlenging en strafschoppen.
   AuditScreen(
@@ -361,7 +413,7 @@ final _sheets = <AuditScreen>[
       _me(h, _liveMember());
       h.on(LiveFixtures.get, 200, LiveFixtures.response(canManage: true));
     },
-    open: _taps(['live-clock-set']),
+    open: _taps(['shell-actions', 'live-clock-set']),
   ),
   AuditScreen(
     '/events/412/live',
@@ -449,9 +501,28 @@ final _sheets = <AuditScreen>[
         ),
       );
     },
-    open: (t) => _tapAll(t, [_key('live-add'), find.text('OVERIGE')]),
+    open: _taps(['live-add-other']),
   ),
   // ── Verslag ─────────────────────────────────────────────────────────────
+  // "Uitslag" op de wedstrijd opent meteen het venster (scherm 9).
+  AuditScreen(
+    '/events/412',
+    label: 'uitslag',
+    setup: (h) {
+      _report(h, data: ReportFixtures.goalsData());
+      h.on(
+        ReportFixtures.eventGet,
+        200,
+        EventFixtures.eventDetail({
+          'starts_at': '2026-10-11T14:30:00+02:00',
+          'is_trainer': true,
+          'home_score': 2,
+          'away_score': 1,
+        }),
+      );
+    },
+    open: _taps(['event-action-report']),
+  ),
   AuditScreen(
     '/events/412/report',
     label: 'score',
@@ -506,7 +577,7 @@ final _sheets = <AuditScreen>[
     '/duties',
     label: 'beurt-wijzigen',
     setup: (h) => h.routes['GET /teams/3/duties'] = _dutiesByType,
-    open: _taps(['duties-assignment-120-edit']),
+    open: _taps(['duties-assignment-120']),
   ),
   AuditScreen(
     '/duties',
@@ -523,7 +594,7 @@ final _sheets = <AuditScreen>[
       200,
       TrainingTeamsFixtures.screen(),
     ),
-    open: _taps(['training-open-setup']),
+    open: _taps(['training-redraw']),
   ),
   AuditScreen(
     '/events/512/teams',
@@ -535,7 +606,41 @@ final _sheets = <AuditScreen>[
       200,
       TrainingTeamsFixtures.screen(),
     ),
-    open: _taps(['training-open-strengths']),
+    // Sterktes zit in het venster Opnieuw indelen, onder Speelsterkte.
+    open: _taps(['training-redraw', 'training-setup-strengths']),
+  ),
+  AuditScreen(
+    '/events/512/teams',
+    label: 'wissen',
+    setup: (h) => h.on(
+      'GET /teams/3/events/512/teams',
+      200,
+      TrainingTeamsFixtures.screen(),
+    ),
+    // Wissen staat in de balk (de enige actie: een eigen knop i.p.v. ⋯).
+    open: _taps(['shell-actions']),
+  ),
+  AuditScreen(
+    '/events/512/teams',
+    label: 'met-de-hand-geruild',
+    setup: (h) => h
+      ..on(
+        'GET /teams/3/events/512/teams',
+        200,
+        TrainingTeamsFixtures.screen(scores: <String, int>{}),
+      )
+      ..on(
+        'POST /teams/3/events/512/teams/swap',
+        200,
+        TrainingTeamsFixtures.screen(scores: <String, int>{}),
+      ),
+    // Ruilen, dan opnieuw indelen: eerst de vraag.
+    open: _taps([
+      'training-player-37',
+      'training-player-41',
+      'training-redraw',
+      'training-setup-draw',
+    ]),
   ),
   // ── Vakanties ───────────────────────────────────────────────────────────
   AuditScreen(

@@ -482,6 +482,8 @@ void main() {
         ..on(revoke, 200, PmFixtures.data(PmFixtures.kees())),
     );
     await _tap(tester, 'pm-player-13');
+    // R5: intrekken is weghalen, dus rood.
+    expect(tester.widget(_key('pm-invite-revoke')), isA<DangerButton>());
     await _tap(tester, 'pm-invite-revoke');
     expect(http.requestsTo(revoke), isEmpty);
     await tester.tap(_key('pm-confirm-ok'));
@@ -517,7 +519,14 @@ void main() {
         ),
     );
     await _tap(tester, 'pm-player-13');
-    expect(find.text('Nog niet uitgenodigd'), findsOneWidget);
+    // In the sheet; the list underneath says it too (see pm_board_test).
+    expect(
+      find.descendant(
+        of: _key('pm-manage-13'),
+        matching: find.text('Nog niet uitgenodigd'),
+      ),
+      findsOneWidget,
+    );
     // No account yet, so no trainer either.
     expect(_key('pm-toggle-trainer'), findsNothing);
     expect(_key('pm-trainer-no-account'), findsOneWidget);

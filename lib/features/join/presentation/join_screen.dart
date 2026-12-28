@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/telemetry/flow_steps.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -28,9 +29,10 @@ final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 enum _Step { pick, confirm, name, email, sent, member }
 
 /// Meedoen via de teamlink (`/meedoen/{token}`): eerst één scherm met de
-/// namenlijst ("Tik je naam aan"), met erboven "Kijk je alleen mee?" en
-/// eronder "Mijn naam staat er niet bij". Een speler die zijn naam aantikt bevestigt
-/// eerst "ben jij …?" (de server laat een claim zonder bevestiging niet
+/// namenlijst ("Tik je naam aan"), met erboven "Geen speler of ouder van een
+/// speler? Kijk alleen mee." en eronder "Mijn naam staat er niet bij". Wie een
+/// naam aantikt (voor zichzelf of voor een kind) bevestigt eerst "… klopt
+/// dat?" (de server laat een claim zonder bevestiging niet
 /// door). Daarna het e-mailadres. Daan praat in elke stap; de kop is alleen
 /// de vraag.
 ///
@@ -40,14 +42,14 @@ enum _Step { pick, confirm, name, email, sent, member }
 ///
 /// Native velden zoals bij het aanmelden: het veld van de stap krijgt focus,
 /// Volgende/Gereed gaat verder, naast een veld tikken sluit het toetsenbord,
-/// en terug (Android-terug, iOS-randveeg, "Terug") is de vorige stap met de
-/// invoer erin.
+/// en terug (Android-terug, iOS-randveeg, de pijl linksboven) is de vorige
+/// stap met de invoer erin. Op de eerste stap staat daar een kruis.
 ///
 /// Afloop: nieuw account → meteen ingelogd in dit team; bestaand adres →
 /// het codescherm (stap `sent`, gedeelde [LoginCodeCard]): de code uit de
 /// mail zet je in het team, de knop in de mail blijft de reserve; al lid →
-/// naar dit team. Zat het adres van de code al in dit team, dan eerst "Ben jij
-/// …?" (stap `member`): zo wordt niemand ongemerkt zijn broer.
+/// naar dit team. Zat het adres van de code al in dit team, dan eerst "…,
+/// klopt dat?" (stap `member`): zo wordt niemand ongemerkt zijn broer.
 ///
 /// De keuze na een `202` staat in de lopende join ([pendingJoinProvider]):
 /// na een uitstapje naar Mail, ook als het systeem de app intussen sloot,
@@ -102,13 +104,27 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// Een ongeldige link die pas bij het verzenden bleek (`404`/`410`).
   String? _invalid;
 
+  /// Dit bezoek, voor de telling van meedoen (alleen aantallen).
+  late final FunnelVisit<JoinFunnelStep> _funnel;
+
+  /// Terug op het codescherm van een eerder bezoek: dat telde al tot en met
+  /// "gelukt", dus dit bezoek meldt niets.
+  bool _resumed = false;
+
+  /// Meldt [step] (fire-and-forget) met de sport van het team.
+  void _track(JoinFunnelStep step, JoinLink link) {
+    if (!_resumed) _funnel.report(step, sport: link.team.sport);
+  }
+
   @override
   void initState() {
     super.initState();
+    _funnel = ref.read(flowStepsProvider).openJoin();
     // Terug van Mail na een herstart: het codescherm, met de keuze van toen
     // (dan is "Ander e-mailadres" ook weer de adresstap met alles erin).
     final pending = ref.read(pendingJoinProvider);
     if (pending != null && pending.token == widget.token) {
+      _resumed = true;
       _step = _Step.sent;
       _role = pending.role;
       _playerId = pending.playerId;
@@ -284,6 +300,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// The app knows who you are: the logged-in account joins right away,
   /// otherwise ask for the address first.
   void _afterWho(JoinLink link) {
+    _track(JoinFunnelStep.name, link);
     if (_withAccount == true) {
       unawaited(_submit(link));
     } else {
@@ -342,6 +359,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _focus(_emailFocus);
       return;
     }
+    if (!account) {
+      _track(
+        withoutEmail ? JoinFunnelStep.emailSkipped : JoinFunnelStep.email,
+        link,
+      );
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -363,6 +386,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                   : null,
               nameConfirmed: link.ownNamePerTeam ? nameConfirmed : null,
             );
+        _track(JoinFunnelStep.done, link);
         if (mounted) _goHome();
         return;
       }
@@ -377,6 +401,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             email: email,
             nameConfirmed: link.ownNamePerTeam ? nameConfirmed : null,
           );
+      // Gelukt: hij doet mee, of de bevestigingsmail is onderweg.
+      _track(JoinFunnelStep.done, link);
       if (!mounted) return;
       switch (outcome) {
         case JoinSignedIn():
@@ -610,6 +636,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         loaded != null &&
         !loaded.alreadyMember &&
         _invalid == null &&
+        _alreadyMember == null &&
         (_step != _Step.pick || _withAccount != null);
     return PopScope(
       // Terug is altijd de vorige stap (of sluiten): de stappen wisselen
@@ -624,8 +651,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           swipeKey: const Key('join-edge-swipe'),
           enabled: stepping,
           onBack: _back,
+          // Op de eerste stap een kruis (sluiten), daarna een pijl terug naar
+          // de vorige stap, zoals bij aanmelden.
           child: JoinBoard(
             onClose: _close,
+            onBack: stepping ? _back : null,
             card: switch (link) {
               AsyncData(:final value) => _content(l10n, value),
               AsyncError(:final error) => _loadError(l10n, error),
@@ -695,6 +725,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       return const JoinBoardLoading();
     }
     if (_invalid case final invalid?) return _invalidLink(l10n, invalid);
+    // Een geldige link, en geen lid: het bezoek telt (één keer).
+    _track(JoinFunnelStep.visit, link);
     if (_step == _Step.sent) return _codeCard(l10n, link);
     // Joining with your account has no button of its own that can spin.
     if (_busy && _withAccount == true) {
@@ -723,12 +755,6 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     if (_error case final error?)
       DoorBoardNote(key: const Key('join-error'), text: error, error: true),
   ];
-
-  Widget _backLink() => DoorBoardLink(
-    key: const Key('join-back'),
-    label: AppLocalizations.of(context).joinBack,
-    onPressed: _busy ? null : _back,
-  );
 
   /// Already logged in: with this account, or is someone else on this device?
   List<Widget> _accountStep(AppLocalizations l10n, JoinLink link, String name) {
@@ -776,7 +802,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     ];
   }
 
-  /// Het eerste scherm: de namenlijst, met erboven "Kijk je alleen mee?" en
+  /// Het eerste scherm: de namenlijst, met erboven "Kijk alleen mee" en
   /// eronder "Mijn naam staat er niet bij". Zonder selectie (nog geen spelers)
   /// de keuze meedoen of meekijken.
   List<Widget> _pickStep(AppLocalizations l10n, JoinLink link) {
@@ -924,7 +950,6 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       label: l10n.joinNext,
       onPressed: _nameReady ? () => _afterName(link, _name.text) : null,
     ),
-    _backLink(),
   ];
 
   List<Widget> _emailStep(AppLocalizations l10n, JoinLink link) {
@@ -984,15 +1009,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         busy: _busy,
         onPressed: () => _submit(link),
       ),
-      JoinBoardLinks(
-        links: [
-          DoorBoardLink(
-            key: const Key('join-skip'),
-            label: l10n.joinSkip,
-            onPressed: _busy ? null : () => _submit(link, withoutEmail: true),
-          ),
-          _backLink(),
-        ],
+      DoorBoardLink(
+        key: const Key('join-skip'),
+        label: l10n.joinSkip,
+        onPressed: _busy ? null : () => _submit(link, withoutEmail: true),
       ),
     ];
   }

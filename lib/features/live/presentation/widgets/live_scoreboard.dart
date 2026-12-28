@@ -39,8 +39,8 @@ class LiveScoreboard extends StatelessWidget {
   final DateTime now;
   final VoidCallback? onToggleFollow;
 
-  /// Directly under the score: what you need during the match ("Gebeurtenis"
-  /// and the clock for who keeps it, the shootout for everyone).
+  /// Directly under the score: what you need during the match (the four
+  /// kinds and the clock for who keeps it, the shootout for everyone).
   final List<Widget> lead;
 
   /// Extra secties onder de stand (delen).
@@ -90,7 +90,10 @@ class LiveScoreboard extends StatelessWidget {
 
     final sections = [
       ...lead,
-      if (inPlay) _LightWatchRow(match: match, onToggleFollow: onToggleFollow),
+      // Zonder meekijkers en zonder meldingenknop (die zit voor wie bijhoudt
+      // achter ⋯) blijft de regel weg.
+      if (inPlay && (match.liveViewers >= 2 || onToggleFollow != null))
+        _LightWatchRow(match: match, onToggleFollow: onToggleFollow),
       ...footer,
     ];
     return Column(

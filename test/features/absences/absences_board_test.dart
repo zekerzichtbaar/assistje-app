@@ -163,6 +163,14 @@ void main() {
       );
       expect(byKey('absences-intro'), findsOneWidget);
       expect(find.byType(DaanBubble), findsOneWidget);
+      // Een lang verhaal krijgt een korte vette kop.
+      expect(
+        find.descendant(
+          of: byKey('absences-intro'),
+          matching: find.text('Even weg?'),
+        ),
+        findsOneWidget,
+      );
       // De uitleg staat 14 boven de lijst.
       expect(
         tester.getRect(list).top -
@@ -298,6 +306,14 @@ void main() {
       expect(inside(form, find.byType(StickerDivider)), findsOneWidget);
       expect(inside(form, find.byType(DaanBubble)), findsNothing);
       expect(tester.getSize(byKey('vacation-save')).height, 52);
+      // Het werkwoord uit de titel ("Vakantie toevoegen").
+      expect(
+        find.descendant(
+          of: byKey('vacation-save'),
+          matching: find.text('Toevoegen'),
+        ),
+        findsOneWidget,
+      );
       expect(inside(form, find.byType(TextButton)), findsNothing);
       expectNoForbiddenColors(tester, form);
 
@@ -422,6 +438,13 @@ void main() {
       expect(tester.getRect(card).left, 18);
       expect(byKey('absences-intro'), findsOneWidget);
       expect(find.byType(DaanBubble), findsOneWidget);
+      expect(
+        find.descendant(
+          of: byKey('absences-intro'),
+          matching: find.text('Kun je op een vaste dag nooit?'),
+        ),
+        findsOneWidget,
+      );
       expectFlatCard(tester, card);
       expect(inside(card, find.byType(StickerDivider)), findsOneWidget);
 

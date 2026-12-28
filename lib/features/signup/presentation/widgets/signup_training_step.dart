@@ -135,6 +135,17 @@ class _SignupTrainingStepState extends State<SignupTrainingStep> {
         _DayGrid(
           children: [for (var i = 0; i < 7; i++) _dayButton(i + 1, days[i])],
         ),
+        // Nog geen dag: zeg wat er nodig is, de knop blijft uit.
+        if (slots.isEmpty)
+          Text(
+            l10n.signupTrainingsPickDay,
+            key: const Key('signup-trainings-hint'),
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.45,
+              color: DoorBoardColors.inkSoft,
+            ),
+          ),
         for (final slot in slots) _slot(l10n, days, slot),
         if (message != null) DoorBoardNote(text: message, error: true),
         DoorBoardButton(

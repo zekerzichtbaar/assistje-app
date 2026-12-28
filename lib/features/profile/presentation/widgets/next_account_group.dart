@@ -451,10 +451,8 @@ class _BoardAccountTop extends StatelessWidget {
           width: _avatar,
           height: _avatar,
           clipBehavior: Clip.antiAlias,
-          decoration: const BoxDecoration(
-            color: AssistjeDesign.lilac,
-            shape: BoxShape.circle,
-          ),
+          // Wit, zoals elk rondje met voorletters (R9).
+          decoration: BoxDecoration(color: t.raised, shape: BoxShape.circle),
           foregroundDecoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
@@ -474,7 +472,7 @@ class _BoardAccountTop extends StatelessWidget {
                     key: const ValueKey('profile-avatar-initials'),
                     style: DesignType.wide(
                       fontSize: 22,
-                      color: AssistjeDesign.ink,
+                      color: t.ink,
                       height: 1,
                     ),
                   ),

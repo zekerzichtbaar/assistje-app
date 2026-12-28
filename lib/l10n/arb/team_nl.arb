@@ -1,6 +1,6 @@
 {
   "@@locale": "nl",
-  "rosterLoadError": "Selectie laden mislukt",
+  "rosterLoadError": "Team laden mislukt",
   "rosterRefreshFailed": "Verversen mislukt",
   "rosterEmpty": "Nog geen spelers in het team.",
   "rosterEmptyHint": "Zodra er spelers zijn, staan ze hier.",

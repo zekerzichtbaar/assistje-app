@@ -248,30 +248,38 @@ void main() {
           expect(find.text(label), findsWidgets);
         }
 
-        await _tap(tester, _key('live-add'));
-        final sheet = _key('live-add-sheet');
-        expect(sheet, findsOneWidget);
+        // De soorten als knoppen op het scherm; Goal heet naar de sport.
+        final scorers = sport['tracks_scorers'] == true;
+        expect(_key('live-add-goal'), scorers ? findsOneWidget : findsNothing);
         expect(
-          find.descendant(
-            of: sheet,
-            matching: find.text((terms['goal'] as String).toUpperCase()),
-          ),
-          sport['tracks_scorers'] == true ? findsOneWidget : findsNothing,
+          _key('live-add-opponent'),
+          scorers ? findsOneWidget : findsNothing,
         );
+        expect(_key('live-add-sub'), findsOneWidget);
+        if (scorers) {
+          expect(
+            find.descendant(
+              of: _key('live-add-goal'),
+              matching: find.text(terms['goal'] as String),
+            ),
+            findsOneWidget,
+          );
+        }
         if (cards.isNotEmpty || moments.isNotEmpty) {
-          await _tap(tester, find.text('OVERIGE'));
+          await _tap(tester, _key('live-add-other'));
+          final sheet = _key('live-add-sheet');
+          expect(sheet, findsOneWidget);
           for (final card in cards) {
             expect(_key('live-card-type-$card'), findsOneWidget, reason: card);
           }
           for (final moment in moments) {
             expect(_key('live-kind-$moment'), findsOneWidget, reason: moment);
           }
+          Navigator.of(tester.element(sheet)).pop();
+          await tester.pumpAndSettle();
         } else {
-          expect(find.text('OVERIGE'), findsNothing);
+          expect(_key('live-add-other'), findsNothing);
         }
-
-        Navigator.of(tester.element(sheet)).pop();
-        await tester.pumpAndSettle();
         container.read(routerProvider).pop();
         await tester.pumpAndSettle();
       });

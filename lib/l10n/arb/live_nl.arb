@@ -19,6 +19,8 @@
   "liveFollowOn": "Meldingen: aan",
   "liveFollowOff": "Meldingen: uit",
   "liveFollowError": "Meldingen aanpassen mislukt",
+  "liveFollowTurnOn": "Meldingen aanzetten",
+  "liveFollowTurnOff": "Meldingen uitzetten",
   "liveHome": "Thuis",
   "liveAway": "Uit",
   "livePeriodOrdinal": "{number}e {part}",
@@ -61,8 +63,7 @@
   "liveDeleteConfirm": "Deze gebeurtenis verwijderen?",
   "liveDeleteConfirmLabel": "Verwijderen",
   "liveDeleteError": "Verwijderen mislukt",
-  "liveAddEvent": "Gebeurtenis",
-  "liveAddTitle": "Gebeurtenis toevoegen",
+  "liveAddTitleOpponent": "Tegendoelpunt",
   "liveTabGoal": "Goal",
   "liveTabOpponent": "Tegen",
   "liveTabSub": "Wissel",
@@ -80,7 +81,6 @@
       }
     }
   },
-  "liveOwnGoalHint": "Eigen doelpunt? Dat leg je vast onder Tegen.",
   "liveOwnGoalOf": "Eigen doelpunt van (optioneel)",
   "liveOwnGoalNone": "Niemand, gewoon tegendoelpunt",
   "liveOwnGoalExplain": "Telt als eigen doelpunt. Het punt gaat naar de tegenstander en staat aan hun kant van de tijdlijn, met de naam erbij.",
@@ -245,8 +245,8 @@
   "liveRestoreTitle": "Wedstrijd herstellen",
   "liveRestoreBody": "De klok gaat terug alsof de wedstrijd nog moet beginnen. Er is niets vastgelegd, dus je raakt niets kwijt.",
   "liveRestoreLabel": "Herstellen",
-  "liveEndedDuration": "Afgelopen · {time}",
-  "@liveEndedDuration": {
+  "liveDurationMenu": "Speelduur aanpassen ({time})",
+  "@liveDurationMenu": {
     "placeholders": {
       "time": {
         "type": "String"
@@ -254,6 +254,9 @@
     }
   },
   "liveReopen": "Heropenen",
+  "liveReopenTitle": "Wedstrijd heropenen?",
+  "liveReopenBody": "De eindfluit wordt teruggedraaid. De klok staat stil tot je verdergaat; doelpunten, wissels en kaarten blijven staan. Staat de stemming voor speler van de wedstrijd al open, dan blijft die open.",
+  "liveReopenFines": "Uitgedeelde boetes voor de uitslag blijven staan; bij de nieuwe eindfluit worden ze bijgewerkt.",
   "liveResetLabel": "Verslag verwijderen",
   "liveResetTitle": "Verslag wissen",
   "liveResetBody": "Hele verslag wissen? Doelpunten, wissels, kaarten en de stand gaan weg, en de gedeelde live-link werkt niet meer. Dit kan niet ongedaan worden.",

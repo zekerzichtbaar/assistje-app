@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_chevron.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/presentation/widgets/duty_icons.dart';
@@ -10,22 +11,21 @@ import '../../../profile/presentation/widgets/settings_group.dart';
 import '../../data/models/settings_models.dart';
 import 'settings_ui.dart';
 
-/// De diensttypes (`DutyTypesTab.tsx`): tik = wijzigen, prullenbak =
-/// verwijderen. Nieuw via de knop in de kop van het scherm.
+/// De diensttypes (`DutyTypesTab.tsx`): tik = wijzigen; verwijderen staat
+/// onderaan in dat venster. Nieuw via het groene plusje in de kop van het
+/// scherm.
 class SettingsDutyTypesTab extends StatelessWidget {
   const SettingsDutyTypesTab({
     super.key,
     required this.types,
     required this.readOnly,
     required this.onEdit,
-    required this.onDelete,
     required this.onCreate,
   });
 
   final List<DutyTypeSetting> types;
   final bool readOnly;
   final ValueChanged<DutyTypeSetting> onEdit;
-  final ValueChanged<DutyTypeSetting> onDelete;
   final VoidCallback onCreate;
 
   @override
@@ -59,7 +59,6 @@ class SettingsDutyTypesTab extends StatelessWidget {
             _DutyTypeTile(
               type: types[i],
               onTap: readOnly ? null : () => onEdit(types[i]),
-              onDelete: readOnly ? null : () => onDelete(types[i]),
             ),
           ],
         ],
@@ -69,15 +68,10 @@ class SettingsDutyTypesTab extends StatelessWidget {
 }
 
 class _DutyTypeTile extends StatelessWidget {
-  const _DutyTypeTile({
-    required this.type,
-    required this.onTap,
-    required this.onDelete,
-  });
+  const _DutyTypeTile({required this.type, required this.onTap});
 
   final DutyTypeSetting type;
   final VoidCallback? onTap;
-  final VoidCallback? onDelete;
 
   String _modeLabel(AppLocalizations l10n) => switch (type.mode) {
     DutyMode.individual => l10n.settingsDutyBadgeIndividual,
@@ -97,13 +91,13 @@ class _DutyTypeTile extends StatelessWidget {
 
   /// De rij van het bord Profiel (12/14): de tekening in een crème vak met
   /// inkrand, naam 700 16, de soorten als labeltjes met inkrand (automatisch =
-  /// veldgroen, melden = perzik; nooit amber), de prullenbak in `dangerText`.
+  /// veldgroen, melden = perzik; nooit amber) en het pijltje.
   Widget _board(BuildContext context, AppLocalizations l10n, AssistjeTokens t) {
     return TapInk(
       key: ValueKey('settings-duty-${type.id}'),
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 12, onDelete == null ? 14 : 4, 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Row(
           children: [
             Container(
@@ -149,17 +143,12 @@ class _DutyTypeTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (onDelete != null)
-              IconButton(
-                key: ValueKey('settings-duty-delete-${type.id}'),
-                tooltip: l10n.settingsDutyRemove(type.name),
-                onPressed: onDelete,
-                icon: PhosphorIcon(
-                  PhosphorIconsBold.trash,
-                  size: 18,
-                  color: AssistjeDesign.of(context).danger,
-                ),
-              ),
+            // Tikken opent het soort: het pijltje zegt dat er meer achter zit
+            // (R6). Verwijderen staat onderaan in dat venster.
+            if (onTap != null) ...[
+              const SizedBox(width: 8),
+              const StickerChevron(),
+            ],
           ],
         ),
       ),

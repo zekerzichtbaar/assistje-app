@@ -127,6 +127,7 @@
   "reportScoutApplied": "Overgenomen in het blad",
   "reportFlagTitle": "Vlaggen",
   "reportFlagAssign": "Vlaggen toewijzen",
+  "reportFlagAssignSubmit": "Toewijzen",
   "reportFlagNone": "Nog niemand ingedeeld. Voeg een vlagger toe.",
   "reportFlagLoadError": "Vlaggersdienst laden mislukt",
   "reportFlagFromKickoff": "Vanaf de aftrap",

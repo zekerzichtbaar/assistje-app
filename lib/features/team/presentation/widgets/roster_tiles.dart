@@ -14,7 +14,8 @@ import 'roster_ui.dart';
 ///
 /// Rij 14/10, naam Figtree 700 15, positie 13 `muted` en een inktpijltje van
 /// 14. Jouw rij ([isMe]) is een zon-gele sticker (ronding 12, schaduw 2, marge
-/// 2/6) zonder "Jij"-label; marge en binnenruimte samen zijn die van een gewone
+/// 2/6) met je naam en het label "Jij" (overal hetzelfde: niet alleen de kleur
+/// zegt dat jij het bent); marge en binnenruimte samen zijn die van een gewone
 /// rij, zodat alles recht onder elkaar blijft staan.
 class RosterPlayerTile extends StatelessWidget {
   const RosterPlayerTile({
@@ -64,15 +65,35 @@ class RosterPlayerTile extends StatelessWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    p.name,
-                    // Zonder label zegt alleen de kleur dat jij het bent.
-                    semanticsLabel: isMe
-                        ? '${p.name}, ${l10n.playerDetailSelfBadge}'
-                        : null,
-                    maxLines: fitLines(context),
-                    overflow: TextOverflow.ellipsis,
-                    style: rosterNameStyle(t),
+                  // Je naam en het label "Jij" blijven bij elkaar: de naam
+                  // kapt af, het label blijft heel.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          p.name,
+                          semanticsLabel: isMe
+                              ? '${p.name}, ${l10n.playerDetailSelfBadge}'
+                              : null,
+                          maxLines: fitLines(context),
+                          overflow: TextOverflow.ellipsis,
+                          style: rosterNameStyle(t),
+                        ),
+                      ),
+                      if (isMe) ...[
+                        const SizedBox(width: 6),
+                        // VoiceOver hoort "jij" al bij de naam. Op de gele
+                        // sticker is het label wit (zoals bij Stats).
+                        ExcludeSemantics(
+                          child: YouTag(
+                            key: const ValueKey('roster-player-you'),
+                            label: l10n.playerDetailSelfBadge,
+                            fill: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   if (p.isInjured)
                     StatusSticker.injured(

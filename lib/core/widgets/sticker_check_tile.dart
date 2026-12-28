@@ -3,10 +3,12 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../theme/assistje_design.dart';
 import '../theme/assistje_tokens.dart';
+import 'sticker_tag.dart';
 
 /// Een aanvinkregel met het vinkje van de agenda: lichtgroen met inkrand en
-/// donkergroene vink, leeg een wit vakje met inkrand. Met [badge] een perzik
-/// label (een gast) achter de titel.
+/// donkergroene vink, leeg een wit vakje met inkrand. Met [badge] het label
+/// achter de naam, hetzelfde als overal ([StickerTag], in hoofdletters):
+/// GAST in perzik (standaard), STAF in lila via [badgeFill].
 class StickerCheckTile extends StatelessWidget {
   const StickerCheckTile({
     super.key,
@@ -15,6 +17,7 @@ class StickerCheckTile extends StatelessWidget {
     required this.title,
     this.titleText,
     this.badge,
+    this.badgeFill = AssistjeDesign.peach,
     this.dense = false,
     this.contentPadding,
     this.controlAffinity = ListTileControlAffinity.leading,
@@ -29,6 +32,9 @@ class StickerCheckTile extends StatelessWidget {
   /// De titel als tekst, voor VoiceOver.
   final String? titleText;
   final String? badge;
+
+  /// De tint van [badge]: perzik (gast) of `AssistjeDesign.lilac` (staf).
+  final Color badgeFill;
 
   /// Doet niets meer; weghalen zodra geen aanroeper hem nog meegeeft.
   final bool dense;
@@ -46,26 +52,7 @@ class StickerCheckTile extends StatelessWidget {
         Flexible(child: title),
         if (badge != null) ...[
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              color: AssistjeDesign.peach,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: AssistjeDesign.ink,
-                width: 1.5,
-                strokeAlign: BorderSide.strokeAlignOutside,
-              ),
-            ),
-            child: Text(
-              badge,
-              style: DesignType.cond(
-                fontSize: 11,
-                height: 1.2,
-                color: AssistjeDesign.ink,
-              ),
-            ),
-          ),
+          StickerTag(label: badge, fill: badgeFill),
         ],
       ],
     );

@@ -232,7 +232,6 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
                         LengthLimitingTextInputFormatter(2),
                       ],
                       decoration: InputDecoration(
-                        hintText: l10n.pmOptional,
                         errorText: _fieldErrors['shirt_number'],
                         errorStyle: errorStyle,
                         errorMaxLines: 3,
@@ -322,7 +321,7 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
         ),
         const SizedBox(height: 12),
         PmFieldLabel(
-          l10n.pmFieldEmail,
+          l10n.pmFieldEmailOptional,
           field: TextField(
             key: const ValueKey('pm-edit-email'),
             controller: _email,
@@ -332,7 +331,6 @@ class _PlayerEditFormState extends State<_PlayerEditForm> {
             autocorrect: false,
             decoration: InputDecoration(
               counterText: '',
-              hintText: l10n.pmOptional,
               errorText: _fieldErrors['email'],
               errorStyle: errorStyle,
             ),

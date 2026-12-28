@@ -28,8 +28,10 @@ Future<void> _open(WidgetTester tester, {String? logoUrl}) async {
     ),
   );
   container.read(routerProvider).go(AppRoutes.settings);
-  await pumpUntilFound(tester, _key('settings-team-card'));
+  await pumpUntilFound(tester, _key('settings-sections'));
   await tester.pumpAndSettle();
+  await _tap(tester, _key('settings-row-team'));
+  await pumpUntilFound(tester, _key('settings-team-card'));
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -67,8 +69,9 @@ void main() {
 
   testWidgets('diensttypes tonen het getekende icoon', (tester) async {
     await _open(tester);
-    await _tap(tester, _key('settings-tabs'));
-    await _tap(tester, _key('settings-tab-option-types'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('settings-row-types'));
     final row = _key('settings-duty-12');
     expect(row, findsOneWidget);
     expect(find.descendant(of: row, matching: find.byType(Glyph)), findsOne);

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_tokens.dart';
@@ -24,9 +23,10 @@ String? wheelValidationText(AppLocalizations l10n, Object? error) {
   return wheelErrorText(l10n, error);
 }
 
-/// `10 okt 11:02`.
-String wheelSpinDate(DateTime date) =>
-    DateFormat('dd MMM HH:mm', 'nl').format(date.toLocal());
+/// `za 10 okt · 11:02`, met het jaar als het niet dit jaar is
+/// ([dateTimeLabel]).
+String wheelSpinDate(DateTime date, {DateTime? now}) =>
+    dateTimeLabel(date, now: now);
 
 /// Fouttoast (met trilling).
 void showWheelError(BuildContext context, String title, Object? error) {

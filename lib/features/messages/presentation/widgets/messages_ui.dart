@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -49,10 +48,9 @@ void showMessagesSuccess(BuildContext context, String title, {String? body}) {
   );
 }
 
-/// `za 11 okt · 14:30`, zoals `fmt()` in de PWA.
-String formatMessageTime(DateTime time) =>
-    '${DateFormat('EEE d MMM', 'nl').format(time).replaceAll('.', '')}'
-    ' · ${DateFormat('HH:mm', 'nl').format(time)}';
+/// `za 11 okt · 14:30`, zoals `fmt()` in de PWA; het jaar als het niet dit
+/// jaar is ([dateTimeLabel]).
+String formatMessageTime(DateTime time) => dateTimeLabel(time);
 
 /// Kaart met een kop in kleine hoofdletters (`CardTitle` in de PWA).
 ///

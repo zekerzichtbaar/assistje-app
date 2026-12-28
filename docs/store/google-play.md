@@ -46,7 +46,9 @@ Algemeen:
 - **Gedeeld met derden:** nee. Google (Firebase Cloud Messaging) is een
   dienstverlener die meldingen bezorgt; dat telt volgens Play niet als
   "delen".
-- **Geen** advertenties, analytics-SDK's of crashrapportage in de app.
+- **Geen** advertenties, analytics-SDK's van derden of crashrapportage in de app.
+  Wel een eigen telling van de stappen van aanmelden en meedoen (zie
+  App-activiteit).
 
 Verzameld (alles: *verplicht voor de app-functionaliteit*, *niet optioneel*
 tenzij vermeld, niet gedeeld, niet voor advertenties):
@@ -61,6 +63,7 @@ tenzij vermeld, niet gedeeld, niet voor advertenties):
 | Bestanden en documenten | Bestanden | geïmporteerd speelschema/CSV, scoutingrapport (optioneel, trainers) | App-functionaliteit |
 | Berichten | Overige in-app-berichten | teamberichten, feedback aan Assistje | App-functionaliteit, Ondersteuning |
 | App-activiteit | Overige door gebruiker gemaakte content | aanwezigheid, opstellingen, wedstrijdstatistieken, diensten, afwezigheid (reden en vakantienotitie alleen voor de trainer en jezelf), boetes en spaarpot-bedragen | App-functionaliteit |
+| App-activiteit | App-interacties | welke stappen van aanmelden en meedoen een bezoek bereikt, met sport, kanaal en platform; eigen server, zonder naam, adres, account of toestel-id; 400 dagen | Analyse |
 | App-info en -prestaties | — | niet verzameld | — |
 | Apparaat- of andere ID's | Apparaat-ID's | FCM-pushtoken en apparaatnaam (bij inloggen, voor "ingelogde apparaten") | App-functionaliteit (meldingen), Accountbeheer |
 
@@ -68,6 +71,20 @@ Niet verzameld: locatie, financiële gegevens (boetes/spaarpot zijn
 teamadministratie, er gaat geen betaling via de app), contacten, agenda van het
 toestel, audio, webgeschiedenis, zoekgeschiedenis, gezondheidsdata van
 sensoren.
+
+Invullen in Play Console › Data safety voor **App-activiteit → App-interacties**
+(afhaak-telling, besluit 28-12-2026: opgeven, verplicht):
+
+- Verzameld: **ja**. Gedeeld: **nee** (er gaat niets naar een derde partij).
+- Tijdelijk verwerkt (*ephemeral*): **nee** (400 dagen bewaard).
+- Verplicht of optioneel: **verplicht** (*required*); er is geen schakelaar.
+- Doel: alleen **Analyse** (*Analytics*). Niet: app-functionaliteit,
+  advertenties, personalisatie, fraudepreventie.
+- Versleuteld onderweg: ja (HTTPS). Verwijderen op verzoek: ongewijzigd ja voor
+  het account; de tellingen zijn niet aan een account te koppelen en dus niet per
+  persoon te verwijderen; ze verdwijnen na 400 dagen.
+- Play vraagt niet naar "gekoppeld aan identiteit"; dat het niet gekoppeld is,
+  staat in de privacyverklaring.
 
 Let op bij wijzigingen: komt er analytics, crashrapportage of een nieuwe
 toestemming bij, pas dan dit formulier én deze tabel aan, en
@@ -100,6 +117,7 @@ Bron: vogels3 `App\Support\Retention` en `routes/console.php` (`privacy:prune`).
 | Meldingen in de app | gelezen na 14 dagen, ongelezen na 90 dagen |
 | Feedback (met screenshot) | 12 maanden na het laatste bericht |
 | Aanvragen via site/aanmelden | na 12 maanden zonder naam, adres en bericht |
+| Tellingen van aanmelden en meedoen (`signup_steps`) | 400 dagen (`model:prune`) |
 | Serverlogs | 14 dagen |
 | Backups | ongeveer 4 maanden |
 

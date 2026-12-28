@@ -2,7 +2,7 @@
   "@@locale": "nl",
   "agendaTabUpcoming": "Aankomend",
   "agendaTabPast": "Verleden",
-  "agendaTabTasks": "Mijn taken",
+  "agendaTabTasks": "Mijn diensten",
   "agendaCopyToday": "Geen verbinding. Bijgewerkt om {time}.",
   "@agendaCopyToday": {
     "description": "Boven de agenda die op het toestel bewaard is; time = 14:05",
@@ -217,7 +217,9 @@
   "agendaSignpostPasteLink": "Agendalink plakken",
   "agendaScheduleAdd": "Programma erbij",
   "agendaPlanSelf": "Zelf inplannen",
-  "agendaScheduleButtonLabel": "Wedstrijdprogramma",
+  "agendaAddSheetPlanHint": "Een training, wedstrijd of activiteit",
+  "agendaAddSheetImport": "Wedstrijdprogramma ophalen",
+  "agendaAddSheetImportHint": "Alle wedstrijden van de bond in één keer",
   "agendaB4Present": "{count} aanwezig",
   "@agendaB4Present": {
     "description": "Nieuwe stijl: aanwezigen in de agendarij",
@@ -251,6 +253,10 @@
         "type": "String"
       }
     }
+  },
+  "agendaB4Complete": "compleet",
+  "@agendaB4Complete": {
+    "description": "Nieuwe stijl: iedereen heeft gereageerd"
   },
   "agendaB4Open": "{count} open",
   "@agendaB4Open": {

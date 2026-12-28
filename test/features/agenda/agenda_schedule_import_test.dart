@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../schedule/schedule_import_fixtures.dart';
 
-const _button = ValueKey('agenda-schedule-import');
+/// De plus naast de titel: daaronder zit het programma ophalen.
+const _button = ValueKey('agenda-new-event');
 const _signpost = ValueKey('agenda-schedule-signpost');
 const _sheet = ValueKey('schedule-import-sheet');
 
@@ -47,14 +48,24 @@ void main() {
       expect(find.byKey(const ValueKey('agenda-empty-schedule')), findsNothing);
     });
 
-    testWidgets('trainer: knop opent de sheet', (tester) async {
+    testWidgets('trainer: plus → Wedstrijdprogramma ophalen opent de sheet', (
+      tester,
+    ) async {
       await pumpImportApp(
         tester,
         membership: importTrainer(),
         agenda: importAgenda(empty: false),
       );
+      // Geen beker meer naast de titel.
+      expect(
+        find.byKey(const ValueKey('agenda-schedule-import')),
+        findsNothing,
+      );
       await tester.tap(find.byKey(_button));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('agenda-add-import')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('agenda-add-sheet')), findsNothing);
       expect(find.byKey(_sheet), findsOneWidget);
     });
   });

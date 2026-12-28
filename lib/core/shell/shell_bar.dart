@@ -19,6 +19,7 @@ class ShellAction {
     required this.label,
     required this.onTap,
     this.destructive = false,
+    this.add = false,
   });
 
   /// Sleutel van de menuregel (tests, en de knop in de losse balk).
@@ -30,11 +31,17 @@ class ShellAction {
   final VoidCallback? onTap;
   final bool destructive;
 
+  /// Iets nieuws toevoegen. Als enige actie staat hij dan als het groene ronde
+  /// plusje in de balk (`StickerAddButton`), dezelfde vorm als naast een kop:
+  /// overal één manier van toevoegen.
+  final bool add;
+
   bool _sameAs(ShellAction o) =>
       key == o.key &&
       icon == o.icon &&
       label == o.label &&
       destructive == o.destructive &&
+      add == o.add &&
       (onTap == null) == (o.onTap == null);
 }
 

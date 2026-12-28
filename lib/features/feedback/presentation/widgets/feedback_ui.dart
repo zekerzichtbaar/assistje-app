@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -49,11 +48,8 @@ void showFeedbackSuccess(BuildContext context, String title) {
   );
 }
 
-/// `9 okt`, with the year when it is not this year.
-String formatFeedbackDate(DateTime time) => DateFormat(
-  time.year == DateTime.now().year ? 'd MMM' : 'd MMM y',
-  'nl',
-).format(time).replaceAll('.', '');
+/// `vr 9 okt`, with the year when it is not this year ([dateLabel]).
+String formatFeedbackDate(DateTime time) => dateLabel(time);
 
 /// Een foutmelding bovenin een formulier.
 ///

@@ -2,12 +2,13 @@ import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
+import 'package:assistje/core/widgets/sticker_chevron.dart';
 import 'package:assistje/core/widgets/widgets.dart';
+import 'package:assistje/features/profile/presentation/widgets/settings_group.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/flat_card.dart';
@@ -19,12 +20,14 @@ const _index = 'GET /teams/3/settings';
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
-/// Start ingelogd als trainer van team 3 op `/settings` (licht).
+/// Start ingelogd als trainer van team 3 op `/settings` (licht) en opent
+/// daar Team (met [team] `false`: op de lijst blijven).
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? settings,
   Map<String, dynamic>? membership,
   void Function(FakeHttpAdapter http)? setup,
+  bool team = true,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
@@ -35,8 +38,13 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     },
   );
   container.read(routerProvider).go(AppRoutes.settings);
-  await pumpUntilFound(tester, _key('settings-team-card'));
+  await pumpUntilFound(tester, _key('settings-sections'));
   await tester.pumpAndSettle();
+  if (team) {
+    await _tap(tester, _key('settings-row-team'));
+    await pumpUntilFound(tester, _key('settings-team-card'));
+    await tester.pumpAndSettle();
+  }
   return (container, backend.http);
 }
 
@@ -50,15 +58,19 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 const _tabs = {
   'Team': 'team',
-  'Seizoen': 'season',
+  'Seizoenen': 'season',
   'Deadlines': 'rsvp',
   'Functies': 'features',
   'Diensten': 'types',
 };
 
+/// Terug naar de lijst en [label] aantikken.
 Future<void> _tab(WidgetTester tester, String label) async {
-  await _tap(tester, _key('settings-tabs'));
-  await _tap(tester, _key('settings-tab-option-${_tabs[label]}'));
+  if (_key('settings-sections').evaluate().isEmpty) {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, _key('settings-row-${_tabs[label]}'));
 }
 
 BoxDecoration _faceOf(WidgetTester tester, Finder tile, String faceKey) =>
@@ -77,13 +89,43 @@ void _expectInkBorder(BoxDecoration box) {
 
 void main() {
   group('teaminstellingen (licht)', () {
+    testWidgets('lijst: vijf rijen als op Profiel, een tekening per rij, de '
+        'bezem bij Diensten', (tester) async {
+      await _open(tester, team: false);
+      final glyphs = {
+        'team': GlyphName.team,
+        'rsvp': GlyphName.timer,
+        'features': GlyphName.wrench,
+        'types': GlyphName.broom,
+        'season': GlyphName.agenda,
+      };
+      for (final MapEntry(key: name, value: glyph) in glyphs.entries) {
+        final row = _key('settings-row-$name');
+        expect(tester.widget<SettingsRow>(row).onTap, isNotNull, reason: name);
+        final drawn = tester.widget<Glyph>(
+          find.descendant(of: row, matching: find.byType(Glyph)),
+        );
+        expect(drawn.name, glyph, reason: name);
+        expect(drawn.size, 26, reason: name);
+        expect(tester.getSize(row).height, greaterThanOrEqualTo(54));
+      }
+      // Tussen de rijen een stippellijn, van rand tot rand.
+      expect(
+        find.descendant(
+          of: _key('settings-sections'),
+          matching: find.byType(StickerDivider),
+        ),
+        findsNWidgets(4),
+      );
+    });
+
     testWidgets('18 van de kant, 14 tussen de blokken', (tester) async {
-      await _open(tester);
-      final tabs = tester.getRect(_key('settings-tabs'));
+      await _open(tester, team: false);
+      final list = tester.getRect(_key('settings-sections'));
+      expect(list.left, 18);
+      await _tab(tester, 'Team');
       final team = tester.getRect(_key('settings-team-card'));
-      expect(tabs.left, 18);
       expect(team.left, 18);
-      expect(team.top - tabs.bottom, moreOrLessEquals(14));
       // Het team heeft een webadres: "Op je laptop" ligt onder het team.
       final web = tester.getRect(_key('settings-web-card'));
       expect(web.top - team.bottom, moreOrLessEquals(14));
@@ -175,6 +217,16 @@ void main() {
       _expectInkBorder(logo);
       expect(logo.boxShadow, isNull);
 
+      // Dicht: een vlakje in de clubkleur met inkrand, zonder schaduw.
+      final swatch =
+          tester.widget<Container>(_key('settings-color-swatch')).decoration!
+              as BoxDecoration;
+      _expectInkBorder(swatch);
+      expect(swatch.boxShadow, isNull);
+      expect(swatch.color, const Color(0xFF006837));
+      expect(tester.getSize(_key('settings-color-swatch')), const Size(44, 44));
+
+      await _tap(tester, _key('settings-color-row'));
       final preview =
           tester.widget<Container>(_key('settings-color-preview')).decoration!
               as BoxDecoration;
@@ -353,7 +405,7 @@ void main() {
           },
         ),
       );
-      await _tab(tester, 'Seizoen');
+      await _tab(tester, 'Seizoenen');
 
       final label = tester.widget<Text>(_key('settings-season-label'));
       expect(label.style!.fontSize, 16);
@@ -418,7 +470,9 @@ void main() {
     });
 
     testWidgets('Diensten: lijst plat met inkrand, tekening in een crème '
-        'vak, soorten als labeltjes, prullenbak in dangerText', (tester) async {
+        'vak, soorten als labeltjes, geen prullenbak in de rij', (
+      tester,
+    ) async {
       await _open(tester);
       await _tab(tester, 'Diensten');
       // De kaart ligt plat; de rijen zelf zijn tikbaar (wijzigen).
@@ -449,13 +503,19 @@ void main() {
         ),
       );
       expect(auto.fill, AssistjeDesign.chosenPresent);
-      final trash = tester.widget<PhosphorIcon>(
-        find.descendant(
-          of: _key('settings-duty-delete-12'),
-          matching: find.byType(PhosphorIcon),
-        ),
+      // Scherm 10: geen prullenbak in de rij; verwijderen staat in het venster.
+      expect(
+        find.descendant(of: row, matching: find.byType(StickerIconButton)),
+        findsNothing,
       );
-      expect(trash.color, AssistjeDesign.dangerText);
+      // R6: tikken opent het soort, dus de rij heeft het gedeelde pijltje.
+      expect(
+        find.descendant(
+          of: _key('settings-duty-12'),
+          matching: find.byType(StickerChevron),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('dienstsoort-sheet: labels cond, stippellijnen tussen de '

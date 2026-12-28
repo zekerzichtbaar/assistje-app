@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
+import 'package:assistje/core/widgets/sticker_chevron.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/duties/presentation/widgets/duties_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,7 +57,14 @@ Finder _key(String key) => find.byKey(ValueKey(key));
 
 /// Hoe vaak VoiceOver [text] voorleest in het knooppunt van [card].
 int _reads(WidgetTester tester, Finder card, String text) =>
-    text.allMatches(tester.getSemantics(card).label).length;
+    text.allMatches(_cardNode(tester, card).label).length;
+
+/// Het knooppunt van een beurtkaart: de kaart is zelf een knop (tik =
+/// wijzigen), dus het eerste [TapInk] erin.
+SemanticsNode _cardNode(WidgetTester tester, Finder card) =>
+    tester.getSemantics(
+      find.descendant(of: card, matching: find.byType(TapInk)).first,
+    );
 
 /// Het aantal in een blokkop.
 int? _count(WidgetTester tester, String section) => tester
@@ -184,10 +193,12 @@ void main() {
       hasLength(1),
     );
 
-    await _tap(
-      tester,
+    // Tik op de kaart = wijzigen (scherm 10): geen potlood meer.
+    expect(
       find.byKey(const ValueKey('duties-assignment-120-edit')),
+      findsNothing,
     );
+    await _tap(tester, find.byKey(const ValueKey('duties-assignment-120')));
     expect(find.text('Beurt bewerken'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('duty-edit-form-notes')),
@@ -205,15 +216,26 @@ void main() {
       },
     );
 
-    await _tap(
-      tester,
+    // Verwijderen: geen prullenbak in de kaart, wel onderaan het venster,
+    // met een vraag. Annuleren stuurt niets en houdt het venster open.
+    expect(
       find.byKey(const ValueKey('duties-assignment-120-delete')),
+      findsNothing,
     );
+    await _tap(tester, find.byKey(const ValueKey('duties-assignment-120')));
+    await _tap(tester, find.byKey(const ValueKey('duty-edit-form-delete')));
+    expect(find.text('Verwijder de beurt van ma 12 okt?'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('duties-confirm-cancel')));
+    expect(http.requestsTo('DELETE /teams/3/duties/assignments/120'), isEmpty);
+    expect(find.text('Beurt bewerken'), findsOneWidget);
+
+    await _tap(tester, find.byKey(const ValueKey('duty-edit-form-delete')));
     await _tap(tester, find.byKey(const ValueKey('duties-confirm-ok')));
     expect(
       http.requestsTo('DELETE /teams/3/duties/assignments/120'),
       hasLength(1),
     );
+    expect(find.text('Beurt bewerken'), findsNothing);
   });
 
   testWidgets('groepsdienst: wisselen, volgorde en groep aanmaken', (
@@ -281,6 +303,14 @@ void main() {
     );
     await _tap(tester, _inScreen(find.text('WASSEN')));
 
+    // R6: tikken opent de groep, dus de rij heeft het gedeelde pijltje.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('duties-group-7')),
+        matching: find.byType(StickerChevron),
+      ),
+      findsOneWidget,
+    );
     await _tap(tester, find.byKey(const ValueKey('duties-group-7')));
     expect(find.text('Groep bewerken'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('duty-group-form-delete')));
@@ -374,10 +404,7 @@ void main() {
       expect(find.descendant(of: season, matching: find.text(text)), findsOne);
     }
 
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('duties-assignment-130-edit')),
-    );
+    await _tap(tester, find.byKey(const ValueKey('duties-assignment-130')));
     expect(find.text('Groep Oud (2×)'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('duty-edit-form-save')));
     final sent = http.requestsTo('PATCH /teams/3/duties/assignments/130');
@@ -412,16 +439,29 @@ void main() {
     expect(find.text('Alleen voor de trainer'), findsOneWidget);
   });
 
-  testWidgets('404: nog geen diensten, opnieuw proberen', (tester) async {
-    final (_, http) = await _open(
+  testWidgets('404: nog geen diensten, de knop gaat naar Instellingen', (
+    tester,
+  ) async {
+    final (container, _) = await _open(
       tester,
       setup: (http) => http.on(_index, 404, {'message': 'Not found.'}),
     );
     expect(find.byKey(const ValueKey('duties-not-found')), findsOneWidget);
+    // Opnieuw laden helpt niet: de diensttypes maak je bij de instellingen.
+    expect(find.byKey(const ValueKey('duties-retry')), findsNothing);
+    expect(find.text('Opnieuw proberen'), findsNothing);
+    final button = find.byKey(const ValueKey('duties-to-settings'));
+    expect(
+      find.descendant(of: button, matching: find.text('Naar Instellingen')),
+      findsOneWidget,
+    );
 
-    http.routes[_index] = _byType;
-    await _tap(tester, find.byKey(const ValueKey('duties-retry')));
-    expect(_inScreen(find.text('Vogels 3 – Kraaien 1')), findsOneWidget);
+    await _tap(tester, button);
+    // Meteen bij het onderdeel Diensten, niet eerst de lijst.
+    expect(
+      container.read(routerProvider).state.uri.toString(),
+      AppRoutes.settingsSection('types'),
+    );
   });
 
   testWidgets(
@@ -592,7 +632,7 @@ void main() {
     });
 
     testWidgets('één sticker per beurt: datumblok 52 met perzik band, '
-        'Gedaan/wijzigen/verwijderen in hun kleur, tikvlak 44', (tester) async {
+        'pijltje en afvinkknop in zijn kleur, tikvlak 44', (tester) async {
       await _open(
         tester,
         setup: (http) => http.routes[_index] = (_) => FakeResponse(
@@ -661,10 +701,10 @@ void main() {
       expect(day.style!.fontFamily, 'ArchivoBlack');
       expect(day.style!.fontSize, 20);
       // VoiceOver leest de datum uit het blok: de titel noemt hem hier niet.
-      // De beurten delen één knooppunt; elk van de twee leest zijn datum één
+      // Elke beurt is een eigen knop (tik = wijzigen) en leest zijn datum één
       // keer, direct voor de titel.
-      expect(_reads(tester, card, 'ma 12 okt'), 2);
-      expect(_reads(tester, card, 'ma 12 okt\nVogels 3 – Kraaien 1'), 2);
+      expect(_reads(tester, card, 'ma 12 okt'), 1);
+      expect(_reads(tester, card, 'ma 12 okt\nVogels 3 – Kraaien 1'), 1);
 
       // Titel Figtree 800 16, wie eronder 14.
       final title = tester.widget<Text>(
@@ -682,60 +722,99 @@ void main() {
         14,
       );
 
-      // Gedaan: wit zolang hij open staat, veldgroen als hij gedaan is.
+      // Afvinken is een vakje (scherm 10 uit de PDF): leeg zolang de beurt
+      // open staat, groen met vinkje als hij gedaan is.
       Finder action(int id, String what) => _key('duties-assignment-$id-$what');
-      expect(_faceDecoration(tester, action(120, 'done')).color, Colors.white);
-      expect(
-        _faceDecoration(tester, action(121, 'done')).color,
-        AssistjeDesign.grass,
-      );
+      bool boxValue(int id) => tester
+          .widget<StickerCheckBox>(
+            find.descendant(
+              of: action(id, 'done'),
+              matching: find.byType(StickerCheckBox),
+            ),
+          )
+          .value;
+      expect(boxValue(120), isFalse);
+      expect(boxValue(121), isTrue);
       // Gedaan staat als groen labeltje achter de titel, als in "Jouw beurten".
       expect(_key('duties-assignment-121-done-tag'), findsOneWidget);
       expect(_key('duties-assignment-120-done-tag'), findsNothing);
-      // De drie acties staan in dezelfde rij als de titel.
-      expect(
-        tester.getCenter(action(120, 'done')).dy,
-        moreOrLessEquals(tester.getCenter(action(120, 'delete')).dy),
+      // Het vakje staat in dezelfde rij als de titel, rechts in de kaart; het
+      // pijltje (tik = wijzigen) ervoor. Potlood en prullenbak zijn weg.
+      final cardRect = tester.getRect(card);
+      final doneRect = tester.getRect(action(120, 'done'));
+      expect(cardRect.right - doneRect.right, moreOrLessEquals(10));
+      final chevron = find.descendant(
+        of: card,
+        matching: find.byType(StickerChevron),
       );
+      expect(chevron, findsOneWidget);
+      expect(tester.getRect(chevron).right, lessThan(doneRect.left));
+      for (final id in [120, 121]) {
+        expect(action(id, 'edit'), findsNothing);
+        expect(action(id, 'delete'), findsNothing);
+        expect(
+          find.descendant(
+            of: _key('duties-assignment-$id'),
+            matching: find.byType(DutiesStickerButton),
+          ),
+          findsNothing,
+        );
+      }
       expect(find.bySemanticsLabel('Afvinken als gedaan'), findsOneWidget);
       expect(find.bySemanticsLabel('Toch niet gedaan'), findsOneWidget);
-      // Wijzigen zon-geel, verwijderen wit met de prullenbak in rode letter.
+      // Het vakje is 26, het tikvlak 44.
+      final button = action(120, 'done');
       expect(
-        _faceDecoration(tester, action(120, 'edit')).color,
-        AssistjeDesign.sun,
+        tester.getSize(
+          find.descendant(of: button, matching: find.byType(StickerCheckBox)),
+        ),
+        const Size.square(26),
+      );
+      expect(tester.getSize(button), const Size.square(44));
+
+      // De kaart zelf is de knop: VoiceOver hoort een knop met de titel, en
+      // de afvinkknop blijft een eigen knop.
+      expect(
+        _cardNode(tester, card),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          label: 'ma 12 okt\nVogels 3 – Kraaien 1\nSam de Vries',
+        ),
+      );
+    });
+
+    testWidgets('tik op de kaart opent Beurt bewerken; afvinken opent niets', (
+      tester,
+    ) async {
+      final (_, http) = await _open(
+        tester,
+        setup: (http) => http.on(
+          'POST /teams/3/duties/assignments/120/done',
+          200,
+          DutiesFixtures.savedAssignment(),
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('duties-assignment-120-done')),
       );
       expect(
-        _faceDecoration(tester, action(120, 'delete')).color,
-        Colors.white,
+        http.requestsTo('POST /teams/3/duties/assignments/120/done'),
+        hasLength(1),
       );
-      expect(
-        tester
-            .widget<Icon>(
-              find.descendant(
-                of: action(120, 'delete'),
-                matching: find.byType(Icon),
-              ),
-            )
-            .color,
-        AssistjeDesign.dangerText,
+      expect(find.text('Beurt bewerken'), findsNothing);
+
+      // Ook op het pijltje tikken opent de beurt.
+      await _tap(
+        tester,
+        find.descendant(
+          of: _key('duties-assignment-120'),
+          matching: find.byType(StickerChevron),
+        ),
       );
-      for (final what in ['done', 'edit', 'delete']) {
-        final button = action(120, what);
-        final face = _faceDecoration(tester, button);
-        expect(face.borderRadius, BorderRadius.circular(12));
-        expect(face.boxShadow!.single.offset, const Offset(0, 1));
-        expect(tester.getSize(_face(button)).height, 40);
-        // Het tikvlak groeit, niet de sticker.
-        expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
-        expect(tester.getSize(button).width, greaterThanOrEqualTo(44));
-      }
-      expect(tester.getSize(_face(action(120, 'edit'))), const Size.square(40));
-      // 8 tussen de knoppen, zoals het bord.
-      expect(
-        tester.getRect(_face(action(120, 'edit'))).left -
-            tester.getRect(_face(action(120, 'done'))).right,
-        moreOrLessEquals(8),
-      );
+      expect(find.text('Beurt bewerken'), findsOneWidget);
+      expect(_key('duty-edit-form-delete'), findsOneWidget);
     });
 
     testWidgets('seizoensrijen: naam, per beurt het icoon van de dienst en '

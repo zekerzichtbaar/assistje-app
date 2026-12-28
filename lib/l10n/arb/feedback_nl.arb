@@ -1,6 +1,7 @@
 {
   "@@locale": "nl",
   "feedbackIntro": "Werkt er iets niet, loop je tegen problemen aan of mis je iets? Laat het hier weten! Wij proberen er zo snel mogelijk naar te kijken.",
+  "feedbackIntroTitle": "Wat kan er beter?",
   "feedbackCreate": "Feedback geven",
   "feedbackLoadError": "Feedback laden mislukt",
   "feedbackMine": "Mijn feedback",

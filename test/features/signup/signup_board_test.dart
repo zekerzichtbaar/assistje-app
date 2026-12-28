@@ -150,6 +150,8 @@ Future<void> _hockeyToTrainings(WidgetTester tester) async {
   await _agree(tester);
   await _tap(tester, find.byKey(const Key('signup-next')));
   expect(find.text('Wanneer trainen jullie?'), findsOneWidget);
+  // Er staat geen dag vooraf aan: de trainer kiest dinsdag.
+  await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
 }
 
 BoxDecoration _decoration(WidgetTester tester, Finder finder) =>
@@ -606,6 +608,7 @@ void main() {
       expect(find.text(invalid), findsNothing);
       await _agree(tester);
       await _tap(tester, find.byKey(const Key('signup-next')));
+      await _tap(tester, find.byKey(const ValueKey('signup-day-2')));
       await _tap(tester, find.byKey(const Key('signup-trainings-continue')));
       const throttled =
           'Je hebt het al een paar keer geprobeerd. Wacht even en probeer het '

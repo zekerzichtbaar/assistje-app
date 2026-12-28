@@ -312,9 +312,18 @@ class PeriodsCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
 
+    final onAdd = this.onAdd;
     return SettingsSection(
       key: const ValueKey('seasons-periods-card'),
       title: l10n.seasonsPeriodsTitle,
+      // Toevoegen: het groene ronde plusje naast de kop, zoals overal.
+      trailing: mode == PeriodMode.dates && onAdd != null
+          ? StickerAddButton(
+              key: const ValueKey('seasons-period-add'),
+              label: l10n.seasonsPeriodAdd,
+              onTap: onAdd,
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -332,21 +341,6 @@ class PeriodsCard extends StatelessWidget {
           for (var i = 0; i < periods.length; i++) ...[
             if (i > 0) const StickerDivider(),
             _PeriodTile(period: periods[i], onAction: onAction),
-          ],
-          if (mode == PeriodMode.dates && onAdd != null) ...[
-            const StickerDivider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SecondaryButton(
-                  key: const ValueKey('seasons-period-add'),
-                  icon: const Icon(PhosphorIconsBold.plus, size: 16),
-                  label: l10n.seasonsPeriodAdd,
-                  onPressed: onAdd,
-                ),
-              ),
-            ),
           ],
         ],
       ),
@@ -522,8 +516,9 @@ class SeasonAdminCard extends StatelessWidget {
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerLeft,
-                // `btn('primary', 'md')`.
-                child: PrimaryButton(
+                // Definitief afsluiten is een grote stap: wit met rood, geen
+                // groene uitnodiging (R5).
+                child: DangerButton(
                   key: const ValueKey('seasons-close'),
                   label: l10n.seasonsCloseButton,
                   loading: busy,

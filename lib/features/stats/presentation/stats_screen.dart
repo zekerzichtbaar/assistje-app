@@ -293,12 +293,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ),
       ],
     );
-    final sortLabel = _sortLabel(l10n, profile, sort);
+    // "Sorteren: Overzicht" op de knop zelf: alleen "Overzicht" zegt niet
+    // dat je hier de volgorde kiest.
+    final sortButton = l10n.statsSortButton(_sortLabel(l10n, profile, sort));
     final sortPicker = AppOptionPicker<StatsSort>(
       key: const ValueKey('stats-sort-picker'),
       icon: PhosphorIconsDuotone.sortDescending,
-      buttonLabel: l10n.statsSortButton(sortLabel),
-      chipLabel: sortLabel,
+      buttonLabel: sortButton,
+      chipLabel: sortButton,
       sheetTitle: l10n.statsSortPickerTitle,
       selected: sort,
       onSelected: (option) {

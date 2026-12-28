@@ -526,7 +526,8 @@ class _PlayerManagePanelState extends ConsumerState<_PlayerManagePanel> {
                               success: l10n.pmInviteResent,
                             ),
                     ),
-                    SecondaryButton(
+                    // Intrekken is weghalen: rood (R5).
+                    DangerButton(
                       key: const ValueKey('pm-invite-revoke'),
                       label: l10n.pmInviteRevoke,
                       onPressed: _busy ? null : () => _revoke(player),

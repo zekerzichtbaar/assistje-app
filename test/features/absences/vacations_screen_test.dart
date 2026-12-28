@@ -206,4 +206,15 @@ void main() {
     expect(find.byKey(const ValueKey('vacations-no-player')), findsOneWidget);
     expect(find.byKey(const ValueKey('vacations-add')), findsNothing);
   });
+
+  testWidgets('laden mislukt: de kop zegt wat er niet laadt', (tester) async {
+    await _open(
+      tester,
+      setup: (http) =>
+          http.on(absencesProfileRoute, 500, {'message': 'Server Error'}),
+    );
+    expect(find.byKey(const ValueKey('vacations-error')), findsOneWidget);
+    expect(find.text('Vakanties laden mislukt'), findsOneWidget);
+    expect(find.text('Laden mislukt'), findsNothing);
+  });
 }

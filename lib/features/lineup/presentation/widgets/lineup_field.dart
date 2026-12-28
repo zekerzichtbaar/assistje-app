@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/lineup_models.dart';
@@ -29,7 +28,9 @@ const Duration lineupDragDelay = Duration(milliseconds: 150);
 
 /// Het veld met de posities van de huidige formatie. Elke positie is een
 /// [DragTarget]; een speler erop is (voor wie mag bewerken) een
-/// [LongPressDraggable].
+/// [LongPressDraggable]. Een tik op een plek gaat naar [onTapSlot]: de
+/// opstelling opent dan "Wie staat er op LB?" (of zet de opgepakte
+/// bankspeler neer).
 class LineupField extends StatelessWidget {
   const LineupField({
     super.key,
@@ -43,9 +44,6 @@ class LineupField extends StatelessWidget {
     required this.picking,
     required this.onDrop,
     required this.onTapSlot,
-    required this.onSelect,
-    required this.onRemove,
-    required this.onToggleCaptain,
     required this.onBackgroundTap,
   });
 
@@ -59,7 +57,7 @@ class LineupField extends StatelessWidget {
   final int? captainId;
   final bool canEdit;
 
-  /// Aangetikte positie (toont C- en verwijderknop).
+  /// De plek waarvoor de spelerslijst open is (amber ring).
   final String? selectedSlot;
 
   /// Staat er een bankspeler klaar? Dan is elke positie een doel.
@@ -67,11 +65,8 @@ class LineupField extends StatelessWidget {
 
   final void Function(String slotCode, LineupPlayer player) onDrop;
 
-  /// A tap while [picking], or on an empty position.
+  /// Een tik op een plek, leeg of bezet.
   final ValueChanged<String> onTapSlot;
-  final ValueChanged<String> onSelect;
-  final ValueChanged<String> onRemove;
-  final ValueChanged<int> onToggleCaptain;
   final VoidCallback onBackgroundTap;
 
   @override
@@ -99,8 +94,7 @@ class LineupField extends StatelessWidget {
                 ),
               ),
             ),
-            // The selected player last, so on top: his buttons must not end up
-            // under a neighbour.
+            // The selected spot last, so on top: its ring stays whole.
             for (final slot in [
               ...slots.where((s) => s.code != selectedSlot),
               ...slots.where((s) => s.code == selectedSlot),
@@ -129,9 +123,6 @@ class LineupField extends StatelessWidget {
                   picking: picking,
                   onDrop: onDrop,
                   onTap: onTapSlot,
-                  onSelect: onSelect,
-                  onRemove: onRemove,
-                  onToggleCaptain: onToggleCaptain,
                 ),
               ),
           ],
@@ -152,9 +143,6 @@ class _Slot extends StatelessWidget {
     required this.picking,
     required this.onDrop,
     required this.onTap,
-    required this.onSelect,
-    required this.onRemove,
-    required this.onToggleCaptain,
   });
 
   final FormationSlot slot;
@@ -166,9 +154,6 @@ class _Slot extends StatelessWidget {
   final bool picking;
   final void Function(String slotCode, LineupPlayer player) onDrop;
   final ValueChanged<String> onTap;
-  final ValueChanged<String> onSelect;
-  final ValueChanged<String> onRemove;
-  final ValueChanged<int> onToggleCaptain;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +180,12 @@ class _Slot extends StatelessWidget {
         final over = candidates.isNotEmpty;
         final Widget child;
         if (current == null) {
-          child = _EmptySlot(label: slot.label, over: over, picking: picking);
+          child = _EmptySlot(
+            label: slot.label,
+            over: over,
+            picking: picking,
+            selected: selected,
+          );
         } else {
           final token = _FieldToken(
             player: current,
@@ -204,10 +194,6 @@ class _Slot extends StatelessWidget {
             selected: selected,
             over: over,
             swappable: picking,
-            onToggleCaptain: selected && !picking
-                ? () => onToggleCaptain(current.id)
-                : null,
-            onRemove: selected && !picking ? () => onRemove(slot.code) : null,
           );
           child = LongPressDraggable<LineupPlayer>(
             data: current,
@@ -219,16 +205,11 @@ class _Slot extends StatelessWidget {
         }
         return Semantics(
           label: current == null ? l10n.lineupEmptySlot(slot.label) : null,
+          hint: picking ? null : l10n.lineupSlotHint,
           button: true,
           child: TapArea(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (picking || current == null) {
-                onTap(slot.code);
-              } else {
-                onSelect(slot.code);
-              }
-            },
+            onTap: () => onTap(slot.code),
             child: AnimatedScale(
               scale: over ? 1.1 : 1,
               duration: const Duration(milliseconds: 150),
@@ -243,18 +224,20 @@ class _Slot extends StatelessWidget {
 
 /// Een lege plek: een licht stickerrondje met inkrand en de korte
 /// positienaam uit de API in inktletters (wit doorschijnend; geel als je een
-/// speler hebt opgepakt; vol wit met een dikkere rand als je er een boven
-/// sleept).
+/// speler hebt opgepakt of de lijst voor deze plek open is; vol wit met een
+/// dikkere rand als je er een boven sleept).
 class _EmptySlot extends StatelessWidget {
   const _EmptySlot({
     required this.label,
     required this.over,
     required this.picking,
+    this.selected = false,
   });
 
   final String label;
   final bool over;
   final bool picking;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +251,7 @@ class _EmptySlot extends StatelessWidget {
     const size = 46.0;
     final fill = over
         ? Colors.white
-        : picking
+        : picking || selected
         ? AssistjeDesign.sun
         : Colors.white.withValues(alpha: 0.5);
     return Align(
@@ -347,6 +330,8 @@ class DashedCirclePainter extends CustomPainter {
 }
 
 /// Een speler op het veld: avatar met rugnummer, C en naamplaatje.
+/// Aanvoerder maken en van het veld halen gaan via de lijst van de plek
+/// (`showLineupSlotSheet`), niet via knopjes op het rondje.
 class _FieldToken extends StatelessWidget {
   const _FieldToken({
     required this.player,
@@ -355,8 +340,6 @@ class _FieldToken extends StatelessWidget {
     this.selected = false,
     this.over = false,
     this.swappable = false,
-    this.onToggleCaptain,
-    this.onRemove,
   });
 
   final LineupPlayer player;
@@ -370,27 +353,12 @@ class _FieldToken extends StatelessWidget {
   /// Er staat iemand klaar van de bank: tikken vervangt deze speler.
   final bool swappable;
 
-  /// Gezet = de C is hier te geven/af te nemen (aangetikte kaart).
-  final VoidCallback? onToggleCaptain;
-  final VoidCallback? onRemove;
-
+  /// Bord opstelling: het stickerrondje met rugnummer, de C linksonder en het
+  /// naamplaatje eronder. Lijst open voor deze plek: een amber ring; sleep je
+  /// er een boven: een dikkere inkrand.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-
-    final toggle = onToggleCaptain;
-    final remove = onRemove;
-    return _sticker(l10n, toggle: toggle, remove: remove);
-  }
-
-  /// Bord opstelling: het stickerrondje met rugnummer, de C linksonder en het
-  /// naamplaatje eronder. Aangetikt: een amber ring; sleep je er een boven: een
-  /// dikkere inkrand.
-  Widget _sticker(
-    AppLocalizations l10n, {
-    required VoidCallback? toggle,
-    required VoidCallback? remove,
-  }) {
     return Column(
       key: ValueKey('lineup-player-${player.id}'),
       mainAxisSize: MainAxisSize.min,
@@ -400,39 +368,13 @@ class _FieldToken extends StatelessWidget {
           ring: selected ? lineupAmber : AssistjeDesign.ink,
           ringWidth: selected || over ? 3 : AssistjeDesign.stickerBorder,
           badges: [
-            if (toggle != null)
-              PlayerDot.badge(
-                Alignment.bottomLeft,
-                _CaptainButton(
-                  active: captain,
-                  label: captain
-                      ? l10n.lineupRemoveCaptain
-                      : l10n.lineupMakeCaptain,
-                  onTap: toggle,
-                ),
-              )
-            else if (captain)
+            if (captain)
               PlayerDot.badge(
                 Alignment.bottomLeft,
                 Semantics(
                   label: l10n.lineupCaptain,
                   child: const _CaptainBadge(
                     key: ValueKey('lineup-captain-badge'),
-                  ),
-                ),
-              ),
-            if (remove != null)
-              PlayerDot.badge(
-                Alignment.topRight,
-                _RoundButton(
-                  key: ValueKey('lineup-remove-${player.id}'),
-                  label: l10n.lineupRemoveFromField,
-                  color: const Color(0xFFEF4444),
-                  onTap: remove,
-                  child: const Icon(
-                    PhosphorIconsBold.x,
-                    size: 11,
-                    color: Colors.white,
                   ),
                 ),
               ),
@@ -478,39 +420,6 @@ class _CaptainBadge extends StatelessWidget {
   }
 }
 
-/// De C-knop op een aangetikte kaart: vol = draagt de C, gestippeld = niet.
-class _CaptainButton extends StatelessWidget {
-  const _CaptainButton({
-    required this.active,
-    required this.label,
-    required this.onTap,
-  });
-
-  final bool active;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // Vol = de gele C van het bord, anders wit; beide met inkrand.
-    return _RoundButton(
-      key: const ValueKey('lineup-captain-toggle'),
-      label: label,
-      color: active ? lineupCaptainFill : Colors.white,
-      onTap: onTap,
-      selected: active,
-      child: Text(
-        'C',
-        style: DesignType.wide(
-          fontSize: 10,
-          color: active ? AssistjeDesign.ink : AssistjeTokens.of(context).muted,
-          height: 1,
-        ),
-      ),
-    );
-  }
-}
-
 class _SwapBadge extends StatelessWidget {
   const _SwapBadge();
 
@@ -534,49 +443,6 @@ class _SwapBadge extends StatelessWidget {
 /// De rand van een badge op een speler: inkt.
 Border _badgeBorder(BuildContext context) =>
     Border.all(color: AssistjeDesign.ink, width: AssistjeDesign.stickerBorder);
-
-/// Klein rond knopje op een kaart, met een ruimer tikvlak.
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.onTap,
-    required this.child,
-    this.selected,
-  });
-
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-  final Widget child;
-  final bool? selected;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    label: label,
-    child: TapArea(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        Haptics.light();
-        onTap();
-      },
-      child: Container(
-        width: 20,
-        height: 20,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: _badgeBorder(context),
-        ),
-        child: child,
-      ),
-    ),
-  );
-}
 
 /// Wat onder de vinger meekomt tijdens het slepen.
 class _DragPreview extends StatelessWidget {

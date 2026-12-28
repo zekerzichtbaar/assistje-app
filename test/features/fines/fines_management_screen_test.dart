@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/widgets/sticker_chevron.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,64 +76,51 @@ void main() {
     final dates = tester.widget<Text>(
       find.byKey(const ValueKey('fines-period-dates')),
     );
-    expect(dates.data, startsWith('DEZE PERIODE · LOOPT SINDS 1 OKT'));
+    expect(dates.data, startsWith('DEZE PERIODE · LOOPT SINDS DO 1 OKT'));
   });
 
   group('penningmeester', () {
-    testWidgets('periode afsluiten na bevestiging', (tester) async {
+    testWidgets('periode afsluiten zit alleen achter het tandwiel, met een '
+        'voorgestelde naam', (tester) async {
       final http = await _open(
         tester,
         membership: _treasurer,
         setup: (http) => http.on(
-          'POST /teams/3/fine-periods/7/close',
-          200,
-          FinesFixtures.closeResponse(),
+          'POST /teams/3/fine-periods',
+          201,
+          FinesFixtures.periodResponse(),
         ),
       );
-      expect(find.byKey(const Key('shell-actions')), findsOneWidget);
+      // Niet meer op de kaart boven "Boete uitdelen".
+      expect(find.byKey(const ValueKey('fines-summary')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fines-close-period')), findsNothing);
+      expect(find.text('Afsluiten'), findsNothing);
 
-      await _tap(tester, find.byKey(const ValueKey('fines-close-period')));
-      expect(find.textContaining('Periode "Q4 2026" afsluiten?'), findsOne);
-      await _tap(tester, find.byKey(const ValueKey('fines-confirm-cancel')));
+      await _openActions(tester);
+      expect(find.text('Periode afsluiten en nieuwe beginnen'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('fines-manage-new-period')));
+
+      // Het naamvenster, met de kwartaalnaam alvast ingevuld en de uitleg
+      // over uitslagen en afmeldingen.
+      expect(find.text('Periode afsluiten'), findsOneWidget);
+      final suggested = tester
+          .widget<TextField>(find.byKey(const ValueKey('period-form-name')))
+          .controller!
+          .text;
+      expect(suggested, matches(r'^Q[1-4] 20\d\d( \(\d\))?$'));
+      expect(
+        find.textContaining('Vul eerst de uitslagen en afmeldingen in'),
+        findsOneWidget,
+      );
+      expect(find.text('Afsluiten en beginnen'), findsOneWidget);
+
+      // Ongewijzigd bewaren mag: dat is het voorstel.
+      await _tap(tester, find.byKey(const ValueKey('period-form-submit')));
+      expect(http.requestsTo('POST /teams/3/fine-periods').single.body, {
+        'name': suggested,
+      });
       expect(http.requestsTo('POST /teams/3/fine-periods/7/close'), isEmpty);
-
-      http.on(
-        _overview,
-        200,
-        FinesFixtures.treasurerOverview({
-          'period': {
-            'id': 9,
-            'name': 'Q1 2027',
-            'starts_on': '2027-01-01',
-            'closed_at': null,
-          },
-          'periods': [
-            {'id': 9, 'name': 'Q1 2027', 'closed_at': null},
-            {
-              'id': 7,
-              'name': 'Q4 2026',
-              'closed_at': '2026-12-31T20:03:11+01:00',
-            },
-          ],
-        }),
-      );
-      await _tap(tester, find.byKey(const ValueKey('fines-close-period')));
-      await _tap(tester, find.byKey(const ValueKey('fines-confirm-ok')));
-
-      expect(
-        http.requestsTo('POST /teams/3/fine-periods/7/close'),
-        hasLength(1),
-      );
-      expect(find.text('Periode afgesloten'), findsOneWidget);
-      // De nieuwe periode staat gekozen in de kiezer, de oude afgesloten.
-      expect(find.text('Q1 2027'), findsOneWidget);
-      expect(find.text('Q4 2026 · AFGESLOTEN'), findsOneWidget);
-      expect(
-        tester
-            .widget<Text>(find.byKey(const ValueKey('fines-period-dates')))
-            .data,
-        'DEZE PERIODE · VANAF 1 JAN. 2027',
-      );
+      expect(find.text('Nieuwe periode gestart'), findsOneWidget);
     });
 
     testWidgets('nieuwe periode: leeg, 422 in de sheet, dan gelukt', (
@@ -150,6 +138,12 @@ void main() {
       );
 
       await _manage(tester, 'fines-manage-new-period');
+      // De lange uitleg krijgt een kort vet kopje (vormgeving R12).
+      expect(find.text('Even opletten'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('period-form-name')),
+        '',
+      );
       await _tap(tester, find.byKey(const ValueKey('period-form-submit')));
       expect(find.text('Vul een naam in.'), findsOneWidget);
       expect(http.requestsTo('POST /teams/3/fine-periods'), isEmpty);
@@ -187,7 +181,9 @@ void main() {
         tester
             .widget<Text>(find.byKey(const ValueKey('fines-period-dates')))
             .data,
-        'DEZE PERIODE · VOORJAAR 2027 · LOOPT SINDS 11 OKT. 2026',
+        matches(
+          r'^DEZE PERIODE · VOORJAAR 2027 · LOOPT SINDS ZO 11 OKT( 2026)?$',
+        ),
       );
     });
 
@@ -252,8 +248,24 @@ void main() {
       expect(find.text('ZELF UITDELEN'), findsOneWidget);
       // Automatische soort: aan/uit, niet weghalen.
       expect(find.byKey(const ValueKey('fine-type-toggle-31')), findsOne);
-      expect(find.byKey(const ValueKey('fine-type-delete-31')), findsNothing);
-      expect(find.byKey(const ValueKey('fine-type-delete-35')), findsOne);
+      expect(find.byKey(const ValueKey('fine-type-edit-31')), findsNothing);
+      // Scherm 10: geen potlood en prullenbak in de rij. Tik op de naam (met
+      // pijltje) om te wijzigen; verwijderen staat onderaan in dat venster.
+      expect(find.byKey(const ValueKey('fine-type-delete-35')), findsNothing);
+      final open35 = find.byKey(const ValueKey('fine-type-edit-35'));
+      expect(tester.widget(open35), isA<TapInk>());
+      expect(
+        find.descendant(of: open35, matching: find.byType(StickerChevron)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('fine-type-35')),
+          matching: find.byType(StickerIconButton),
+        ),
+        findsNothing,
+      );
+      expect(tester.getSize(open35).height, greaterThanOrEqualTo(44));
 
       // Aan/uit gaat meteen.
       await _tap(tester, find.byKey(const ValueKey('fine-type-toggle-31')));
@@ -263,6 +275,8 @@ void main() {
 
       // Toevoegen via een eigen sheet.
       await _tap(tester, find.byKey(const ValueKey('fine-types-add')));
+      // Iets nieuws heeft niets om te verwijderen.
+      expect(find.byKey(const ValueKey('fine-type-form-delete')), findsNothing);
       await tester.enterText(
         find.byKey(const ValueKey('fine-type-form-label')),
         'Douchen overgeslagen',
@@ -274,10 +288,16 @@ void main() {
       });
       expect(find.byKey(const ValueKey('fine-type-form-submit')), findsNothing);
 
-      // Weghalen met bevestiging.
-      await _tap(tester, find.byKey(const ValueKey('fine-type-delete-35')));
+      // Weghalen: tik op de soort, Verwijderen onderaan, met bevestiging.
+      await _tap(tester, open35);
+      expect(find.text('Boetesoort bewerken'), findsOneWidget);
+      final delete = find.byKey(const ValueKey('fine-type-form-delete'));
+      expect(tester.widget(delete), isA<DangerButton>());
+      await _tap(tester, delete);
       await _tap(tester, find.byKey(const ValueKey('fines-confirm-ok')));
       expect(http.requestsTo('DELETE /teams/3/fine-types/35'), hasLength(1));
+      expect(delete, findsNothing);
+      expect(find.byKey(const ValueKey('fine-types-sheet')), findsOneWidget);
       expect(find.text('Uit de lijst gehaald'), findsOneWidget);
 
       // Ongeldig bedrag: melding, geen verzoek.

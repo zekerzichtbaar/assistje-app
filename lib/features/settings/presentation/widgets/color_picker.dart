@@ -139,9 +139,14 @@ class _ShadePlane extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
+                  // De rand ligt bóven het verloop: als gewone decoration
+                  // tekende het verloop er overheen en viel de rand weg.
                   child: Container(
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    foregroundDecoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: AssistjeDesign.ink,

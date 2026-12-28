@@ -6,6 +6,7 @@ import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
 import 'package:assistje/core/theme/theme_providers.dart';
+import 'package:assistje/core/widgets/sticker_chevron.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
 import 'package:assistje/features/training_teams/presentation/widgets/training_teams_ui.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -105,12 +107,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
   await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
-
-/// Sluit het sheet waar [inside] in staat.
-Future<void> _closeSheet(WidgetTester tester, Finder inside) async {
-  Navigator.of(tester.element(inside)).pop();
   await tester.pumpAndSettle();
 }
 
@@ -386,22 +382,32 @@ void main() {
       );
     });
 
-    testWidgets('acties: allemaal stickerknoppen, ook Wissen; puntenlijst: '
-        'weghalen 44 met schaduw, terugzetten als sticker', (tester) async {
+    testWidgets('acties: twee stickerknoppen (Delen groen met het '
+        'deelpictogram), Wissen in de balk; puntenlijst: weghalen 44 met '
+        'schaduw, terugzetten als sticker', (tester) async {
       await _open(tester);
-      for (final key in [
-        'training-redraw',
-        'training-open-strengths',
-        'training-open-setup',
-        'training-copy',
-        'training-clear',
-      ]) {
+      for (final key in ['training-share', 'training-redraw']) {
         expect(
           _in(_key(key), find.byType(AppButtonBase)),
           findsOneWidget,
           reason: key,
         );
       }
+      final share = tester.widget<AppButtonBase>(
+        _in(_key('training-share'), find.byType(AppButtonBase)),
+      );
+      final t = AssistjeTokens.of(tester.element(_key('training-share')));
+      expect(share.background, t.primary);
+      expect(
+        _in(
+          _key('training-share'),
+          find.byIcon(PhosphorIconsBold.shareNetwork),
+        ),
+        findsOneWidget,
+      );
+      // Wissen is geen knop in de kaart meer, maar staat in de balk.
+      expect(_in(_key('training-board'), _key('training-clear')), findsNothing);
+      expect(_key('training-clear'), findsOneWidget);
       expect(
         _in(_key('training-teams-screen'), find.byType(TextButton)),
         findsNothing,
@@ -458,7 +464,7 @@ void main() {
         'stickers, de gekozen basis met een veldgroen vinkje, Indelen 52, '
         'geen Daan', (tester) async {
       await _open(tester);
-      await _tap(tester, _key('training-open-setup'));
+      await _tap(tester, _key('training-redraw'));
       final sheet = _key('training-setup-sheet');
       expect(sheet, findsOneWidget);
       _expectCond(tester, 'AANTAL TEAMS', 12);
@@ -487,6 +493,11 @@ void main() {
       );
       _expectLift(_face(tester, _key('training-basis-random')).boxShadow, 1);
 
+      // Sterktes: een rij met het ene pijltje, onder Speelsterkte.
+      final strengths = _key('training-setup-strengths');
+      expect(_in(strengths, find.byType(StickerChevron)), findsOneWidget);
+      expect(tester.getSize(strengths).height, greaterThanOrEqualTo(44));
+
       expect(tester.getSize(_key('training-setup-draw')).height, 52);
       expect(find.byType(DaanBubble), findsNothing);
       final appSheet = find.ancestor(
@@ -501,7 +512,8 @@ void main() {
       tester,
     ) async {
       await _open(tester);
-      await _tap(tester, _key('training-open-strengths'));
+      await _tap(tester, _key('training-redraw'));
+      await _tap(tester, _key('training-setup-strengths'));
       final sheet = _key('training-strength-sheet');
       expect(_in(sheet, find.byType(DaanBubble)), findsOneWidget);
       expect(_daans(), 1);
@@ -537,13 +549,12 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
 
-      await _tap(tester, _key('training-open-setup'));
+      await _tap(tester, _key('training-redraw'));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await _closeSheet(tester, _key('training-setup-sheet'));
 
-      await _tap(tester, _key('training-open-strengths'));
+      await _tap(tester, _key('training-setup-strengths'));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -571,15 +582,15 @@ void main() {
         await _walk(tester, () => expect(tester.takeException(), isNull));
 
         // De twee sheets: tot onderaan, dan weer dicht.
-        await _toTop(tester, _key('training-open-setup'));
-        await _tap(tester, _key('training-open-setup'));
+        await _toTop(tester, _key('training-redraw'));
+        await _tap(tester, _key('training-redraw'));
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(_key('training-setup-draw'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await _closeSheet(tester, _key('training-setup-sheet'));
 
-        await _tap(tester, _key('training-open-strengths'));
+        // Sterktes opent over het venster heen.
+        await _tap(tester, _key('training-setup-strengths'));
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(_key('training-strength-52-5'));
         await tester.pumpAndSettle();

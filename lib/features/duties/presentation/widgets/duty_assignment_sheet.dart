@@ -52,13 +52,16 @@ Future<bool?> showDutyPlanSheet(
 }
 
 /// Eén beurt wijzigen (`EditAssignmentModal`). [onSave] krijgt de velden
-/// voor `PATCH duties/assignments/{id}`. Daan zegt bij een
+/// voor `PATCH duties/assignments/{id}`; [onDelete] haalt de beurt weg (na
+/// een vraag), met "Verwijderen" onderaan het venster. Beide geven de fout
+/// terug; bij succes sluit de sheet met `true`. Daan zegt bij een
 /// persoonsdienst boven de sheet hoe de namen op volgorde staan.
 Future<bool?> showDutyEditSheet(
   BuildContext context, {
   required DutiesOverview overview,
   required DutyAssignment assignment,
   required Future<Object?> Function(Map<String, Object?> changes) onSave,
+  Future<Object?> Function()? onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
   final guard = SheetGuard();
@@ -74,6 +77,7 @@ Future<bool?> showDutyEditSheet(
       overview: overview,
       assignment: assignment,
       onSave: onSave,
+      onDelete: onDelete,
       guard: guard,
     ),
   );
@@ -489,7 +493,10 @@ class _DutyPlanFormState extends State<DutyPlanForm>
         const SizedBox(height: 20),
         _saveButton(
           key: const ValueKey('duty-plan-form-save'),
-          label: l10n.dutiesSave,
+          // Het werkwoord uit de titel: "Beurt toewijzen" of "… inplannen".
+          label: _o.assignsPeople
+              ? l10n.dutiesAssignmentFormSubmitNew
+              : l10n.dutiesPlanFormSubmitNew,
           busy: busy,
           onPressed: _save,
         ),
@@ -505,6 +512,7 @@ class DutyEditForm extends StatefulWidget {
     required this.overview,
     required this.assignment,
     required this.onSave,
+    this.onDelete,
     this.guard,
   });
 
@@ -513,6 +521,7 @@ class DutyEditForm extends StatefulWidget {
   final DutiesOverview overview;
   final DutyAssignment assignment;
   final Future<Object?> Function(Map<String, Object?> changes) onSave;
+  final Future<Object?> Function()? onDelete;
 
   @override
   State<DutyEditForm> createState() => _DutyEditFormState();
@@ -571,6 +580,21 @@ class _DutyEditFormState extends State<DutyEditForm>
         'notes': note.isEmpty ? null : note,
       }),
     );
+  }
+
+  Future<void> _delete() async {
+    final onDelete = widget.onDelete;
+    if (onDelete == null) return;
+    final l10n = AppLocalizations.of(context);
+    if (!await confirmDuties(
+      context,
+      l10n.dutiesAssignmentDeleteConfirm(
+        dutiesDateLabel(widget.assignment.scheduledFor),
+      ),
+    )) {
+      return;
+    }
+    await run(onDelete);
   }
 
   @override
@@ -657,6 +681,16 @@ class _DutyEditFormState extends State<DutyEditForm>
           onPressed: _save,
         ),
         const SizedBox(height: 8),
+        // Weghalen: wit met rode letters onderaan het venster (scherm 10).
+        if (widget.onDelete != null) ...[
+          DangerButton(
+            key: const ValueKey('duty-edit-form-delete'),
+            label: l10n.dutiesDelete,
+            expand: true,
+            onPressed: busy ? null : _delete,
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }

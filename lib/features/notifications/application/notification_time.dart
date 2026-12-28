@@ -1,10 +1,10 @@
-import 'package:intl/intl.dart';
-
+import '../../../core/widgets/date_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// Relatieve tijd van een melding, in het Nederlands: "zojuist",
 /// "5 min geleden", "2 uur geleden", "gisteren", "3 dagen geleden" en
-/// daarna de datum ("12 okt", met jaartal als het een ander jaar is).
+/// daarna de datum ("ma 12 okt", met jaartal als het een ander jaar is;
+/// zie [dateLabel]).
 ///
 /// Vergelijkt in lokale tijd. Datumnotatie vraagt de `nl`-datumdata
 /// (geladen door de lokalisatie van de app, of `initializeDateFormatting`).
@@ -34,7 +34,5 @@ String notificationTimeLabel(
   }
   if (days == 1) return l10n.notificationsTimeYesterday;
   if (days < 7) return l10n.notificationsTimeDays(days);
-  return at.year == local.year
-      ? DateFormat('d MMM', 'nl').format(at)
-      : DateFormat('d MMM y', 'nl').format(at);
+  return dateLabel(at, now: local);
 }

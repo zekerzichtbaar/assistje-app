@@ -16,8 +16,8 @@ void main() {
     expect(label(now.subtract(const Duration(hours: 2))), '2 uur geleden');
     expect(label(DateTime(2026, 10, 8, 20)), 'gisteren');
     expect(label(DateTime(2026, 10, 6, 9)), '3 dagen geleden');
-    expect(label(DateTime(2026, 9, 12, 9)), '12 sep');
-    expect(label(DateTime(2025, 9, 12, 9)), '12 sep 2025');
+    expect(label(DateTime(2026, 9, 12, 9)), 'za 12 sep');
+    expect(label(DateTime(2025, 9, 12, 9)), 'vr 12 sep 2025');
   });
 
   test('kort na middernacht: gisteravond telt in uren', () {

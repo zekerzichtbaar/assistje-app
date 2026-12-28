@@ -7,6 +7,7 @@
   "messagesNotFoundBody": "Berichten staat niet aan voor dit team.",
   "messagesComposeCardTitle": "Bericht aan het team",
   "messagesComposeIntro": "Stuur een bericht naar het hele team. Wie meldingen aan heeft, ziet het meteen op de telefoon. De rest leest het in de app.",
+  "messagesComposeIntroTitle": "Iets te melden aan het team?",
   "messagesComposeOpen": "Nieuw bericht",
   "messagesComposeSheetTitle": "Nieuw bericht",
   "messagesFieldTitle": "Titel",

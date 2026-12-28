@@ -77,7 +77,7 @@ void main() {
     expect(_tappable(tester, 'present'), isTrue);
   });
 
-  testWidgets('Verleden en Mijn taken', (tester) async {
+  testWidgets('Verleden en Mijn diensten', (tester) async {
     await pumpSignedIn(
       tester,
       teams: [player],
@@ -110,7 +110,7 @@ void main() {
     // In Verleden valt er niets meer te kiezen: geen rondjes.
     expect(_in(300, find.byType(B4RsvpDots)), findsNothing);
 
-    await tester.tap(find.text('MIJN TAKEN'));
+    await tester.tap(find.text('MIJN DIENSTEN'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('task-duty-77')), findsOneWidget);
     // Licht: de perzik sticker, de datum in een dagkop erboven.
@@ -549,7 +549,9 @@ void main() {
     expect(_selected(tester), AttendanceStatus.absent);
   });
 
-  testWidgets('trainer: + Nieuw opent het event-formulier', (tester) async {
+  testWidgets('trainer: plus → Zelf inplannen opent het event-formulier', (
+    tester,
+  ) async {
     final (container, _) = await pumpSignedIn(
       tester,
       teams: [ApiFixtures.membership(role: 'trainer')],
@@ -560,6 +562,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('agenda-new-event')));
+    await tester.pumpAndSettle();
+    // Eerst de keuze: zelf inplannen of het programma ophalen.
+    expect(find.byKey(const ValueKey('agenda-add-sheet')), findsOneWidget);
+    expect(find.text('Zelf inplannen'), findsOneWidget);
+    expect(find.text('Wedstrijdprogramma ophalen'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('agenda-add-plan')));
     await tester.pumpAndSettle();
 
     final uri = container.read(routerProvider).state.uri;

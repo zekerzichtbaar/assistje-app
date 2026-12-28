@@ -470,7 +470,8 @@ class _OwnGoalTag extends StatelessWidget {
 }
 
 /// De duimpjes rechts op een lichte regel (`.thumb`): pilletje met
-/// inkrand, cond 13; je eigen reactie zon-geel met schaduw 2. Tikvlak
+/// inkrand, cond 13. Gekozen is plat: je eigen reactie is zon-geel zonder
+/// schaduw; een reactie die je nog kunt aantikken heeft schaduw 2. Tikvlak
 /// minstens 44×44 rond het pilletje.
 class _LightReactions extends StatelessWidget {
   const _LightReactions({
@@ -516,7 +517,7 @@ class _LightReactions extends StatelessWidget {
                         color: AssistjeDesign.ink,
                         width: AssistjeDesign.stickerBorder,
                       ),
-                      boxShadow: r.mine
+                      boxShadow: enabled && !r.mine
                           ? design.shadow(StickerLift.dot)
                           : const [],
                     ),
@@ -706,7 +707,6 @@ class _EmojiSticker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
-    final design = AssistjeDesign.of(context);
     final Color border;
     final Color fill;
     if (!mine) {
@@ -737,8 +737,8 @@ class _EmojiSticker extends StatelessWidget {
             decoration: BoxDecoration(
               color: fill,
               borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+              // Gekozen is plat: geen schaduw, wel een inkrand.
               border: Border.all(color: border, width: 2),
-              boxShadow: mine ? design.shadow(StickerLift.dot) : const [],
             ),
             child: FittedBox(
               child: Padding(

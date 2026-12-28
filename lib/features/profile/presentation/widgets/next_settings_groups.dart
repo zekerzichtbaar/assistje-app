@@ -614,15 +614,22 @@ class _NextAccountActionsGroupState
       key: const ValueKey('profile-group-account'),
       label: l10n.profileNextGroupAccount,
       children: [
-        SettingsRow(
-          key: const Key('logout'),
-          title: l10n.logout,
-          onTap: () {
-            unawaited(Haptics.light());
-            unawaited(
-              logoutOrAskEmail(context, ref, onAddEmail: widget.onAddEmail),
-            );
-          },
+        // Uitloggen in de rode vorm uit Meer, zonder pijltje: het is een
+        // handeling, er zit geen scherm achter (R5, R6).
+        Padding(
+          padding: SettingsRow.boardPadding,
+          child: DangerButton(
+            key: const Key('logout'),
+            label: l10n.logout,
+            icon: const Icon(PhosphorIconsBold.signOut, size: 18),
+            expand: true,
+            onPressed: () {
+              unawaited(Haptics.light());
+              unawaited(
+                logoutOrAskEmail(context, ref, onAddEmail: widget.onAddEmail),
+              );
+            },
+          ),
         ),
         if (widget.onDelete != null)
           SettingsRow(

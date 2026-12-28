@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/daylight.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/hall_of_fame_models.dart';
@@ -101,7 +102,9 @@ class HofPodium extends StatefulWidget {
   final String? emptyHint;
   final OpenPlayer onOpenPlayer;
 
-  /// Jouw speler-id (uit je profiel): die plek krijgt "Jij" in geel.
+  /// Jouw speler-id (uit je profiel): die plek krijgt het label "Jij" (op het
+  /// podium in plaats van je voornaam, vanaf plek 4 naast je naam in de gele
+  /// sticker).
   final int? meId;
 
   @override
@@ -135,6 +138,9 @@ class _HofPodiumState extends State<HofPodium> {
     final t = AssistjeTokens.of(context);
     final rows = widget.rows;
     final rest = rows.skip(HofPodium.previewCount).toList();
+    // Jouw plek vanaf 4 (zonder profiel is niemand het).
+    bool mine(HofLeader row) =>
+        widget.meId != null && row.playerId == widget.meId;
 
     PodiumPlace? place(int rank) {
       if (rank > rows.length) return null;
@@ -225,18 +231,21 @@ class _HofPodiumState extends State<HofPodium> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final (i, row) in rest.indexed) ...[
-                            const StickerDivider(),
+                            // Geen stippellijn tegen jouw gele sticker aan
+                            // (zoals de Poule).
+                            if (!mine(row) && (i == 0 || !mine(rest[i - 1])))
+                              const StickerDivider(),
                             _RestRow(
                               key: ValueKey('hof-leader-${row.playerId}'),
                               rank: i + HofPodium.previewCount + 1,
                               row: row,
                               value: widget.valueOf(row),
                               subvalue: widget.subvalueOf?.call(row),
-                              you: row.playerId == widget.meId,
+                              you: mine(row),
                               onTap: () => widget.onOpenPlayer(row.playerId),
                             ),
                           ],
-                          const StickerDivider(),
+                          if (!mine(rest.last)) const StickerDivider(),
                         ],
                       ),
                     )
@@ -279,8 +288,17 @@ class _RestRow extends StatelessWidget {
   final String? subvalue;
   final VoidCallback onTap;
 
-  /// Jouw rij: geel, met "Jij" in plaats van je naam (alleen licht).
+  /// Jouw rij: een zon-gele sticker met je naam en het label "Jij".
   final bool you;
+
+  /// De binnenruimte van een rij.
+  static const double _padH = 16;
+  static const double _padV = 9;
+
+  /// De marge rond jouw sticker; marge en binnenruimte samen zijn die van
+  /// een gewone rij, zodat alles recht onder elkaar blijft staan.
+  static const double _mineMarginH = 6;
+  static const double _mineMarginV = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -290,11 +308,129 @@ class _RestRow extends StatelessWidget {
   }
 
   /// `.lr` van het bord Ranglijst: plek, avatar 34 met inkrand, naam,
-  /// de waarde in Archivo Black; jouw rij in zon.
+  /// de waarde in Archivo Black. Jouw rij is de zon-gele sticker van de andere
+  /// lijsten (Poule, Boetepot, Spelers): inkrand, ronding 12, kleine schaduw.
   Widget _light(BuildContext context, AssistjeTokens t) {
     final t = AssistjeTokens.onFill(context, you ? AssistjeDesign.sun : null);
     final l10n = AppLocalizations.of(context);
     final subvalue = this.subvalue;
+    final content = Row(
+      children: [
+        SizedBox(
+          width: 22,
+          child: Text(
+            '$rank',
+            style: DesignType.cond(
+              fontSize: 20,
+              color: t.ink,
+              height: 1,
+              letterSpacing: 0,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
+        const SizedBox(width: 12),
+        AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 34),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Row(
+            children: [
+              // Je naam kapt af; het label "Jij" blijft heel.
+              Flexible(
+                child: Text(
+                  row.name,
+                  maxLines: fitLines(context),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: you ? FontWeight.w800 : FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
+              ),
+              if (you) ...[
+                const SizedBox(width: 6),
+                // Op de gele sticker is het label wit (zoals bij Stats).
+                YouTag(
+                  key: const ValueKey('hof-rest-you'),
+                  label: l10n.statsMe,
+                  fill: Colors.white,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        if (subvalue != null) ...[
+          Text(
+            subvalue,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: t.muted,
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Text(
+          '$value',
+          style: DesignType.wide(fontSize: 18, color: t.ink, height: 1.2),
+        ),
+      ],
+    );
+
+    final Widget tile;
+    if (!you) {
+      tile = Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: _padH,
+              vertical: _padV,
+            ),
+            child: content,
+          ),
+        ),
+      );
+    } else {
+      const radius = BorderRadius.all(Radius.circular(12));
+      tile = Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: _mineMarginH,
+          vertical: _mineMarginV,
+        ),
+        child: DecoratedBox(
+          key: const ValueKey('hof-rest-mine'),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: AssistjeDesign.of(context).shadow(StickerLift.dot),
+          ),
+          child: Material(
+            color: AssistjeDesign.sun,
+            clipBehavior: Clip.antiAlias,
+            shape: const RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(
+                color: AssistjeDesign.ink,
+                width: AssistjeDesign.stickerBorder,
+              ),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _padH - _mineMarginH,
+                  vertical: _padV - _mineMarginV,
+                ),
+                child: Daylight(child: content),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Semantics(
       container: true,
       button: true,
@@ -307,72 +443,7 @@ class _RestRow extends StatelessWidget {
         ?subvalue,
       ].join(', '),
       excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Ink(
-          color: you ? AssistjeDesign.sun : null,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 22,
-                    child: Text(
-                      '$rank',
-                      style:
-                          DesignType.cond(
-                            fontSize: 20,
-                            color: t.ink,
-                            height: 1,
-                            letterSpacing: 0,
-                          ).copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 34),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      you ? l10n.statsMe : row.name,
-                      maxLines: fitLines(context),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: you ? FontWeight.w800 : FontWeight.w600,
-                        color: t.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (subvalue != null) ...[
-                    Text(
-                      subvalue,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: t.muted,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Text(
-                    '$value',
-                    style: DesignType.wide(
-                      fontSize: 18,
-                      color: t.ink,
-                      height: 1.2,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: tile,
     );
   }
 }

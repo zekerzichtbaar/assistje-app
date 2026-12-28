@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/savings/data/models/savings_models.dart';
 import 'package:flutter/material.dart';
@@ -204,8 +205,13 @@ void main() {
     expect(_text(tester, 'savings-row-total-p17'), '€ 75,00');
     expect(_text(tester, 'savings-col-total-2026-09'), '€ 80,00');
     expect(_text(tester, 'savings-grid-total'), '€ 115,00');
-    // Licht: het labeltje van de borden, in smalle hoofdletters.
+    // Hetzelfde label als overal achter een naam: STAF in lila, in
+    // hoofdletters.
     expect(find.text('STAF'), findsOneWidget);
+    final staff = tester.widget<StickerTag>(
+      find.ancestor(of: find.text('STAF'), matching: find.byType(StickerTag)),
+    );
+    expect(staff.fill, AssistjeDesign.lilac);
 
     // Geen beheer: geen knoppen, en tikken op een vakje doet niets.
     expect(find.byKey(const ValueKey('savings-edit')), findsNothing);

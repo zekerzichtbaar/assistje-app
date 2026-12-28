@@ -151,6 +151,7 @@
   "finesSaveFailed": "Opslaan mislukt",
   "finesPotFormTitleNew": "Geld erin of eruit",
   "finesPotFormTitleEdit": "Boeking bewerken",
+  "finesPotFormSubmitNew": "Toevoegen",
   "finesPotIn": "Erin",
   "finesPotOut": "Eruit",
   "finesPotAmountInvalid": "Vul een bedrag in (niet 0, max. € 100.000).",
@@ -161,8 +162,14 @@
   "finesManage": "Beheer",
   "finesManageTypes": "Boetesoorten",
   "finesRenamePeriod": "Periode hernoemen",
-  "finesNewPeriod": "Nieuwe periode",
-  "finesClosePeriod": "Afsluiten",
+  "finesNewPeriod": "Periode afsluiten en nieuwe beginnen",
+  "@finesNewPeriod": {
+    "description": "Boetepot, tandwiel: de enige plek om de lopende periode af te sluiten (er begint meteen een nieuwe)"
+  },
+  "finesClosePeriod": "Periode afsluiten",
+  "@finesClosePeriod": {
+    "description": "Titel van het venster waarin je de lopende periode afsluit en de nieuwe een naam geeft"
+  },
   "finesPeriodClosedBadge": "Afgesloten",
   "finesPeriodRunningSince": "loopt sinds {date}",
   "@finesPeriodRunningSince": {
@@ -191,22 +198,14 @@
       }
     }
   },
-  "finesClosePeriodConfirm": "Periode \"{name}\" afsluiten? Daarna begint iedereen weer bij nul. Wat nog open staat blijft in deze periode staan. Vul eerst de uitslagen en afmeldingen in die er nog bij horen: een boete komt in de periode die open is op het moment dat hij wordt uitgeschreven. Een afgesloten periode kun je niet meer openen.",
-  "@finesClosePeriodConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "finesPeriodClosedToast": "Periode afgesloten",
   "finesPeriodCreated": "Nieuwe periode gestart",
   "finesPeriodNameLabel": "Naam van deze periode",
   "finesPeriodNameHint": "Bijv. Voorjaar 2026",
   "finesRenameNote": "De boetes blijven staan waar ze staan; alleen de naam verandert.",
   "finesNewPeriodLabel": "Naam nieuwe periode",
-  "finesNewPeriodNote": "De lopende periode wordt afgesloten; de nieuwe begint vandaag. Dat kun je niet terugdraaien.",
-  "finesNewPeriodSubmit": "Aanmaken (sluit huidige af)",
+  "finesNewPeriodNote": "De lopende periode wordt afgesloten en de nieuwe begint vandaag; iedereen begint weer bij nul. Wat nog open staat, blijft in de oude periode. Vul eerst de uitslagen en afmeldingen in die er nog bij horen: een boete komt in de periode die open is als hij wordt uitgeschreven. Dit kun je niet terugdraaien.",
+  "finesNewPeriodNoteTitle": "Even opletten",
+  "finesNewPeriodSubmit": "Afsluiten en beginnen",
   "finesNameRequired": "Vul een naam in.",
   "finesTypesTitle": "Boetesoorten",
   "finesTypesAutomatic": "Automatisch",
@@ -224,22 +223,6 @@
   "finesTypeAddSubmit": "Toevoegen",
   "finesTypeAdded": "Boetesoort toegevoegd",
   "finesTypeEditTitle": "Boetesoort bewerken",
-  "finesTypeEditLabel": "{label} bewerken",
-  "@finesTypeEditLabel": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
-  "finesTypeDeleteLabel": "{label} verwijderen",
-  "@finesTypeDeleteLabel": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "finesTypeToggleOn": "{label} aanzetten",
   "@finesTypeToggleOn": {
     "placeholders": {

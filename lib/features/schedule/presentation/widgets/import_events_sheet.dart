@@ -37,7 +37,9 @@ Future<void> showImportEventsSheet(
 
 /// Het programma in de agenda krijgen, in de volgorde van de PWA: ophalen
 /// (of de agendalink, of de uitleg waarom dat niet lukt), zelf inplannen,
-/// het ons laten doen, en pas daarna het bestand.
+/// het ons laten doen, en pas daarna het bestand. Dat laatste staat dicht
+/// achter de regel "Ik heb een bestand"; "Importeren" verschijnt pas als er
+/// een bestand gekozen is.
 ///
 /// Daan legt bovenin de eerste weg uit, daaronder de delen zonder kaders,
 /// gescheiden door stippellijnen. De voorgestelde weg is de clubknop van 52, de
@@ -74,6 +76,9 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
   String? _fileError;
 
   ScheduleFile? _file;
+
+  /// Het bestandsdeel staat open (een tik op "Ik heb een bestand").
+  bool _fileOpen = false;
   bool _dryRun = false;
   String? _dryRunMessage;
 
@@ -403,12 +408,29 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
     ),
   );
 
+  void _toggleFile() {
+    unawaited(Haptics.selection());
+    setState(() => _fileOpen = !_fileOpen);
+  }
+
   Widget _boardFile(AppLocalizations l10n, AssistjeTokens t, String? source) {
     final file = _file;
     final dryRun = _dryRunMessage;
     final bold = TextStyle(fontWeight: FontWeight.w700, color: t.ink);
+    final toggle = _FileToggle(
+      title: l10n.scheduleFileTitle,
+      open: _fileOpen,
+      onTap: _importing ? null : _toggleFile,
+    );
+    if (!_fileOpen) {
+      return KeyedSubtree(
+        key: const ValueKey('schedule-import-file'),
+        child: toggle,
+      );
+    }
     return _BoardSection(
       key: const ValueKey('schedule-import-file'),
+      header: toggle,
       title: l10n.scheduleFileTitle,
       bodyWidget: Text.rich(
         TextSpan(
@@ -503,12 +525,16 @@ class _ImportEventsSheetState extends ConsumerState<ImportEventsSheet> {
               ],
             ),
           ),
-        const SizedBox(height: 16),
-        SettingsSaveButton(
-          key: const ValueKey('schedule-import-submit'),
-          label: _importing ? l10n.scheduleImportBusy : l10n.scheduleFileSubmit,
-          onPressed: _importing || file == null ? null : _import,
-        ),
+        if (file != null) ...[
+          const SizedBox(height: 16),
+          SettingsSaveButton(
+            key: const ValueKey('schedule-import-submit'),
+            label: _importing
+                ? l10n.scheduleImportBusy
+                : l10n.scheduleFileSubmit,
+            onPressed: _importing ? null : _import,
+          ),
+        ],
       ],
     );
   }
@@ -525,12 +551,16 @@ class _BoardSection extends StatelessWidget {
   const _BoardSection({
     super.key,
     required this.title,
+    this.header,
     this.body,
     this.bodyWidget,
     required this.children,
   });
 
   final String title;
+
+  /// In plaats van de kop [title]: een eigen kopregel (het bestandsdeel).
+  final Widget? header;
 
   /// Zonder uitleg staat die bij Daan.
   final String? body;
@@ -539,6 +569,9 @@ class _BoardSection extends StatelessWidget {
 
   static TextStyle bodyStyle(AssistjeTokens t) =>
       TextStyle(fontSize: 14, height: 1.45, color: t.inkSoft);
+
+  static TextStyle titleStyle(AssistjeTokens t) =>
+      DesignType.wide(fontSize: 17, height: 1.2, color: t.ink);
 
   @override
   Widget build(BuildContext context) {
@@ -549,18 +582,61 @@ class _BoardSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          container: true,
-          header: true,
-          child: Text(
-            title,
-            style: DesignType.wide(fontSize: 17, height: 1.2, color: t.ink),
-          ),
-        ),
+        header ??
+            Semantics(
+              container: true,
+              header: true,
+              child: Text(title, style: titleStyle(t)),
+            ),
         if (text != null) ...[const SizedBox(height: 6), text],
         const SizedBox(height: 12),
         ...children,
       ],
+    );
+  }
+}
+
+/// "Ik heb een bestand": een kopregel die het bestandsdeel open- en dichtklapt,
+/// met een pijltje dat zegt welke kant het op gaat.
+class _FileToggle extends StatelessWidget {
+  const _FileToggle({
+    required this.title,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool open;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    return TapInk(
+      key: const ValueKey('schedule-import-file-toggle'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+      // TapInk zegt al "knop"; hier alleen kop en open/dicht.
+      child: Semantics(
+        header: true,
+        expanded: open,
+        label: title,
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            children: [
+              Expanded(child: Text(title, style: _BoardSection.titleStyle(t))),
+              const SizedBox(width: 12),
+              PhosphorIcon(
+                open ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown,
+                size: 18,
+                color: t.ink,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

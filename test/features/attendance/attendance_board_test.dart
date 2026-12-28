@@ -13,6 +13,7 @@ import 'package:assistje/features/agenda/presentation/widgets/agenda_b4.dart'
 import 'package:assistje/features/event/presentation/widgets/event_sticker.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -305,6 +306,66 @@ Future<void> _closeSheet(WidgetTester tester, Finder inside) async {
 /// Het aantal [DaanBubble]s op dit moment (scherm plus sheet).
 int _daans() => find.byType(DaanBubble).evaluate().length;
 
+/// Lange namen, een gast (met prullenbak) en iemand op vakantie: voor de
+/// vraag of naam en rondjes naast elkaar passen.
+Map<String, dynamic> _crowded() => AttendanceFixtures.attendance(
+  rows: [
+    AttendanceFixtures.row(
+      playerId: 37,
+      shirtNumber: 1,
+      name: 'Kees Jansen',
+      position: 'K',
+      status: 'present',
+    ),
+    AttendanceFixtures.row(
+      playerId: 38,
+      shirtNumber: 4,
+      name: 'Maximiliaan van den Berghe-Oosterhout',
+      position: 'A',
+      status: 'present',
+    ),
+    AttendanceFixtures.row(
+      playerId: 42,
+      shirtNumber: 9,
+      name: 'Piet Bakker',
+      position: 'A',
+      status: 'absent',
+      vacationNote: 'Zuid-Frankrijk',
+    ),
+    AttendanceFixtures.row(
+      playerId: 88,
+      shirtNumber: 30,
+      name: 'Jan-Willem Gastelaars',
+      position: 'MF',
+      isGuest: true,
+      status: 'present',
+    ),
+  ],
+);
+
+/// Staan de rondjes van [row] naast de naam (en niet eronder)?
+bool _beside(WidgetTester tester, String row) {
+  final tile = _key('attendance-row-$row');
+  final avatar = tester.getRect(_in(tile, find.byType(AppAvatar)));
+  final dots = tester.getRect(_key('attendance-answers-$row'));
+  return dots.top < avatar.bottom;
+}
+
+/// Is er in [row] een tekst afgekapt (ellips) of te breed?
+void _expectWhole(WidgetTester tester, String row) {
+  for (final element in _in(
+    _key('attendance-row-$row'),
+    find.byType(RichText),
+  ).evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    expect(
+      paragraph.didExceedMaxLines,
+      isFalse,
+      reason: '${paragraph.text.toPlainText()} in $row',
+    );
+  }
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -458,12 +519,17 @@ void main() {
         expect(style.fontSize, 14);
         expect(style.color, AssistjeDesign.ink);
       }
-      for (final text in ['NAAM', 'RUGNUMMER', 'POSITIE']) {
+      for (final text in ['NAAM', 'RUGNUMMER (OPTIONEEL)', 'POSITIE']) {
         final style = tester.widget<Text>(find.text(text)).style!;
         expect(style.fontFamily, 'ArchivoNarrow');
         expect(style.fontSize, 12);
         expect(style.color, AssistjeDesign.ink);
       }
+      // "(optioneel)" staat in het label erboven, niet als hint in het veld.
+      expect(
+        tester.widget<TextField>(_key('guest-shirt')).decoration!.hintText,
+        isNull,
+      );
       final sheet = find.ancestor(
         of: _key('guest-name'),
         matching: find.byType(AppSheet),
@@ -566,6 +632,70 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await _closeSheet(tester, _key('guest-name'));
+      });
+    }
+  });
+
+  group('naam en rondjes naast elkaar', () {
+    // De inhoud van een rij is 66 smaller dan het scherm (kaart en marges):
+    // op de SE (375) is er 309.
+    testWidgets('vanaf 300 breed naast elkaar, daaronder eronder', (
+      tester,
+    ) async {
+      await _open(tester, size: const Size(366, 800));
+      expect(_beside(tester, 'player-37'), isTrue);
+      await _open(tester, size: const Size(365, 800));
+      expect(_beside(tester, 'player-37'), isFalse);
+    });
+
+    testWidgets('SE: naast elkaar; een lange naam, een gast met prullenbak '
+        'en een lange vakantie gaan eronder, zonder afkappen', (tester) async {
+      await _open(tester, data: _crowded(), size: const Size(375, 667));
+      expect(tester.takeException(), isNull);
+      expect(_beside(tester, 'player-37'), isTrue);
+      for (final row in ['player-38', 'player-42', 'player-88']) {
+        await tester.ensureVisible(_key('attendance-row-$row'));
+        await tester.pumpAndSettle();
+        expect(_beside(tester, row), isFalse, reason: row);
+        _expectWhole(tester, row);
+      }
+      expect(_key('attendance-remove-player-88'), findsOneWidget);
+    });
+
+    testWidgets('Pro Max: ook de vakantie en de gast naast elkaar', (
+      tester,
+    ) async {
+      await _open(tester, data: _crowded(), size: const Size(440, 956));
+      for (final row in ['player-37', 'player-42', 'player-88']) {
+        await tester.ensureVisible(_key('attendance-row-$row'));
+        await tester.pumpAndSettle();
+        expect(_beside(tester, row), isTrue, reason: row);
+        _expectWhole(tester, row);
+      }
+    });
+
+    for (final (name, size, scale) in [
+      ('smal (360)', const Size(360, 640), 1.0),
+      ('SE met grote tekst', const Size(375, 667), 3.12),
+      ('Pro Max met grote tekst', const Size(440, 956), 3.12),
+    ]) {
+      testWidgets('$name: rondjes eronder, niets afgekapt of overgelopen', (
+        tester,
+      ) async {
+        await _open(tester, data: _crowded(), size: size, textScale: scale);
+        expect(tester.takeException(), isNull);
+        for (final row in [
+          'player-37',
+          'player-38',
+          'player-42',
+          'player-88',
+        ]) {
+          await tester.ensureVisible(_key('attendance-row-$row'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(_beside(tester, row), isFalse, reason: row);
+          _expectWhole(tester, row);
+        }
       });
     }
   });

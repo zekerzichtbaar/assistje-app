@@ -26,8 +26,12 @@ String finesErrorText(AppLocalizations l10n, Object? error) => switch (error) {
 String? finesFieldError(Object? error, String field) =>
     error is ValidationException ? error.fieldError(field) : null;
 
-/// `9 okt 2026`.
-String finesDate(DateTime date) =>
+/// `vr 9 okt`, met het jaar als het niet dit jaar is ([dateLabel]).
+String finesDate(DateTime date, {DateTime? now}) => dateLabel(date, now: now);
+
+/// `26 dec. 2026`: in een datumveld blijft de datum voluit, met jaar (regel 8
+/// van de vormgeving geldt alleen voor lijsten en etiketten).
+String finesFieldDate(DateTime date) =>
     DateFormat('d MMM y', 'nl').format(date.toLocal());
 
 /// Toont een fouttoast (met trilling).
@@ -206,8 +210,9 @@ class FinesDaan extends StatelessWidget {
   /// Hoe groot Daan in een sheet staat.
   static const double size = 64;
 
-  /// Zonder [title] staat [text] vet; met [title] is dat de vette regel en
-  /// [text] de gewone eronder (voor een langere uitleg).
+  /// Zonder [title] is alleen een korte [text] vet (zie
+  /// [DaanBubble.shortTextMax]); met [title] is dat de vette regel en [text]
+  /// de gewone eronder (voor een langere uitleg).
   final String text;
   final String? title;
 

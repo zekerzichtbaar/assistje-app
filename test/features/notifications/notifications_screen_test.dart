@@ -368,6 +368,120 @@ void main() {
       expect(find.byKey(const ValueKey('notifications-daan')), findsOneWidget);
     });
 
+    testWidgets('Daan: "Je bent bij!" alleen als er niets ongelezen is', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        AppRoutes.notifications,
+        setup: (http) => http.on(
+          _list,
+          200,
+          NotificationFixtures.page(
+            items: [NotificationFixtures.notification(read: true)],
+          ),
+        ),
+      );
+      final daan = find.byKey(const ValueKey('notifications-daan'));
+      expect(daan, findsOneWidget);
+      expect(
+        find.descendant(
+          of: daan,
+          matching: find.text('Dat was alles. Je bent bij!'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('notifications-unread-tag')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Daan blijft bij ongelezen meldingen, met een kloppende zin', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        AppRoutes.notifications,
+        setup: (http) => http.on(_list, 200, NotificationFixtures.page()),
+      );
+      final daan = find.byKey(const ValueKey('notifications-daan'));
+      expect(find.text('1 ONGELEZEN'), findsOneWidget);
+      expect(daan, findsOneWidget);
+      expect(
+        find.descendant(
+          of: daan,
+          matching: find.text('Dat was alles. Nog 1 ongelezen.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Dat was alles. Je bent bij!'), findsNothing);
+    });
+
+    testWidgets('Daan telt meervoud: nog 2 ongelezen', (tester) async {
+      await _open(
+        tester,
+        AppRoutes.notifications,
+        setup: (http) => http.on(
+          _list,
+          200,
+          NotificationFixtures.page(items: NotificationFixtures.many(2)),
+        ),
+      );
+      expect(find.text('Dat was alles. Nog 2 ongelezen.'), findsOneWidget);
+      expect(find.text('Dat was alles. Je bent bij!'), findsNothing);
+    });
+
+    testWidgets('⋯ → "Meldingen instellen" opent de pushvoorkeuren; terug is '
+        'weer de inbox', (tester) async {
+      final (container, _) = await pumpSignedIn(
+        tester,
+        teams: [ApiFixtures.membership(unread: 1)],
+        setup: (http) => http
+          ..on(_list, 200, NotificationFixtures.page())
+          ..on(_prefs, 200, NotificationFixtures.preferences()),
+      );
+      final router = container.read(routerProvider);
+      router.go(AppRoutes.notifications);
+      await tester.pumpAndSettle();
+      // Een vervolgscherm: geen bel rechtsboven, alleen de ⋯ van dit scherm.
+      expect(find.byKey(const Key('shell-bell')), findsNothing);
+
+      await _openActions(tester);
+      final settings = find.byKey(const ValueKey('notifications-settings'));
+      expect(
+        find.descendant(
+          of: settings,
+          matching: find.text('Meldingen instellen'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.notificationPreferences);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.notifications);
+      expect(find.text('De opstelling is bekend'), findsOneWidget);
+    });
+
+    testWidgets('lege inbox: "Meldingen instellen" staat er nog steeds', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        AppRoutes.notifications,
+        setup: (http) =>
+            http.on(_list, 200, NotificationFixtures.page(items: const [])),
+      );
+      // De enige actie: als eigen knop in de balk, zonder ⋯-sheet.
+      expect(
+        find.byKey(const ValueKey('notifications-settings')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('leeg', (tester) async {
       await _open(
         tester,

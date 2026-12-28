@@ -7,8 +7,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/assistje_design.dart';
-import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/close_keyboard.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -31,9 +29,11 @@ GlyphName scheduleTypeGlyph(ScheduleType type) => switch (type) {
   ScheduleType.activity => GlyphName.party,
 };
 
-/// Het event-formulier (`EventFormSheet.tsx`): type, datum en tijden,
-/// locatie, wedstrijdgegevens of titel, opmerking, wekelijks herhalen
-/// (nieuwe training), toeschouwers (activiteit) en "alle volgende"
+/// Het event-formulier (`EventFormSheet.tsx`). Eerst wat moet: soort,
+/// tegenstander met thuis/uit (wedstrijd), datum en starttijd; bij een nieuwe
+/// training daarna wekelijks herhalen. Dan de kaart "Meer (hoeft niet)":
+/// eindtijd, verzamelen, locatie, competitiesoort of titel, opmerking. Daarna
+/// toeschouwers (activiteit), de boete-schakelaar en "alle volgende"
 /// (training bewerken).
 ///
 /// [onSubmit] verstuurt; bij succes roept het formulier [onSaved] aan.
@@ -315,17 +315,17 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   final _anchors = {
     for (final field in const [
       'type',
+      'home_team',
+      'away_team',
       'starts_at',
       'start_time',
+      'recur_until',
       'ends_at',
       'meet_at',
       'venue',
       'competition',
-      'home_team',
-      'away_team',
       'title',
       'notes',
-      'recur_until',
     ])
       field: GlobalKey(),
   };
@@ -427,10 +427,11 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     ),
   );
 
-  /// Start- en eindtijd naast elkaar, of onder elkaar als dat te krap is
-  /// (grote tekst, smal toestel).
-  Widget _boardTimes(Widget start, Widget end) => LayoutBuilder(
+  /// Eind- en verzameltijd naast elkaar, of onder elkaar als dat te krap is
+  /// (grote tekst, smal toestel). Zonder [end] alleen [start].
+  Widget _boardTimes(Widget start, Widget? end) => LayoutBuilder(
     builder: (context, constraints) {
+      if (end == null) return start;
       final stacked =
           constraints.maxWidth < 280 ||
           MediaQuery.textScalerOf(context).scale(10) > 13;
@@ -453,7 +454,6 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   Widget _board(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
     final type = _values.type;
     final match = type == ScheduleType.match;
     final automatic = _options.automaticFines;
@@ -480,7 +480,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
       child: StickerDivider(),
     );
 
-    final when = _card([
+    // Kaart 1: wat moet (soort, tegenstander met thuis/uit, datum, starttijd).
+    final must = _card([
       _anchor('type', ScheduleFieldLabel(l10n.scheduleTypeLabel)),
       ScheduleSegmented<ScheduleType>(
         keyPrefix: 'schedule-type',
@@ -500,93 +501,14 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
       ),
       ScheduleFieldError(_fieldError('type')),
       divider,
-      _anchor(
-        'starts_at',
-        SchedulePickerField(
-          key: const ValueKey('schedule-date'),
-          label: l10n.scheduleDateLabel,
-          icon: PhosphorIconsBold.calendarBlank,
-          value: day(_values.date),
-          placeholder: l10n.schedulePickDate,
-          error: _fieldError('starts_at'),
-          onTap: enabled ? _chooseDate : null,
-        ),
-      ),
-      gap,
-      _boardTimes(
-        _anchor(
-          'start_time',
-          SchedulePickerField(
-            key: const ValueKey('schedule-start'),
-            label: l10n.scheduleStartLabel,
-            icon: PhosphorIconsBold.clock,
-            value: clock(_values.start),
-            placeholder: l10n.schedulePickTime,
-            error: _fieldError('start_time'),
-            onTap: enabled ? () => _chooseTime('start') : null,
-          ),
-        ),
-        _anchor(
-          'ends_at',
-          SchedulePickerField(
-            key: const ValueKey('schedule-end'),
-            label: l10n.scheduleEndLabel,
-            icon: PhosphorIconsBold.clock,
-            value: clock(_values.end),
-            placeholder: l10n.schedulePickTime,
-            error: _fieldError('ends_at'),
-            clearLabel: l10n.scheduleClearTime,
-            onClear: enabled ? () => _update(() => _values.end = null) : null,
-            onTap: enabled ? () => _chooseTime('end') : null,
-          ),
-        ),
-      ),
-      if (_values.hasMeet) ...[
-        gap,
-        _anchor(
-          'meet_at',
-          SchedulePickerField(
-            key: const ValueKey('schedule-meet'),
-            label: l10n.scheduleMeetLabel,
-            icon: PhosphorIconsBold.usersThree,
-            value: clock(_values.meet),
-            placeholder: l10n.schedulePickTime,
-            error: _fieldError('meet_at'),
-            clearLabel: l10n.scheduleClearTime,
-            onClear: enabled ? () => _update(() => _values.meet = null) : null,
-            onTap: enabled ? () => _chooseTime('meet') : null,
-          ),
-        ),
-      ],
-      divider,
-      _anchor(
-        'venue',
-        ScheduleFieldLabel(l10n.scheduleVenueLabel, field: _venueField(l10n)),
-      ),
-    ]);
-
-    final what = _card([
       if (match) ...[
-        ScheduleFieldLabel(l10n.scheduleOurTeam),
-        // Alleen informatie: een crème paneel zonder schaduw.
-        Container(
-          key: const ValueKey('schedule-team-name'),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: t.raised,
-            borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
-            border: Border.all(
-              color: AssistjeDesign.ink,
-              width: AssistjeDesign.stickerBorder,
-            ),
-          ),
-          child: Text(
-            _options.teamName,
-            style: TextStyle(
-              fontSize: 15,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-              color: t.ink,
+        _anchor(
+          'home_team',
+          _anchor(
+            'away_team',
+            ScheduleFieldLabel(
+              l10n.scheduleOpponentLabel,
+              field: _opponentField(l10n),
             ),
           ),
         ),
@@ -601,53 +523,131 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             ScheduleSegment(value: false, label: l10n.scheduleAway),
           ],
         ),
-        if (_options.competitions.isNotEmpty) ...[
-          gap,
-          _anchor(
-            'competition',
-            ScheduleFieldLabel(l10n.scheduleCompetitionLabel),
-          ),
-          ScheduleSegmented<String>(
-            keyPrefix: 'schedule-competition',
-            selected: _values.competition,
-            onChanged: enabled
-                ? (v) => _update(() => _values.competition = v)
-                : null,
-            segments: [
-              for (final c in _options.competitions)
-                ScheduleSegment(value: c.value, label: c.label),
-            ],
-          ),
-          ScheduleFieldError(_fieldError('competition')),
-        ],
-        gap,
-        _anchor(
-          'home_team',
-          _anchor(
-            'away_team',
-            ScheduleFieldLabel(
-              l10n.scheduleOpponentLabel,
-              field: _opponentField(l10n),
-            ),
-          ),
-        ),
-      ] else ...[
-        _anchor(
-          'title',
-          ScheduleFieldLabel(
-            type == ScheduleType.activity
-                ? l10n.scheduleNameLabel
-                : l10n.scheduleTitleLabel,
-            field: _titleField(l10n),
-          ),
-        ),
+        divider,
       ],
-      divider,
       _anchor(
-        'notes',
-        ScheduleFieldLabel(l10n.scheduleNotesLabel, field: _notesField(l10n)),
+        'starts_at',
+        SchedulePickerField(
+          key: const ValueKey('schedule-date'),
+          label: l10n.scheduleDateLabel,
+          icon: PhosphorIconsBold.calendarBlank,
+          value: day(_values.date),
+          placeholder: l10n.schedulePickDate,
+          error: _fieldError('starts_at'),
+          onTap: enabled ? _chooseDate : null,
+        ),
+      ),
+      gap,
+      _anchor(
+        'start_time',
+        SchedulePickerField(
+          key: const ValueKey('schedule-start'),
+          label: l10n.scheduleStartLabel,
+          icon: PhosphorIconsBold.clock,
+          value: clock(_values.start),
+          placeholder: l10n.schedulePickTime,
+          error: _fieldError('start_time'),
+          onTap: enabled ? () => _chooseTime('start') : null,
+        ),
       ),
     ]);
+
+    // Kaart 2: wat mag. Blijft open: "Verzamelen" is voor spelers belangrijk.
+    final more = SectionCard(
+      key: const ValueKey('schedule-more'),
+      title: l10n.scheduleMoreTitle,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _boardTimes(
+              _anchor(
+                'ends_at',
+                SchedulePickerField(
+                  key: const ValueKey('schedule-end'),
+                  label: l10n.scheduleEndLabel,
+                  icon: PhosphorIconsBold.clock,
+                  value: clock(_values.end),
+                  placeholder: l10n.schedulePickTime,
+                  error: _fieldError('ends_at'),
+                  clearLabel: l10n.scheduleClearTime,
+                  onClear: enabled
+                      ? () => _update(() => _values.end = null)
+                      : null,
+                  onTap: enabled ? () => _chooseTime('end') : null,
+                ),
+              ),
+              _values.hasMeet
+                  ? _anchor(
+                      'meet_at',
+                      SchedulePickerField(
+                        key: const ValueKey('schedule-meet'),
+                        label: l10n.scheduleMeetLabel,
+                        icon: PhosphorIconsBold.usersThree,
+                        value: clock(_values.meet),
+                        placeholder: l10n.schedulePickTime,
+                        error: _fieldError('meet_at'),
+                        clearLabel: l10n.scheduleClearTime,
+                        onClear: enabled
+                            ? () => _update(() => _values.meet = null)
+                            : null,
+                        onTap: enabled ? () => _chooseTime('meet') : null,
+                      ),
+                    )
+                  : null,
+            ),
+            divider,
+            _anchor(
+              'venue',
+              ScheduleFieldLabel(
+                l10n.scheduleVenueLabel,
+                field: _venueField(l10n),
+              ),
+            ),
+            if (match && _options.competitions.isNotEmpty) ...[
+              gap,
+              _anchor(
+                'competition',
+                ScheduleFieldLabel(l10n.scheduleCompetitionLabel),
+              ),
+              ScheduleSegmented<String>(
+                keyPrefix: 'schedule-competition',
+                selected: _values.competition,
+                onChanged: enabled
+                    ? (v) => _update(() => _values.competition = v)
+                    : null,
+                segments: [
+                  for (final c in _options.competitions)
+                    ScheduleSegment(value: c.value, label: c.label),
+                ],
+              ),
+              ScheduleFieldError(_fieldError('competition')),
+            ],
+            if (!match) ...[
+              gap,
+              _anchor(
+                'title',
+                ScheduleFieldLabel(
+                  type == ScheduleType.activity
+                      ? l10n.scheduleNameLabel
+                      : l10n.scheduleTitleLabel,
+                  field: _titleField(l10n),
+                ),
+              ),
+            ],
+            divider,
+            _anchor(
+              'notes',
+              ScheduleFieldLabel(
+                l10n.scheduleNotesLabel,
+                field: _notesField(l10n),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
     return Column(
       key: const ValueKey('schedule-form'),
@@ -662,9 +662,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               error ?? (_isEdit ? l10n.scheduleEditDaan : l10n.scheduleNewDaan),
         ),
         gap,
-        when,
-        gap,
-        what,
+        must,
+        // Herhalen gebruik je vaker dan titel en opmerking.
         if (!_isEdit && type == ScheduleType.training) ...[
           gap,
           ScheduleToggleCard(
@@ -706,6 +705,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             ),
           ),
         ],
+        gap,
+        more,
         if (type == ScheduleType.activity) ...[
           gap,
           ScheduleToggleCard(

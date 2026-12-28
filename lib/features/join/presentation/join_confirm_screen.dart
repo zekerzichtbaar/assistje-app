@@ -96,7 +96,7 @@ class _JoinConfirmScreenState extends ConsumerState<JoinConfirmScreen> {
             ),
           AsyncError(:final error) => JoinBoardMessage(
             key: const ValueKey('join-load-error'),
-            title: l10n.joinLoadErrorTitle,
+            title: l10n.joinConfirmLoadErrorTitle,
             message: joinLoadErrorText(l10n, error),
             actionLabel: l10n.joinRetry,
             onAction: () => ref.invalidate(joinConfirmationProvider(_key)),

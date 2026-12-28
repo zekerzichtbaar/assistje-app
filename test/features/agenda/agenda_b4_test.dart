@@ -723,8 +723,10 @@ void main() {
       expect(find.text('Teamuitje'), findsOneWidget);
     });
 
-    testWidgets('rondjes: gekozen in de soortkleur met schaduw 2, de rest '
-        'wit zonder; tikvlak 44; geen rood', (tester) async {
+    testWidgets('rondjes: gekozen in de soortkleur en plat, de rest wit '
+        'met een zachte rand; geen schaduw; tikvlak 44; geen rood', (
+      tester,
+    ) async {
       var status = AttendanceStatus.present;
       await _pumpRow(
         tester,
@@ -738,9 +740,6 @@ void main() {
         ),
       );
 
-      const dotShadow = [
-        BoxShadow(color: AssistjeDesign.ink, offset: Offset(0, 1)),
-      ];
       void expectChosen(AttendanceStatus chosen, Color color) {
         for (final o in options) {
           final d = dotDecoration(tester, o);
@@ -749,7 +748,8 @@ void main() {
           if (o == chosen) {
             expect(d.color, color);
             expect(border.top.color, AssistjeDesign.ink);
-            expect(d.boxShadow, dotShadow);
+            // Gekozen is plat.
+            expect(d.boxShadow ?? const <BoxShadow>[], isEmpty);
           } else {
             // Ongekozen rustig: wit met een zachte rand.
             expect(d.color, Colors.white);
@@ -757,7 +757,7 @@ void main() {
               border.top.color,
               const AssistjeDesign(dark: false).softEdge,
             );
-            expect(d.boxShadow, isEmpty);
+            expect(d.boxShadow ?? const <BoxShadow>[], isEmpty);
           }
         }
         // Alle iconen in inkt, ook het kruisje.
@@ -1260,7 +1260,7 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('iedereen reageerde: "0 open", niet "compleet"', (
+    testWidgets('iedereen reageerde: "compleet", niet "0 open"', (
       tester,
     ) async {
       await _pumpRow(
@@ -1276,8 +1276,8 @@ void main() {
           }),
         ),
       );
-      expect(find.text('0 OPEN'), findsOneWidget);
-      expect(find.textContaining('COMPLEET'), findsNothing);
+      expect(find.text('COMPLEET'), findsOneWidget);
+      expect(find.text('0 OPEN'), findsNothing);
     });
 
     testWidgets('witte sticker; tikken gaat naar de wedstrijd, RSVP werkt '

@@ -251,6 +251,18 @@ void main() {
         findsOneWidget,
       );
       expectCond(tester.widget<Text>(find.text('TRAINING')).style);
+      // R9: training is lila, zoals bij Stats; nooit het gele "goed".
+      final colours = tester
+          .widgetList<CircularProgressIndicator>(
+            find.descendant(
+              of: byKey('player-attendance'),
+              matching: find.byType(CircularProgressIndicator),
+            ),
+          )
+          .map((ring) => ring.color)
+          .toSet();
+      expect(colours, contains(AssistjeDesign.lilac));
+      expect(colours, isNot(contains(AssistjeDesign.sun)));
     });
 
     testWidgets('trainer, geblesseerd: roze kaart, plat met inkrand, met de '

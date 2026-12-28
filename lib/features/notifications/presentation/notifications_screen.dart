@@ -21,7 +21,8 @@ import 'widgets/notification_tile.dart';
 
 /// De meldingen-inbox van het actieve team (de bel in de PWA): nieuwste
 /// eerst, zelf bijladen onderaan, tik = gelezen + openen, vegen = weghalen,
-/// "Alles gelezen" en "Alles verwijderen" onder de ⋯ in de topbar.
+/// "Alles gelezen", "Meldingen instellen" en "Alles verwijderen" onder de ⋯ in
+/// de topbar.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -200,7 +201,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       content = const [SliverToBoxAdapter(child: NotificationsSkeleton())];
     }
 
-    // Titel in de topbar; "alles gelezen" en "alles verwijderen" onder de ⋯.
+    // Titel in de topbar; "alles gelezen", "meldingen instellen" en "alles
+    // verwijderen" onder de ⋯.
     final anyUnread =
         (state?.unreadCount ?? 0) > 0 ||
         (state?.items.any((n) => !n.read) ?? false);
@@ -215,6 +217,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             label: l10n.notificationsMarkAllRead,
             onTap: () => _markAllRead(teamId),
           ),
+        // Waarvoor je een pushmelding krijgt: de voorkeuren bij Profiel.
+        ShellAction(
+          key: const ValueKey('notifications-settings'),
+          icon: PhosphorIconsDuotone.gearSix,
+          label: l10n.notificationsSettings,
+          onTap: () =>
+              unawaited(context.push(AppRoutes.notificationPreferences)),
+        ),
         if (state != null && state.items.isNotEmpty)
           ShellAction(
             key: const ValueKey('notifications-delete-all'),
@@ -354,14 +364,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         const SliverToBoxAdapter(child: NotificationsSkeleton(count: 2)),
       );
     } else if (!state.hasMore) {
-      // Alles gezien: Daan sluit de lijst af.
+      // Het eind van de lijst: Daan sluit af. "Je bent bij!" alleen als er
+      // niets meer ongelezen is; anders zegt hij hoeveel er nog liggen.
+      final unread = state.unreadCount > 0
+          ? state.unreadCount
+          : state.items.where((n) => !n.read).length;
       slivers.add(
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(top: 4),
             child: DaanBubble(
               key: const ValueKey('notifications-daan'),
-              title: l10n.notificationsAllCaughtUp,
+              title: unread == 0
+                  ? l10n.notificationsAllCaughtUp
+                  : l10n.notificationsEndUnread(unread),
             ),
           ),
         ),

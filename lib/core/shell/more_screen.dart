@@ -9,8 +9,10 @@ import '../../features/wrapped/application/wrapped_status_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/logout_flow.dart';
 import '../router/app_routes.dart';
+import '../session/models/team_membership.dart';
 import '../session/session_providers.dart';
 import '../theme/assistje_tokens.dart';
+import '../widgets/sticker_chevron.dart';
 import '../widgets/widgets.dart';
 import 'nav_items.dart';
 import 'nav_presentation.dart';
@@ -37,6 +39,8 @@ class MoreScreen extends ConsumerWidget {
         ? const <NavItem>[]
         : buildMenuItems(membership).where((item) => !item.isTab).toList();
 
+    final profileLine = _profileSubtitle(l10n, membership);
+
     const side = 18.0;
 
     return Scaffold(
@@ -62,14 +66,10 @@ class MoreScreen extends ConsumerWidget {
                     size: 48,
                   ),
                   title: me.user.name,
-                  // Breaks at the @ and the dots, never halfway a word.
-                  subtitle:
-                      me.user.email?.replaceAllMapped(
-                        RegExp('[@.]'),
-                        (m) => '\u200B${m[0]}',
-                      ) ??
-                      l10n.navProfile,
-                  semanticsLabel: '${l10n.navProfile}, ${me.user.name}',
+                  // Wat je hier vaker zoekt dan je naam; je e-mailadres
+                  // staat in Profiel.
+                  subtitle: profileLine,
+                  semanticsLabel: '${me.user.name}, $profileLine',
                   onTap: () => context.push(AppRoutes.profile),
                 ),
               ],
@@ -139,6 +139,22 @@ class MoreScreen extends ConsumerWidget {
   }
 }
 
+/// De regel onder je naam: Profiel, plus vakantie en blessure als die voor
+/// jou aanstaan (blessure alleen met een speler in dit team).
+String _profileSubtitle(AppLocalizations l10n, TeamMembership? membership) {
+  final vacation = membership?.hasFeature('vacations') ?? false;
+  final injury =
+      membership != null &&
+      membership.hasFeature('injuries') &&
+      (membership.playerName != null || membership.role == TeamRole.player);
+  return switch ((vacation, injury)) {
+    (true, true) => l10n.moreProfileVacationInjury,
+    (true, false) => l10n.moreProfileVacation,
+    (false, true) => l10n.moreProfileInjury,
+    (false, false) => l10n.navProfile,
+  };
+}
+
 /// Een afgerond blok rijen (iOS "inset grouped") met stippellijnen ertussen,
 /// zoals in elke stickergroep.
 class _Group extends StatelessWidget {
@@ -155,7 +171,7 @@ class _Group extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const StickerDivider(indent: 16, endIndent: 16),
+            if (i > 0) const StickerDivider(),
             children[i],
           ],
         ],
@@ -222,11 +238,7 @@ class _Row extends StatelessWidget {
                     ],
                   ),
                 ),
-                PhosphorIcon(
-                  PhosphorIconsBold.caretRight,
-                  size: 16,
-                  color: tokens.muted,
-                ),
+                const StickerChevron(),
               ],
             ),
           ),

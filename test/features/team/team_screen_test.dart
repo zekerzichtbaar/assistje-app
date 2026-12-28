@@ -161,7 +161,7 @@ void main() {
 
     expect(currentTitle(tester), 'Team');
     expect(find.byKey(const ValueKey('roster-error')), findsOneWidget);
-    expect(find.text('Selectie laden mislukt'), findsOneWidget);
+    expect(find.text('Team laden mislukt'), findsOneWidget);
 
     http.on(_roster, 200, RosterFixtures.roster());
     await tester.tap(find.byKey(const ValueKey('roster-retry')));

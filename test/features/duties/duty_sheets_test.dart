@@ -84,7 +84,7 @@ BoxDecoration _face(WidgetTester tester, Finder button) =>
 void main() {
   group('dienst-sheets (licht)', () {
     testWidgets('plannen (personen): Daan boven de sheet, labels in smalle '
-        'hoofdletters, stippellijn tussen de delen, Opslaan 52', (
+        'hoofdletters, stippellijn tussen de delen, Toewijzen 52', (
       tester,
     ) async {
       await _open(tester);
@@ -119,10 +119,18 @@ void main() {
         findsOneWidget,
       );
 
-      // De hoofdactie in de clubkleur, 52 hoog.
+      // De hoofdactie in de clubkleur, 52 hoog. Hij herhaalt het werkwoord
+      // uit de titel ("Beurt toewijzen").
       expect(
         tester.getSize(_key('duty-plan-form-save')).height,
         greaterThanOrEqualTo(52),
+      );
+      expect(
+        find.descendant(
+          of: _key('duty-plan-form-save'),
+          matching: find.text('Toewijzen'),
+        ),
+        findsOneWidget,
       );
     });
 
@@ -216,7 +224,7 @@ void main() {
           'message': 'Er ging iets mis op de server.',
         }),
       );
-      await _tap(tester, _key('duties-assignment-120-edit'));
+      await _tap(tester, _key('duties-assignment-120'));
       await _tap(tester, _key('duty-edit-form-save'));
 
       final error = _key('duty-edit-form-error');
@@ -227,6 +235,30 @@ void main() {
       expect(
         find.descendant(
           of: error,
+          matching: find.text('Er ging iets mis op de server.'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('verwijderen mislukt: het venster blijft open met de '
+        'melding', (tester) async {
+      await _open(
+        tester,
+        setup: (http) => http.on(
+          'DELETE /teams/3/duties/assignments/120',
+          500,
+          {'message': 'Er ging iets mis op de server.'},
+        ),
+      );
+      await _tap(tester, _key('duties-assignment-120'));
+      await _tap(tester, _key('duty-edit-form-delete'));
+      await _tap(tester, _key('duties-confirm-ok'));
+
+      expect(find.text('Beurt bewerken'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _key('duty-edit-form-error'),
           matching: find.text('Er ging iets mis op de server.'),
         ),
         findsOneWidget,
@@ -260,16 +292,35 @@ void main() {
     testWidgets('wijzigen: Daan alleen bij een persoonsdienst; een gekozen '
         'datum in 600 met een inkt-icoon', (tester) async {
       await _open(tester);
-      await _tap(tester, _key('duties-assignment-120-edit'));
+      await _tap(tester, _key('duties-assignment-120'));
       expect(_key('duty-sheet-daan'), findsOneWidget);
       expect(
         tester.getSize(_key('duty-edit-form-save')).height,
         greaterThanOrEqualTo(52),
       );
+      // Iets bestaands: "Opslaan".
+      expect(
+        find.descendant(
+          of: _key('duty-edit-form-save'),
+          matching: find.text('Opslaan'),
+        ),
+        findsOneWidget,
+      );
+      // Verwijderen wit met rode letters onderaan het venster (scherm 10).
+      final delete = _key('duty-edit-form-delete');
+      expect(tester.widget(delete), isA<DangerButton>());
+      expect(
+        find.descendant(of: delete, matching: find.text('Verwijderen')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(delete).top,
+        greaterThan(tester.getRect(_key('duty-edit-form-save')).bottom),
+      );
       await closeSheet(tester);
 
       await _toGroups(tester);
-      await _tap(tester, _key('duties-assignment-130-edit'));
+      await _tap(tester, _key('duties-assignment-130'));
       expect(find.text('Beurt bewerken'), findsOneWidget);
       expect(_key('duty-sheet-daan'), findsNothing);
 
@@ -297,7 +348,7 @@ void main() {
           tester,
           setup: (http) => http.routes[_index] = (_) => FakeResponse(200, json),
         );
-        await _tap(tester, _key('duties-assignment-130-edit'));
+        await _tap(tester, _key('duties-assignment-130'));
       }
 
       await open('20:00', '18:00');
@@ -311,7 +362,7 @@ void main() {
     });
 
     testWidgets('groep: leden als witte kaart, label in smalle hoofdletters, '
-        'Opslaan 52, geen Daan boven de sheet', (tester) async {
+        'Toevoegen 52, geen Daan boven de sheet', (tester) async {
       await _open(tester);
       await _toGroups(tester);
       await _tap(tester, _key('duties-group-add'));
@@ -334,6 +385,14 @@ void main() {
       expect(
         tester.getSize(_key('duty-group-form-save')).height,
         greaterThanOrEqualTo(52),
+      );
+      // Een nieuwe groep: "Toevoegen", niet "Opslaan".
+      expect(
+        find.descendant(
+          of: _key('duty-group-form-save'),
+          matching: find.text('Toevoegen'),
+        ),
+        findsOneWidget,
       );
     });
 

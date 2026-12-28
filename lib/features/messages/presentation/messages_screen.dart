@@ -221,11 +221,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
         icon: PhosphorIconsDuotone.megaphoneSimple,
         title: l10n.messagesNotFoundTitle,
         description: l10n.messagesNotFoundBody,
-        action: PrimaryButton(
-          key: const ValueKey('messages-retry'),
-          label: l10n.retry,
-          onPressed: () => _refresh(teamId),
-        ),
+        // Staat uit: nog eens laden helpt niet, dus geen "Opnieuw proberen".
       ),
       _ => EmptyState(
         key: const ValueKey('messages-error'),
@@ -264,11 +260,13 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
             ),
             SettingsDaan(
               key: const ValueKey('messages-compose-daan'),
+              title: l10n.messagesComposeIntroTitle,
               text: l10n.messagesComposeIntro,
             ),
             const SizedBox(height: 14),
             SettingsSaveButton(
               key: const ValueKey('messages-compose'),
+              icon: const Icon(PhosphorIconsBold.plus, size: 16),
               label: l10n.messagesComposeOpen,
               onPressed: () => _compose(teamId, overview),
             ),

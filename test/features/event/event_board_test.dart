@@ -506,9 +506,22 @@ void main() {
       _expectLift(lift.boxShadow, StickerLift.dot.depth);
       // Twee rijen, waarvan één de jouwe: geen stippellijn ertussen.
       expect(_in(group, find.byType(StickerDivider)), findsNothing);
+      // Je naam plus het label "Jij" (R11), alleen in jouw rij.
+      final you = _in(group, find.byType(YouTag));
+      expect(you, findsOneWidget);
+      expect(
+        find.ancestor(of: you, matching: _key('event-player-own')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getCenter(you).dx,
+        greaterThan(
+          tester.getTopRight(_in(group, find.text('Piet Bakker'))).dx,
+        ),
+      );
       // De namen staan recht onder elkaar.
       expect(
-        tester.getTopLeft(_in(group, find.text('Jij'))).dx,
+        tester.getTopLeft(_in(group, find.text('Piet Bakker'))).dx,
         moreOrLessEquals(
           tester.getTopLeft(_in(group, find.text('Joris Smit'))).dx,
         ),

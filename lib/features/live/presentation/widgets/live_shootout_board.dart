@@ -159,7 +159,9 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
       onPressed: busy ? null : () => _kick(side, scored),
     );
 
-    Widget panel(String side, String name, {Widget? extra}) => Padding(
+    // Eerst de nemer, dan raak of mis: een tik op Raak of Mis legt het schot
+    // meteen vast, dus wie schiet staat erboven.
+    Widget panel(String side, String name, {Widget? shooter}) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: LivePanel(
         key: ValueKey('live-kick-panel-$side'),
@@ -167,6 +169,7 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SettingsFieldLabel(name),
+            if (shooter != null) ...[shooter, const SizedBox(height: 12)],
             Row(
               children: [
                 Expanded(child: kick(side, scored: true)),
@@ -174,7 +177,6 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
                 Expanded(child: kick(side, scored: false)),
               ],
             ),
-            if (extra != null) ...[const SizedBox(height: 12), extra],
           ],
         ),
       ),
@@ -217,7 +219,7 @@ class _LiveShootoutBoardState extends State<LiveShootoutBoard> {
             panel(
               'us',
               ourName,
-              extra: players.isEmpty
+              shooter: players.isEmpty
                   ? null
                   : LivePickerSticker(
                       key: const ValueKey('live-shooter'),

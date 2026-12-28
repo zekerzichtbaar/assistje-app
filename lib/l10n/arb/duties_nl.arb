@@ -5,6 +5,7 @@
   "dutiesForbidden": "De diensten worden door de trainer beheerd.",
   "dutiesNotFoundTitle": "Nog geen diensten",
   "dutiesNotFound": "Dit team heeft nog geen diensttypes. Maak ze aan bij de instellingen.",
+  "dutiesToSettings": "Naar Instellingen",
   "dutiesActionFailed": "Dat lukte niet",
   "dutiesSaved": "Opgeslagen",
   "dutiesDeleted": "Verwijderd",
@@ -12,7 +13,6 @@
   "dutiesSave": "Opslaan",
   "dutiesCancel": "Annuleren",
   "dutiesDelete": "Verwijderen",
-  "dutiesEdit": "Wijzigen",
   "dutiesDone": "gedaan",
   "@dutiesDone": {
     "description": "Achter een afgevinkte beurt"
@@ -28,6 +28,7 @@
   "dutiesGroupMoveDown": "Omlaag",
   "dutiesGroupFormTitleNew": "Nieuwe groep",
   "dutiesGroupFormTitleEdit": "Groep bewerken",
+  "dutiesGroupFormSubmitNew": "Toevoegen",
   "dutiesGroupFormName": "Naam",
   "dutiesGroupFormNameHint": "Groep 1",
   "dutiesGroupFormNameRequired": "Geef de groep een naam.",
@@ -85,6 +86,8 @@
   "dutiesAssignmentFormTitleEdit": "Beurt bewerken",
   "dutiesPlanFormTitleMatches": "Wedstrijden inplannen",
   "dutiesPlanFormTitleDates": "Datums inplannen",
+  "dutiesAssignmentFormSubmitNew": "Toewijzen",
+  "dutiesPlanFormSubmitNew": "Inplannen",
   "dutiesFormWho": "Wie",
   "dutiesFormWhoHint": "Kies wie…",
   "dutiesFormWhoSorted": "Gesorteerd op aantal beurten (minste eerst).",

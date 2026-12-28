@@ -134,7 +134,8 @@ Future<RawMultipartAdapter> _openImport(
     size: size,
     textScale: textScale,
   );
-  await _tap(tester, 'agenda-schedule-import');
+  await _tap(tester, 'agenda-new-event');
+  await _tap(tester, 'agenda-add-import');
   expect(byKey('schedule-import-sheet'), findsOneWidget);
   return raw;
 }
@@ -205,7 +206,9 @@ void main() {
 
       expect(inside(_form, find.byType(StickerDivider)), findsWidgets);
       expectCond(tester.widget<Text>(find.text('DATUM')).style);
-      expectCond(tester.widget<Text>(find.text('LOCATIE (OPTIONEEL)')).style);
+      expectCond(tester.widget<Text>(find.text('LOCATIE')).style);
+      // Wat niet hoeft, staat onder één kopje boven de tweede kaart.
+      expect(find.text('MEER (HOEFT NIET)'), findsOneWidget);
 
       await tester.ensureVisible(byKey('schedule-submit'));
       await tester.pumpAndSettle();
@@ -245,11 +248,13 @@ void main() {
         expectInkBorder(face.border);
         expectLift(face.boxShadow, 2);
       }
-      // Start en eind naast elkaar, even hoog; de wisknop is 44.
+      // Een training heeft geen verzameltijd: de eindtijd staat alleen, onder
+      // de starttijd (die hoort bij wat moet). De wisknop is 44.
       final start = tester.getRect(byKey('schedule-start'));
       final end = tester.getRect(byKey('schedule-end'));
-      expect(start.top, end.top);
+      expect(end.top, greaterThan(start.bottom));
       expect(start.height, end.height);
+      expect(byKey('schedule-meet'), findsNothing);
       expect(tester.getSize(byKey('schedule-end-clear')), const Size(44, 44));
       await _tap(tester, 'schedule-end-clear');
       expect(byKey('schedule-end-clear'), findsNothing);
@@ -257,12 +262,14 @@ void main() {
       expect(find.text('OK'), findsNothing);
     });
 
-    testWidgets('wedstrijd: onze ploeg informeert, thuis/uit en soort zijn '
-        'keuzes', (tester) async {
+    testWidgets('wedstrijd: geen vak "Onze ploeg"; eind en verzamelen naast '
+        'elkaar; thuis/uit en soort zijn keuzes', (tester) async {
       await _open(tester, event: 512);
-      final team = _box(tester, 'schedule-team-name');
-      expectInkBorder(team.border);
-      expect(team.boxShadow, isNull);
+      expect(byKey('schedule-team-name'), findsNothing);
+      final end = tester.getRect(byKey('schedule-end'));
+      final meet = tester.getRect(byKey('schedule-meet'));
+      expect(end.top, meet.top);
+      expect(end.height, meet.height);
       _expectChoice(tester, 'schedule-home-true', selected: true);
       _expectChoice(tester, 'schedule-home-false', selected: false);
       _expectChoice(tester, 'schedule-competition-league', selected: true);
@@ -433,6 +440,17 @@ void main() {
             ?.fontFamily,
         'ArchivoBlack',
       );
+      // Het bestand: dicht achter een kopregel van minstens 44 hoog.
+      expect(find.text('BESTAND'), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('Ik heb een bestand')).style?.fontFamily,
+        'ArchivoBlack',
+      );
+      expect(
+        tester.getSize(byKey('schedule-import-file-toggle')).height,
+        greaterThanOrEqualTo(44),
+      );
+      await _tap(tester, 'schedule-import-file-toggle');
       expectCond(tester.widget<Text>(find.text('BESTAND')).style);
       expect(_tilts(tester, _sheet), 0);
       expectNoForbiddenColors(tester, _sheet);
@@ -500,6 +518,7 @@ void main() {
       tester,
     ) async {
       final raw = await _openImport(tester);
+      await _tap(tester, 'schedule-import-file-toggle');
       await _tap(tester, 'schedule-import-pick');
       final file = _box(tester, 'schedule-import-file-panel');
       expectInkBorder(file.border);
@@ -526,8 +545,8 @@ void main() {
         tester.getTopLeft(byKey('schedule-type-activity')).dy,
       );
       expect(
-        tester.getTopLeft(byKey('schedule-start')).dy,
         tester.getTopLeft(byKey('schedule-end')).dy,
+        tester.getTopLeft(byKey('schedule-meet')).dy,
       );
       await walkScreen(
         tester,
@@ -553,10 +572,12 @@ void main() {
           );
           if (event == null) await _tap(tester, 'schedule-recurring');
           // Te krap voor naast elkaar: onder elkaar.
-          expect(
-            tester.getTopLeft(byKey('schedule-end')).dy,
-            greaterThan(tester.getBottomLeft(byKey('schedule-start')).dy),
-          );
+          if (event == 512) {
+            expect(
+              tester.getTopLeft(byKey('schedule-meet')).dy,
+              greaterThan(tester.getBottomLeft(byKey('schedule-end')).dy),
+            );
+          }
           tester.state<ScrollableState>(_list).position.jumpTo(0);
           await tester.pumpAndSettle();
           await walkScreen(
@@ -576,6 +597,7 @@ void main() {
           size: const Size(320, 568),
           textScale: scale,
         );
+        await _tap(tester, 'schedule-import-file-toggle');
         await _tap(tester, 'schedule-import-pick');
         await _tap(tester, 'schedule-import-dry-run');
         expect(tester.takeException(), isNull);

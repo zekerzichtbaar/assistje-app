@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tik je naam aan'), findsOneWidget);
 
-    // "Ben jij …?" terug = de lijst.
+    // "… klopt dat?" terug = de lijst.
     await _tap(tester, find.byKey(const ValueKey('join-player-12')));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

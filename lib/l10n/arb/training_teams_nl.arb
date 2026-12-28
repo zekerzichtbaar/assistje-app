@@ -32,10 +32,9 @@
   "trainingTeamsBench": "Niet ingedeeld",
   "trainingTeamsBenchEmpty": "Iedereen staat in een ploeg.",
   "trainingTeamsBenchTarget": "Tik hier om deze speler uit zijn ploeg te halen.",
-  "trainingTeamsRedraw": "Opnieuw",
-  "trainingTeamsSetup": "Instellen",
-  "trainingTeamsCopy": "Kopiëren",
-  "trainingTeamsCopied": "Indeling gekopieerd",
+  "trainingTeamsRedraw": "Opnieuw indelen",
+  "trainingTeamsShare": "Delen",
+  "trainingTeamsShareFailed": "Delen mislukt",
   "trainingTeamsCopyHeader": "Teams voor {event}",
   "@trainingTeamsCopyHeader": {
     "placeholders": {
@@ -44,11 +43,13 @@
       }
     }
   },
-  "trainingTeamsClear": "Wissen",
+  "trainingTeamsClear": "Indeling wissen",
   "trainingTeamsClearConfirm": "Indeling wissen?",
   "trainingTeamsClearBody": "De ploegen worden leeg. Punten die al gegeven zijn blijven staan.",
   "trainingTeamsRedrawConfirm": "Opnieuw indelen?",
   "trainingTeamsRedrawBody": "Er staat al een uitslag. Die vervalt, met de punten van de partij.",
+  "trainingTeamsRedrawBodySwapped": "Je hebt na het indelen met de hand geruild. Een nieuwe indeling gooit die wissels weg.",
+  "trainingTeamsRedrawBodyBoth": "Je hebt na het indelen met de hand geruild, en er staat al een uitslag. Een nieuwe indeling gooit de wissels weg en de uitslag vervalt, met de punten van de partij.",
   "trainingTeamsSwapAfterResult": "Heb je na de uitslag nog geruild? Tik de uitslag dan opnieuw aan.",
   "trainingTeamsCancel": "Annuleren",
   "trainingTeamsDrawn": "Teams ingedeeld",
@@ -129,6 +130,7 @@
   "trainingTeamsBasis": "Verdelen op",
   "trainingTeamsBasisStrength": "Speelsterkte",
   "trainingTeamsBasisStrengthHint": "Jouw cijfer, en anders hoe vaak iemand wint bij de partijvorm. Levert de meest gelijkwaardige ploegen op.",
+  "trainingTeamsStrengthsRowHint": "Per speler een cijfer van 1 tot 5",
   "trainingTeamsBasisPoints": "Klassement",
   "trainingTeamsBasisPointsHint": "De koploper komt tegenover nummer twee te staan, elke week opnieuw, dan trekt de stand naar elkaar toe. Punten krijg je ook voor aanwezigheid, dus dit verdeelt deels op trouw komen.",
   "trainingTeamsBasisRandom": "Willekeurig",
@@ -137,6 +139,7 @@
   "trainingTeamsStrengthsTitle": "Sterktes",
   "trainingTeamsStrengthsHintPoints": "Dit zie jij, en wie trainingspunten mag geven. Laat je een speler leeg, dan rekent de indeling met de resultaten van de afgelopen trainingen. Dat cijfer staat grijs onder de naam.",
   "trainingTeamsStrengthsHint": "Dit zie jij, en wie trainingspunten mag geven. Zonder cijfer telt een speler als gemiddeld; de indeling let dan verder op keepers, linies en wie vorige week met wie speelde.",
+  "trainingTeamsStrengthsHintTitle": "Hoe sterk is iedereen?",
   "trainingTeamsDerived": "uit de historie: {value}",
   "@trainingTeamsDerived": {
     "placeholders": {

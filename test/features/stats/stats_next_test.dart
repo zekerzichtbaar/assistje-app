@@ -126,7 +126,17 @@ void main() {
       expect(chips, findsNWidgets(3));
       expect(find.text('2026/2027'), findsOneWidget);
       expect(find.text('Heel seizoen'), findsOneWidget);
-      expect(find.text('Overzicht'), findsOneWidget);
+      // De sorteerknop zegt zichtbaar wat hij doet (en VoiceOver hetzelfde).
+      expect(find.text('Sorteren: Overzicht'), findsOneWidget);
+      expect(find.text('Overzicht'), findsNothing);
+      expect(
+        find.descendant(
+          of: _key('stats-sort-picker'),
+          matching: find.text('Sorteren: Overzicht'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Sorteren: Overzicht'), findsOneWidget);
 
       final chip = chips.first;
       final box =
@@ -190,13 +200,13 @@ void main() {
         closeTo(math.sin(-3 * math.pi / 180), 1e-6),
       );
 
-      // Avatar 46 met inkrand, initialen op lila/ijs (om en om).
+      // Avatar 46 met inkrand, initialen op wit, net als overal (R9).
       final avatar = tester.widget<AppAvatar>(_key('stats-avatar-14'));
       expect(avatar.size, 46);
-      expect(avatar.background, AssistjeDesign.lilac);
+      expect(avatar.background, isNull);
       expect(
         tester.widget<AppAvatar>(_key('stats-avatar-22')).background,
-        AssistjeDesign.ice,
+        isNull,
       );
       expect(avatar.shirtNumber, 7);
     });

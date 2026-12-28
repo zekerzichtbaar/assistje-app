@@ -143,21 +143,19 @@ void main() {
         .text;
     expect(daan(), contains('Kies een datum'));
     expect(daan(), contains('tegen wie jullie spelen'));
+    // De tegenstander staat bovenaan, dus daar begint het.
     expect(
-      find.byKey(const ValueKey('schedule-date')).hitTestable(),
+      find.byKey(const ValueKey('schedule-opponent')).hitTestable(),
       findsOneWidget,
     );
 
-    await _tap(tester, 'schedule-date');
-    await tester.tap(find.text('15'));
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    await _tap(tester, 'schedule-start');
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('schedule-opponent')),
+      'SV Merel 2',
+    );
     await _tap(tester, 'schedule-submit');
     expect(
-      find.byKey(const ValueKey('schedule-opponent')).hitTestable(),
+      find.byKey(const ValueKey('schedule-date')).hitTestable(),
       findsOneWidget,
     );
     expect(http.requestsTo(_create), isEmpty);
@@ -169,7 +167,23 @@ void main() {
     await _tap(tester, 'schedule-type-match');
     expect(find.byKey(const ValueKey('schedule-opponent')), findsOneWidget);
     expect(find.byKey(const ValueKey('schedule-meet')), findsOneWidget);
-    expect(find.text('Valleivogels 3'), findsOneWidget);
+    // Geen vak "Onze ploeg"; wat moet staat boven wat mag.
+    expect(find.text('Valleivogels 3'), findsNothing);
+    double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    expect(top('schedule-opponent'), lessThan(top('schedule-home-true')));
+    expect(top('schedule-home-true'), lessThan(top('schedule-date')));
+    expect(top('schedule-date'), lessThan(top('schedule-start')));
+    expect(top('schedule-start'), lessThan(top('schedule-end')));
+    expect(top('schedule-end'), lessThan(top('schedule-venue')));
+    expect(top('schedule-venue'), lessThan(top('schedule-competition-cup')));
+    expect(top('schedule-competition-cup'), lessThan(top('schedule-notes')));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('schedule-more')),
+        matching: find.byKey(const ValueKey('schedule-meet')),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('schedule-competition-cup')), findsOne);
     expect(find.byKey(const ValueKey('schedule-title')), findsNothing);
     expect(find.byKey(const ValueKey('schedule-recurring')), findsNothing);
@@ -182,6 +196,12 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-meet')), findsOneWidget);
     await _tap(tester, 'schedule-type-training');
     expect(find.byKey(const ValueKey('schedule-meet')), findsNothing);
+    // Bij een training komt herhalen vóór titel en opmerking.
+    expect(
+      top('schedule-recur-card'),
+      allOf(greaterThan(top('schedule-start')), lessThan(top('schedule-end'))),
+    );
+    expect(top('schedule-recur-card'), lessThan(top('schedule-title')));
   });
 
   testWidgets('een fout op een veld dat niet in beeld staat zegt het '
@@ -328,6 +348,26 @@ void main() {
     backend.http.on(_options, 200, ScheduleFixtures.options());
     await tester.tap(find.byKey(const ValueKey('schedule-retry')));
     await pumpUntilFound(tester, find.byKey(const ValueKey('schedule-form')));
+  });
+
+  testWidgets('bewerken van iets dat weg is: geen opnieuw proberen', (
+    tester,
+  ) async {
+    final (container, _) = await pumpSignedIn(
+      tester,
+      teams: [ApiFixtures.membership(role: 'trainer')],
+      setup: (http) => http
+        ..on(_options, 200, ScheduleFixtures.options())
+        ..on('GET /teams/3/events/512', 404, {'message': 'Not found.'}),
+    );
+    unawaited(
+      container.read(routerProvider).push('${AppRoutes.schedule}?event=512'),
+    );
+    await pumpUntilFound(tester, find.byKey(const ValueKey('schedule-error')));
+
+    expect(find.text('Niet meer te vinden'), findsOneWidget);
+    expect(find.text('Formulier laden mislukt'), findsNothing);
+    expect(find.byKey(const ValueKey('schedule-retry')), findsNothing);
   });
 
   testWidgets('leaving a filled-in form asks first, whichever way you leave', (

@@ -95,8 +95,31 @@ Dezelfde gegevens als de Play-tabel *Data safety*. In Apple-termen: alles
 | ID's | Apparaat-ID (pushtoken) |
 | Overige gegevens | Geboortedatum (optioneel), rugnummer, positie |
 
+**Niet gekoppeld aan de gebruiker** (doel *Analyse*, niet om te volgen):
+
+| Apple-categorie | Type |
+| --- | --- |
+| Gebruiksgegevens | Productinteractie (welke stappen van aanmelden en meedoen een bezoek bereikt; eigen server, zonder account of toestel-id) |
+
+Invullen in App Store Connect › App Privacy (afhaak-telling, besluit 28-12-2026:
+opgeven, niet weglaten):
+
+- *Verzamelt u gegevens?* Ja (ongewijzigd).
+- Gegevenstype erbij: **Gebruiksgegevens → Productinteractie** (*Usage Data →
+  Product Interaction*).
+- Doel: alleen **Analyse** (*Analytics*). Niet: app-functionaliteit,
+  advertenties of personalisatie.
+- *Gekoppeld aan de identiteit van de gebruiker?* **Nee** (*Data Not Linked to
+  You*).
+- *Gebruikt om te volgen?* **Nee**. Geen ATT-vraag nodig.
+- Diagnostiek en andere gebruiksgegevens: ongewijzigd niet verzameld.
+
+De uitzondering "optionele openbaarmaking" geldt niet: de telling gebeurt
+automatisch en staat niet in beeld. Op de productpagina komt er een blok
+*"Gegevens die niet aan jou zijn gekoppeld: Gebruiksgegevens"* bij.
+
 **Niet verzameld:** locatie, financiële info, browse- of zoekgeschiedenis,
-diagnostiek, gebruiksgegevens en analytics.
+diagnostiek, en analytics-SDK's van derden.
 
 Dezelfde typen staan in het privacy-manifest van de app,
 `ios/Runner/PrivacyInfo.xcprivacy` (geen tracking, geen tracking-domeinen;

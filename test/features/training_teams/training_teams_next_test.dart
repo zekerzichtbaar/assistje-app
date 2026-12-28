@@ -77,17 +77,17 @@ void main() {
     );
 
     final board = find.byKey(const ValueKey('training-board'));
-    expect(_glyph(board, GlyphName.shuffle, size: 24), findsOneWidget);
+    expect(_glyph(board, GlyphName.shuffle, size: 20), findsOneWidget);
     expect(
       _glyph(
         find.byKey(const ValueKey('training-result')),
         GlyphName.trophy,
-        size: 18,
+        size: 20,
       ),
       findsOneWidget,
     );
     final scoring = find.byKey(const ValueKey('training-scoring'));
-    expect(_glyph(scoring, GlyphName.chart, size: 18), findsOneWidget);
+    expect(_glyph(scoring, GlyphName.chart, size: 20), findsOneWidget);
     expect(
       _glyph(
         find.byKey(const ValueKey('training-draw-points')),
@@ -98,10 +98,8 @@ void main() {
     );
 
     for (final key in [
+      'training-share',
       'training-redraw',
-      'training-open-strengths',
-      'training-open-setup',
-      'training-copy',
       'training-draw-points',
     ]) {
       expect(_sticker(key), findsOneWidget, reason: key);
@@ -110,6 +108,7 @@ void main() {
     expect(_sticker('training-won-a'), findsNothing);
 
     await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    await _tap(tester, find.byKey(const ValueKey('training-setup-draw')));
     await _tap(tester, find.byKey(const ValueKey('training-teams-confirm-ok')));
     expect(http.requestsTo('POST $_base/draw'), hasLength(1));
     await tester.pump(const Duration(seconds: 5));
@@ -117,6 +116,72 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('training-draw-points')));
     expect(http.requestsTo('POST $_base/draw-points'), hasLength(1));
+  });
+
+  testWidgets('R10: kopjes boven de kaart, alles in de kaart op 16', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      setup: (http) => http.on(_index, 200, TrainingTeamsFixtures.screen()),
+    );
+
+    for (final (key, title) in [
+      ('training-board', 'INDELING'),
+      ('training-result', 'UITSLAG'),
+      ('training-scoring', 'PUNTEN'),
+    ]) {
+      final block = find.byKey(ValueKey(key));
+      final label = find.descendant(
+        of: block,
+        matching: find.byType(SectionLabel),
+      );
+      expect(label, findsOneWidget, reason: key);
+      expect(
+        find.descendant(of: label, matching: find.text(title)),
+        findsOneWidget,
+        reason: key,
+      );
+      // Het kopje staat niet in de witte kaart, maar erboven.
+      final card = find.descendant(of: block, matching: find.byType(AppCard));
+      expect(
+        find.descendant(of: card, matching: find.text(title)),
+        findsNothing,
+        reason: key,
+      );
+      expect(
+        tester.getRect(label).bottom,
+        lessThanOrEqualTo(tester.getRect(card).top),
+        reason: key,
+      );
+    }
+
+    // "Vastgelegd" gaat mee naar boven, rechts van het kopje.
+    final resultLabel = find.descendant(
+      of: find.byKey(const ValueKey('training-result')),
+      matching: find.byType(SectionLabel),
+    );
+    expect(
+      find.descendant(
+        of: resultLabel,
+        matching: find.byKey(const ValueKey('training-result-saved')),
+      ),
+      findsOneWidget,
+    );
+
+    // Eén linkerkant: uitleg, teamvakken, bankkopje en losse spelers op 16.
+    final card = tester.getRect(
+      find.descendant(
+        of: find.byKey(const ValueKey('training-board')),
+        matching: find.byType(AppCard),
+      ),
+    );
+    double left(Finder f) => tester.getTopLeft(f).dx - card.left;
+    expect(left(find.byKey(const ValueKey('training-pick-hint'))), 16);
+    expect(left(find.byKey(const ValueKey('training-side-a'))), 16);
+    expect(left(find.text('NIET INGEDEELD')), 16);
+    expect(left(find.byKey(const ValueKey('training-player-52'))), 16);
+    expect(left(find.byKey(const ValueKey('training-share'))), 16);
   });
 
   testWidgets('geen indeling: Daan zegt het en indelen via de sheet', (

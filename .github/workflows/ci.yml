@@ -173,9 +173,10 @@ jobs:
     timeout-minutes: 15
     env:
       VOGELS3_TOKEN: ${{ secrets.VOGELS3_TOKEN }}
-      # Volgorde: handmatige input → repo-variabele → feat/mobile-api.
-      # Na de merge in vogels3: zet de repo-variabele VOGELS3_REF op prod-deploy.
-      VOGELS3_REF: ${{ inputs.vogels3_ref || vars.VOGELS3_REF || 'feat/mobile-api' }}
+      # Volgorde: handmatige input → repo-variabele VOGELS3_REF → prod-deploy
+      # (wat live staat). Een andere branch testen: vul vogels3_ref in bij een
+      # handmatige run. Zonder secret VOGELS3_TOKEN wordt de check overgeslagen.
+      VOGELS3_REF: ${{ inputs.vogels3_ref || vars.VOGELS3_REF || 'prod-deploy' }}
     steps:
       - name: Overslaan zonder VOGELS3_TOKEN
         if: env.VOGELS3_TOKEN == ''

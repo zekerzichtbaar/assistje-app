@@ -21,9 +21,9 @@ import 'widgets/profile_ui.dart';
 import 'widgets/settings_group.dart';
 import 'widgets/shirt_number_picker.dart';
 
-/// De Mij-tab (`Pages/Profile/Edit` in de PWA, tab "Profiel"): je account
-/// (foto, e-mail, naam, geboortedatum), blessure, vakanties en vaste
-/// afwezigheid (alleen lezen), weergave, pushvoorkeuren, je spelersprofiel
+/// De Mij-tab (`Pages/Profile/Edit` in de PWA, tab "Profiel"): bovenaan
+/// blessure, vakanties en vaste afwezigheid, dan je account (foto, e-mail,
+/// naam, geboortedatum), weergave, pushvoorkeuren, je spelersprofiel
 /// in dit team, het team, je teams (verlaten), uitloggen en je account verwijderen.
 ///
 /// Team, weergave, meldingen en uitloggen staan er ook als het profiel niet
@@ -181,8 +181,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  /// De Mij-tab (`Pages/Profile/Edit.tsx`): groepen met
-  /// een label boven de kaart, in de volgorde van het web. Zonder geladen
+  /// De Mij-tab (`Pages/Profile/Edit.tsx`): groepen met een label boven de
+  /// kaart; anders dan het web staat Afwezig vóór je gegevens. Zonder geladen
   /// profiel blijven meldingen, weergave, teams en uitloggen staan.
   List<Widget> _groups(
     int? teamId,
@@ -205,12 +205,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           standing != null &&
           standing.choices.isNotEmpty &&
           membership.hasFeature('standing_absences');
+      // Afwezig bovenaan: vakantie en blessure zoek je vaker dan je naam.
       top = [
-        NextAccountGroup(
-          teamId: teamId,
-          account: profile.user,
-          emailFocus: _emailFocus,
-        ),
         if (showInjury || showVacation || showStanding)
           NextAbsenceGroup(
             teamId: teamId,
@@ -220,6 +216,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             showStanding: showStanding,
             onInjuryChanged: (value) => _setInjured(teamId, injured: value),
           ),
+        NextAccountGroup(
+          teamId: teamId,
+          account: profile.user,
+          emailFocus: _emailFocus,
+        ),
         const NextNotificationsGroup(),
         const NextThemeGroup(),
         if (!membership.isSpectator || player != null)

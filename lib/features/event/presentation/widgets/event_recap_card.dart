@@ -102,7 +102,7 @@ class _EventRecapSectionState extends ConsumerState<EventRecapSection> {
               label: l10n.recapShare,
               size: AppButtonSize.sm,
               loading: _sharing,
-              icon: const Icon(PhosphorIconsBold.shareFat, size: 15),
+              icon: const Icon(PhosphorIconsBold.shareNetwork, size: 15),
               onPressed: _sharing ? null : _share,
             ),
           ),

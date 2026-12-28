@@ -25,6 +25,12 @@
   "@navProfile": {
     "description": "Je eigen profiel (bovenaan de Meer-tab)"
   },
+  "moreProfileVacationInjury": "Profiel, vakantie en blessure",
+  "@moreProfileVacationInjury": {
+    "description": "Meer: regel onder je naam als vakantie en blessure voor jou aanstaan (vervangt je e-mailadres)"
+  },
+  "moreProfileVacation": "Profiel en vakantie",
+  "moreProfileInjury": "Profiel en blessure",
   "navMore": "Meer",
   "@navMore": {
     "description": "Laatste tab: profiel, teamwissel en alle overige schermen (iOS-patroon \"Meer\")"
@@ -51,6 +57,15 @@
   "shellBack": "Terug",
   "shellActions": "Acties",
   "shellHome": "Naar de agenda",
+  "shellTeamPill": "{team}, wissel van team",
+  "@shellTeamPill": {
+    "description": "Toegankelijkheidslabel van de teamknop linksboven (bij meer dan één team); team = volledige teamnaam",
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
   "shellTabBar": "Hoofdmenu",
   "shellNotificationsUnread": "{count, plural, =0{Meldingen} =1{Meldingen, 1 ongelezen} other{Meldingen, {count} ongelezen}}",
   "@shellNotificationsUnread": {

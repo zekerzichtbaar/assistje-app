@@ -141,11 +141,16 @@ class SettingsSaveButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.loading = false,
+    this.icon,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
+
+  /// Bijvoorbeeld het plusje: toevoegen als hoofdtaak van het scherm is een
+  /// brede groene knop met plus en woord.
+  final Widget? icon;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -154,6 +159,7 @@ class SettingsSaveButton extends StatelessWidget {
       label: label,
       expand: true,
       loading: loading,
+      icon: icon,
       onPressed: onPressed,
     ),
   );

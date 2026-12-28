@@ -26,6 +26,7 @@ import '../../onboarding/presentation/widgets/intro_notifications.dart';
 import '../../report/application/report_controller.dart';
 import '../../report/presentation/widgets/flag_duty_sheet.dart';
 import '../../report/presentation/widgets/report_ui.dart';
+import '../../report/presentation/widgets/score_sheet.dart';
 import '../../savings/data/models/savings_models.dart';
 import '../../savings/data/savings_repository.dart';
 import '../../savings/presentation/savings_form_screen.dart';
@@ -166,6 +167,40 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     } finally {
       subscription.close();
       _flagBusy = false;
+    }
+  }
+
+  bool _scoreBusy = false;
+
+  /// "Uitslag": meteen het venster "Stand aanpassen", zonder het verslag
+  /// ertussen. Het verslag levert de stand en het scoremodel.
+  Future<void> _editScore(int teamId) async {
+    if (_scoreBusy) return;
+    _scoreBusy = true;
+    unawaited(Haptics.light());
+    final provider = reportControllerProvider(_key(teamId));
+    // Houdt de provider (autoDispose) vast zolang het venster openstaat.
+    final subscription = ref.listenManual(provider, (_, _) {});
+    try {
+      final report = await ref.read(provider.future);
+      if (!mounted) return;
+      final controller = ref.read(provider.notifier);
+      final saved = await showScoreSheet(
+        context,
+        report: report,
+        onSaveScore: controller.saveScore,
+        onSaveSets: controller.saveSets,
+      );
+      if ((saved ?? false) && mounted) {
+        showReportSuccess(context, AppLocalizations.of(context).reportSaved);
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        _toastError(AppLocalizations.of(context).eventScoreLoadError, error);
+      }
+    } finally {
+      subscription.close();
+      _scoreBusy = false;
     }
   }
 
@@ -503,6 +538,19 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           )
         : null;
 
+    // Je antwoord en de knoppen. Bij een wedstrijd een eigen kaart direct
+    // onder het veld (daarvoor open je dit scherm); anders onderaan de
+    // infokaart.
+    final answer = <Widget>[
+      if (event.canRsvp && !event.isCancelled)
+        EventRsvpSection(
+          event: event,
+          onRsvp: (option) => _rsvp(membership, option),
+        ),
+      if (actions.isNotEmpty)
+        EventActionsRow(actions: actions, onScore: () => _editScore(teamId)),
+    ];
+
     final children = <Widget>[
       if (hero)
         EventMatchHero(
@@ -517,6 +565,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           // Na afloop wordt de eindstand Daans nabeschouwing.
           recap: recap == null ? null : EventRecapSection(recap: recap),
         ),
+      if (hero && answer.isNotEmpty) EventAnswerCard(children: answer),
       // Met een winnaar staat de speler van de wedstrijd in de nabeschouwing.
       if (event.isMatch &&
           membership.hasFeature('motm') &&
@@ -535,14 +584,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         onRoute: (venue) => unawaited(
           ref.read(externalUrlLauncherProvider).open(b4MapsUrl(venue)),
         ),
-        children: [
-          if (event.canRsvp && !event.isCancelled)
-            EventRsvpSection(
-              event: event,
-              onRsvp: (option) => _rsvp(membership, option),
-            ),
-          if (actions.isNotEmpty) EventActionsRow(actions: actions),
-        ],
+        children: hero ? const [] : answer,
       ),
       // Daan legt de afgelasting uit (regel 6).
       if (event.isCancelled)
@@ -603,8 +645,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           flag: event.flag,
           canAssign: isTrainer,
           onAssign: (row, key) => _controller(teamId).assignDuty(row, key),
-          // Niet alleen de trainer: wie de wedstrijd bijhoudt ook.
-          onFlag: membership.can('lineup') ? () => _editFlag(teamId) : null,
+          // Niet alleen de trainer: wie de wedstrijd bijhoudt ook. Zelfde
+          // regel als de knop Uitslag, nu die niet meer via het verslag gaat.
+          onFlag: isTrainer || membership.can('lineup')
+              ? () => _editFlag(teamId)
+              : null,
         ),
       if (membership.hasFeature('carpool') &&
           event.isMatch &&

@@ -178,7 +178,10 @@ void main() {
     testWidgets('18 van de kant, 14 tussen de blokken; kaarten plat met '
         'inkrand, alleen knoppen hebben schaduw', (tester) async {
       await _open(tester);
-      // Te weinig deelnemers: Daan zegt het onder het rad.
+      // Leeg rad (na "Wissen"): Daan zegt het onder het rad.
+      await _tap(tester, byKey('wheel-fill-clear'));
+      await tester.drag(_scrollable, const Offset(0, 3000));
+      await tester.pumpAndSettle();
       final card = tester.getRect(byKey('wheel-card'));
       final hint = tester.getRect(byKey('wheel-min-hint'));
       expect(card.left, 18);
@@ -225,13 +228,40 @@ void main() {
       }
     });
 
+    testWidgets('achter een naam hetzelfde label als overal: GAST perzik, '
+        'STAF lila, in hoofdletters', (tester) async {
+      await _open(tester);
+      StickerTag tagOf(String key) => tester.widget<StickerTag>(
+        inside(byKey(key), find.byType(StickerTag)),
+      );
+      await tester.ensureVisible(byKey('wheel-player-u4'));
+      final guest = tagOf('wheel-player-p30');
+      expect(guest.fill, AssistjeDesign.peach);
+      final staff = tagOf('wheel-player-u4');
+      expect(staff.fill, AssistjeDesign.lilac);
+      expect(
+        inside(byKey('wheel-player-p30'), find.text('GAST')),
+        findsOneWidget,
+      );
+      expect(
+        inside(byKey('wheel-player-u4'), find.text('STAF')),
+        findsOneWidget,
+      );
+      // Een gewone speler heeft geen label.
+      expect(
+        inside(byKey('wheel-player-p17'), find.byType(StickerTag)),
+        findsNothing,
+      );
+    });
+
     testWidgets('koppen in cond; preset en spelers in de kaart', (
       tester,
     ) async {
       await _open(tester);
+      // STAF staat er twee keer: de kop en het label achter Coach Ronald.
       for (final text in ['WIE DOET ER MEE?', 'GASTEN', 'STAF']) {
-        await tester.ensureVisible(find.text(text));
-        expectCond(tester.widget<Text>(find.text(text)).style);
+        await tester.ensureVisible(find.text(text).first);
+        expectCond(tester.widget<Text>(find.text(text).first).style);
       }
       final recent = find.text('LAATSTE 10 DRAAIEN');
       await tester.ensureVisible(recent);
@@ -353,6 +383,9 @@ void main() {
       tester,
     ) async {
       await _open(tester);
+      // Het rad begint gevuld: Daan zwijgt tot het te leeg wordt.
+      expect(_daans(), 0);
+      await _tap(tester, byKey('wheel-fill-clear'));
       expect(_daans(), 1);
       expect(tester.widget(byKey('wheel-min-hint')), isA<DaanBubble>());
       await _tap(tester, byKey('wheel-fill-team'));

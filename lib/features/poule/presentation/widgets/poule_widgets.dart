@@ -26,9 +26,9 @@ String pouleDayLabel(AppLocalizations l10n, String? date) {
   return DateFormat('EEEE d MMMM', 'nl').format(parsed);
 }
 
-/// `10 okt, 14:05` (lokale tijd).
-String pouleUpdatedLabel(DateTime fetchedAt) =>
-    DateFormat('d MMM, HH:mm', 'nl').format(fetchedAt.toLocal());
+/// `za 10 okt · 14:05` (lokale tijd; [dateTimeLabel]).
+String pouleUpdatedLabel(DateTime fetchedAt, {DateTime? now}) =>
+    dateTimeLabel(fetchedAt, now: now);
 
 /// Een clublogo uit Sportlink: rond, met initialen als het logo ontbreekt of
 /// faalt. Clubbadges zijn gemaakt voor een witte achtergrond en lopen vaak tot
@@ -166,10 +166,7 @@ class PouleStandingTable extends StatelessWidget {
           ),
           for (final (index, row) in standing.indexed) ...[
             if (index > 0 && !row.isOwn && !standing[index - 1].isOwn)
-              const StickerDivider(
-                indent: _StandingColumns.rowMargin,
-                endIndent: _StandingColumns.rowMargin,
-              ),
+              const StickerDivider(),
             _StandingRow(row: row),
           ],
         ],
@@ -470,10 +467,7 @@ class PouleMatchDayCard extends StatelessWidget {
                 if (index > 0 &&
                     !_isOurs(match) &&
                     !_isOurs(day.matches[index - 1]))
-                  const StickerDivider(
-                    indent: _StandingColumns.rowMargin,
-                    endIndent: _StandingColumns.rowMargin,
-                  ),
+                  const StickerDivider(),
                 _MatchRow(
                   key: ValueKey('$keyPrefix-$index'),
                   match: match,

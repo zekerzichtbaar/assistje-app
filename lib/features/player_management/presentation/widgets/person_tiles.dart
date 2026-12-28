@@ -85,12 +85,14 @@ class PushStatusIcon extends StatelessWidget {
 }
 
 /// De naam met zijn labels. [spoken] is wat VoiceOver voorleest als dat meer
-/// is dan de naam (bij jouw eigen rij zegt alleen de kleur dat jij het bent).
+/// is dan de naam. Bij jouw eigen rij ([self]) staat het label "Jij" vast
+/// naast de naam: de naam kapt af, het label blijft heel.
 Widget _name(
   BuildContext context,
   String name,
   List<Widget> badges, {
   String? spoken,
+  bool self = false,
 }) {
   final t = AssistjeTokens.of(context);
   // De naam van een rij zoals op de borden (700 15); past een label er niet
@@ -101,16 +103,35 @@ Widget _name(
     runSpacing: 4,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text(
-        name,
-        semanticsLabel: spoken,
-        maxLines: fitLines(context),
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: t.ink,
-        ),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              name,
+              semanticsLabel: spoken,
+              maxLines: fitLines(context),
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: t.ink,
+              ),
+            ),
+          ),
+          if (self) ...[
+            const SizedBox(width: 6),
+            // VoiceOver hoort "jij" al bij de naam ([spoken]). Op de gele
+            // sticker is het label wit (zoals bij Stats).
+            ExcludeSemantics(
+              child: YouTag(
+                key: const ValueKey('pm-self-you'),
+                label: AppLocalizations.of(context).pmBadgeSelf,
+                fill: Colors.white,
+              ),
+            ),
+          ],
+        ],
       ),
       ...badges,
     ],
@@ -230,7 +251,7 @@ Widget _rowButton(
 /// Tikken opent het beheer van die speler.
 ///
 /// Naam 700 15, positie 13, een inkt-pijltje; [isSelf] (jij speelt zelf mee) is
-/// een zon-gele sticker, zonder "Jij"-label. De aanvoerder krijgt perzik in
+/// een zon-gele sticker met je naam en het label "Jij". De aanvoerder krijgt perzik in
 /// plaats van de clubkleur (die is alleen voor de hoofdactie).
 class ManagedPlayerTile extends StatelessWidget {
   const ManagedPlayerTile({
@@ -274,6 +295,16 @@ class ManagedPlayerTile extends StatelessWidget {
       if (player.isGuest)
         PmBadge(label: l10n.pmBadgeGuest, sticker: AssistjeDesign.peach),
     ];
+    // Wie nog niet meedoet staat er ook in woorden, niet alleen als stipje.
+    final invite = switch (player.inviteStatus) {
+      InviteStatus.none ||
+      InviteStatus.pending => inviteStatusLabel(l10n, player.inviteStatus),
+      InviteStatus.accepted || InviteStatus.unknown => null,
+    };
+    final detail = [
+      if (positionLabel.isNotEmpty) positionLabel,
+      ?invite,
+    ].join(' · ');
     final side = self ? 14 - PmSelfRow.inset : 14.0;
     final tile = Semantics(
       button: true,
@@ -307,11 +338,15 @@ class ManagedPlayerTile extends StatelessWidget {
                       spoken: self
                           ? '${player.name}, ${l10n.pmBadgeSelf}'
                           : null,
+                      self: self,
                     ),
-                    if (positionLabel.isNotEmpty)
+                    if (detail.isNotEmpty)
                       Text(
-                        positionLabel,
-                        maxLines: fitLines(context),
+                        detail,
+                        key: invite == null
+                            ? null
+                            : ValueKey('pm-invite-status-${player.id}'),
+                        maxLines: fitLines(context, invite == null ? 1 : 2),
                         overflow: TextOverflow.ellipsis,
                         style: _detailStyle(context),
                       ),
@@ -335,7 +370,7 @@ class ManagedPlayerTile extends StatelessWidget {
 }
 
 /// Een trainer zonder spelersprofiel, met prullenbak (niet bij jezelf). Jezelf
-/// is de zon-gele sticker (zonder "Jij"-label), de prullenbak een stickerknop
+/// is de zon-gele sticker met het label "Jij", de prullenbak een stickerknop
 /// van 44.
 class ManagedTrainerTile extends StatelessWidget {
   const ManagedTrainerTile({
@@ -408,6 +443,7 @@ class ManagedTrainerTile extends StatelessWidget {
                     spoken: self
                         ? '${trainer.name}, ${l10n.pmBadgeSelf}'
                         : null,
+                    self: self,
                   ),
                   if (pending || (trainer.email ?? '').isNotEmpty)
                     Text(

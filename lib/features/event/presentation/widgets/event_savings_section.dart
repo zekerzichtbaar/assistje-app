@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_chevron.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../data/models/event_detail_models.dart';
@@ -193,7 +194,7 @@ class EventSavingsSection extends StatelessWidget {
               ),
               if (!ownOnly) ...[
                 const SizedBox(width: 8),
-                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
+                const StickerChevron(),
               ],
             ],
           ),

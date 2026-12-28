@@ -136,22 +136,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             busy: _busy,
             onPressed: _submit,
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DoorBoardLink(
-                key: const Key('login-signup'),
-                label: l10n.signupEntryLogin,
-                onPressed: _busy ? null : () => context.go(AppRoutes.signup),
-              ),
-              DoorBoardLink(
-                key: const Key('login-teamlink'),
-                label: l10n.loginTeamLink,
-                onPressed: _busy
-                    ? null
-                    : () => context.push(AppRoutes.pasteLink),
-              ),
-            ],
+          // Een nieuwe speler heeft nog geen account en krijgt dus geen
+          // code: zijn weg is een echte (witte) knop, onder de gele. Inloggen
+          // blijft de enige gele knop.
+          DoorBoardButton(
+            key: const Key('login-teamlink'),
+            label: l10n.loginTeamLink,
+            secondary: true,
+            onPressed: _busy ? null : () => context.push(AppRoutes.pasteLink),
+          ),
+          DoorBoardLink(
+            key: const Key('login-signup'),
+            label: l10n.signupEntryLogin,
+            onPressed: _busy ? null : () => context.go(AppRoutes.signup),
           ),
         ],
       ),

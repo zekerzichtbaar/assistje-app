@@ -22,11 +22,13 @@ import '../data/models/lineup_models.dart';
 import 'widgets/field_painters.dart';
 import 'widgets/lineup_bench.dart';
 import 'widgets/lineup_field.dart';
+import 'widgets/lineup_slot_sheet.dart';
 import 'widgets/lineup_ui.dart';
 
 /// De opstelling van wedstrijd [eventId] (`Pages/Trainer/Events/Lineup` in de
 /// PWA): het veld van de sport met de posities van de formatie, de bank
 /// eronder en — voor wie mag bewerken — slepen, tikken, formatie, C en delen.
+/// Een tik op een plek opent "Wie staat er op LB?" ([showLineupSlotSheet]).
 /// Wie niet mag bewerken ziet de gedeelde opstelling, of "nog niet gedeeld".
 class LineupView extends ConsumerStatefulWidget {
   const LineupView({super.key, required this.eventId});
@@ -38,15 +40,11 @@ class LineupView extends ConsumerStatefulWidget {
 }
 
 class _LineupViewState extends ConsumerState<LineupView> {
-  /// Aangetikte positie op het veld (C- en verwijderknop).
+  /// De plek waarvoor de spelerslijst open is.
   String? _selectedSlot;
 
   /// Opgepakte bankspeler (tikken in plaats van slepen).
   int? _pickedId;
-
-  /// Someone tapped an empty position without having a player.
-  bool _playerFirst = false;
-  final _benchKey = GlobalKey();
 
   /// Lopende opslagverzoeken.
   int _saving = 0;
@@ -80,42 +78,62 @@ class _LineupViewState extends ConsumerState<LineupView> {
     unawaited(Haptics.success());
     setState(() {
       _selectedSlot = null;
-      _playerFirst = false;
       _pickedId = null;
     });
     unawaited(_save(() => _controller(teamId).place(slotCode, player.id)));
   }
 
-  void _tapSlot(int teamId, String slotCode) {
+  /// Een tik op een plek. Met een opgepakte bankspeler komt die er meteen
+  /// op; anders opent de lijst "Wie staat er op LB?", met bij een bezette
+  /// plek ook aanvoerder en van het veld halen.
+  Future<void> _tapSlot(
+    TeamMembership membership,
+    Lineup lineup,
+    String slotCode,
+  ) async {
+    final teamId = membership.team.id;
     final picked = _pickedId;
-    if (picked == null) {
-      // An empty position is the obvious first tap, but it starts below.
-      setState(() {
-        _selectedSlot = null;
-        _playerFirst = true;
-      });
-      showFirstFormError(_benchKey);
+    if (picked != null) {
+      unawaited(Haptics.success());
+      setState(() => _pickedId = null);
+      unawaited(_save(() => _controller(teamId).place(slotCode, picked)));
       return;
     }
-    unawaited(Haptics.success());
-    setState(() => _pickedId = null);
-    unawaited(_save(() => _controller(teamId).place(slotCode, picked)));
+    final slot = lineup.formationSlots.where((s) => s.code == slotCode);
+    if (slot.isEmpty) return;
+    final current = lineup.assignments[slotCode];
+    unawaited(Haptics.selection());
+    setState(() => _selectedSlot = slotCode);
+    final choice = await showLineupSlotSheet(
+      context,
+      slot: slot.first,
+      current: current,
+      captain: current != null && current.id == lineup.captainPlayerId,
+      bench: lineup.bench,
+      poolEmpty: lineup.pool.isEmpty,
+      sport: membership.sport,
+    );
+    if (!mounted) return;
+    setState(() => _selectedSlot = null);
+    switch (choice) {
+      case LineupSlotPlace(:final playerId):
+        unawaited(Haptics.success());
+        unawaited(_save(() => _controller(teamId).place(slotCode, playerId)));
+      case LineupSlotCaptain() when current != null:
+        _toggleCaptain(teamId, current.id);
+      case LineupSlotRemove():
+        unawaited(Haptics.success());
+        _remove(teamId, slotCode);
+      case LineupSlotCaptain() || null:
+        break;
+    }
   }
 
   void _pick(LineupPlayer player) {
     unawaited(Haptics.light());
     setState(() {
       _selectedSlot = null;
-      _playerFirst = false;
       _pickedId = _pickedId == player.id ? null : player.id;
-    });
-  }
-
-  void _select(String slotCode) {
-    unawaited(Haptics.selection());
-    setState(() {
-      _pickedId = null;
-      _selectedSlot = _selectedSlot == slotCode ? null : slotCode;
     });
   }
 
@@ -348,21 +366,10 @@ class _LineupViewState extends ConsumerState<LineupView> {
     final bench = lineup.bench;
     final canEdit = lineup.canEdit;
     final picking = canEdit && _pickedId != null;
-    final selectedPlayer = _selectedSlot == null
-        ? null
-        : assignments[_selectedSlot];
 
-    // Alleen uitleg als je iets vasthebt; tikken en slepen wijst zich vanzelf.
-    String? hint;
-    if (canEdit) {
-      hint = _pickedId != null
-          ? l10n.lineupHintPlace
-          : selectedPlayer != null
-          ? l10n.lineupHintCaptain
-          : _playerFirst && bench.isNotEmpty
-          ? l10n.lineupHintPlayerFirst
-          : null;
-    }
+    // Alleen uitleg als je een bankspeler vasthebt; een tik op een plek
+    // wijst zich vanzelf.
+    final hint = picking ? l10n.lineupHintPlace : null;
     final names = lineupFirstNames([
       ...assignments.values.whereType<LineupPlayer>(),
       ...bench,
@@ -392,10 +399,7 @@ class _LineupViewState extends ConsumerState<LineupView> {
       selectedSlot: _selectedSlot,
       picking: picking,
       onDrop: (code, player) => _drop(teamId, code, player),
-      onTapSlot: (code) => _tapSlot(teamId, code),
-      onSelect: _select,
-      onRemove: (code) => _remove(teamId, code),
-      onToggleCaptain: (id) => _toggleCaptain(teamId, id),
+      onTapSlot: (code) => unawaited(_tapSlot(membership, lineup, code)),
       onBackgroundTap: _clearSelection,
     );
     final fieldStatus = _FieldStatus(
@@ -404,7 +408,6 @@ class _LineupViewState extends ConsumerState<LineupView> {
       busy: canEdit && _saving > 0,
     );
     final benchWidget = LineupBench(
-      key: _benchKey,
       bench: bench,
       poolEmpty: lineup.pool.isEmpty && lineup.filled == 0,
       sport: membership.sport,
@@ -440,7 +443,8 @@ class _LineupViewState extends ConsumerState<LineupView> {
         if (canEdit)
           ShellAction(
             key: const ValueKey('lineup-share'),
-            icon: PhosphorIconsRegular.export,
+            // Delen is overal de drie verbonden bolletjes (R7).
+            icon: PhosphorIconsRegular.shareNetwork,
             label: _publishing
                 ? l10n.lineupSharing
                 : !shared

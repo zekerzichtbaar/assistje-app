@@ -3,14 +3,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/shell/nav_items.dart';
 import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/widgets/sticker_chevron.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/presentation/widgets/duty_icons.dart';
@@ -127,31 +131,26 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
   ) async {
     unawaited(Haptics.light());
     final l10n = _l10n;
+    final controller = _controller(teamId);
+    // Verwijderen zit onderaan "Beurt bewerken" (scherm 10), met de vraag in
+    // het venster; de toast zegt wat er gebeurde.
+    var deleted = false;
     final done = await showDutyEditSheet(
       context,
       overview: overview,
       assignment: assignment,
-      onSave: (changes) =>
-          _controller(teamId).updateAssignment(assignment.id, changes),
+      onSave: (changes) => controller.updateAssignment(assignment.id, changes),
+      onDelete: () async {
+        final error = await controller.deleteAssignment(assignment.id);
+        deleted = error == null;
+        return error;
+      },
     );
     if ((done ?? false) && mounted) {
-      showDutiesSuccess(context, l10n.dutiesSaved);
-    }
-  }
-
-  Future<void> _delete(int teamId, DutyAssignment assignment) async {
-    final l10n = _l10n;
-    if (!await confirmDuties(
-      context,
-      l10n.dutiesAssignmentDeleteConfirm(
-        dutiesDateLabel(assignment.scheduledFor),
-      ),
-    )) {
-      return;
-    }
-    if (await _act(() => _controller(teamId).deleteAssignment(assignment.id)) &&
-        mounted) {
-      showDutiesSuccess(context, l10n.dutiesDeleted);
+      showDutiesSuccess(
+        context,
+        deleted ? l10n.dutiesDeleted : l10n.dutiesSaved,
+      );
     }
   }
 
@@ -243,6 +242,9 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
 
   Widget _errorState(int teamId, Object? error) {
     final l10n = _l10n;
+    final membership = ref.watch(currentMembershipProvider);
+    final canOpenSettings =
+        membership != null && canVisit(membership, AppRoutes.settings);
     return switch (error) {
       ForbiddenException() => EmptyState(
         key: const ValueKey('duties-forbidden'),
@@ -255,11 +257,16 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
         icon: PhosphorIconsDuotone.clipboardText,
         title: l10n.dutiesNotFoundTitle,
         description: l10n.dutiesNotFound,
-        action: SecondaryButton(
-          key: const ValueKey('duties-retry'),
-          label: l10n.retry,
-          onPressed: () => _refresh(teamId),
-        ),
+        // Nog geen diensttypes: opnieuw laden helpt niet, de diensttypes maak
+        // je bij de instellingen. Alleen wie die mag openen krijgt de knop.
+        action: canOpenSettings
+            ? SecondaryButton(
+                key: const ValueKey('duties-to-settings'),
+                label: l10n.dutiesToSettings,
+                onPressed: () =>
+                    unawaited(context.push(AppRoutes.settingsSection('types'))),
+              )
+            : null,
       ),
       _ => EmptyState(
         key: const ValueKey('duties-error'),
@@ -400,8 +407,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
             child: Column(
               children: [
                 for (final (index, group) in groups.indexed) ...[
-                  if (index > 0)
-                    const StickerDivider(indent: 14, endIndent: 14),
+                  if (index > 0) const StickerDivider(),
                   _GroupRow(
                     number: index + 1,
                     names: dutiesShortNames(groups),
@@ -509,7 +515,6 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                 overview: overview,
                 onToggleDone: () => _toggleDone(teamId, a),
                 onEdit: () => _edit(teamId, overview, a),
-                onDelete: () => _delete(teamId, a),
               ),
             ),
       ],
@@ -673,7 +678,11 @@ class _GroupRow extends StatelessWidget {
                 ],
               ),
             ),
+            // Tikken opent de groep: het pijltje zegt dat er meer achter zit
+            // (R6). Het staat bij de tekst, vóór de knoppen van de rij.
             const SizedBox(width: 8),
+            const StickerChevron(),
+            const SizedBox(width: 10),
             arrows,
           ],
         ),
@@ -714,23 +723,22 @@ class _GroupRow extends StatelessWidget {
 }
 
 /// Bord diensten: een beurt als eigen sticker. Datumblok van 52, titel en wie
-/// eronder, rechtsonder "Gedaan" (veldgroen als hij gedaan is, anders wit),
-/// wijzigen (zon-geel) en verwijderen (wit, rode prullenbak), elk 40 hoog met
-/// een tikvlak van 44.
+/// eronder, een pijltje en rechts de afvinkknop (veldgroen als hij gedaan is,
+/// anders wit), 40 hoog met een tikvlak van 44. Tik op de kaart = "Beurt
+/// bewerken", met Verwijderen onderaan dat venster (scherm 10, tussenvorm:
+/// de afvinkknop blijft, potlood en prullenbak zijn weg).
 class _AssignmentSticker extends StatelessWidget {
   const _AssignmentSticker({
     required this.assignment,
     required this.overview,
     required this.onToggleDone,
     required this.onEdit,
-    required this.onDelete,
   });
 
   final DutyAssignment assignment;
   final DutiesOverview overview;
   final VoidCallback onToggleDone;
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -739,32 +747,16 @@ class _AssignmentSticker extends StatelessWidget {
     final a = assignment;
     final date = a.date;
     final (title, detail) = _assignmentLines(l10n, overview, a);
-    Widget square(
-      String key,
-      String label,
-      Color fill,
-      Widget icon,
-      VoidCallback on,
-    ) => DutiesStickerButton(
-      key: ValueKey(key),
-      label: label,
-      fill: fill,
-      width: 40,
-      height: 40,
-      radius: 12,
-      lift: StickerLift.dot,
-      onTap: on,
-      child: icon,
-    );
 
     // Dezelfde sticker als in "Jouw beurten" op het dienstenoverzicht: één
     // rij met het datumblok (perzik band, de kleur van een dienst), de titel
-    // met het groene "gedaan"-labeltje en eronder de tijd. De drie acties
-    // staan als vierkante stickers rechts in dezelfde rij.
+    // met het groene "gedaan"-labeltje en eronder de tijd. Afvinken staat
+    // als vierkante sticker rechts in dezelfde rij.
     return AppCard(
       key: ValueKey('duties-assignment-${a.id}'),
-      // 12/14 rondom, als "Jouw beurten". De tikvlakken (44) steken 2 buiten
-      // de knoppen (40): rechts 2 minder.
+      onTap: onEdit,
+      // 12/14 rondom, als "Jouw beurten". Het tikvlak (44) steekt 2 buiten
+      // de knop (40): rechts 2 minder.
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
       child: Row(
         children: [
@@ -821,43 +813,28 @@ class _AssignmentSticker extends StatelessWidget {
               ],
             ),
           ),
+          // Tikken opent de beurt: het pijltje zegt dat er meer achter zit
+          // (R6). Het staat bij de tekst, vóór de afvinkknop.
           const SizedBox(width: 8),
-          // Afvinken: wit zolang hij open staat, veldgroen als hij gedaan is.
-          square(
-            'duties-assignment-${a.id}-done',
-            a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
-            a.isDone ? AssistjeDesign.grass : t.surface,
-            Icon(
-              PhosphorIconsBold.check,
-              size: 18,
-              color: a.isDone ? AssistjeDesign.ink : t.ink,
+          const StickerChevron(),
+          const SizedBox(width: 10),
+          // Afvinken is een vakje (scherm 10 uit de PDF): één bediening per
+          // beurt. Het vakje is 26, het tikvlak 44.
+          Semantics(
+            container: true,
+            checked: a.isDone,
+            label: a.isDone ? l10n.dutiesMarkUndone : l10n.dutiesMarkDone,
+            onTap: onToggleDone,
+            child: TapArea(
+              key: ValueKey('duties-assignment-${a.id}-done'),
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: onToggleDone,
+              child: SizedBox.square(
+                dimension: 44,
+                child: Center(child: StickerCheckBox(value: a.isDone)),
+              ),
             ),
-            onToggleDone,
-          ),
-          const SizedBox(width: 4),
-          square(
-            'duties-assignment-${a.id}-edit',
-            l10n.dutiesEdit,
-            AssistjeDesign.sun,
-            const Icon(
-              PhosphorIconsBold.pencilSimple,
-              size: 18,
-              color: AssistjeDesign.ink,
-            ),
-            onEdit,
-          ),
-          const SizedBox(width: 4),
-          // Rood alleen in de letter (de prullenbak), nooit als vlak.
-          square(
-            'duties-assignment-${a.id}-delete',
-            l10n.dutiesDelete,
-            t.surface,
-            Icon(
-              PhosphorIconsBold.trash,
-              size: 18,
-              color: AssistjeDesign.of(context).danger,
-            ),
-            onDelete,
           ),
         ],
       ),

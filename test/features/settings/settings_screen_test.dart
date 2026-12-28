@@ -1,5 +1,6 @@
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/core/widgets/sticker_chevron.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/seasons/presentation/seasons_screen.dart';
 import 'package:assistje/features/seasons/presentation/widgets/seasons_ui.dart';
@@ -14,12 +15,15 @@ import 'settings_fixtures.dart';
 
 const _index = 'GET /teams/3/settings';
 
-/// Start ingelogd als trainer van team 3 en opent `/settings`.
+/// Start ingelogd als trainer van team 3, opent `/settings` en tikt daar het
+/// onderdeel [tab] aan (`null` = op de lijst blijven). Met [waitFor] alleen
+/// openen en wachten tot dat er staat (een fout, of de lijst).
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   Map<String, dynamic>? membership,
   void Function(FakeHttpAdapter http)? setup,
-  String waitFor = 'settings-team-card',
+  String? tab = 'team',
+  String? waitFor,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
@@ -30,8 +34,13 @@ Future<(ProviderContainer, FakeHttpAdapter)> _open(
     },
   );
   container.read(routerProvider).go(AppRoutes.settings);
-  await pumpUntilFound(tester, find.byKey(ValueKey(waitFor)));
+  await pumpUntilFound(tester, _key(waitFor ?? 'settings-sections'));
   await tester.pumpAndSettle();
+  if (waitFor == null && tab != null) {
+    await _tap(tester, _key('settings-row-$tab'));
+    await pumpUntilFound(tester, _key('settings-tab-$tab'));
+    await tester.pumpAndSettle();
+  }
   return (container, backend.http);
 }
 
@@ -51,19 +60,35 @@ Future<void> _openActions(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// De rijen van de lijst, in hun volgorde, met de regel uitleg.
+const _rows = {
+  'team': ('Team', 'Naam, logo, clubkleur en vaste opstelling'),
+  'rsvp': ('Deadlines', 'Tot wanneer kan iemand reageren'),
+  'features': ('Functies', 'Boetepot, spaarpot, radje en meer aan of uit'),
+  'types': ('Diensten', 'Shirts wassen, vlaggen, rijden'),
+  'season': ('Seizoenen', 'Begin, einde en periodes'),
+};
+
 const _tabNames = {
   'Team': 'team',
-  'Seizoen': 'season',
+  'Seizoenen': 'season',
   'Deadlines': 'rsvp',
   'Functies': 'features',
   'Diensten': 'types',
 };
 
-/// Opent de sectiekiezer en kiest [label].
+/// Terug naar de lijst (als je in een onderdeel staat) en [label] aantikken.
 Future<void> _tab(WidgetTester tester, String label) async {
-  await _tap(tester, _key('settings-tabs'));
-  await _tap(tester, _key('settings-tab-option-${_tabNames[label]}'));
+  if (_key('settings-sections').evaluate().isEmpty) {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, _key('settings-row-${_tabNames[label]}'));
 }
+
+/// Klapt de kleurkiezer open (hij staat dicht tot je op de kleur tikt).
+Future<void> _openColor(WidgetTester tester) =>
+    _tap(tester, _key('settings-color-row'));
 
 /// Laat een toast uitlopen (4 s) zodat er geen timer blijft hangen.
 Future<void> _settleToast(WidgetTester tester) async {
@@ -75,26 +100,42 @@ bool _switchValue(WidgetTester tester, String key) =>
     tester.widget<StickerSwitch>(find.byKey(ValueKey(key))).value;
 
 void main() {
-  testWidgets('laadt: titel, tabs, team en agenda-links', (tester) async {
-    await _open(tester);
+  testWidgets('laadt: een lijst van vijf, Team opent team en agenda-links', (
+    tester,
+  ) async {
+    final (container, _) = await _open(tester, tab: null);
 
     expect(currentTitle(tester), 'Instellingen');
-    // De kiezer toont de huidige sectie; de sheet alle vijf.
-    expect(
-      find.descendant(of: _key('settings-tabs'), matching: find.text('Team')),
-      findsOneWidget,
-    );
-    await _tap(tester, _key('settings-tabs'));
-    for (final label in _tabNames.keys) {
+    // Vijf rijen onder elkaar, elk met één regel uitleg en een pijltje.
+    final tops = <double>[];
+    for (final MapEntry(key: name, value: (title, hint)) in _rows.entries) {
+      final row = _key('settings-row-$name');
+      expect(row, findsOneWidget);
       expect(
-        find.descendant(
-          of: _key('settings-tab-option-${_tabNames[label]}'),
-          matching: find.text(label),
-        ),
+        find.descendant(of: row, matching: find.text(title)),
         findsOneWidget,
       );
+      expect(
+        find.descendant(of: row, matching: find.text(hint)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(StickerChevron)),
+        findsOneWidget,
+      );
+      tops.add(tester.getTopLeft(row).dy);
     }
-    await _tap(tester, _key('settings-tab-option-team'));
+    expect(tops, orderedEquals([...tops]..sort()));
+    // Geen keuzelijst meer, en nog geen formulier.
+    expect(_key('settings-tabs'), findsNothing);
+    expect(_key('settings-team-card'), findsNothing);
+
+    await _tap(tester, _key('settings-row-team'));
+    expect(currentTitle(tester), 'Team');
+    expect(
+      container.read(routerProvider).state.uri.toString(),
+      '/settings?tab=team',
+    );
     expect(
       tester.widget<TextField>(_key('settings-team-name')).controller!.text,
       'Vogels 3',
@@ -124,6 +165,7 @@ void main() {
     );
 
     await tester.enterText(_key('settings-team-name'), 'Vogels 4');
+    await _openColor(tester);
     await tester.enterText(_key('settings-team-color'), '#C8102E');
     await _tap(tester, _key('settings-formation-4-4-2'));
     await _tap(tester, _key('settings-team-save'));
@@ -140,6 +182,7 @@ void main() {
   testWidgets('ongeldige kleur wordt niet verstuurd', (tester) async {
     final (_, http) = await _open(tester);
 
+    await _openColor(tester);
     await tester.enterText(_key('settings-team-color'), '#12');
     await _tap(tester, _key('settings-team-save'));
 
@@ -449,7 +492,7 @@ void main() {
 
   testWidgets('seizoen: alleen-lezen en door naar /seasons', (tester) async {
     final (container, _) = await _open(tester);
-    await _tab(tester, 'Seizoen');
+    await _tab(tester, 'Seizoenen');
 
     expect(find.text('2026/2027'), findsOneWidget);
     expect(_key('settings-period-5'), findsOneWidget);
@@ -598,14 +641,37 @@ void main() {
     expect(sent['pool'], ['players', 'staff']);
     await _settleToast(tester);
 
-    await _tap(tester, _key('settings-duty-delete-13'));
+    // Scherm 10: geen prullenbak in de rij; tik op de rij en verwijder
+    // onderaan in het venster, na een vraag.
+    expect(_key('settings-duty-delete-13'), findsNothing);
+    await _tap(tester, _key('settings-duty-13'));
+    final delete = _key('settings-duty-form-delete');
+    expect(tester.widget(delete), isA<DangerButton>());
+    await _tap(tester, delete);
+    await _tap(tester, _key('settings-confirm-cancel'));
+    expect(http.requestsTo('DELETE /teams/3/settings/duty-types/13'), isEmpty);
+    expect(delete, findsOneWidget);
+    await _tap(tester, delete);
     await _tap(tester, _key('settings-confirm-ok'));
     expect(
       http.requestsTo('DELETE /teams/3/settings/duty-types/13'),
       hasLength(1),
     );
+    expect(delete, findsNothing);
     expect(_key('settings-duty-13'), findsNothing);
+    expect(find.text('Diensttype verwijderd'), findsOneWidget);
     await _settleToast(tester);
+  });
+
+  testWidgets('nieuw diensttype: geen Verwijderen in het venster', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _tab(tester, 'Diensten');
+    await tester.tap(find.byKey(const Key('shell-actions')));
+    await tester.pumpAndSettle();
+    expect(_key('settings-duty-submit'), findsOneWidget);
+    expect(_key('settings-duty-form-delete'), findsNothing);
   });
 
   testWidgets('demo-team: alleen-lezen', (tester) async {
@@ -648,7 +714,7 @@ void main() {
     );
 
     expect(find.text('Alleen voor de trainer'), findsOneWidget);
-    expect(_key('settings-tabs'), findsNothing);
+    expect(_key('settings-sections'), findsNothing);
   });
 
   testWidgets('403 bij schrijven: valt terug op alleen-lezen', (tester) async {
@@ -682,38 +748,39 @@ void main() {
 
     http.on(_index, 200, SettingsFixtures.response());
     await _tap(tester, _key('settings-retry'));
-    await pumpUntilFound(tester, _key('settings-team-card'));
+    await pumpUntilFound(tester, _key('settings-sections'));
     expect(_key('settings-error'), findsNothing);
   });
 
   group('niet opgeslagen', () {
-    testWidgets('teamnaam: van tab wisselen vraagt eerst', (tester) async {
-      await _open(tester);
-      await tester.enterText(_key('settings-team-name'), 'Andere naam');
-      await tester.pumpAndSettle();
-
-      await _tab(tester, 'Functies');
-      await _tap(tester, _key('sheet-discard-back'));
-      expect(find.text('Andere naam'), findsWidgets);
-
-      await _tab(tester, 'Functies');
-      await _tap(tester, _key('sheet-discard-ok'));
-      expect(_key('settings-team-name'), findsNothing);
-      expect(_key('settings-feature-fines'), findsOneWidget);
-    });
-
-    testWidgets('teamnaam: teruggaan vraagt eerst', (tester) async {
+    testWidgets('teamnaam: terug naar de lijst vraagt eerst', (tester) async {
       final (container, _) = await _open(tester);
       await tester.enterText(_key('settings-team-name'), 'Andere naam');
       await tester.pumpAndSettle();
+
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Wijzigingen weggooien?'), findsOneWidget);
+      await _tap(tester, _key('sheet-discard-back'));
+      expect(find.text('Andere naam'), findsWidgets);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await _tap(tester, _key('sheet-discard-ok'));
-      expect(
-        container.read(routerProvider).state.uri.path,
-        isNot(AppRoutes.settings),
-      );
+      expect(_key('settings-team-name'), findsNothing);
+      expect(_key('settings-sections'), findsOneWidget);
+      expect(container.read(routerProvider).state.uri.toString(), '/settings');
+    });
+
+    testWidgets('teamnaam: de terugknop vraagt ook eerst', (tester) async {
+      await _open(tester);
+      await tester.enterText(_key('settings-team-name'), 'Andere naam');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('shell-back')));
+      await tester.pumpAndSettle();
+      expect(find.text('Wijzigingen weggooien?'), findsOneWidget);
+      await _tap(tester, _key('sheet-discard-ok'));
+      expect(_key('settings-sections'), findsOneWidget);
     });
 
     testWidgets('niets veranderd: geen vraag', (tester) async {
@@ -726,8 +793,8 @@ void main() {
 
   test('een datum in een ander jaar krijgt het jaar erbij', () {
     final now = DateTime(2026, 12, 26);
-    expect(formatSeasonDate('2026-08-01', now: now), '1 aug.');
-    expect(formatSeasonDate('2027-05-31', now: now), '31 mei 2027');
+    expect(formatSeasonDate('2026-08-01', now: now), 'za 1 aug');
+    expect(formatSeasonDate('2027-05-31', now: now), 'ma 31 mei 2027');
     expect(formatSeasonDate(null), '?');
   });
 
@@ -851,5 +918,95 @@ void main() {
       }
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  group('clubkleur', () {
+    testWidgets('de kiezer opent pas als je op de kleur tikt', (tester) async {
+      await _open(tester);
+
+      // Dicht: één rij met de kleur en "Aanpassen", geen vlak en geen code.
+      final row = _key('settings-color-row');
+      expect(
+        find.descendant(of: row, matching: find.text('#006837')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('Aanpassen')),
+        findsOneWidget,
+      );
+      expect(_key('settings-color-picker'), findsNothing);
+      expect(_key('settings-team-color'), findsNothing);
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(44));
+
+      await _openColor(tester);
+      expect(_key('settings-color-picker'), findsOneWidget);
+      expect(_key('settings-team-color'), findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.text('Klaar')),
+        findsOneWidget,
+      );
+
+      // Een andere kleur staat meteen in de rij; dichtklappen houdt hem.
+      await tester.enterText(_key('settings-team-color'), '#C8102E');
+      await tester.pumpAndSettle();
+      await _openColor(tester);
+      expect(_key('settings-color-picker'), findsNothing);
+      expect(
+        find.descendant(of: row, matching: find.text('#C8102E')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('alleen-lezen: de kleur staat er, maar opent niets', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        membership: SettingsFixtures.trainerMembership(demo: true),
+      );
+      final row = _key('settings-color-row');
+      expect(
+        find.descendant(of: row, matching: find.text('Aanpassen')),
+        findsNothing,
+      );
+      await _openColor(tester);
+      expect(_key('settings-color-picker'), findsNothing);
+    });
+  });
+
+  group('een link naar een onderdeel', () {
+    testWidgets('?tab= opent meteen dat onderdeel, met zijn naam als titel', (
+      tester,
+    ) async {
+      final (container, _) = await pumpSignedIn(
+        tester,
+        teams: [SettingsFixtures.trainerMembership()],
+        setup: (http) => http.on(_index, 200, SettingsFixtures.response()),
+      );
+      container.read(routerProvider).go('/settings?tab=season');
+      await pumpUntilFound(tester, _key('settings-tab-season'));
+      await tester.pumpAndSettle();
+      expect(currentTitle(tester), 'Seizoenen');
+      expect(_key('settings-sections'), findsNothing);
+    });
+
+    testWidgets('een onbekend onderdeel toont de lijst', (tester) async {
+      final (container, _) = await pumpSignedIn(
+        tester,
+        teams: [SettingsFixtures.trainerMembership()],
+        setup: (http) => http.on(_index, 200, SettingsFixtures.response()),
+      );
+      container.read(routerProvider).go('/settings?tab=bestaat-niet');
+      await pumpUntilFound(tester, _key('settings-sections'));
+      expect(currentTitle(tester), 'Instellingen');
+    });
+
+    testWidgets('"nieuw diensttype" alleen bij Diensten', (tester) async {
+      await _open(tester, tab: null);
+      expect(find.byKey(const Key('shell-actions')), findsNothing);
+      await _tab(tester, 'Diensten');
+      await _openActions(tester);
+      expect(_key('settings-duty-add'), findsOneWidget);
+    });
   });
 }

@@ -27,8 +27,17 @@ class DaanBubble extends StatelessWidget {
   /// De vette regel (Figtree 700).
   final String? title;
 
-  /// Een gewone regel eronder (of alleen deze).
+  /// Een gewone regel eronder. Zonder [title] staat hij alleen: een korte
+  /// zin (tot [shortTextMax] tekens) is dan vet, een langere gewoon.
   final String? text;
+
+  /// Tot hoeveel tekens [text] zonder [title] een korte, vette zin is. 70
+  /// tekens is ongeveer twee regels in de ballon (64 in een sheet of 80 op een
+  /// tab, op een telefoon van 375–440 breed). Een langer verhaal is in vet
+  /// slecht te lezen: geef het een korte [title] en zet de uitleg in [text].
+  /// Bewust op tekens en niet op de gemeten regels: dan wisselt het gewicht
+  /// niet met de schermbreedte of de tekstgrootte.
+  static const int shortTextMax = 70;
 
   /// Hoogte van Daan; de ballon hangt op 60 % daarvan (64 op 104 bij de
   /// sheet, 40 op 80 onder een lijst).
@@ -52,6 +61,9 @@ class DaanBubble extends StatelessWidget {
 
     final title = this.title;
     final text = this.text;
+    // Alleen een korte zin is vet; een langer verhaal zonder titel gewoon.
+    final boldText =
+        title == null && text != null && text.length <= shortTextMax;
     // 15 bij de sheet, 14 bij een kleinere Daan onder een lijst.
     final fontSize = size >= 84 ? 15.0 : 14.0;
 
@@ -94,11 +106,18 @@ class DaanBubble extends StatelessWidget {
               child: Text(
                 text,
                 textAlign: textAlign,
-                style: title == null
+                style: boldText
                     ? TextStyle(
                         fontSize: fontSize,
                         height: 1.3,
                         fontWeight: FontWeight.w700,
+                        color: t.ink,
+                      )
+                    : title == null
+                    ? TextStyle(
+                        fontSize: fontSize,
+                        height: 1.4,
+                        fontWeight: FontWeight.w400,
                         color: t.ink,
                       )
                     : TextStyle(

@@ -59,8 +59,51 @@ void main() {
     expect(current().candidates, isEmpty);
   });
 
+  test(
+    'begint met wie er aanwezig is, met het preset-event als regel',
+    () async {
+      await start();
+      expect(current().selected, {'p17', 'p18', 'u4'});
+      expect(current().fill, WheelFill.present);
+    },
+  );
+
+  test('minder dan twee aanwezig: begint met het team', () async {
+    await start((http) {
+      final body = WheelFixtures.overview();
+      final data = body['data'] as Map<String, dynamic>;
+      (data['preset'] as Map<String, dynamic>)
+        ..['present_ids'] = [17]
+        ..['present_staff_ids'] = <int>[];
+      http.on(_index, 200, body);
+    });
+    expect(current().selected, {'p17', 'p18', 'p21'});
+    expect(current().fill, WheelFill.team);
+  });
+
+  test('zonder preset-event: begint met het team', () async {
+    await start(
+      (http) => http.on(_index, 200, WheelFixtures.overview(withPreset: false)),
+    );
+    expect(current().selected, {'p17', 'p18', 'p21'});
+  });
+
+  test(
+    'de regel volgt de vulknop; zelf aanvinken is een eigen groepje',
+    () async {
+      final controller = await start();
+      controller.fill(current().benchKeys);
+      expect(current().fill, WheelFill.bench);
+      controller.toggle('p30');
+      expect(current().fill, WheelFill.custom);
+      controller.clear();
+      expect(current().fill, isNull);
+    },
+  );
+
   test('winnaar kiezen kan pas vanaf twee deelnemers', () async {
     final controller = await start();
+    controller.clear();
     controller.toggle('p17');
     expect(controller.pickWinnerIndex(), isNull);
     controller.toggle('p18');

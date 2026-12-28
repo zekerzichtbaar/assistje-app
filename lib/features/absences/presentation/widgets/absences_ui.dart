@@ -95,10 +95,15 @@ class AbsencesScaffold extends StatelessWidget {
     required this.onRefresh,
     required this.slivers,
     this.intro,
+    this.introTitle,
   });
 
   final String title;
   final String? intro;
+
+  /// De korte vette kop boven [intro] (een lang verhaal is niet helemaal
+  /// vet).
+  final String? introTitle;
   final Future<void> Function() onRefresh;
   final List<Widget> slivers;
 
@@ -126,6 +131,7 @@ class AbsencesScaffold extends StatelessWidget {
                   child: DaanBubble(
                     presenter: Presenter.daanPlayer,
                     key: const ValueKey('absences-intro'),
+                    title: introTitle,
                     text: intro,
                   ),
                 ),

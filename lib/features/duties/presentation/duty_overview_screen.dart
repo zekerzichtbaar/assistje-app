@@ -10,6 +10,7 @@ import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/widgets/daylight.dart';
+import '../../../core/widgets/sticker_chevron.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../agenda/presentation/widgets/duty_icons.dart';
@@ -111,8 +112,10 @@ class DutyOverviewScreen extends ConsumerWidget {
         SliverToBoxAdapter(
           child: EmptyState(
             key: const ValueKey('duty-overview-empty'),
-            icon: PhosphorIconsDuotone.flag,
-            glyph: GlyphName.flag,
+            // Diensten is overal de bezem; de vlag betekent alleen vlaggen
+            // (R7).
+            icon: PhosphorIconsDuotone.broom,
+            glyph: GlyphName.broom,
             title: l10n.dutyOverviewEmptyTitle,
             description: l10n.dutyOverviewEmpty,
           ),
@@ -409,7 +412,7 @@ class _DutySticker extends StatelessWidget {
           ],
           if (eventId != null) ...[
             const SizedBox(width: 8),
-            PhosphorIcon(PhosphorIconsBold.caretRight, size: 16, color: t.ink),
+            StickerChevron(color: t.ink),
           ],
         ],
       ),
@@ -435,7 +438,7 @@ class _BoardGroups extends StatelessWidget {
       children: [
         for (final (index, group) in groups.indexed) ...[
           if (index > 0 && !group.mine && !groups[index - 1].mine)
-            const StickerDivider(indent: 14, endIndent: 14),
+            const StickerDivider(),
           _BoardGroupRow(group: group),
         ],
       ],

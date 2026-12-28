@@ -56,9 +56,8 @@
   "attendanceOptionsError": "Gasten laden mislukt",
   "attendanceNewGuest": "Nieuwe gast",
   "attendanceGuestName": "Naam",
-  "attendanceGuestShirt": "Rugnummer",
+  "attendanceGuestShirt": "Rugnummer (optioneel)",
   "attendanceGuestPosition": "Positie",
   "attendanceGuestPositionNone": "Geen positie",
-  "attendanceOptional": "Optioneel",
   "attendanceAdd": "Toevoegen"
 }

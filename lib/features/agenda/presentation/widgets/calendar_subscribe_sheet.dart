@@ -31,7 +31,7 @@ class AgendaCalendarButton extends StatelessWidget {
       child: StickerIconButton(
         tapKey: const ValueKey('agenda-calendar'),
         label: l10n.agendaCalendarButtonLabel,
-        icon: AppIcon(PhosphorIconsDuotone.calendarPlus, color: t.ink),
+        icon: AppIcon(PhosphorIconsDuotone.calendar, color: t.ink),
         onTap: () => unawaited(showCalendarSubscribeSheet(context, data: data)),
       ),
     );

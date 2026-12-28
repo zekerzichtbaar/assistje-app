@@ -7,7 +7,7 @@ import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart'
-    show SettingsHint;
+    show SettingsHint, SettingsSaveButton;
 import 'profile_ui.dart';
 import 'settings_group.dart';
 
@@ -184,10 +184,10 @@ class _AttachPlayerFormState extends State<_AttachPlayerForm> {
             ),
           ),
           const SizedBox(height: 16),
-          PrimaryButton(
+          SettingsSaveButton(
             key: const ValueKey('profile-player-save'),
-            label: l10n.profileSave,
-            expand: true,
+            // Het werkwoord uit de titel ("Spelersprofiel aanmaken").
+            label: l10n.profilePlayerCreateSubmit,
             loading: _busy,
             onPressed: _busy ? null : _submit,
           ),

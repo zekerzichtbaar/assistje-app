@@ -14,6 +14,7 @@ import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -149,7 +150,7 @@ BoxDecoration _buttonFace(WidgetTester tester, Finder button) =>
         as BoxDecoration;
 
 void main() {
-  testWidgets('groepen met een label, in de volgorde van het web', (
+  testWidgets('groepen met een label; Afwezig bovenaan, dan je gegevens', (
     tester,
   ) async {
     await _open(
@@ -166,9 +167,10 @@ void main() {
       ],
     );
 
+    // Vakantie en blessure zoek je vaker dan je eigen naam (scherm 11).
     const order = [
-      'profile-account',
       'profile-group-absent',
+      'profile-account',
       'profile-group-notifications',
       'profile-theme',
       'profile-group-player',
@@ -215,6 +217,16 @@ void main() {
     }
     // Uitloggen kan altijd; de klassieke teamkaart is er niet meer.
     expect(find.byKey(const Key('logout')), findsOneWidget);
+    // R5/R6: de rode vorm uit Meer, zonder pijltje (er zit geen scherm
+    // achter).
+    expect(tester.widget(find.byKey(const Key('logout'))), isA<DangerButton>());
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('profile-group-account')),
+        matching: find.byIcon(PhosphorIconsBold.caretRight),
+      ),
+      findsNothing,
+    );
     expect(find.byKey(const Key('profile-team-name')), findsNothing);
   });
 
@@ -279,6 +291,15 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('profile-vacation-add')));
     expect(find.byKey(const ValueKey('profile-vacation-error')), findsOne);
     expect(http.requestsTo('POST /teams/3/vacations'), isEmpty);
+
+    // R5: weghalen is de rode prullenbak in een knop met rand.
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('profile-vacation-remove-5')),
+        matching: find.byType(StickerIconButton),
+      ),
+      findsOneWidget,
+    );
 
     // Weghalen vraagt eerst om bevestiging.
     await _tap(tester, find.byKey(const ValueKey('profile-vacation-remove-5')));
@@ -461,21 +482,25 @@ void main() {
   group('bord Profiel (licht)', () {
     testWidgets('18 van de kant, 14 tussen de blokken', (tester) async {
       await _open(tester);
-      final account = tester.getRect(_key('profile-account'));
-      expect(account.left, 18);
       final absent = tester.getRect(_key('profile-group-absent'));
       expect(absent.left, 18);
-      expect(absent.top - account.bottom, moreOrLessEquals(14));
+      final account = tester.getRect(_key('profile-account'));
+      expect(account.left, 18);
+      expect(account.top - absent.bottom, moreOrLessEquals(14));
     });
 
-    testWidgets('avatar 68 op lila met inkrand, naam Archivo Black 22', (
+    testWidgets('avatar 68 wit met inkrand, naam Archivo Black 22', (
       tester,
     ) async {
       await _open(tester);
       final circle = _key('profile-avatar-circle');
       expect(tester.getSize(circle), const Size(68, 68));
       final avatar = tester.widget<Container>(circle);
-      expect((avatar.decoration! as BoxDecoration).color, AssistjeDesign.lilac);
+      // Wit (`raised`), zoals elk rondje met voorletters (R9).
+      expect(
+        (avatar.decoration! as BoxDecoration).color,
+        AssistjeTokens.of(tester.element(circle)).raised,
+      );
       final ring =
           (avatar.foregroundDecoration! as BoxDecoration).border! as Border;
       expect(ring.top.color, AssistjeDesign.ink);
@@ -742,12 +767,23 @@ void main() {
       final styles = [style(find.text('Vul je naam in.'))];
 
       await _tap(tester, _key('profile-vacations'));
+      // De hoofdknop over de volle breedte: 52 hoog.
+      expect(tester.getSize(_key('profile-vacation-add')).height, 52);
       await _tap(tester, _key('profile-vacation-add'));
       styles.add(style(_key('profile-vacation-error')));
       Navigator.of(tester.element(_key('profile-vacation-sheet'))).pop();
       await tester.pumpAndSettle();
 
       await _tap(tester, _key('profile-player-activate'));
+      // Het werkwoord uit de titel ("Spelersprofiel aanmaken"), 52 hoog.
+      expect(
+        find.descendant(
+          of: _key('profile-player-save'),
+          matching: find.text('Aanmaken'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getSize(_key('profile-player-save')).height, 52);
       await tester.enterText(_key('profile-player-shirt'), '0');
       await _tap(tester, _key('profile-player-save'));
       styles.add(style(find.text('Kies een positie.')));

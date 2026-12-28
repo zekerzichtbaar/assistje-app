@@ -199,7 +199,8 @@ void _expectBoard(WidgetTester tester) {
 
   // Knop zoals op de site: een zon-gele pil met inkrand 2, Archivo Black,
   // knopschaduw recht eronder, 54 hoog, zonder pijl.
-  final face = find.byKey(const Key('door-button-face'));
+  // De gele knop is de eerste; "Ik heb een teamlink" eronder is wit.
+  final face = find.byKey(const Key('door-button-face')).first;
   final faceDeco =
       tester.widget<AnimatedContainer>(face).decoration! as BoxDecoration;
   expect(faceDeco.color, AssistjeDesign.sun);
@@ -215,19 +216,31 @@ void _expectBoard(WidgetTester tester) {
   expect(buttonText.style!.fontSize, 17);
   expect(find.descendant(of: face, matching: find.byType(Icon)), findsNothing);
 
-  // Twee links onder elkaar, gecentreerd, tikvlak ≥ 44.
+  // Scherm 4: "Ik heb een teamlink" is een witte knop onder de gele, even
+  // breed en hoog; "Nieuw team aanmelden" blijft een link daaronder.
   final signup = find.byKey(const Key('login-signup'));
   final teamlink = find.byKey(const Key('login-teamlink'));
-  for (final link in [signup, teamlink]) {
-    final rect = tester.getRect(
-      find.descendant(of: link, matching: find.byType(GestureDetector)),
-    );
-    expect(rect.height, greaterThanOrEqualTo(44));
-    expect(rect.center.dx, closeTo(195, 0.5));
-  }
+  final teamlinkFace = find.descendant(
+    of: teamlink,
+    matching: find.byKey(const Key('door-button-face')),
+  );
+  final teamlinkDeco =
+      tester.widget<AnimatedContainer>(teamlinkFace).decoration!
+          as BoxDecoration;
+  expect(teamlinkDeco.color, Colors.white);
+  expect(tester.getSize(teamlinkFace), tester.getSize(face));
   expect(
-    tester.getRect(teamlink).top,
-    greaterThanOrEqualTo(tester.getRect(signup).bottom),
+    tester.getRect(teamlinkFace).top,
+    greaterThan(tester.getRect(face).bottom),
+  );
+  final signupRect = tester.getRect(
+    find.descendant(of: signup, matching: find.byType(GestureDetector)),
+  );
+  expect(signupRect.height, greaterThanOrEqualTo(44));
+  expect(signupRect.center.dx, closeTo(195, 0.5));
+  expect(
+    tester.getRect(signup).top,
+    greaterThanOrEqualTo(tester.getRect(teamlink).bottom),
   );
   expect(find.text('Nieuw team aanmelden'), findsOneWidget);
   expect(find.text('Ik heb een teamlink'), findsOneWidget);
@@ -249,7 +262,7 @@ void main() {
 
     testWidgets('de knop schuift ingedrukt in zijn schaduw', (tester) async {
       await _launch(tester);
-      final face = find.byKey(const Key('door-button-face'));
+      final face = find.byKey(const Key('door-button-face')).first;
       final gesture = await tester.startGesture(tester.getCenter(face));
       await tester.pumpAndSettle();
       final pressed = tester.widget<AnimatedContainer>(face);
@@ -333,7 +346,9 @@ void main() {
       );
       expect(
         errorRect.bottom,
-        lessThan(tester.getRect(find.byKey(const Key('door-button-face'))).top),
+        lessThan(
+          tester.getRect(find.byKey(const Key('door-button-face')).first).top,
+        ),
       );
     });
 
@@ -375,7 +390,7 @@ void main() {
 
       const visible = Rect.fromLTRB(0, 20, 375, 667 - 260);
       for (final key in ['login-email', 'door-button-face']) {
-        final rect = tester.getRect(find.byKey(Key(key)));
+        final rect = tester.getRect(find.byKey(Key(key)).first);
         expect(visible.contains(rect.topLeft), isTrue, reason: key);
         expect(visible.contains(rect.bottomRight), isTrue, reason: key);
       }

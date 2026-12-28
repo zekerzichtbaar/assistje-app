@@ -9,6 +9,7 @@ import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/widgets/sticker_chevron.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../fines/application/money.dart';
@@ -137,7 +138,8 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
     }
 
     // Titel in de topbar (zelfde key als de placeholder: de shell-tests
-    // lezen de schermtitel via `placeholder-title`); "Nieuwe pot" onder de ⋯.
+    // lezen de schermtitel via `placeholder-title`); "Nieuwe pot" als groen
+    // plusje.
     return ShellBar(
       title: l10n.navSavings,
       titleKey: const Key('placeholder-title'),
@@ -145,6 +147,7 @@ class _SavingsScreenState extends ConsumerState<SavingsScreen> {
         if (overview?.canManage ?? false)
           ShellAction(
             key: const ValueKey('savings-new'),
+            add: true,
             label: l10n.savingsNewPot,
             icon: PhosphorIconsBold.plus,
             onTap: () => _newPot(teamId),
@@ -306,7 +309,7 @@ class _PotTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(PhosphorIconsBold.caretRight, size: 16, color: t.ink),
+                StickerChevron(color: t.ink),
               ],
             ),
           ),

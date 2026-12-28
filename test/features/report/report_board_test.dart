@@ -159,8 +159,20 @@ void main() {
       expect(score.left, 18);
       expect(score.right, moreOrLessEquals(width - 18));
       expect(match.left, 18);
-      expect(score.top - match.bottom, moreOrLessEquals(14));
-      expect(flag.top - score.bottom, moreOrLessEquals(14));
+      // R10: het kopje staat boven de kaart (SectionLabel), niet erin.
+      final scoreLabel = tester.getRect(byKey('report-score-label'));
+      final flagLabel = tester.getRect(byKey('report-flag-label'));
+      expect(scoreLabel.top - match.bottom, moreOrLessEquals(14));
+      expect(score.top, moreOrLessEquals(scoreLabel.bottom));
+      expect(flagLabel.top - score.bottom, moreOrLessEquals(14));
+      expect(flag.top, moreOrLessEquals(flagLabel.bottom));
+      expect(
+        find.descendant(
+          of: byKey('report-score-card'),
+          matching: find.text('UITSLAG'),
+        ),
+        findsNothing,
+      );
       final head = tester.getRect(byKey('report-stats-head'));
       expect(head.top - flag.bottom, moreOrLessEquals(14));
       expect(stats.top - head.bottom, moreOrLessEquals(10));
@@ -599,8 +611,33 @@ void main() {
       expect(byKey('report-flag-remove-0'), findsNothing);
       expectLift(_buttonFace(tester, byKey('report-flag-add')).boxShadow, 2);
       _expectSave52(tester, 'report-flag-save');
+      // Er stond al iemand ingedeeld: "Opslaan".
+      expect(
+        find.descendant(
+          of: byKey('report-flag-save'),
+          matching: find.text('Opslaan'),
+        ),
+        findsOneWidget,
+      );
       expect(_daans(_sheet), 0);
       expectNoForbiddenColors(tester, _sheet);
+    });
+
+    testWidgets('vlaggers-sheet: nog niemand ingedeeld, dan zegt de knop '
+        '"Toewijzen", zoals de titel', (tester) async {
+      await _open(
+        tester,
+        data: ReportFixtures.goalsData(),
+        flag: ReportFixtures.flag(shifts: const []),
+      );
+      await _tap(tester, byKey('report-edit-flag'));
+      expect(
+        find.descendant(
+          of: byKey('report-flag-save'),
+          matching: find.text('Toewijzen'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('vlaggers-sheet: zonder beurten zegt Daan het', (tester) async {

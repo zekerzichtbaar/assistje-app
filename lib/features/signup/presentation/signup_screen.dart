@@ -11,6 +11,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/config/legal_links.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_providers.dart';
+import '../../../core/telemetry/flow_steps.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/presentation/widgets/door_board.dart';
@@ -116,7 +117,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool _editingClub = false;
   PickedSignupLogo? _logo;
   String? _logoError;
-  List<SignupTraining> _trainings = const [SignupTraining(weekday: 2)];
+
+  /// Geen dag vooraf: anders staat er zo een verkeerde trainingsdag. Een
+  /// gekozen dag krijgt 19:30–21:00 (de standaard van [SignupTraining]).
+  List<SignupTraining> _trainings = const [];
   bool _duplicateOk = false;
 
   // De twee vinkjes in de stap "jij": zonder allebei geen Volgende.
@@ -139,6 +143,36 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   SignupSent? _sent;
   SignupRequested? _requested;
+
+  /// Dit bezoek, voor de telling van de aanmeldflow (alleen aantallen).
+  late final FunnelVisit<SignupFunnelStep> _funnel;
+
+  /// De herkomst uit de winkellink, kort gewacht: de eerste melding bepaalt
+  /// het kanaal, dus die wacht erop (nooit de gebruiker).
+  late final Future<Map<String, String>> _funnelAttribution;
+
+  @override
+  void initState() {
+    super.initState();
+    _funnel = ref.read(flowStepsProvider).openSignup();
+    _funnelAttribution = _attribution().catchError(
+      (Object _) => const <String, String>{},
+    );
+    _track(SignupFunnelStep.visit, sport: _effectiveSport);
+  }
+
+  /// Meldt [step] (fire-and-forget), met de sport als die bekend is. In
+  /// volgorde: elke melding wacht op dezelfde herkomst.
+  void _track(SignupFunnelStep step, {String? sport}) {
+    final funnel = _funnel;
+    final known = sport ?? _sport;
+    unawaited(
+      _funnelAttribution.then(
+        (attribution) =>
+            funnel.report(step, sport: known, attribution: attribution),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -234,6 +268,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   void _show(SignupStep step) {
     if (step == SignupStep.you) _prefillAccount();
+    // Een stap verder = de stap ervoor is gedaan.
+    switch (step) {
+      case SignupStep.you:
+        _track(SignupFunnelStep.team);
+      case SignupStep.trainings:
+        _track(SignupFunnelStep.you);
+      case SignupStep.team:
+        break;
+    }
     setState(() {
       _step = step;
       _error = null;
@@ -288,6 +331,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _clearError('sport');
       _error = null;
     });
+    _track(SignupFunnelStep.sport);
     _focus(_entryFocus);
   }
 
@@ -302,6 +346,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _clearDuplicate();
       _clearError('club_id');
     });
+    if (club != null) _track(SignupFunnelStep.club);
     _focus(club == null ? _clubSearchFocus : _designationFocus);
   }
 
@@ -327,6 +372,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _editingClub = false;
       _clearError('club_name');
     });
+    _track(SignupFunnelStep.club);
     _focus(_designationFocus);
   }
 
@@ -455,6 +501,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               playersConsent: _playersConsent,
             ),
           );
+      _track(SignupFunnelStep.done);
       if (!mounted) return;
       if (ref.read(authControllerProvider) != AuthStatus.signedIn) {
         // Uitgelogd: meteen de code invullen, in de app. De aanmelding wordt
@@ -562,6 +609,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _sportApplied = true;
       _sport = options.sport;
       _sportFromLink = options.sport != null;
+      // Uit de link: de sportstap is al gedaan (zoals op het web).
+      if (_sportFromLink) _track(SignupFunnelStep.sport);
       // Het eerste veld (bij een sport uit de link het zoekveld) krijgt
       // focus zodra de overgang naar dit scherm klaar is.
       if (_entryFocus case final node?) {
@@ -603,8 +652,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             ? SignupOtherSport(
                 sportLabels: [for (final s in options.sports) s.label],
                 draft: _otherDraft,
-                onRequested: (requested) =>
-                    setState(() => _requested = requested),
+                onRequested: (requested) {
+                  // Geen sport: de aanvraag is vrije tekst.
+                  _track(SignupFunnelStep.otherSport, sport: '');
+                  setState(() => _requested = requested);
+                },
               )
             : DoorBoardCard(
                 key: ValueKey(card),

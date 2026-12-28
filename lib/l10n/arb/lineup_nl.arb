@@ -22,9 +22,7 @@
   "lineupBench": "Bij Daan op de bank",
   "lineupSubstitutes": "Wisselspelers",
   "lineupHintPlace": "Tik op een positie",
-  "lineupHintPlayerFirst": "Kies eerst een speler, en tik dan op de positie",
   "lineupFillAttendance": "Aanwezigheid invullen",
-  "lineupHintCaptain": "Tik op C voor aanvoerder",
   "lineupBenchEmpty": "Alle aanwezige spelers staan op het veld.",
   "lineupPoolEmpty": "Nog niemand staat op aanwezig voor deze wedstrijd.",
   "lineupGuest": "Gast",
@@ -39,7 +37,7 @@
   "lineupCaptain": "Aanvoerder",
   "lineupMakeCaptain": "Maak aanvoerder",
   "lineupRemoveCaptain": "Geen aanvoerder meer",
-  "lineupRemoveFromField": "Uit opstelling verwijderen",
+  "lineupRemoveFromField": "Van het veld halen",
   "lineupEmptySlot": "Lege positie {label}",
   "@lineupEmptySlot": {
     "placeholders": {
@@ -48,6 +46,15 @@
       }
     }
   },
+  "lineupSlotSheetTitle": "Wie staat er op {label}?",
+  "@lineupSlotSheetTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "lineupSlotHint": "Kies wie er staat",
   "lineupShare": "Delen met het team",
   "lineupShareAgain": "Opnieuw delen",
   "lineupSharedState": "Gedeeld met het team",
@@ -93,7 +100,7 @@
     }
   },
   "lineupTipTitle": "Hier zet je je opstelling neer.",
-  "lineupTipBody": "Sleep spelers op het veld en deel de opstelling met je team. Tijdens de wedstrijd houd je live de stand bij.",
-  "lineupTipBodySets": "Sleep spelers op het veld en deel de opstelling met je team. De setstanden en statistieken vul je na afloop in.",
-  "lineupTipBodyNoLive": "Sleep spelers op het veld en deel de opstelling met je team. Wil je live de stand bijhouden? Zet het aan bij Instellingen."
+  "lineupTipBody": "Tik op een plek en kies wie er staat. Deel de opstelling daarna met je team. Tijdens de wedstrijd houd je live de stand bij.",
+  "lineupTipBodySets": "Tik op een plek en kies wie er staat. Deel de opstelling daarna met je team. De setstanden en statistieken vul je na afloop in.",
+  "lineupTipBodyNoLive": "Tik op een plek en kies wie er staat. Deel de opstelling daarna met je team. Wil je live de stand bijhouden? Zet het aan bij Instellingen."
 }

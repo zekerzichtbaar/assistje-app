@@ -43,9 +43,18 @@ String eventDetailTitle(AppLocalizations l10n, EventDetail event) {
 String eventDetailFullDate(DateTime date) =>
     DateFormat('EEEE d MMMM y', 'nl').format(date.toLocal());
 
+/// Langer dan dit en een naam valt op het veld (en in de balk) misschien weg:
+/// dan staat de wedstrijd voluit in de kaart. Daaronder is het dubbel.
+const int eventFullTitleMinLength = 29;
+
 /// De wedstrijdinfo-kaart (`Wedstrijdinfo` in de PWA): type, datum en tijden,
 /// locatie, notities, afgelast en de bond-info. RSVP en knoppen komen eronder
 /// als [children].
+///
+/// Bij een wedstrijd is dit de kaart "praktisch" onder je antwoord
+/// ([EventAnswerCard]): geen titel (die staat al in de balk en op het veld,
+/// behalve als hij lang is) en geen begintijd (die staat op het bordje), alleen
+/// nog het einde.
 ///
 /// Een platte sticker (rand zonder schaduw; de knoppen erin zijn de stickers),
 /// datum en tijden in de smalle hoofdletter (stickervel, regel 4: labels en
@@ -98,28 +107,37 @@ class EventInfoCard extends StatelessWidget {
           style: TextStyle(color: t.muted),
         ),
       ],
-      TextSpan(text: '${label(l10n.eventDetailStartsAt)}$gap'),
-      TextSpan(text: time(e.startsAt)),
+      // De aftrap staat al op het bordje van het veld: daar één keer.
+      if (!heroOnTop) ...[
+        TextSpan(text: '${label(l10n.eventDetailStartsAt)}$gap'),
+        TextSpan(text: time(e.startsAt)),
+      ],
       if (e.endsAt != null) ...[
-        TextSpan(
-          text: '  ·  ',
-          style: TextStyle(color: t.muted),
-        ),
+        if (!heroOnTop)
+          TextSpan(
+            text: '  ·  ',
+            style: TextStyle(color: t.muted),
+          ),
         TextSpan(text: '${label(l10n.eventDetailEndsAt)}$gap'),
         TextSpan(text: time(e.endsAt!)),
       ],
     ];
+    final fullTitle = eventDetailTitle(l10n, e);
+    // In full: the top bar and the field cut a long name off. Not when it
+    // only repeats the badge ("Training"), and at a match only when it is
+    // long (the names are on the field right above).
+    final showTitle =
+        fullTitle != eventDetailTypeLabel(l10n, e) &&
+        (!heroOnTop || fullTitle.length >= eventFullTitleMinLength);
 
     return AppCard(
       key: const ValueKey('event-info'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // In full: the top bar and the field cut a long name off. Not when
-          // it only repeats the badge ("Training").
-          if (eventDetailTitle(l10n, e) != eventDetailTypeLabel(l10n, e)) ...[
+          if (showTitle) ...[
             Text(
-              eventDetailTitle(l10n, e),
+              fullTitle,
               key: const ValueKey('event-full-title'),
               style: DesignType.wide(fontSize: 18, height: 1.2, color: t.ink),
             ),
@@ -158,24 +176,29 @@ class EventInfoCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
           ],
-          Text.rich(
-            TextSpan(children: times),
-            key: const ValueKey('event-times'),
-            style: soft,
-          ),
+          if (times.isNotEmpty)
+            Text.rich(
+              TextSpan(children: times),
+              key: const ValueKey('event-times'),
+              style: soft,
+            ),
           if (e.venue != null && e.venue!.trim().isNotEmpty) ...[
-            const SizedBox(height: 6),
+            if (times.isNotEmpty) const SizedBox(height: 6),
             Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: AppIcon(
-                    PhosphorIconsDuotone.mapPin,
-                    size: 14,
-                    color: t.muted,
+                // Eén speldje per regel: met Route erachter draagt die het
+                // speldje, anders staat het voor de plaats.
+                if (onRoute == null) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: AppIcon(
+                      PhosphorIconsDuotone.mapPin,
+                      size: 14,
+                      color: t.muted,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
+                  const SizedBox(width: 6),
+                ],
                 Expanded(
                   child: Text(
                     e.venue!,
@@ -217,6 +240,35 @@ class EventInfoCard extends StatelessWidget {
             const SizedBox(height: 12),
             const StickerDivider(),
             const SizedBox(height: 12),
+            child,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Bij een wedstrijd direct onder het veld: je antwoord (Aanwezig / Afwezig /
+/// Kijken, met de reden) en daaronder de knoppen (Opstelling, Aanwezigheid).
+/// Daarvoor open je dit scherm meestal; het praktische zakt één kaart.
+class EventAnswerCard extends StatelessWidget {
+  const EventAnswerCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: const ValueKey('event-answer'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) ...[
+              const SizedBox(height: 12),
+              const StickerDivider(),
+              const SizedBox(height: 12),
+            ],
             child,
           ],
         ],

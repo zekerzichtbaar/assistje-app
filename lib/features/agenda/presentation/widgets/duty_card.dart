@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/models/agenda_models.dart';
 import 'agenda_b4.dart' show B4DutySticker;
 
-/// Een dienst als eigen rij in Mijn taken (`BigDutyRow` in de PWA).
+/// Een dienst als eigen rij in Mijn diensten (`BigDutyRow` in de PWA).
 ///
 /// De perzik sticker van het bord Agenda ([B4DutySticker]), zonder datum: die
 /// staat in de dagkop erboven (zie de agenda).

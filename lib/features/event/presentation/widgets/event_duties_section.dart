@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_chevron.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../agenda/presentation/widgets/duty_icons.dart';
@@ -256,7 +257,7 @@ class _RowBody extends StatelessWidget {
           ),
           if (onTap != null) ...[
             const SizedBox(width: 8),
-            Icon(PhosphorIconsBold.caretRight, size: 16, color: t.muted),
+            const StickerChevron(),
           ],
         ],
       ),

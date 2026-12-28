@@ -61,6 +61,15 @@
     }
   },
   "wheelFillClear": "Wissen",
+  "wheelOnPresent": "Aanwezig",
+  "@wheelOnPresent": {
+    "description": "Regel onder het rad: wie erop staat (gevolgd door datum en soort van het event)"
+  },
+  "wheelOnBench": "Bank",
+  "wheelOnCustom": "Eigen groepje",
+  "@wheelOnCustom": {
+    "description": "Regel onder het rad als je zelf mensen aan- of uitvinkte"
+  },
   "wheelGuests": "Gasten",
   "wheelStaff": "Staf",
   "wheelNoPlayers": "Nog niemand om op het rad te zetten.",

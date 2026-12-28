@@ -9,6 +9,7 @@ import 'package:assistje/l10n/generated/app_localizations_nl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'event_fixtures.dart';
 
@@ -270,6 +271,8 @@ void main() {
       tester.getSemantics(chat).label,
       contains('Speler van de wedstrijd is gedeeld: Peter, Tim en Erwin.'),
     );
+    // R7: delen is overal de drie verbonden bolletjes.
+    expect(find.byIcon(PhosphorIconsBold.shareNetwork), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('Delen in de groepsapp'));
       for (var i = 0; i < 20 && shared.isEmpty; i++) {

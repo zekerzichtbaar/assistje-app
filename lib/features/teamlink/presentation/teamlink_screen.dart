@@ -260,7 +260,13 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
     final dayMonth = DateFormat('d MMMM', 'nl');
     final revoked = overview.linkState == TeamLinkState.revoked;
 
-    // Eén Daan per scherm: de uitleg bij de link, of wat er met hem is.
+    // Eén Daan per scherm: de uitleg bij de link, of wat er met hem is. Een
+    // lang verhaal krijgt een korte vette kop (alleen een korte zin is vet).
+    final explainTitle = link != null
+        ? l10n.pmTlIntroTitle
+        : revoked
+        ? l10n.pmTlRevokedDaanTitle
+        : l10n.pmTlExpiredDaanTitle;
     final explain = link != null
         ? l10n.pmTlIntro
         : revoked
@@ -438,7 +444,11 @@ class _TeamlinkScreenState extends ConsumerState<TeamlinkScreen> {
 
     final joined = overview.joined;
     return [
-      SettingsDaan(key: const ValueKey('tl-daan'), text: explain),
+      SettingsDaan(
+        key: const ValueKey('tl-daan'),
+        title: explainTitle,
+        text: explain,
+      ),
       if (readOnly)
         PmNotice(
           key: const ValueKey('tl-read-only'),

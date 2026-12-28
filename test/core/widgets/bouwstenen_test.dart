@@ -175,6 +175,32 @@ void main() {
       );
       expect(find.byType(Divider), findsNothing);
     });
+
+    testWidgets('bleed: in een kaart met binnenmarge loopt de lijn toch van '
+        'rand tot rand', (tester) async {
+      await pumpThemed(
+        tester,
+        const AppCard(
+          key: ValueKey('card'),
+          padding: EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [Text('a'), StickerDivider(bleed: 12), Text('b')],
+          ),
+        ),
+        dark: false,
+      );
+      final card = tester.getRect(find.byKey(const ValueKey('card')));
+      final paint = tester.getRect(
+        find.descendant(
+          of: find.byKey(const ValueKey('sticker-divider')),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect(paint.left, card.left);
+      expect(paint.right, card.right);
+      expect(paint.height, 2);
+    });
   });
 
   group('Jij-label', () {

@@ -137,8 +137,9 @@ String eventChangedAt(DateTime at) {
 /// Eén persoon in de lijst: rugnummer, avatar, naam met badges, reden. Een
 /// tik klapt uit wanneer en door wie het antwoord het laatst wijzigde.
 ///
-/// Jouw rij ("Jij") is een zon-gele sticker in de kaart (ronding 12, inkrand,
-/// schaduw 2, marge 6/2), zoals jouw rij in Poule en Diensten; de namen blijven
+/// Jouw rij is een zon-gele sticker in de kaart (ronding 12, inkrand, schaduw
+/// 2, marge 6/2) met je naam en het label "Jij", zoals jouw rij in Poule en
+/// Diensten; de namen blijven
 /// recht onder die van de andere rijen staan.
 class EventPlayerRow extends StatefulWidget {
   const EventPlayerRow({
@@ -252,9 +253,12 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
               children: [
                 Row(
                   children: [
+                    // Je naam blijft staan; het label "Jij" zegt dat jij het
+                    // bent (niet alleen de kleur). De naam kapt af, het label
+                    // blijft heel.
                     Flexible(
                       child: Text(
-                        p.isMe ? l10n.eventDetailYou : p.name,
+                        p.name,
                         maxLines: fitLines(context, 2),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -264,6 +268,15 @@ class _EventPlayerRowState extends State<EventPlayerRow> {
                         ),
                       ),
                     ),
+                    if (p.isMe) ...[
+                      const SizedBox(width: 6),
+                      // Op de gele sticker is het label wit (zoals bij Stats).
+                      YouTag(
+                        key: const ValueKey('event-player-you'),
+                        label: l10n.eventDetailYou,
+                        fill: Colors.white,
+                      ),
+                    ],
                     for (final b in badges) ...[const SizedBox(width: 6), b],
                   ],
                 ),

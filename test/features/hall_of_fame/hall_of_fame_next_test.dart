@@ -198,28 +198,53 @@ void main() {
     expect((tagBox.decoration! as BoxDecoration).color, AssistjeDesign.sun);
 
     // Elke ranglijst is één witte kaart; plek 4+ komt achter de knop in
-    // dezelfde kaart, met een gestippelde lijn boven, tussen en onder de rijen.
+    // dezelfde kaart, met een gestippelde lijn tussen de rijen, maar niet
+    // tegen jouw gele sticker aan (zoals de Poule).
     await _tap(tester, _key('hof-top-scorers-toggle'));
     final group = inScorers(find.byType(AppCard));
     expect(group, findsOneWidget);
+    // Plek 4 (Joris), 5 (jij) en 6 (Noor): de lijn boven plek 4 en onder
+    // plek 6, niet naast jouw sticker.
     expect(
       find.descendant(of: group, matching: _key('sticker-divider')),
-      findsNWidgets(4), // drie rijen: boven, twee tussen, onder
+      findsNWidgets(2),
     );
-    // Jouw rij (plek 5) is zon-geel en heet "Jij".
+    // Jouw rij (plek 5): je naam plus het label "Jij" in de zon-gele
+    // sticker van de andere lijsten (inkrand, ronding 12, kleine schaduw).
     final me = inScorers(_key('hof-leader-34'));
-    expect(find.descendant(of: me, matching: find.text('Jij')), findsOneWidget);
-    final ink = tester.widget<Ink>(
-      find.descendant(of: me, matching: find.byType(Ink)),
+    expect(find.descendant(of: me, matching: find.text('Ik')), findsOneWidget);
+    expect(
+      find.descendant(of: me, matching: find.byType(YouTag)),
+      findsOneWidget,
     );
-    expect((ink.decoration! as BoxDecoration).color, AssistjeDesign.sun);
-    final other = tester.widget<Ink>(
-      find.descendant(
-        of: inScorers(_key('hof-leader-103')),
-        matching: find.byType(Ink),
-      ),
+    final sticker = find.descendant(of: me, matching: _key('hof-rest-mine'));
+    expect(sticker, findsOneWidget);
+    final material = tester.widget<Material>(
+      find.descendant(of: sticker, matching: find.byType(Material)).first,
     );
-    expect((other.decoration as BoxDecoration?)?.color, isNull);
+    expect(material.color, AssistjeDesign.sun);
+    final shape = material.shape! as RoundedRectangleBorder;
+    expect(shape.borderRadius, const BorderRadius.all(Radius.circular(12)));
+    expect(shape.side.color, AssistjeDesign.ink);
+    expect(shape.side.width, AssistjeDesign.stickerBorder);
+    final lift =
+        tester.widget<DecoratedBox>(sticker).decoration as BoxDecoration;
+    expect(lift.boxShadow, isNotEmpty);
+    // Van de kaartrand af (geen balk van rand tot rand).
+    expect(
+      tester.getRect(sticker).left - tester.getRect(group).left,
+      greaterThan(4),
+    );
+    // De andere rijen zonder sticker en zonder label.
+    final other = inScorers(_key('hof-leader-103'));
+    expect(
+      find.descendant(of: other, matching: _key('hof-rest-mine')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: other, matching: find.byType(YouTag)),
+      findsNothing,
+    );
 
     // Schermlezer: elke plek en elke rij is een eigen knop met een tikactie.
     expect(
@@ -234,6 +259,10 @@ void main() {
     );
     expect(row, isSemantics(isButton: true, hasTapAction: true));
     expect(row.label, startsWith('4, Joris'));
+    final mine = tester.getSemantics(
+      find.descendant(of: me, matching: find.byType(InkWell)),
+    );
+    expect(mine.label, startsWith('5, Jij, Ik'));
     tester.semantics.tap(find.semantics.byLabel(row.label));
     await tester.pumpAndSettle();
     expect(container.read(routerProvider).state.uri.path, '/players/103');

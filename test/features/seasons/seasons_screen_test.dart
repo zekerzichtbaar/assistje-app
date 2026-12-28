@@ -340,11 +340,14 @@ void main() {
     await _settleToast(tester);
   });
 
-  testWidgets('"Sluit seizoen af" is de hoofdknop', (tester) async {
+  testWidgets('"Sluit seizoen af" is wit met rood, geen groene hoofdknop', (
+    tester,
+  ) async {
     await _open(tester);
 
     await tester.ensureVisible(_key('seasons-close'));
-    expect(tester.widget(_key('seasons-close')), isA<PrimaryButton>());
+    // Definitief afsluiten: rood (R5).
+    expect(tester.widget(_key('seasons-close')), isA<DangerButton>());
     expect(tester.widget(_key('seasons-reopen')), isA<SecondaryButton>());
   });
 }

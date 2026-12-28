@@ -11,6 +11,7 @@ import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
 import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/daylight.dart';
+import '../../../core/widgets/sticker_chevron.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../onboarding/application/screen_tips.dart';
@@ -180,36 +181,22 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
           showFinesSuccess(context, l10n.finesSaved);
         }
       case _ManageAction.newPeriod:
+        // De enige weg om af te sluiten: de nieuwe periode begint vandaag,
+        // met de kwartaalnaam alvast ingevuld.
         final created = await showPeriodNameSheet(
           context,
-          title: l10n.finesNewPeriod,
+          title: l10n.finesClosePeriod,
           label: l10n.finesNewPeriodLabel,
+          noteTitle: l10n.finesNewPeriodNoteTitle,
           note: l10n.finesNewPeriodNote,
           submitLabel: l10n.finesNewPeriodSubmit,
+          initial: freePeriodName(overview, DateTime.now()),
+          renaming: false,
           onSubmit: (name) => _controller(teamId).createPeriod(name),
         );
         if ((created ?? false) && mounted) {
           showFinesSuccess(context, l10n.finesPeriodCreated);
         }
-    }
-  }
-
-  /// De getoonde (lopende) periode afsluiten, na bevestiging.
-  Future<void> _closePeriod(int teamId, FinePeriod period) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await confirmFinesAction(
-      context,
-      message: l10n.finesClosePeriodConfirm(period.name),
-      confirmLabel: l10n.finesClosePeriod,
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    final error = await _controller(teamId).closePeriod(period.id);
-    if (!mounted) return;
-    if (error == null) {
-      showFinesSuccess(context, l10n.finesPeriodClosedToast);
-    } else if (!finesShowForbidden(context, error)) {
-      showFinesError(context, l10n.finesSaveFailed, error);
     }
   }
 
@@ -410,9 +397,6 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
           overview: overview,
           // Zonder periodekiezer staat de naam in de samenvatting.
           named: !showPeriods,
-          onClosePeriod: canManage && !overview.period.isClosed
-              ? () => _closePeriod(teamId, overview.period)
-              : null,
         ),
       ),
       if (canManage)
@@ -485,11 +469,7 @@ class _FinesScreenState extends ConsumerState<FinesScreen> {
 enum _ManageAction { types, rename, newPeriod }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.overview,
-    this.named = false,
-    this.onClosePeriod,
-  });
+  const _SummaryCard({required this.overview, this.named = false});
 
   final FinesOverview overview;
 
@@ -497,13 +477,10 @@ class _SummaryCard extends StatelessWidget {
   /// staat die hem al toont).
   final bool named;
 
-  /// Alleen voor de penningmeester bij een lopende periode.
-  final VoidCallback? onClosePeriod;
-
   FinePeriod get period => overview.period;
 
-  /// Onder de totalen: "Afgesloten" bij een afgesloten periode, anders voor
-  /// de penningmeester de knop om af te sluiten.
+  /// Onder de totalen: "Afgesloten" bij een afgesloten periode. Afsluiten
+  /// zelf zit achter het tandwiel.
   Widget? _periodAction(AppLocalizations l10n) {
     const ink = AssistjeDesign.ink;
     if (period.isClosed) {
@@ -530,18 +507,6 @@ class _SummaryCard extends StatelessWidget {
               letterSpacing: 0.6,
             ),
           ),
-        ),
-      );
-    }
-    if (onClosePeriod != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: SecondaryButton(
-          key: const ValueKey('fines-close-period'),
-          label: l10n.finesClosePeriod,
-          icon: const Icon(PhosphorIconsBold.lockSimple, size: 14),
-          size: AppButtonSize.sm,
-          onPressed: onClosePeriod,
         ),
       );
     }
@@ -825,7 +790,7 @@ GlyphName _potGlyph(PotLine line) => switch (line.kind) {
   PotLineKind.unknown => GlyphName.coins,
 };
 
-/// `9 okt. 2026 · door Coach Ronald`, of `null` als er niets te zeggen is.
+/// `vr 9 okt · door Coach Ronald`, of `null` als er niets te zeggen is.
 String? _potLineDetail(AppLocalizations l10n, PotLine line) {
   final parts = [
     if (line.occurredOn case final date?) finesDate(date),
@@ -833,11 +798,6 @@ String? _potLineDetail(AppLocalizations l10n, PotLine line) {
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
-
-/// Het vlak achter de initialen (bord Boetepot): om en om lila en ijsblauw,
-/// te beginnen bij de eerste rij (de kleur zegt niets over de persoon).
-Color _avatarFill(int index) =>
-    index.isEven ? AssistjeDesign.lilac : AssistjeDesign.ice;
 
 /// Een periode als sticker (bord Boetepot): 40 hoog, ronding 12,
 /// inkrand, cond 14 in hoofdletters. Gekozen in de clubkleur met schaduw 2,
@@ -912,7 +872,8 @@ class _PeriodChip extends StatelessWidget {
 
 /// Per persoon (bord Boetepot): één sticker met de rijen onder
 /// elkaar, gescheiden door stippellijnen. Jouw rij is een zon-gele sticker
-/// in de kaart, zonder stippellijn erboven of eronder.
+/// in de kaart met je naam en het label "Jij", zonder stippellijn erboven of
+/// eronder.
 class _PeopleCard extends StatelessWidget {
   const _PeopleCard({
     required this.rows,
@@ -936,11 +897,7 @@ class _PeopleCard extends StatelessWidget {
         for (final (index, row) in rows.indexed) ...[
           if (index > 0 && !row.isMe && !rows[index - 1].isMe)
             const StickerDivider(),
-          _PersonRow(
-            row: row,
-            fill: _avatarFill(index),
-            onTap: () => onTap(row),
-          ),
+          _PersonRow(row: row, onTap: () => onTap(row)),
         ],
       ],
     ),
@@ -951,14 +908,9 @@ class _PeopleCard extends StatelessWidget {
 /// het totaal in Archivo Black met een roze "open"-pil eronder. Tik opent de
 /// boetes van die persoon.
 class _PersonRow extends StatelessWidget {
-  const _PersonRow({
-    required this.row,
-    required this.fill,
-    required this.onTap,
-  });
+  const _PersonRow({required this.row, required this.onTap});
 
   final FineRow row;
-  final Color fill;
   final VoidCallback onTap;
 
   /// De rij: `padding: 10px 14px`.
@@ -986,10 +938,10 @@ class _PersonRow extends StatelessWidget {
 
     final content = Row(
       children: [
+        // Wit, zoals elk rondje met voorletters (R9).
         AppAvatar(
           name: row.name,
           imageUrl: row.avatarUrl,
-          background: fill,
           shirtNumber: row.shirtNumber,
         ),
         const SizedBox(width: 12),
@@ -997,15 +949,32 @@ class _PersonRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                row.name,
-                maxLines: fitLines(context),
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: row.counting ? t.ink : t.muted,
-                ),
+              // Je naam plus het label "Jij" (niet alleen de kleur). Past het
+              // label er niet naast (smal scherm), dan schuift het onder de
+              // naam in plaats van de naam af te kappen.
+              Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    row.name,
+                    maxLines: fitLines(context),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: row.counting ? t.ink : t.muted,
+                    ),
+                  ),
+                  if (row.isMe)
+                    // Op de gele sticker is het label wit (zoals bij Stats).
+                    YouTag(
+                      key: const ValueKey('fines-row-you'),
+                      label: l10n.statsMe,
+                      fill: Colors.white,
+                    ),
+                ],
               ),
               Text(
                 subtitle,
@@ -1048,6 +1017,9 @@ class _PersonRow extends StatelessWidget {
             ],
           ],
         ),
+        // Achter de rij zitten de boetes van deze persoon (R6).
+        const SizedBox(width: 10),
+        StickerChevron(color: t.ink),
       ],
     );
 
@@ -1102,4 +1074,26 @@ class _PersonRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// De voorgestelde naam voor de nieuwe periode: het kwartaal van [now].
+/// Heeft het team die al (de lopende periode heet meestal zo), dan het
+/// volgende kwartaal: wie afsluit, doet dat meestal aan het eind van een
+/// kwartaal. Anders met een volgnummer, zoals de server
+/// (`FinePeriod::freeQuarterName`).
+String freePeriodName(FinesOverview overview, DateTime now) {
+  String quarter(DateTime when) => 'Q${(when.month - 1) ~/ 3 + 1} ${when.year}';
+  final taken = {
+    overview.period.name,
+    for (final period in overview.periods) period.name,
+  };
+  final base = quarter(now);
+  final next = quarter(DateTime(now.year, now.month + 3));
+  if (!taken.contains(base)) return base;
+  if (!taken.contains(next)) return next;
+  var name = '$base (2)';
+  for (var i = 3; taken.contains(name); i++) {
+    name = '$base ($i)';
+  }
+  return name;
 }

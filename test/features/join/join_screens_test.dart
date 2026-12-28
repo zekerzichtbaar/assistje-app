@@ -124,13 +124,28 @@ void main() {
         );
         expect(find.text('Linda de Lange'), findsOneWidget);
         expect(find.byKey(const Key('join-not-listed')), findsOneWidget);
-        expect(find.text('Kijk je alleen mee? Tik hier.'), findsOneWidget);
+        // Woorden die ook voor een ouder kloppen; de link blijft boven de
+        // namen staan.
+        expect(
+          find.text('Geen speler of ouder van een speler? Kijk alleen mee.'),
+          findsOneWidget,
+        );
+        expect(
+          tester.getRect(find.byKey(const Key('join-role-spectator'))).bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(const ValueKey('join-player-12'))).top,
+          ),
+        );
         expect(find.byKey(const Key('join-role-player')), findsNothing);
 
         await _tap(tester, find.byKey(const ValueKey('join-player-12')));
-        expect(find.text('Ben jij Jeroen Bakker?'), findsOneWidget);
+        expect(find.text('Jeroen Bakker, klopt dat?'), findsOneWidget);
+        expect(find.textContaining('Ben jij'), findsNothing);
         expect(
-          find.text('Dan krijg jij deze plek in het team, met rugnummer 7.'),
+          find.text(
+            'Voor jezelf of voor je kind: je krijgt deze plek in het team, '
+            'met rugnummer 7.',
+          ),
           findsOneWidget,
         );
 
@@ -209,9 +224,11 @@ void main() {
         );
         await tester.pump();
         await _tap(tester, find.byKey(const Key('join-next')));
-        expect(find.text('Ben jij Linda de Lange?'), findsOneWidget);
+        expect(find.text('Linda de Lange, klopt dat?'), findsOneWidget);
         expect(
-          find.text('Dan krijg jij deze plek in het team.'),
+          find.text(
+            'Voor jezelf of voor je kind: je krijgt deze plek in het team.',
+          ),
           findsOneWidget,
         );
 
@@ -614,7 +631,7 @@ void main() {
         );
         await _tap(tester, find.byKey(const Key('join-account-yes')));
         await _tap(tester, find.byKey(const Key('join-not-listed')));
-        expect(find.text('Ben jij Sam V.?'), findsOneWidget);
+        expect(find.text('Sam V., klopt dat?'), findsOneWidget);
         expect(http.requestsTo(account), isEmpty);
 
         await _tap(tester, find.byKey(const Key('join-claim-no')));
@@ -903,13 +920,19 @@ void main() {
     };
     for (final MapEntry(key: name, value: (location, route, body, loaded))
         in links.entries) {
+      // De kop zegt wat er niet laadt.
+      final title = switch (name) {
+        'teamlink' => 'Teamlink laden lukt nu niet',
+        'bevestiglink' => 'Bevestiging laden lukt nu niet',
+        _ => 'Uitnodiging laden lukt nu niet',
+      };
       testWidgets('$name: niet de link is stuk, en opnieuw werkt', (
         tester,
       ) async {
         final (_, http) = await _open(
           tester,
           location,
-          until: find.text('Laden lukt nu niet'),
+          until: find.text(title),
           setup: (http) => http.routes[route] = (request) =>
               throw DioException.connectionError(
                 requestOptions: request.options,
@@ -927,7 +950,7 @@ void main() {
 
         http.on(route, 429, {'message': 'Too Many Attempts.'});
         await _tap(tester, find.text('Opnieuw proberen'));
-        expect(find.text('Laden lukt nu niet'), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
         expect(find.textContaining('Het is nu erg druk.'), findsOneWidget);
 
         http.on(route, 200, body);

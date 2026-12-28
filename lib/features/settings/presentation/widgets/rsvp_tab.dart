@@ -209,7 +209,7 @@ class _SettingsRsvpTabState extends State<SettingsRsvpTab> {
     return LeaveGuard(
       guard: _guard,
       unsaved: _changed,
-      fallback: AppRoutes.home,
+      fallback: AppRoutes.settings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

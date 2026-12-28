@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
+import 'package:assistje/features/player_management/application/share_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,15 +25,38 @@ Map<String, dynamic> _trainer() => {
   },
 };
 
+/// Het deelmenu, nagedaan: onthoudt wat er gedeeld werd.
+class _FakeShare extends ShareService {
+  String? text;
+  String? subject;
+
+  @override
+  Future<bool> share(String text, {String? subject, Rect? origin}) async {
+    this.text = text;
+    this.subject = subject;
+    return true;
+  }
+}
+
+class _FailingShare extends ShareService {
+  @override
+  Future<bool> share(String text, {String? subject, Rect? origin}) =>
+      Future.error(Exception('geen deelmenu'));
+}
+
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
   void Function(FakeHttpAdapter http)? setup,
   List<Map<String, dynamic>>? teams,
+  ShareService? share,
 }) async {
   final (container, backend) = await pumpSignedIn(
     tester,
     teams: teams ?? [_trainer()],
     setup: setup,
+    overrides: [
+      if (share != null) shareServiceProvider.overrideWithValue(share),
+    ],
   );
   unawaited(
     container.read(routerProvider).push('${AppRoutes.event(512)}/teams'),
@@ -209,6 +232,7 @@ void main() {
 
     // There is a result: say that it goes, and do nothing on "Annuleren".
     await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    await _tap(tester, find.byKey(const ValueKey('training-setup-draw')));
     expect(find.textContaining('Die vervalt'), findsOneWidget);
     await _tap(
       tester,
@@ -217,12 +241,15 @@ void main() {
     expect(http.requestsTo('POST $_base/draw'), isEmpty);
 
     await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    await _tap(tester, find.byKey(const ValueKey('training-setup-draw')));
     await _tap(tester, find.byKey(const ValueKey('training-teams-confirm-ok')));
     expect(http.requestsTo('POST $_base/draw'), hasLength(1));
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    await _tap(tester, find.byKey(const ValueKey('training-clear')));
+    // Wissen zit in de balk (de enige actie, dus als eigen knop i.p.v. ⋯).
+    await _tap(tester, find.byKey(const Key('shell-actions')));
+    expect(find.text('Indeling wissen?'), findsOneWidget);
     await _tap(
       tester,
       find.byKey(const ValueKey('training-teams-confirm-cancel')),
@@ -309,11 +336,15 @@ void main() {
         }),
     );
 
-    await _tap(tester, find.byKey(const ValueKey('training-open-strengths')));
+    // Sterktes zit in het venster Opnieuw indelen, onder Speelsterkte.
+    await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    await _tap(tester, find.byKey(const ValueKey('training-setup-strengths')));
     expect(
       find.byKey(const ValueKey('training-strength-sheet')),
       findsOneWidget,
     );
+    // Daans lange uitleg heeft een kort vet kopje (vormgeving R12).
+    expect(find.text('Hoe sterk is iedereen?'), findsOneWidget);
     // Positie uit het sportprofiel.
     expect(find.textContaining('Middenvelder'), findsOneWidget);
     // Piet heeft geen cijfer: het afgeleide staat ernaast.
@@ -345,7 +376,7 @@ void main() {
         }),
     );
 
-    await _tap(tester, find.byKey(const ValueKey('training-open-setup')));
+    await _tap(tester, find.byKey(const ValueKey('training-redraw')));
     expect(find.byKey(const ValueKey('training-basis-points')), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('training-basis-random')));
     expect(http.requestsTo('PATCH /teams/3/training-basis').single.body, {
@@ -367,40 +398,228 @@ void main() {
 
     expect(find.byKey(const ValueKey('training-result')), findsNothing);
     expect(find.byKey(const ValueKey('training-scoring')), findsNothing);
-    await _tap(tester, find.byKey(const ValueKey('training-open-setup')));
+    await _tap(tester, find.byKey(const ValueKey('training-redraw')));
     expect(find.byKey(const ValueKey('training-basis-points')), findsNothing);
     expect(find.byKey(const ValueKey('training-basis-random')), findsOneWidget);
   });
 
-  testWidgets('kopiëren zet de indeling op het klembord', (tester) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map)['text'] as String?;
-        }
-        return null;
-      },
+  testWidgets('delen opent het deelmenu met de indeling als tekst', (
+    tester,
+  ) async {
+    final share = _FakeShare();
+    await _open(
+      tester,
+      share: share,
+      setup: (http) => http.on(_index, 200, TrainingTeamsFixtures.screen()),
     );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
+
+    await _tap(tester, find.byKey(const ValueKey('training-share')));
+
+    expect(share.text, startsWith('Teams voor Training'));
+    expect(share.subject, startsWith('Teams voor Training'));
+    expect(share.text, contains('Team 1\n· Kees Jansen'));
+    expect(share.text, contains('Team 2\n· Piet de Vries'));
+    expect(share.text, isNot(contains('Tim Bakker')));
+  });
+
+  testWidgets('delen mislukt: een fouttoast', (tester) async {
+    await _open(
+      tester,
+      share: _FailingShare(),
+      setup: (http) => http.on(_index, 200, TrainingTeamsFixtures.screen()),
     );
+
+    await _tap(tester, find.byKey(const ValueKey('training-share')));
+    expect(find.text('Delen mislukt'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('twee knoppen onder de indeling: Delen en Opnieuw indelen', (
+    tester,
+  ) async {
     await _open(
       tester,
       setup: (http) => http.on(_index, 200, TrainingTeamsFixtures.screen()),
     );
 
-    await _tap(tester, find.byKey(const ValueKey('training-copy')));
+    final board = find.byKey(const ValueKey('training-board'));
+    Finder inBoard(Finder f) => find.descendant(of: board, matching: f);
+    expect(inBoard(find.byKey(const ValueKey('training-share'))), findsOne);
+    expect(inBoard(find.text('Delen')), findsOne);
+    expect(inBoard(find.byKey(const ValueKey('training-redraw'))), findsOne);
+    expect(inBoard(find.text('Opnieuw indelen')), findsOne);
+    // Sterktes, Instellen, Kopiëren en Wissen zijn geen losse knop meer.
+    for (final gone in [
+      'training-open-strengths',
+      'training-open-setup',
+      'training-copy',
+    ]) {
+      expect(find.byKey(ValueKey(gone)), findsNothing, reason: gone);
+    }
+    for (final gone in ['Sterktes', 'Instellen', 'Kopiëren', 'Wissen']) {
+      expect(inBoard(find.text(gone)), findsNothing, reason: gone);
+    }
+    expect(inBoard(find.byKey(const ValueKey('training-clear'))), findsNothing);
+    // Wissen staat in de balk.
+    expect(find.byKey(const ValueKey('training-clear')), findsOneWidget);
+  });
 
-    expect(copied, contains('Team 1\n· Kees Jansen'));
-    expect(copied, contains('Team 2\n· Piet de Vries'));
-    expect(copied, isNot(contains('Tim Bakker')));
-    await tester.pump(const Duration(seconds: 5));
+  testWidgets('opnieuw indelen opent het venster met de regel Sterktes', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      setup: (http) => http.on(_index, 200, TrainingTeamsFixtures.screen()),
+    );
+
+    await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+    expect(find.byKey(const ValueKey('training-setup-sheet')), findsOneWidget);
+    expect(find.text('Teams indelen'), findsOneWidget);
+    // De regel Sterktes staat direct onder Speelsterkte.
+    final strength = tester.getRect(
+      find.byKey(const ValueKey('training-basis-strength')),
+    );
+    final row = tester.getRect(
+      find.byKey(const ValueKey('training-setup-strengths')),
+    );
+    final points = tester.getRect(
+      find.byKey(const ValueKey('training-basis-points')),
+    );
+    expect(row.top, greaterThanOrEqualTo(strength.bottom));
+    expect(row.bottom, lessThanOrEqualTo(points.top));
+    expect(
+      tester.getSemantics(
+        find.byKey(const ValueKey('training-setup-strengths')),
+      ),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+
+    // Sterktes gaat over het venster heen; terug is weer bij Indelen.
+    await _tap(tester, find.byKey(const ValueKey('training-setup-strengths')));
+    expect(
+      find.byKey(const ValueKey('training-strength-sheet')),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('training-strength-sheet')), findsNothing);
+    expect(find.byKey(const ValueKey('training-setup-sheet')), findsOneWidget);
+  });
+
+  group('vraag vooraf bij opnieuw indelen', () {
+    // Na de ruil staan Kees en Piet omgedraaid.
+    Map<String, dynamic> swapped({
+      Object? scores,
+    }) => TrainingTeamsFixtures.screen(
+      scores: scores,
+      players: [
+        TrainingTeamsFixtures.player(id: 37, name: 'Kees Jansen', side: 'b'),
+        TrainingTeamsFixtures.player(id: 41, name: 'Piet de Vries', side: 'a'),
+        TrainingTeamsFixtures.player(id: 52, name: 'Tim Bakker'),
+      ],
+    );
+
+    Future<FakeHttpAdapter> openAndSwap(
+      WidgetTester tester, {
+      Object? scores,
+    }) async {
+      final (_, http) = await _open(
+        tester,
+        setup: (http) => http
+          ..on(_index, 200, TrainingTeamsFixtures.screen(scores: scores))
+          ..on('POST $_base/swap', 200, swapped(scores: scores))
+          ..on(
+            'POST $_base/draw',
+            200,
+            TrainingTeamsFixtures.screen(scores: <String, int>{}),
+          ),
+      );
+      await _tap(tester, find.byKey(const ValueKey('training-player-37')));
+      await _tap(tester, find.byKey(const ValueKey('training-player-41')));
+      expect(http.requestsTo('POST $_base/swap'), hasLength(1));
+      return http;
+    }
+
+    Future<void> redraw(WidgetTester tester) async {
+      await _tap(tester, find.byKey(const ValueKey('training-redraw')));
+      await _tap(tester, find.byKey(const ValueKey('training-setup-draw')));
+    }
+
+    testWidgets('zonder ruil en zonder uitslag: meteen indelen', (
+      tester,
+    ) async {
+      final (_, http) = await _open(
+        tester,
+        setup: (http) => http
+          ..on(
+            _index,
+            200,
+            TrainingTeamsFixtures.screen(scores: <String, int>{}),
+          )
+          ..on(
+            'POST $_base/draw',
+            200,
+            TrainingTeamsFixtures.screen(scores: <String, int>{}),
+          ),
+      );
+
+      await redraw(tester);
+      expect(
+        find.byKey(const ValueKey('training-teams-confirm-ok')),
+        findsNothing,
+      );
+      expect(http.requestsTo('POST $_base/draw').single.body, {'teams': 2});
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('na met de hand ruilen: eerst vragen, Annuleren laat staan', (
+      tester,
+    ) async {
+      final http = await openAndSwap(tester, scores: <String, int>{});
+
+      await redraw(tester);
+      expect(find.text('Opnieuw indelen?'), findsOneWidget);
+      expect(find.textContaining('met de hand geruild'), findsOneWidget);
+      expect(find.textContaining('Die vervalt'), findsNothing);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('training-teams-confirm-cancel')),
+      );
+      expect(http.requestsTo('POST $_base/draw'), isEmpty);
+
+      // Bevestigen deelt in; daarna is er niets meer met de hand geruild.
+      await redraw(tester);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('training-teams-confirm-ok')),
+      );
+      expect(http.requestsTo('POST $_base/draw'), hasLength(1));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await redraw(tester);
+      expect(
+        find.byKey(const ValueKey('training-teams-confirm-ok')),
+        findsNothing,
+      );
+      expect(http.requestsTo('POST $_base/draw'), hasLength(2));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('ruil en uitslag: één vraag die allebei noemt', (tester) async {
+      await openAndSwap(tester);
+
+      await redraw(tester);
+      expect(find.textContaining('met de hand geruild'), findsOneWidget);
+      expect(find.textContaining('uitslag vervalt'), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('training-teams-confirm-cancel')),
+      );
+    });
   });
 
   testWidgets('403 en 404 tonen een eigen lege staat', (tester) async {
@@ -452,6 +671,9 @@ void main() {
     expect(find.byKey(const ValueKey('training-board')), findsOneWidget);
     expect(find.byKey(const ValueKey('training-redraw')), findsNothing);
     expect(find.byKey(const ValueKey('training-clear')), findsNothing);
+    expect(find.byKey(const Key('shell-actions')), findsNothing);
+    // Delen mag wel.
+    expect(find.byKey(const ValueKey('training-share')), findsOneWidget);
     expect(find.byKey(const ValueKey('training-pick-hint')), findsNothing);
     expect(find.byKey(const ValueKey('training-scoring')), findsOneWidget);
   });

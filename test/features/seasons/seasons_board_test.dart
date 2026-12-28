@@ -219,13 +219,18 @@ void main() {
       expect(panel.color, AssistjeDesign.peach);
     });
 
-    testWidgets('op datum: "Periode toevoegen" is een witte stickerknop', (
-      tester,
-    ) async {
+    testWidgets('op datum: "Periode toevoegen" is het groene plusje naast '
+        'de kop', (tester) async {
       await _open(tester, data: SeasonsFixtures.data(mode: 'dates'));
       final add = _key('seasons-period-add');
-      expect(tester.widget(add), isA<SecondaryButton>());
+      // Scherm 10: één manier van toevoegen, het plusje naast de kop.
+      expect(tester.widget(add), isA<StickerAddButton>());
       expect(tester.getSize(add).height, greaterThanOrEqualTo(44));
+      expect(
+        find.descendant(of: _key('settings-section-title'), matching: add),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Periode toevoegen'), findsOneWidget);
       expect(
         find.descendant(
           of: _key('seasons-screen'),

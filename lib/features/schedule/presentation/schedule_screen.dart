@@ -114,21 +114,30 @@ class _ScheduleBody extends ConsumerWidget {
       );
     } else if (async.hasError) {
       final error = async.error;
-      body = EmptyState(
-        presenter: Presenter.daanTrainer,
-        key: const ValueKey('schedule-error'),
-        icon: PhosphorIconsDuotone.warningCircle,
-        title: l10n.scheduleLoadError,
-        description: error is NotFoundException
-            ? l10n.scheduleEventNotFound
-            : scheduleErrorText(l10n, error),
-        action: PrimaryButton(
-          key: const ValueKey('schedule-retry'),
-          label: l10n.retry,
-          onPressed: () =>
-              ref.read(scheduleFormControllerProvider(key).notifier).retry(),
-        ),
-      );
+      // Weg uit de agenda (404): dat zegt de titel, zonder "Opnieuw
+      // proberen" (nog eens laden helpt niet). Bij een echte fout wel.
+      body = error is NotFoundException
+          ? EmptyState(
+              presenter: Presenter.daanTrainer,
+              key: const ValueKey('schedule-error'),
+              icon: PhosphorIconsDuotone.calendarX,
+              title: l10n.scheduleEventGoneTitle,
+              description: l10n.scheduleEventNotFound,
+            )
+          : EmptyState(
+              presenter: Presenter.daanTrainer,
+              key: const ValueKey('schedule-error'),
+              icon: PhosphorIconsDuotone.warningCircle,
+              title: l10n.scheduleLoadError,
+              description: scheduleErrorText(l10n, error),
+              action: PrimaryButton(
+                key: const ValueKey('schedule-retry'),
+                label: l10n.retry,
+                onPressed: () => ref
+                    .read(scheduleFormControllerProvider(key).notifier)
+                    .retry(),
+              ),
+            );
     } else {
       body = const SkeletonList(key: ValueKey('schedule-loading'), count: 4);
     }

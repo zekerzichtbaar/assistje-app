@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/core/router/app_routes.dart';
-import 'package:assistje/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,7 +12,10 @@ import 'schedule_import_fixtures.dart';
 const _sheet = ValueKey('schedule-import-sheet');
 
 Future<void> _openSheet(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('agenda-schedule-import')));
+  // The programme sits behind the green plus.
+  await tester.tap(find.byKey(const ValueKey('agenda-new-event')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('agenda-add-import')));
   await tester.pumpAndSettle();
   expect(find.byKey(_sheet), findsOneWidget);
 }
@@ -51,7 +53,32 @@ void main() {
     // Geen aanvraag mogelijk → "stuur het ons op".
     expect(find.byKey(const ValueKey('schedule-import-send')), findsOneWidget);
     expect(find.text('Programma doorgeven'), findsOneWidget);
-    expect(find.text('Achter je computer: een bestand'), findsOneWidget);
+    // Het bestand staat dicht achter één regel; geen vaktaal in beeld.
+    expect(find.text('Ik heb een bestand'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'als je het programma bij voetbal.nl kunt downloaden',
+        findRichText: true,
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('schedule-import-pick')), findsNothing);
+    expect(
+      tester.getSemantics(
+        find.byKey(const ValueKey('schedule-import-file-toggle')),
+      ),
+      isSemantics(
+        label: 'Ik heb een bestand',
+        isButton: true,
+        isHeader: true,
+        hasExpandedState: true,
+        isExpanded: false,
+        hasTapAction: true,
+      ),
+    );
+
+    // Eén tik klapt het bestaande deel open.
+    await _tapInSheet(tester, 'schedule-import-file-toggle');
     expect(
       find.textContaining(
         'als je het programma bij voetbal.nl kunt downloaden',
@@ -59,14 +86,15 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Importeer staat uit tot er een bestand is.
-    final submit = tester.widget<PrimaryButton>(
-      find.descendant(
-        of: find.byKey(const ValueKey('schedule-import-submit')),
-        matching: find.byType(PrimaryButton),
-      ),
-    );
-    expect(submit.onPressed, isNull);
+    expect(find.byKey(const ValueKey('schedule-import-pick')), findsOneWidget);
+    expect(find.text('Eerst laten zien wat erin komt'), findsOneWidget);
+    expect(find.textContaining('dry-run'), findsNothing);
+    // Importeren staat er pas als er een bestand is.
+    expect(find.byKey(const ValueKey('schedule-import-submit')), findsNothing);
+
+    // Nog een tik: weer dicht.
+    await _tapInSheet(tester, 'schedule-import-file-toggle');
+    expect(find.byKey(const ValueKey('schedule-import-pick')), findsNothing);
   });
 
   testWidgets('Wedstrijd inplannen sluit de sheet en opent het formulier', (
@@ -321,9 +349,15 @@ void main() {
     );
     await _openSheet(tester);
 
+    await _tapInSheet(tester, 'schedule-import-file-toggle');
+    expect(find.byKey(const ValueKey('schedule-import-submit')), findsNothing);
     await _tapInSheet(tester, 'schedule-import-pick');
     expect(picker.picks, 1);
     expect(find.text('programma.csv'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('schedule-import-submit')),
+      findsOneWidget,
+    );
 
     await _tapInSheet(tester, 'schedule-import-dry-run');
     raw.respond(200, ScheduleImportFixtures.importResponse(dryRun: true));
@@ -368,6 +402,7 @@ void main() {
       },
     });
     await _openSheet(tester);
+    await _tapInSheet(tester, 'schedule-import-file-toggle');
     await _tapInSheet(tester, 'schedule-import-pick');
     await _tapInSheet(tester, 'schedule-import-submit');
 

@@ -175,7 +175,9 @@ void main() {
     });
 
     testWidgets('jouw rij: zon-gele sticker met schaduw 2 en marge 2/6, '
-        'zonder stippellijn erboven en zonder Jij-label', (tester) async {
+        'zonder stippellijn erboven, met je naam en het Jij-label', (
+      tester,
+    ) async {
       await _open(tester, roster: _fullRoster());
       final mine = byKey('roster-player-mine');
       expect(mine, findsOneWidget);
@@ -200,8 +202,10 @@ void main() {
         inside(byKey('roster-section-mid'), find.byType(StickerDivider)),
         findsNothing,
       );
-      // De gele rij zegt het al; VoiceOver hoort het nog wel.
-      expect(find.byType(YouTag), findsNothing);
+      // R11: je naam plus het label "Jij", alleen in jouw rij (VoiceOver
+      // hoort "jij" bij de naam, het label zelf zwijgt).
+      expect(find.byType(YouTag), findsOneWidget);
+      expect(inside(mine, find.byType(YouTag)), findsOneWidget);
       expect(
         inside(
           mine,

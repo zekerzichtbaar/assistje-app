@@ -7,14 +7,13 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart';
 
-/// `2026-08-01` → `1 aug.`, with the year when it is not this year; `?` als
-/// leeg.
+/// `2026-08-01` → `za 1 aug`, met het jaar als het niet dit jaar is
+/// ([dateLabel]); `?` als leeg.
 String formatSeasonDate(String? iso, {DateTime? now}) {
   if (iso == null || iso.isEmpty) return '?';
-  final date = DateTime.tryParse(iso);
+  final date = parseSeasonDate(iso);
   if (date == null) return iso;
-  final thisYear = date.year == (now ?? DateTime.now()).year;
-  return DateFormat(thisYear ? 'd MMM' : 'd MMM y', 'nl').format(date);
+  return dateLabel(date, now: now);
 }
 
 /// `DateTime` → `YYYY-MM-DD`.

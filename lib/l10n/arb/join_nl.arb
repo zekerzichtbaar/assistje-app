@@ -62,14 +62,14 @@
   "joinRoleQuestion": "Wat doe jij bij dit team?",
   "joinRolePlayer": "Ik speel mee",
   "joinRoleSpectator": "Ik kijk alleen mee",
-  "joinPickSpectator": "Kijk je alleen mee? Tik hier.",
+  "joinPickSpectator": "Geen speler of ouder van een speler? Kijk alleen mee.",
   "@joinPickSpectator": {
     "description": "Link boven de namenlijst, voor wie niet speelt"
   },
   "joinPickTitle": "Tik je naam aan",
   "joinPickNotListed": "Mijn naam staat er niet bij",
   "joinBack": "Terug",
-  "joinClaimTitle": "Ben jij {name}?",
+  "joinClaimTitle": "{name}, klopt dat?",
   "@joinClaimTitle": {
     "placeholders": {
       "name": {
@@ -77,7 +77,7 @@
       }
     }
   },
-  "joinClaimShirt": "Dan krijg jij deze plek in het team, met rugnummer {number}.",
+  "joinClaimShirt": "Voor jezelf of voor je kind: je krijgt deze plek in het team, met rugnummer {number}.",
   "@joinClaimShirt": {
     "placeholders": {
       "number": {
@@ -85,7 +85,7 @@
       }
     }
   },
-  "joinClaimNoShirt": "Dan krijg jij deze plek in het team.",
+  "joinClaimNoShirt": "Voor jezelf of voor je kind: je krijgt deze plek in het team.",
   "joinClaimYes": "Ja, dat klopt",
   "joinClaimNo": "Nee, iemand anders",
   "joinNameTitle": "Hoe heet je?",
@@ -129,7 +129,9 @@
   "joinToLogin": "Naar inloggen",
   "joinSubmitOffline": "Meedoen lukte niet. Controleer je verbinding en probeer het opnieuw.",
   "joinRetry": "Opnieuw proberen",
-  "joinLoadErrorTitle": "Laden lukt nu niet",
+  "joinLoadErrorTitle": "Teamlink laden lukt nu niet",
+  "joinConfirmLoadErrorTitle": "Bevestiging laden lukt nu niet",
+  "inviteLoadErrorTitle": "Uitnodiging laden lukt nu niet",
   "joinLoadBusy": "Het is nu erg druk. Wacht een paar minuten en probeer het opnieuw.",
   "joinNameTaken": "Iemand anders koos deze naam net. Ben jij dit toch? Vraag je trainer.",
   "joinGenericError": "Er ging iets mis. Probeer het opnieuw.",

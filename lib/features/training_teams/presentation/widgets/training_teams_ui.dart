@@ -6,7 +6,6 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../data/models/training_teams_models.dart';
 
 /// Kleuren van één ploeg (`SIDES` in `lib/trainingTeams.ts`): een stip, tekst
@@ -225,23 +224,9 @@ class TrainingSticker extends StatelessWidget {
   );
 }
 
-/// Daan met uitleg bovenin een sheet.
-class TrainingSheetHint extends StatelessWidget {
-  const TrainingSheetHint(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsDaan(text: text, inSheet: true);
-  }
-}
-
-/// Een kaart met een kopregel en een icoon (`CardTitle` in de PWA).
-///
-/// Een witte kaart met inkrand zónder schaduw (hij informeert; alleen wat erin
-/// staat is tikbaar) en de kop in cond 14 hoofdletters in inkt, zoals de
-/// sectiekoppen van het bord Profiel.
+/// Een blok van Trainingsteams: het kopje met icoon staat bóven de witte
+/// kaart ([SectionCard], zoals elders in de app), met rechts [titleTrailing]
+/// (bijv. "Vastgelegd"). In de kaart begint alles op 16 van de rand.
 class TrainingCard extends StatelessWidget {
   const TrainingCard({
     super.key,
@@ -249,7 +234,6 @@ class TrainingCard extends StatelessWidget {
     required this.glyph,
     required this.children,
     this.titleTrailing,
-    this.glyphSize = 18,
   });
 
   final String title;
@@ -258,40 +242,16 @@ class TrainingCard extends StatelessWidget {
 
   /// De getekende kop-icoon (`<Glyph name=…>`).
   final GlyphName glyph;
-  final double glyphSize;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: EdgeInsets.zero,
+    return SectionCard(
+      title: title,
+      glyph: glyph,
+      trailing: titleTrailing,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: Row(
-              children: [
-                Glyph(glyph, size: glyphSize),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Semantics(
-                    container: true,
-                    header: true,
-                    child: Text(
-                      title.toUpperCase(),
-                      style: SettingsSection.boardTitleStyle(context),
-                    ),
-                  ),
-                ),
-                if (titleTrailing != null) ...[
-                  const SizedBox(width: 6),
-                  titleTrailing!,
-                ],
-              ],
-            ),
-          ),
-          ...children,
-        ],
+        children: children,
       ),
     );
   }

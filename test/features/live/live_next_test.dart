@@ -153,6 +153,43 @@ void main() {
     await _close(tester, container);
   });
 
+  testWidgets('gekozen is plat: je eigen duimpje en emoji zonder schaduw, '
+      'een ander duimpje met', (tester) async {
+    final (container, _) = await _open(
+      tester,
+      live: LiveFixtures.response(
+        reactions: {
+          'g1834': [
+            {'emoji': '🔥', 'count': 4, 'mine': true},
+            {'emoji': '👏', 'count': 2, 'mine': false},
+          ],
+        },
+      ),
+    );
+    BoxDecoration face(Finder of) =>
+        tester
+                .widget<Container>(
+                  find
+                      .descendant(of: of, matching: find.byType(Container))
+                      .first,
+                )
+                .decoration!
+            as BoxDecoration;
+
+    final mine = face(_key('live-reaction-g1834-🔥'));
+    expect(mine.color, AssistjeDesign.sun);
+    expect(mine.boxShadow ?? const <BoxShadow>[], isEmpty);
+    expect(face(_key('live-reaction-g1834-👏')).boxShadow, isNotEmpty);
+
+    await _tap(tester, _key('live-row-g1834'));
+    expect(_key('live-item-sheet'), findsOneWidget);
+    final picked = face(_key('live-emoji-🔥'));
+    expect((picked.border! as Border).top.color, AssistjeDesign.ink);
+    expect(picked.boxShadow ?? const <BoxShadow>[], isEmpty);
+
+    await _close(tester, container);
+  });
+
   testWidgets('een duimpje onder de regel telt direct', (tester) async {
     final (container, http) = await _open(
       tester,

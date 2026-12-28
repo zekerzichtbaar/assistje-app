@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
+import '../../../../core/widgets/sticker_chevron.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/fines_controller.dart';
 import '../../application/money.dart';
 import '../../data/models/fines_models.dart';
@@ -16,9 +17,10 @@ import 'fines_ui.dart';
 
 /// "Boetes beheren" (`SettingsForm` in de PWA): de soorten van dit team in
 /// twee groepen. Bovenaan wat de app zelf uitschrijft — bedrag en aan/uit;
-/// daaronder de eigen soorten — bedrag, bewerken en weghalen. Aan/uit,
-/// toevoegen, bewerken en weghalen gaan meteen; de bedragen samen met
-/// "Opslaan" (`PATCH fine-settings`). Sluit met `true` na opslaan.
+/// daaronder de eigen soorten — bedrag, en tik op de naam om te bewerken of
+/// weg te halen. Aan/uit, toevoegen, bewerken en weghalen gaan meteen; de
+/// bedragen samen met "Opslaan" (`PATCH fine-settings`). Sluit met `true` na
+/// opslaan.
 Future<bool?> showFineTypesSheet(BuildContext context, {required int teamId}) {
   final l10n = AppLocalizations.of(context);
   final guard = SheetGuard();
@@ -46,7 +48,7 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
   /// Invoervelden per soort-id; nieuw aangemaakt als een soort opduikt.
   final Map<int, TextEditingController> _amounts = {};
 
-  /// Soorten waarvoor nu een verzoek loopt (aan/uit, weghalen).
+  /// Soorten waarvoor nu een verzoek loopt (aan/uit).
   final Set<int> _pending = {};
   bool _saving = false;
   bool _tried = false;
@@ -136,42 +138,28 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
     await _act(type.id, () => _controller.updateFineType(type.id, active: on));
   }
 
-  Future<void> _delete(FineType type) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await confirmFinesAction(
-      context,
-      message: l10n.finesTypeDeleteConfirm(type.label),
-      confirmLabel: l10n.finesDelete,
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    var archived = false;
-    final error = await _act(type.id, () async {
-      final result = await _controller.deleteFineType(type.id);
-      archived = result.archived;
-      return result.error;
-    });
-    if (error == null && mounted) {
-      _forget(type.id);
-      showFinesSuccess(
-        context,
-        archived ? l10n.finesTypeArchived : l10n.finesDeleted,
-      );
-    }
-  }
-
   Future<void> _edit(FineType type) async {
     unawaited(Haptics.light());
     final l10n = AppLocalizations.of(context);
+    bool? archived;
     final done = await showFineTypeSheet(
       context,
       type: type,
       onSubmit: (label, cents) =>
           _controller.updateFineType(type.id, label: label, amountCents: cents),
+      onDelete: () async {
+        final result = await _controller.deleteFineType(type.id);
+        if (result.error == null) archived = result.archived;
+        return result.error;
+      },
     );
     if ((done ?? false) && mounted) {
       setState(() => _forget(type.id));
-      showFinesSuccess(context, l10n.finesSaved);
+      showFinesSuccess(context, switch (archived) {
+        null => l10n.finesSaved,
+        true => l10n.finesTypeArchived,
+        false => l10n.finesDeleted,
+      });
     }
   }
 
@@ -286,35 +274,11 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
           tried: _tried,
           serverError: _serverAmountError(type.id),
           onAmountChanged: () => setState(() {}),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: ValueKey('fine-type-edit-${type.id}'),
-                tooltip: l10n.finesTypeEditLabel(type.label),
-                icon: Icon(
-                  PhosphorIconsRegular.pencilSimple,
-                  size: 20,
-                  color: t.ink,
-                ),
-                onPressed: _pending.contains(type.id) || _saving
-                    ? null
-                    : () => _edit(type),
-              ),
-              IconButton(
-                key: ValueKey('fine-type-delete-${type.id}'),
-                tooltip: l10n.finesTypeDeleteLabel(type.label),
-                icon: Icon(
-                  PhosphorIconsRegular.trash,
-                  size: 20,
-                  color: AssistjeDesign.of(context).owed,
-                ),
-                onPressed: _pending.contains(type.id) || _saving
-                    ? null
-                    : () => _delete(type),
-              ),
-            ],
-          ),
+          // Tik op de soort = wijzigen; verwijderen staat onderaan in dat
+          // venster (één regel voor de hele app).
+          onOpen: _pending.contains(type.id) || _saving
+              ? null
+              : () => _edit(type),
         ),
     ];
 
@@ -359,10 +323,9 @@ class _FineTypesManagerState extends ConsumerState<FineTypesManager> {
           ),
         ),
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('fine-types-save'),
           label: l10n.finesSave,
-          expand: true,
           loading: _saving,
           onPressed: _saving || types.isEmpty ? null : () => _save(types),
         ),
@@ -380,16 +343,20 @@ class _TypeRow extends StatelessWidget {
     required this.amount,
     required this.tried,
     required this.onAmountChanged,
-    required this.trailing,
+    this.trailing,
     this.trailingLabel,
     this.serverError,
+    this.onOpen,
   });
 
   final FineType type;
   final TextEditingController amount;
   final bool tried;
   final VoidCallback onAmountChanged;
-  final Widget trailing;
+  final Widget? trailing;
+
+  /// Tik op de naam: de soort openen om te wijzigen of te verwijderen.
+  final VoidCallback? onOpen;
   final String? trailingLabel;
   final String? serverError;
 
@@ -399,6 +366,28 @@ class _TypeRow extends StatelessWidget {
     vertical: 10,
   );
 
+  /// De naam, en als de soort te openen is: tikbaar met het pijltje erachter
+  /// (R6), minstens 44 hoog.
+  Widget _open(BuildContext context, Widget name) {
+    final onOpen = this.onOpen;
+    if (onOpen == null) return name;
+    return TapInk(
+      key: ValueKey('fine-type-edit-${type.id}'),
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(AssistjeTokens.radiusLg),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          children: [
+            Flexible(child: name),
+            const SizedBox(width: 8),
+            const StickerChevron(),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AssistjeTokens.of(context);
@@ -407,6 +396,25 @@ class _TypeRow extends StatelessWidget {
     final hasError = invalid || serverError != null;
     final triggerLabel = type.triggerLabel;
 
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          type.label,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: type.archived ? t.muted : t.ink,
+          ),
+        ),
+        if (triggerLabel != null)
+          Text(
+            triggerLabel,
+            style: TextStyle(fontSize: 13, height: 1.3, color: t.muted),
+          ),
+      ],
+    );
+
     return Padding(
       padding: boardPadding,
       child: Column(
@@ -414,30 +422,7 @@ class _TypeRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      type.label,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: type.archived ? t.muted : t.ink,
-                      ),
-                    ),
-                    if (triggerLabel != null)
-                      Text(
-                        triggerLabel,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.3,
-                          color: t.muted,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              Expanded(child: _open(context, name)),
               const SizedBox(width: 8),
               Text(
                 '€',
@@ -472,11 +457,13 @@ class _TypeRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
-              if (trailingLabel case final label?)
-                Semantics(label: label, child: trailing)
-              else
-                trailing,
+              if (trailing case final trailing?) ...[
+                const SizedBox(width: 4),
+                if (trailingLabel case final label?)
+                  Semantics(label: label, child: trailing)
+                else
+                  trailing,
+              ],
             ],
           ),
           if (serverError case final message?)

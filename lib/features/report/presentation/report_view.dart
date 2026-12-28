@@ -11,6 +11,7 @@ import '../../../core/shell/shell_bar.dart';
 import '../../../core/shell/shell_insets.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/widgets/sticker_chevron.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/presentation/widgets/settings_ui.dart';
@@ -341,14 +342,12 @@ class _ScoreCard extends StatelessWidget {
     final homeName = event.homeTeam ?? l10n.reportHome;
     final awayName = event.awayTeam ?? l10n.reportAway;
 
-    return AppCard(
+    // Het kopje boven de kaart, zoals "Per speler" en de rest van de app.
+    final card = AppCard(
       key: const ValueKey('report-score-card'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ReportLabel(l10n.reportScoreTitle),
-          const SizedBox(height: 14),
           if (stacked)
             Column(
               children: [
@@ -428,6 +427,16 @@ class _ScoreCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(
+          l10n.reportScoreTitle,
+          key: const ValueKey('report-score-label'),
+        ),
+        card,
+      ],
     );
   }
 
@@ -533,49 +542,65 @@ class _FlagSection extends ConsumerWidget {
 
     return Padding(
       padding: EdgeInsets.only(top: gap),
-      child: AppCard(
-        key: const ValueKey('report-flag-card'),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ReportLabel(l10n.reportFlagTitle),
-            const SizedBox(height: 8),
-            if (flag.shifts.isEmpty)
-              Text(
-                l10n.reportFlagNone,
-                style: TextStyle(fontSize: 14, height: 1.35, color: t.muted),
-              )
-            else
-              for (final (i, shift) in flag.shifts.indexed) ...[
-                if (i > 0) const StickerDivider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    l10n.reportFlagShift(
-                      flag.candidate(shift.key)?.name ??
-                          (i < flag.names.length ? flag.names[i] : '—'),
-                      shift.fromMinute,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(
+            l10n.reportFlagTitle,
+            key: const ValueKey('report-flag-label'),
+          ),
+          AppCard(
+            key: const ValueKey('report-flag-card'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (flag.shifts.isEmpty)
+                  // Even ver van de bovenrand als een beurt: 8 + 8.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      l10n.reportFlagNone,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.35,
+                        color: t.muted,
+                      ),
                     ),
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
+                  )
+                else
+                  for (final (i, shift) in flag.shifts.indexed) ...[
+                    // Van rand tot rand, door de binnenmarge (16) heen.
+                    if (i > 0) const StickerDivider(bleed: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        l10n.reportFlagShift(
+                          flag.candidate(shift.key)?.name ??
+                              (i < flag.names.length ? flag.names[i] : '—'),
+                          shift.fromMinute,
+                        ),
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
+                const SizedBox(height: 14),
+                SecondaryButton(
+                  key: const ValueKey('report-edit-flag'),
+                  label: l10n.reportFlagAssign,
+                  icon: const AppIcon(PhosphorIconsBold.flag, size: 16),
+                  expand: true,
+                  onPressed: () => _edit(context, ref, flag),
                 ),
               ],
-            const SizedBox(height: 14),
-            SecondaryButton(
-              key: const ValueKey('report-edit-flag'),
-              label: l10n.reportFlagAssign,
-              icon: const AppIcon(PhosphorIconsBold.flag, size: 16),
-              expand: true,
-              onPressed: () => _edit(context, ref, flag),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -705,7 +730,7 @@ class _StatsCard extends StatelessWidget {
                   ),
                 ),
                 for (final (i, player) in players.indexed) ...[
-                  if (i > 0) const StickerDivider(indent: 16, endIndent: 16),
+                  if (i > 0) const StickerDivider(),
                   _StatsRow(
                     player: player,
                     columns: headline,
@@ -793,7 +818,7 @@ class _StatsRow extends StatelessWidget {
                   ),
                 ),
               ),
-            Icon(PhosphorIconsBold.caretRight, size: 14, color: t.muted),
+            const StickerChevron(),
             const SizedBox(width: 6),
           ],
         ),

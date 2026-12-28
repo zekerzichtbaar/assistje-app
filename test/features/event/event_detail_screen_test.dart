@@ -82,7 +82,8 @@ void main() {
       }),
     );
 
-    expect(find.byKey(const ValueKey('event-full-title')), findsOneWidget);
+    // De naam staat al in de balk en op het veld: niet nog eens in de kaart.
+    expect(find.byKey(const ValueKey('event-full-title')), findsNothing);
     expect(find.text('COMPETITIE'), findsOneWidget);
     expect(find.text('UIT'), findsOneWidget);
     expect(find.text('Sportpark Arnhemia'), findsOneWidget);
@@ -132,12 +133,15 @@ void main() {
     );
     expect(find.text('1/1'), findsOneWidget);
     await _scrollTo(tester, find.byKey(const ValueKey('event-group-absent')));
-    // Jouw rij heet "Jij" (de dienstenkaart heeft een eigen Jij-badge).
+    // Jouw rij: je naam plus het label "Jij" (R11; de dienstenkaart heeft
+    // een eigen Jij-label).
+    final absent = find.byKey(const ValueKey('event-group-absent'));
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('event-group-absent')),
-        matching: find.text('Jij'),
-      ),
+      find.descendant(of: absent, matching: find.text('Piet Bakker')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: absent, matching: find.byType(YouTag)),
       findsOneWidget,
     );
   });
@@ -317,6 +321,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hoe ga je naar de wedstrijd?'), findsOneWidget);
     expect(find.byKey(const ValueKey('carpool-seats')), findsOneWidget);
+    // De hoofdknop over de volle breedte: 52 hoog.
+    expect(
+      tester.getSize(find.byKey(const ValueKey('carpool-submit'))).height,
+      52,
+    );
 
     await tester.tap(find.byKey(const ValueKey('carpool-seats-less')));
     await tester.pump();
@@ -466,6 +475,8 @@ void main() {
 
     expect(find.byKey(const ValueKey('event-error')), findsOneWidget);
     expect(find.textContaining('Server Error'), findsNothing);
+    // De kop zegt wat er niet laadt (het soort is dan nog niet bekend).
+    expect(find.text('Agenda-item laden mislukt'), findsOneWidget);
     expect(currentTitle(tester), 'Activiteit');
 
     http.on(_detail, 200, EventFixtures.eventDetail({'starts_at': _future}));
@@ -473,7 +484,95 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('event-error')), findsNothing);
-    expect(find.byKey(const ValueKey('event-full-title')), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-info')), findsOneWidget);
+  });
+
+  group('wedstrijd: eerst je antwoord (scherm 1)', () {
+    Finder inCard(String card, Finder finder) =>
+        find.descendant(of: find.byKey(ValueKey(card)), matching: finder);
+
+    testWidgets('je antwoord en de knoppen direct onder het veld, het '
+        'praktische eronder, de tijd één keer', (tester) async {
+      await _open(
+        tester,
+        membership: ApiFixtures.membership(
+          role: 'trainer',
+          features: _features,
+        ),
+        detail: EventFixtures.withMe({
+          'starts_at': _future,
+          'meet_at': '2099-10-11T13:15:00+02:00',
+          'ends_at': '2099-10-11T16:15:00+02:00',
+          'is_trainer': true,
+        }),
+      );
+
+      Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+      // Veld, dan je antwoord, dan het praktische.
+      expect(
+        rect('event-answer').top,
+        greaterThan(rect('event-match-hero').bottom),
+      );
+      expect(rect('event-info').top, greaterThan(rect('event-answer').bottom));
+      for (final option in ['present', 'absent', 'nonplay']) {
+        expect(
+          inCard('event-answer', find.byKey(ValueKey('event-rsvp-$option'))),
+          findsOneWidget,
+        );
+      }
+      expect(inCard('event-answer', find.text('Reden: Ziek')), findsOneWidget);
+      expect(
+        inCard('event-answer', find.byKey(const ValueKey('event-actions'))),
+        findsOneWidget,
+      );
+      // Plaats, opmerking en bondsgegevens zakken één kaart.
+      expect(inCard('event-info', find.text('Sportpark Arnhemia')), findsOne);
+      expect(inCard('event-info', find.text('Witte sokken mee.')), findsOne);
+      expect(inCard('event-info', find.text('Kleedkamer 4')), findsOne);
+      expect(
+        inCard('event-info', find.byKey(const ValueKey('event-rsvp'))),
+        findsNothing,
+      );
+      // De aftrap staat op het bordje; de kaart noemt alleen het einde.
+      expect(find.text('14:30'), findsOneWidget);
+      final times = tester.widget<Text>(
+        find.byKey(const ValueKey('event-times')),
+      );
+      expect(times.textSpan!.toPlainText(), 'EIND\u00A016:15');
+    });
+
+    testWidgets('een lange naam staat wel voluit in de kaart', (tester) async {
+      await _open(
+        tester,
+        detail: EventFixtures.withMe({
+          'starts_at': _future,
+          'home_team': 'Sportvereniging Arnhemia 2',
+          'away_team': 'Vogels 3',
+        }),
+      );
+      expect(
+        inCard('event-info', find.byKey(const ValueKey('event-full-title'))),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('een training houdt de oude volgorde', (tester) async {
+      await _open(
+        tester,
+        detail: EventFixtures.withMe({
+          'type': 'training',
+          'title': 'Training',
+          'starts_at': _future,
+        }),
+      );
+      expect(find.byKey(const ValueKey('event-answer')), findsNothing);
+      expect(
+        inCard('event-info', find.byKey(const ValueKey('event-rsvp-present'))),
+        findsOneWidget,
+      );
+      // Zonder veld staat de begintijd gewoon in de kaart.
+      expect(find.textContaining('START'), findsOneWidget);
+    });
   });
 
   group('trainer: bewerken, afgelasten, verwijderen', () {

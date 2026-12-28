@@ -1,7 +1,7 @@
 {
   "@@locale": "nl",
   "settingsTabTeam": "Team",
-  "settingsTabSeason": "Seizoen",
+  "settingsTabSeason": "Seizoenen",
   "settingsTabRsvp": "Deadlines",
   "settingsTabFeatures": "Functies",
   "settingsTabDuties": "Diensten",
@@ -15,8 +15,6 @@
   "settingsSave": "Opslaan",
   "settingsTeamSave": "Team opslaan",
   "settingsRsvpSave": "Deadlines opslaan",
-  "settingsDutyRemove": "{name} verwijderen",
-  "@settingsDutyRemove": { "placeholders": { "name": { "type": "String" } } },
   "settingsSavedAtOnce": "Een wijziging hier wordt meteen bewaard.",
   "settingsCancel": "Annuleren",
   "settingsRemove": "Verwijderen",
@@ -354,5 +352,21 @@
   },
   "settingsWebTitle": "Op je laptop",
   "settingsWebLabel": "Het webadres van je team",
-  "settingsWebCopied": "Webadres gekopieerd"
+  "settingsWebCopied": "Webadres gekopieerd",
+  "settingsRowTeamHint": "Naam, logo, clubkleur en vaste opstelling",
+  "settingsRowRsvpHint": "Tot wanneer kan iemand reageren",
+  "settingsRowFeaturesHint": "Boetepot, spaarpot, radje en meer aan of uit",
+  "settingsRowDutiesHint": "Shirts wassen, vlaggen, rijden",
+  "settingsRowSeasonHint": "Begin, einde en periodes",
+  "settingsColorEdit": "Aanpassen",
+  "settingsColorDone": "Klaar",
+  "settingsColorRow": "Clubkleur {hex}",
+  "@settingsColorRow": {
+    "description": "VoiceOver-label van de ingeklapte clubkleur: de kleurcode",
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  }
 }

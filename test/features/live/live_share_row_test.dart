@@ -12,6 +12,7 @@ import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/pump.dart';
 import '../../helpers/test_app.dart';
 import 'live_fixtures.dart';
+import 'live_menu.dart';
 
 /// Vangt het deelmenu op in plaats van het te openen.
 class _FakeShare extends ShareService {
@@ -137,7 +138,9 @@ void main() {
     await _close(tester, container);
   });
 
-  testWidgets('trainer ziet de rij ook', (tester) async {
+  testWidgets('trainer deelt tijdens de wedstrijd via ⋯, na afloop de rij', (
+    tester,
+  ) async {
     final share = _FakeShare();
     final (container, _) = await _open(
       tester,
@@ -145,7 +148,25 @@ void main() {
       live: LiveFixtures.response(canManage: true),
       share: share,
     );
+    expect(_key('live-share-row'), findsNothing);
+    expect(await liveMenu(tester), contains('live-menu-share'));
+    await liveMenuTap(tester, 'live-menu-share');
+    expect(share.shared, hasLength(1));
+    expect(share.shared.single, startsWith('Volg Test Team - De Buren live!'));
+    await _close(tester, container);
+  });
+
+  testWidgets('trainer na afloop: de rij in beeld, Delen niet achter ⋯', (
+    tester,
+  ) async {
+    final (container, _) = await _open(
+      tester,
+      manager: true,
+      live: LiveFixtures.response(canManage: true, live: LiveFixtures.ended()),
+      share: _FakeShare(),
+    );
     expect(_key('live-share-row'), findsOneWidget);
+    expect(await liveMenu(tester), isNot(contains('live-menu-share')));
     await _close(tester, container);
   });
 

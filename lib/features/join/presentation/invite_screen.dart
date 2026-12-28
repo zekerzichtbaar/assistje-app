@@ -70,7 +70,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                   _expired(l10n),
                 AsyncError(:final error) => JoinBoardMessage(
                   key: const ValueKey('invite-load-error'),
-                  title: l10n.joinLoadErrorTitle,
+                  title: l10n.inviteLoadErrorTitle,
                   message: joinLoadErrorText(l10n, error),
                   actionLabel: l10n.joinRetry,
                   onAction: () =>

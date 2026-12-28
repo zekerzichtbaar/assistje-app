@@ -5,8 +5,9 @@
   …) leveren hun eigen manifest; Xcode voegt ze samen in het privacyrapport.
 
   Houd dit gelijk aan het "voedingslabel" in docs/store/app-store.md. Geen tracking,
-  geen tracking-domeinen: er zit geen analytics- of advertentie-SDK in de app, en
-  zo blijft het zonder overleg (dat zou ATT en nieuwe labels vragen).
+  geen tracking-domeinen: geen analytics- of advertentie-SDK van derden; wel een eigen
+  telling van de stappen van aanmelden en meedoen (niet gekoppeld, geen tracking).
+  Een SDK van derden komt er niet bij zonder overleg (dat zou ATT en nieuwe labels vragen).
 -->
 <plist version="1.0">
 <dict>
@@ -110,6 +111,18 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
 			</array>
 		</dict>
 	</array>

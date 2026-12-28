@@ -267,7 +267,7 @@ void main() {
     ]);
   });
 
-  testWidgets('lange lijst namen: "Kijk je alleen mee?" staat er zonder vegen '
+  testWidgets('lange lijst namen: "Kijk alleen mee" staat er zonder vegen '
       '(B-034)', (tester) async {
     final backend = await _open(tester);
     backend.http.on(

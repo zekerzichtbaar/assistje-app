@@ -79,6 +79,7 @@
   "profilePlayerJoinBody": "Maak een spelersprofiel aan om aanwezigheid te kunnen doorgeven en mee te tellen in opstelling en statistieken.",
   "profilePlayerActivate": "Activeer",
   "profilePlayerCreateTitle": "Spelersprofiel aanmaken",
+  "profilePlayerCreateSubmit": "Aanmaken",
   "profilePlayerPosition": "Positie",
   "profilePlayerPositionHint": "Positiecode (bijv. CM)",
   "profilePlayerPositionRequired": "Kies een positie.",

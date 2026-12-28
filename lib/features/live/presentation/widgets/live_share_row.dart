@@ -12,12 +12,38 @@ import '../../application/live_share.dart';
 import '../../data/models/live_models.dart';
 import 'live_ui.dart';
 
+/// Deelt de wedstrijd via het systeem-deelmenu: vanuit de rij onderaan het
+/// scorebord, en voor wie bijhoudt vanuit ⋯. [context] is waar het menu
+/// vandaan komt (op de iPad wijst het daar naartoe).
+Future<void> shareLive(
+  BuildContext context,
+  WidgetRef ref,
+  LiveEvent event, {
+  required String teamName,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final message = liveShareMessage(l10n, event, teamName: teamName);
+  if (message == null) return;
+  unawaited(Haptics.light());
+  final box = context.findRenderObject() as RenderBox?;
+  final origin = box == null || !box.hasSize
+      ? null
+      : box.localToGlobal(Offset.zero) & box.size;
+  try {
+    await ref.read(shareServiceProvider).share(message, origin: origin);
+  } on Object catch (error) {
+    if (context.mounted) showLiveError(context, l10n.liveShareError, error);
+  }
+}
+
 /// "Laat het team live meekijken" / "Deel de uitslag met het team" met een
 /// Deel-knop, onderaan het scorebord. Voor iedereen: de publieke link is er
 /// juist voor het thuisfront zonder app. De PWA opent wa.me; hier het
 /// systeem-deelmenu (WhatsApp is daar één van de doelen).
 ///
-/// Leeg als er niets te delen valt (geen link, of nog niet afgetrapt).
+/// Leeg als er niets te delen valt (geen link, of nog niet afgetrapt). Wie
+/// bijhoudt ziet de rij pas na de eindfluit; tijdens de wedstrijd zit Delen
+/// voor hem achter ⋯.
 class LiveShareRow extends ConsumerWidget {
   const LiveShareRow({super.key, required this.event, required this.teamName});
 
@@ -25,22 +51,6 @@ class LiveShareRow extends ConsumerWidget {
 
   /// Terugval in het bericht als thuis- en uitteam ontbreken.
   final String teamName;
-
-  Future<void> _share(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final message = liveShareMessage(l10n, event, teamName: teamName);
-    if (message == null) return;
-    unawaited(Haptics.light());
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null || !box.hasSize
-        ? null
-        : box.localToGlobal(Offset.zero) & box.size;
-    try {
-      await ref.read(shareServiceProvider).share(message, origin: origin);
-    } on Object catch (error) {
-      if (context.mounted) showLiveError(context, l10n.liveShareError, error);
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,7 +81,8 @@ class LiveShareRow extends ConsumerWidget {
               background: StatusColors.emerald700,
               foreground: Colors.white,
               tone: LiveTone.primary,
-              onPressed: () => _share(buttonContext, ref),
+              onPressed: () =>
+                  shareLive(buttonContext, ref, event, teamName: teamName),
             ),
           ),
         ],

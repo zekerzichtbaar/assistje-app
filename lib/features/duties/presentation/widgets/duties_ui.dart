@@ -212,6 +212,7 @@ class DutiesStickerButton extends StatefulWidget {
     this.lift = StickerLift.button,
     this.padding = EdgeInsets.zero,
     this.tooltip = true,
+    this.chosen = false,
   });
 
   /// Wat VoiceOver voorleest (en de tooltip bij lang indrukken).
@@ -235,6 +236,10 @@ class DutiesStickerButton extends StatefulWidget {
 
   /// Lang indrukken toont [label]: voor knoppen met alleen een icoon.
   final bool tooltip;
+
+  /// Een gekozen stand (bijv. "gedaan"): plat, zonder schaduw. Tikken mag
+  /// nog (om het terug te zetten), maar gekozen is plat.
+  final bool chosen;
 
   /// Het kleinste tikvlak (iOS).
   static const double minTap = 44;
@@ -278,7 +283,9 @@ class _DutiesStickerButtonState extends State<DutiesStickerButton> {
           color: AssistjeDesign.ink,
           width: AssistjeDesign.stickerBorder,
         ),
-        boxShadow: pressed || !enabled ? const [] : design.shadow(widget.lift),
+        boxShadow: pressed || !enabled || widget.chosen
+            ? const []
+            : design.shadow(widget.lift),
       ),
       child: Center(widthFactor: 1, heightFactor: 1, child: widget.child),
     );
@@ -422,7 +429,7 @@ class DutiesCheckList extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, child) in children.indexed) ...[
-                if (index > 0) const StickerDivider(indent: 14, endIndent: 14),
+                if (index > 0) const StickerDivider(),
                 child,
               ],
             ],

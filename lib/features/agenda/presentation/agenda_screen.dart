@@ -40,8 +40,8 @@ import 'widgets/winter_break_card.dart';
 enum AgendaTab { upcoming, past, tasks }
 
 /// De Agenda-tab, 1-op-1 met `Pages/Player/Agenda.tsx`: Aankomend (met
-/// jarigen en diensten), Verleden en Mijn taken; inline RSVP, trekken om te
-/// verversen en "Nog 30 tonen".
+/// jarigen en diensten), Verleden en Mijn diensten (alleen bij een team met
+/// diensten); inline RSVP, trekken om te verversen en "Nog 30 tonen".
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key});
 
@@ -296,6 +296,15 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     ShirtNumberAskCard.preload(ref, membership);
     final async = ref.watch(agendaControllerProvider(teamId));
     final state = async.value;
+    // "Mijn diensten" alleen bij een team met diensten (zoals Diensten in
+    // Meer), of als er toch diensten voor jou klaarstaan. Valt het tabblad
+    // weg terwijl het gekozen was, dan terug naar Aankomend.
+    final showTasks =
+        membership.hasDuties || (state?.data.myTasks.isNotEmpty ?? false);
+    if (!showTasks && _tab == AgendaTab.tasks) {
+      _tab = AgendaTab.upcoming;
+      _shown = _pageSize;
+    }
     _syncLiveTimer(teamId, state?.data.upcoming.any((e) => e.isLive) ?? false);
 
     final List<Widget> content;
@@ -358,12 +367,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                       // Keeps the tabs in place when the button comes in.
                       const SizedBox(height: StickerIconButton.size),
                     // Alleen de trainer zet events in de agenda; een demoteam
-                    // mag niet schrijven. Het programma importeren heet in de
-                    // PWA "Wedstrijdprogramma" in het plusmenu.
-                    if (membership.isTrainer && !membership.team.isDemo) ...[
-                      AgendaScheduleButton(membership: membership),
-                      const AgendaAddEventButton(),
-                    ],
+                    // mag niet schrijven. Onder de plus kies je zelf inplannen
+                    // of het wedstrijdprogramma ophalen (zoals het plusmenu
+                    // van de PWA).
+                    if (canImportSchedule(membership))
+                      AgendaAddEventButton(membership: membership),
                   ],
                 ),
               ),
@@ -400,10 +408,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                       value: AgendaTab.past,
                       label: l10n.agendaTabPast,
                     ),
-                    AppTabPill(
-                      value: AgendaTab.tasks,
-                      label: l10n.agendaTabTasks,
-                    ),
+                    if (showTasks)
+                      AppTabPill(
+                        value: AgendaTab.tasks,
+                        label: l10n.agendaTabTasks,
+                      ),
                   ],
                 ),
               ),

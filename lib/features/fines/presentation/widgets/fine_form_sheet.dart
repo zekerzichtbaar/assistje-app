@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/money.dart';
 import '../../data/fines_repository.dart';
 import '../../data/models/fines_models.dart';
@@ -318,10 +319,9 @@ class _FineFormState extends State<FineForm> {
           ),
         ),
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('fine-form-submit'),
           label: l10n.finesFormSubmit,
-          expand: true,
           loading: _saving,
           onPressed: _saving ? null : _submit,
         ),

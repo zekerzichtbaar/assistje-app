@@ -134,12 +134,14 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         if (showDaan) ...[
           SettingsDaan(
             key: const ValueKey('feedback-intro-daan'),
+            title: l10n.feedbackIntroTitle,
             text: l10n.feedbackIntro,
           ),
           const SizedBox(height: 14),
         ],
         SettingsSaveButton(
           key: const ValueKey('feedback-create'),
+          icon: const Icon(PhosphorIconsBold.plus, size: 16),
           label: l10n.feedbackCreate,
           onPressed: () => _compose(teamId),
         ),

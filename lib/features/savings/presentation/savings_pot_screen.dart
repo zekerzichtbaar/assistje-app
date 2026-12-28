@@ -9,6 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/shell/app_shell.dart';
 import '../../../core/theme/assistje_design.dart';
 import '../../../core/theme/assistje_tokens.dart';
+import '../../../core/widgets/sticker_chevron.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../fines/application/money.dart';
@@ -384,7 +385,7 @@ class _SavingsPotScreenState extends ConsumerState<SavingsPotScreen> {
                 SettingsTag(savingsDateLabel(startsAt)),
               ],
               const SizedBox(width: 8),
-              Icon(PhosphorIconsBold.caretRight, size: 16, color: t.ink),
+              StickerChevron(color: t.ink),
             ],
           ),
         ),

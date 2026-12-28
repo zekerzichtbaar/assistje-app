@@ -486,6 +486,7 @@ class _SavingsFormState extends State<_SavingsForm> {
             padding: EdgeInsets.only(bottom: gap),
             child: SettingsDaan(
               key: const ValueKey('savings-form-scope-info'),
+              title: l10n.savingsFormScopeTitle,
               text: scopeInfo,
             ),
           ),

@@ -122,6 +122,19 @@
   },
   "notificationsAllCaughtUp": "Dat was alles. Je bent bij!",
   "@notificationsAllCaughtUp": {
-    "description": "Daans ballon onder de laatste melding"
+    "description": "Daans ballon onder de laatste melding, als er niets meer ongelezen is"
+  },
+  "notificationsEndUnread": "{count, plural, =1{Dat was alles. Nog 1 ongelezen.} other{Dat was alles. Nog {count} ongelezen.}}",
+  "@notificationsEndUnread": {
+    "description": "Daans ballon onder de laatste melding als er nog ongelezen meldingen zijn",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsSettings": "Meldingen instellen",
+  "@notificationsSettings": {
+    "description": "Actie onder de ⋯ van de inbox: naar de pushvoorkeuren"
   }
 }

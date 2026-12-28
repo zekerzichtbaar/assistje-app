@@ -136,6 +136,37 @@ void main() {
     expect(find.text('Training afgelast'), findsOneWidget);
   });
 
+  testWidgets('404: berichten staan uit, zonder opnieuw proberen', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      setup: (http) => http.on(_index, 404, {'message': 'Niet gevonden.'}),
+    );
+    expect(find.byKey(const ValueKey('messages-not-found')), findsOneWidget);
+    expect(find.text('Berichten staan uit'), findsOneWidget);
+    // Nog eens laden helpt niet.
+    expect(find.byKey(const ValueKey('messages-retry')), findsNothing);
+    expect(find.text('Opnieuw proberen'), findsNothing);
+  });
+
+  testWidgets('Daan bij Nieuw bericht: korte vette kop, uitleg gewoon', (
+    tester,
+  ) async {
+    await _open(tester);
+    final daan = find.byKey(const ValueKey('messages-compose-daan'));
+    final title = find.descendant(
+      of: daan,
+      matching: find.text('Iets te melden aan het team?'),
+    );
+    expect(tester.widget<Text>(title).style!.fontWeight, FontWeight.w700);
+    final body = find.descendant(
+      of: daan,
+      matching: find.textContaining('Stuur een bericht naar het hele team.'),
+    );
+    expect(tester.widget<Text>(body).style!.fontWeight, isNot(FontWeight.w700));
+  });
+
   testWidgets('versturen: validatie, bevestiging, link en verversen', (
     tester,
   ) async {

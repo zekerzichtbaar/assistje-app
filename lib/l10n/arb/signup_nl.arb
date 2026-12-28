@@ -104,6 +104,10 @@
   "signupTermsLink": "Voorwaarden",
   "signupPrivacyLink": "Privacyverklaring",
   "signupTrainingsTitle": "Wanneer trainen jullie?",
+  "signupTrainingsPickDay": "Kies minstens één dag.",
+  "@signupTrainingsPickDay": {
+    "description": "Onder de dagknoppen zolang er geen trainingsdag gekozen is; de knop staat dan uit"
+  },
   "signupVenueLabel": "Zaal of veld (optioneel)",
   "signupTrainingBackwards": "Op {day} eindigt de training vóór hij begint.",
   "@signupTrainingBackwards": {

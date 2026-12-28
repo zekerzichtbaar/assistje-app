@@ -6,6 +6,7 @@ import 'package:assistje/core/router/app_routes.dart';
 import 'package:assistje/core/session/session_providers.dart';
 import 'package:assistje/core/theme/assistje_design.dart';
 import 'package:assistje/core/theme/assistje_tokens.dart';
+import 'package:assistje/core/widgets/sticker_chevron.dart';
 import 'package:assistje/core/widgets/widgets.dart';
 import 'package:assistje/features/event/presentation/widgets/event_match_field.dart';
 import 'package:assistje/features/settings/presentation/widgets/settings_ui.dart';
@@ -308,6 +309,18 @@ void main() {
       );
 
       await _tap(tester, find.byKey(const ValueKey('fines-add-pot')));
+      // Een nieuwe boeking: de knop zegt "Toevoegen" en is 52 hoog.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pot-form-save')),
+          matching: find.text('Toevoegen'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('pot-form-save'))).height,
+        52,
+      );
       // Leeg opslaan: meldingen, geen verzoek.
       await _tap(tester, find.byKey(const ValueKey('pot-form-save')));
       expect(find.text('Vul een omschrijving in.'), findsOneWidget);
@@ -337,6 +350,14 @@ void main() {
         find.byKey(const ValueKey('pot-form-amount')),
       );
       expect(amount.controller!.text, '12,50');
+      // Iets bestaands: "Opslaan".
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('pot-form-save')),
+          matching: find.text('Opslaan'),
+        ),
+        findsOneWidget,
+      );
       await _tap(tester, find.byKey(const ValueKey('pot-form-save')));
       expect(http.requestsTo('PATCH /teams/3/fine-pot/12').single.body, {
         'amount_cents': -1250,
@@ -443,7 +464,8 @@ void main() {
       // De naam staat al in de periodekiezer.
       expect(
         _text(tester, 'fines-period-dates'),
-        'DEZE PERIODE · LOOPT SINDS 1 OKT. 2026',
+        // Het jaar staat er alleen als het niet dit jaar is.
+        matches(r'^DEZE PERIODE · LOOPT SINDS DO 1 OKT( 2026)?$'),
       );
       final line = tester.widget<Text>(_key('fines-period-dates'));
       expect(line.style!.fontFamily, 'ArchivoNarrow');
@@ -469,7 +491,7 @@ void main() {
       expect(_key('fines-periods'), findsNothing);
       expect(
         _text(tester, 'fines-period-dates'),
-        'DEZE PERIODE · Q4 2026 · LOOPT SINDS 1 OKT. 2026',
+        matches(r'^DEZE PERIODE · Q4 2026 · LOOPT SINDS DO 1 OKT( 2026)?$'),
       );
     });
 
@@ -556,18 +578,19 @@ void main() {
         moreOrLessEquals(tester.getTopLeft(avatar('fines-row-u4')).dx),
       );
 
-      // Rijen: avatar 40 met inkrand, lila en ijs om en om.
+      // Rijen: avatar 40 met inkrand, overal wit (geen vlak meegegeven, R9).
       final first = tester.widget<AppAvatar>(avatar('fines-row-p18'));
       expect(first.size, 40);
-      expect(first.background, AssistjeDesign.lilac);
-      expect(
-        tester.widget<AppAvatar>(avatar('fines-row-u4')).background,
-        AssistjeDesign.ice,
-      );
-      expect(
-        tester.widget<AppAvatar>(avatar('fines-row-p17')).background,
-        AssistjeDesign.lilac,
-      );
+      for (final row in ['fines-row-p18', 'fines-row-u4', 'fines-row-p17']) {
+        expect(tester.widget<AppAvatar>(avatar(row)).background, isNull);
+      }
+      // Tikbaar, dus met het gedeelde pijltje (R6), ook op jouw gele rij.
+      for (final row in ['fines-row-p18', 'fines-row-u4', 'fines-row-p17']) {
+        expect(
+          find.descendant(of: _key(row), matching: find.byType(StickerChevron)),
+          findsOneWidget,
+        );
+      }
       expect(
         tester.getSize(_key('fines-row-u4')).height,
         greaterThanOrEqualTo(44),
@@ -685,7 +708,8 @@ void main() {
             tester.getRect(_key('fines-summary')).bottom,
         moreOrLessEquals(14),
       );
-      expect(_key('fines-close-period'), findsOneWidget);
+      // Afsluiten zit achter het tandwiel, niet op de kaart.
+      expect(_key('fines-close-period'), findsNothing);
     });
   });
 

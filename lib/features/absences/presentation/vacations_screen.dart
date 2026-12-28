@@ -36,7 +36,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
     if (error != null && mounted) {
       showAbsencesError(
         context,
-        AppLocalizations.of(context).absencesLoadError,
+        AppLocalizations.of(context).absencesVacationsLoadError,
         error,
       );
     }
@@ -108,7 +108,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
             presenter: Presenter.daanPlayer,
             key: const ValueKey('vacations-error'),
             icon: PhosphorIconsDuotone.warningCircle,
-            title: l10n.absencesLoadError,
+            title: l10n.absencesVacationsLoadError,
             description: absencesErrorText(l10n, async.error),
             action: PrimaryButton(
               key: const ValueKey('vacations-retry'),
@@ -138,6 +138,7 @@ class _VacationsScreenState extends ConsumerState<VacationsScreen> {
       key: const ValueKey('vacations-screen'),
       title: l10n.screenVacations,
       intro: showIntro ? l10n.absencesVacationsIntro : null,
+      introTitle: l10n.absencesVacationsIntroTitle,
       onRefresh: () => _refresh(teamId),
       slivers: slivers,
     );

@@ -291,7 +291,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-code')), '042917');
     await pumpUntilFound(tester, find.byKey(const Key('join-member-yes')));
     await tester.pumpAndSettle();
-    expect(find.text('Ben jij Bas?'), findsOneWidget);
+    expect(find.text('Bas, klopt dat?'), findsOneWidget);
     expect(
       find.textContaining('Met dit adres zit Bas al in dit team.'),
       findsOneWidget,
@@ -537,6 +537,13 @@ void main() {
     await pumpUntilFound(tester, _codeCard);
     await tester.pumpAndSettle();
 
+    // Na de eerste stap staat linksboven een pijl terug, geen kruis: stap
+    // voor stap terug tot het kruis van de eerste stap.
+    expect(find.byKey(const Key('join-close')), findsNothing);
+    for (var i = 0; i < 5; i++) {
+      if (find.byKey(const Key('join-close')).evaluate().isNotEmpty) break;
+      await _tap(tester, find.byKey(const Key('join-back')));
+    }
     await _tap(tester, find.byKey(const Key('join-close')));
     await pumpUntilFound(tester, find.byKey(const Key('login-email')));
 

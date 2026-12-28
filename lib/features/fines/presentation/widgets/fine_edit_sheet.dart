@@ -4,6 +4,7 @@ import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/presentation/widgets/settings_ui.dart';
 import '../../application/money.dart';
 import '../../data/models/fines_models.dart';
 import 'fine_form_sheet.dart' show maxFineCents;
@@ -242,10 +243,9 @@ class _FineEditFormState extends State<FineEditForm> {
           ),
         ),
         const SizedBox(height: 20),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('fine-edit-save'),
           label: l10n.finesSave,
-          expand: true,
           loading: _busy,
           onPressed: _busy ? null : _save,
         ),

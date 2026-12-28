@@ -153,4 +153,42 @@ void main() {
     expect(tapped, 1);
     expect(find.byKey(const ValueKey('shell-actions-sheet')), findsNothing);
   });
+
+  testWidgets('nieuwe callbacks met dezelfde labels: data heeft de nieuwste, '
+      'zonder de shell te herbouwen (de shell leest ze bij de tik)', (
+    tester,
+  ) async {
+    var version = 0;
+    late StateSetter rebuild;
+    final (controller, _) = await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          rebuild = setState;
+          final v = version;
+          return _screen(
+            'Live',
+            actions: [
+              ShellAction(
+                key: const ValueKey('clock'),
+                icon: Icons.timer,
+                label: 'Klok gelijkzetten',
+                onTap: () => version = v * 10,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    var notified = 0;
+    controller.addListener(() => notified++);
+
+    rebuild(() => version = 7);
+    await tester.pump();
+
+    expect(notified, 0);
+    controller.data!.actions.single.onTap!();
+    // De closure van de laatste build (v = 7), niet die van de eerste.
+    expect(version, 70);
+  });
 }

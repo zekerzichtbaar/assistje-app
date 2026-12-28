@@ -123,4 +123,15 @@ void main() {
     );
     expect(find.byKey(const ValueKey('standing-no-choices')), findsOneWidget);
   });
+
+  testWidgets('laden mislukt: de kop zegt wat er niet laadt', (tester) async {
+    await _open(
+      tester,
+      setup: (http) =>
+          http.on(absencesProfileRoute, 500, {'message': 'Server Error'}),
+    );
+    expect(find.byKey(const ValueKey('standing-error')), findsOneWidget);
+    expect(find.text('Vaste afwezigheid laden mislukt'), findsOneWidget);
+    expect(find.text('Laden mislukt'), findsNothing);
+  });
 }

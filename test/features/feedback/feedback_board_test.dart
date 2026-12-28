@@ -178,6 +178,13 @@ void main() {
       expect(_daans(_screen), 1);
       final daan = tester.getRect(byKey('feedback-intro-daan'));
       expect(
+        find.descendant(
+          of: byKey('feedback-intro-daan'),
+          matching: find.text('Wat kan er beter?'),
+        ),
+        findsOneWidget,
+      );
+      expect(
         daan.bottom,
         lessThan(tester.getRect(byKey('feedback-create')).top),
       );

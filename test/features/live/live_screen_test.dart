@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:assistje/core/router/app_router.dart';
 import 'package:assistje/features/live/presentation/widgets/live_clock_controls.dart';
+import 'package:assistje/features/live/presentation/widgets/live_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import '../../helpers/pump.dart';
 import '../../helpers/shell.dart';
 import '../fines/fines_fixtures.dart';
 import 'live_fixtures.dart';
+import 'live_menu.dart';
 
 Future<(ProviderContainer, FakeHttpAdapter)> _open(
   WidgetTester tester, {
@@ -86,6 +88,12 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Future<void> _confirm(WidgetTester tester) =>
     _tap(tester, _key('live-confirm-ok'));
 
+/// Sluit de bovenste sheet.
+Future<void> _popSheet(WidgetTester tester, String key) async {
+  Navigator.of(tester.element(_key(key))).pop();
+  await tester.pumpAndSettle();
+}
+
 /// Laat het scherm los zodat de timers stoppen.
 Future<void> _close(WidgetTester tester, ProviderContainer container) async {
   container.read(routerProvider).pop();
@@ -131,9 +139,12 @@ void main() {
     expect(find.text('Paal of lat'), findsOneWidget);
     expect(find.text('🔥 4'), findsOneWidget);
 
-    // Geen bediening voor een kijker.
+    // Geen bediening voor een kijker, en geen ⋯: Delen en Meldingen staan
+    // in beeld.
     expect(_key('live-controls'), findsNothing);
     expect(_key('live-add'), findsNothing);
+    expect(_key('shell-actions'), findsNothing);
+    expect(_key('live-share'), findsOneWidget);
     // Reageren kan wel: de hele regel is tikbaar.
     expect(_key('live-row-g1834'), findsOneWidget);
 
@@ -257,6 +268,15 @@ void main() {
     expect(find.text('Start 2e helft'), findsOneWidget);
     expect(_key('live-row-c1840'), findsOneWidget);
     expect(_key('live-add'), findsOneWidget);
+    // In de rust: gelijkzetten, beëindigen, meldingen en delen achter ⋯.
+    expect(await liveMenu(tester), [
+      'live-clock-set',
+      'live-menu-stop',
+      'live-menu-follow',
+      'live-menu-share',
+    ]);
+    expect(_key('live-share'), findsNothing);
+    expect(_key('live-follow'), findsNothing);
 
     await _tap(tester, _key('live-next'));
     expect(find.text('Start 2e helft?'), findsOneWidget);
@@ -266,10 +286,16 @@ void main() {
     });
     // Het antwoord staat er meteen: klok loopt in de tweede helft.
     expect(_text(tester, 'match-field-above'), '45:00');
-    // Na de tweede helft komt geen rust meer; stilzetten kan wel.
+    // Na de tweede helft komt geen rust meer: Beëindigen staat in beeld,
+    // stilzetten kan achter ⋯.
     expect(find.text('Rust'), findsNothing);
-    expect(find.text('Pauze'), findsOneWidget);
     expect(_key('live-stop'), findsOneWidget);
+    expect(await liveMenu(tester), [
+      'live-menu-pause',
+      'live-clock-set',
+      'live-menu-follow',
+      'live-menu-share',
+    ]);
 
     await _deleteItem(tester, 'c1840');
     expect(
@@ -309,15 +335,13 @@ void main() {
     expect(find.text('Groene kaart'), findsOneWidget);
     expect(_key('live-card-green'), findsOneWidget);
 
-    // Toevoegen: hockey heeft kaarten maar geen momenten.
-    await _tap(tester, _key('live-add'));
-    expect(find.text('DOELPUNT'), findsOneWidget);
-    await _tap(tester, find.text('OVERIGE'));
+    // Vier soorten, Goal heet bij hockey "Doelpunt"; hockey heeft kaarten
+    // maar geen momenten.
+    expect(tester.widget<LiveButton>(_key('live-add-goal')).label, 'Doelpunt');
+    await _tap(tester, _key('live-add-other'));
     expect(_key('live-card-type-green'), findsOneWidget);
     expect(_key('live-kind-woodwork'), findsNothing);
-
-    Navigator.of(tester.element(_key('live-add-sheet'))).pop();
-    await tester.pumpAndSettle();
+    await _popSheet(tester, 'live-add-sheet');
     await _close(tester, container);
   });
 
@@ -354,17 +378,50 @@ void main() {
     );
 
     expect(find.text('Start 1e helft'), findsOneWidget);
+    // Vóór de aftrap: alleen Meldingen, als eigen knop in de balk (nog
+    // niets te delen).
+    expect(await liveMenu(tester), ['live-menu-follow']);
     await _tap(tester, _key('live-start'));
     expect(find.text('Aftrap?'), findsOneWidget);
     await _confirm(tester);
     expect(http.requestsTo(LiveFixtures.post('start')).single.body, isNull);
-    // Live: de speeltijd boven het bordje en de meldingenknop.
+    // Live: de speeltijd boven het bordje; de meldingen zitten voor wie
+    // bijhoudt achter ⋯.
     expect(_text(tester, 'match-field-above'), '00:00');
-    expect(_key('live-follow'), findsOneWidget);
-    expect(_key('live-stop'), findsOneWidget);
+    expect(_key('live-follow'), findsNothing);
+    // Beëindigen staat pas in het laatste deel in beeld.
+    expect(_key('live-stop'), findsNothing);
+    expect(
+      await liveMenu(tester),
+      containsAll(['live-menu-stop', 'live-menu-follow']),
+    );
     // Per ongeluk gestart (vóór de aftrap, niets vastgelegd): herstellen.
     expect(_key('live-misfire'), findsOneWidget);
 
+    await _close(tester, container);
+  });
+
+  testWidgets('beheerder: meldingen achter ⋯, een toast zegt hoe het staat', (
+    tester,
+  ) async {
+    final (container, http) = await _open(
+      tester,
+      manager: true,
+      setup: (http) => http.on(LiveFixtures.post('follow'), 200, {
+        'data': {'event_id': 412, 'following_live': true},
+      }),
+    );
+    expect(_key('live-follow'), findsNothing);
+    await _tap(tester, _key('shell-actions'));
+    expect(find.text('Meldingen aanzetten'), findsOneWidget);
+    await _tap(tester, _key('live-menu-follow'));
+    expect(http.requestsTo(LiveFixtures.post('follow')), hasLength(1));
+    expect(find.text('Meldingen: aan'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('shell-actions'));
+    expect(find.text('Meldingen uitzetten'), findsOneWidget);
+    await _popSheet(tester, 'shell-actions-sheet');
     await _close(tester, container);
   });
 
@@ -387,11 +444,10 @@ void main() {
       ),
     );
 
-    await _tap(tester, _key('live-add'));
+    // Goal opent meteen de spelerslijst: drie tikken.
+    await _tap(tester, _key('live-add-goal'));
     expect(_key('live-add-sheet'), findsOneWidget);
-    expect(find.text('GOAL'), findsOneWidget);
-
-    await _tap(tester, _key('live-pick-scorer'));
+    expect(_key('live-player-list'), findsOneWidget);
     // Met een opstelling: veld en bank apart.
     expect(find.text('OP HET VELD'), findsOneWidget);
     expect(find.text('BANK'), findsOneWidget);
@@ -540,9 +596,16 @@ void main() {
     );
 
     expect(_text(tester, 'match-field-above'), 'EINDSTAND');
-    expect(find.text('Afgelopen · 269:00'), findsOneWidget);
-    expect(_key('live-reopen'), findsOneWidget);
-    expect(_key('live-reset'), findsOneWidget);
+    // Na afloop: in beeld de soorten (wit) en Delen; de rest achter ⋯.
+    expect(_key('live-controls'), findsNothing);
+    expect(_key('live-share'), findsOneWidget);
+    expect(await liveMenu(tester), [
+      'live-duration',
+      'live-reopen',
+      'live-reset',
+    ]);
+    await _tap(tester, _key('shell-actions'));
+    expect(find.text('Speelduur aanpassen (269:00)'), findsOneWidget);
 
     await _tap(tester, _key('live-duration'));
     await _tap(tester, _key('live-duration-suggest'));
@@ -550,7 +613,9 @@ void main() {
     expect(http.requestsTo(LiveFixtures.post('duration')).single.body, {
       'minutes': 90,
     });
-    expect(find.text('Afgelopen · 90:00'), findsOneWidget);
+    await _tap(tester, _key('shell-actions'));
+    expect(find.text('Speelduur aanpassen (90:00)'), findsOneWidget);
+    await _popSheet(tester, 'shell-actions-sheet');
 
     await _close(tester, container);
   });
@@ -596,8 +661,8 @@ void main() {
             after(away: 0, goals: []),
           ),
       );
-      await _tap(tester, _key('live-add'));
-      await _tap(tester, find.text('TEGEN'));
+      // Tegen: twee tikken.
+      await _tap(tester, _key('live-add-opponent'));
       expect(
         find.text('Voegt een doelpunt voor de tegenstander toe.'),
         findsOneWidget,
@@ -662,8 +727,7 @@ void main() {
           match([LiveFixtures.goal(type: 'opponent_goal')]),
         ),
       );
-      await _tap(tester, _key('live-add'));
-      await _tap(tester, find.text('TEGEN'));
+      await _tap(tester, _key('live-add-opponent'));
       await tester.tap(_key('live-add-submit'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
@@ -686,8 +750,7 @@ void main() {
       ),
     );
     // Bram scoorde al in de 12e minuut, en daar staat de klok.
-    await _tap(tester, _key('live-add'));
-    await _tap(tester, _key('live-pick-scorer'));
+    await _tap(tester, _key('live-add-goal'));
     await _tap(tester, _key('live-player-20'));
     await _tap(tester, _key('live-add-submit'));
     expect(find.text('Nog een keer?'), findsOneWidget);
@@ -766,11 +829,13 @@ void main() {
     expect(find.byType(LiveClockControls), findsNothing);
     expect(_key('live-follow'), findsNothing);
     expect(_key('live-item-g1834'), findsOneWidget);
-    await _tap(tester, _key('live-add'));
-    expect(find.byType(BottomSheet), findsOneWidget);
+    // Zonder live geen klokacties en geen meldingen achter ⋯; zonder
+    // deellink blijft er niets over.
+    expect(_key('shell-actions'), findsNothing);
+    await _tap(tester, _key('live-add-opponent'));
+    expect(_key('live-add-sheet'), findsOneWidget);
     expect(http.requestsTo(LiveFixtures.get), isNotEmpty);
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
-    await tester.pumpAndSettle();
+    await _popSheet(tester, 'live-add-sheet');
     await _close(tester, container);
   });
 

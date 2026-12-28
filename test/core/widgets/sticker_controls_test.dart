@@ -97,5 +97,36 @@ void main() {
         AssistjeDesign.gainInk,
       );
     });
+
+    testBothThemes('label achter de naam: hetzelfde als overal, GAST perzik '
+        'en STAF lila, in hoofdletters', (tester, dark) async {
+      Widget tile(String badge, {Color? fill}) => StickerCheckTile(
+        value: false,
+        onChanged: (_) {},
+        title: const Text('Gerrit'),
+        titleText: 'Gerrit',
+        badge: badge,
+        badgeFill: fill ?? AssistjeDesign.peach,
+      );
+      await pumpThemed(tester, tile('gast'), dark: dark);
+      expect(find.text('GAST'), findsOneWidget);
+      expect(
+        tester.widget<StickerTag>(find.byType(StickerTag)).fill,
+        AssistjeDesign.peach,
+      );
+      // VoiceOver hoort het label gewoon als woord.
+      expect(find.bySemanticsLabel('Gerrit, gast'), findsOneWidget);
+
+      await pumpThemed(
+        tester,
+        tile('staf', fill: AssistjeDesign.lilac),
+        dark: dark,
+      );
+      expect(find.text('STAF'), findsOneWidget);
+      expect(
+        tester.widget<StickerTag>(find.byType(StickerTag)).fill,
+        AssistjeDesign.lilac,
+      );
+    });
   });
 }

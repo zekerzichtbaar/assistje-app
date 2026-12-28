@@ -42,6 +42,17 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
   /// De laatste uitslag die de server bevestigde (om naar terug te draaien).
   Map<String, int>? _confirmedScores;
 
+  bool _editedByHand = false;
+
+  /// Is er sinds de laatste indeling met de hand geruild of verplaatst?
+  ///
+  /// De server weet dat niet, dus de controller houdt het bij zolang het
+  /// scherm open is: een gelukte ruil of verplaatsing zet hem aan, indelen en
+  /// wissen zetten hem uit. Verversen laat hem staan: de ruil staat dan nog
+  /// steeds op de server (en de basis kiezen in het venster ververst ook).
+  /// Opnieuw indelen vraagt dan eerst of het weg mag.
+  bool get editedByHand => _editedByHand;
+
   @override
   Future<TrainingTeams> build() {
     // Een andere gebruiker (uit- en weer inloggen) krijgt een vers scherm.
@@ -102,6 +113,8 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
     final scores = now.teams.scores;
     return _write(() async {
       final drawn = await _repository.draw(teamId, eventId, teams: teams);
+      // Een verse indeling: nog niets met de hand geruild.
+      _editedByHand = false;
       // The old result belongs to the old teams: the points would end up
       // scattered over the new ones.
       if (scores.isEmpty) return drawn;
@@ -117,7 +130,10 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
     final now = _current;
     if (now == null) return Future.value(const NotFoundException());
     if (!now.teams.mayAssign) return Future.value(const ForbiddenException());
-    return _write(() => _repository.clear(teamId, eventId));
+    return _write(
+      () => _repository.clear(teamId, eventId),
+      onSaved: () => _editedByHand = false,
+    );
   }
 
   /// Ruil [a] en [b] van plek (de bank telt als plek).
@@ -126,9 +142,11 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
     if (now == null) return Future.value(const NotFoundException());
     if (!now.teams.mayAssign) return Future.value(const ForbiddenException());
     if (a == b) return Future.value();
-    return _optimistic(
-      now.swapped(a, b),
-      () => _repository.swap(teamId, eventId, a, b),
+    return _byHand(
+      _optimistic(
+        now.swapped(a, b),
+        () => _repository.swap(teamId, eventId, a, b),
+      ),
     );
   }
 
@@ -138,9 +156,11 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
     if (now == null) return Future.value(const NotFoundException());
     if (!now.teams.mayAssign) return Future.value(const ForbiddenException());
     if (now.teams.player(playerId)?.side == side) return Future.value();
-    return _optimistic(
-      now.moved(playerId, side),
-      () => _repository.move(teamId, eventId, playerId, side),
+    return _byHand(
+      _optimistic(
+        now.moved(playerId, side),
+        () => _repository.move(teamId, eventId, playerId, side),
+      ),
     );
   }
 
@@ -328,6 +348,16 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
 
   // --- Hulpjes -----------------------------------------------------------
 
+  /// Een ruil of verplaatsing: meteen "met de hand geruild", terug naar de
+  /// vorige stand als de server hem weigert.
+  Future<Object?> _byHand(Future<Object?> action) async {
+    final before = _editedByHand;
+    _editedByHand = true;
+    final error = await action;
+    if (error != null) _editedByHand = before;
+    return error;
+  }
+
   Future<Object?> _optimistic(
     TrainingTeams optimistic,
     Future<TrainingTeams> Function() request,
@@ -346,12 +376,14 @@ class TrainingTeamsController extends AsyncNotifier<TrainingTeams> {
   Future<Object?> _write(
     Future<TrainingTeams> Function() request, {
     bool attendanceChanged = false,
+    void Function()? onSaved,
   }) async {
     try {
       _set(await request());
     } on Object catch (error) {
       return error;
     }
+    onSaved?.call();
     if (attendanceChanged && ref.mounted) {
       ref
         ..invalidate(eventDetailControllerProvider(key))

@@ -106,7 +106,6 @@ class StatsPlayerCard extends StatelessWidget {
                 name: row.name,
                 imageUrl: row.avatarUrl,
                 size: 46,
-                background: statsAvatarFill(rank),
                 shirtNumber: row.shirtNumber,
               ),
               const SizedBox(width: 12),
@@ -116,7 +115,6 @@ class StatsPlayerCard extends StatelessWidget {
                   isMe: isMe,
                   medal: medal,
                   position: positionLabel ?? row.position ?? '',
-                  onOpenTitle: onOpenTitle,
                 ),
               ),
               if (row.recentForm.isNotEmpty && !ranked) ...[
@@ -137,7 +135,16 @@ class StatsPlayerCard extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 12),
+          // De titels staan op een eigen regel onder de kop: hun tikvlak (44)
+          // maakte de kop hoger dan de foto, waardoor naam en titels er
+          // boven en onder uitstaken.
+          if (row.titles.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: _Titles(titles: row.titles, onOpenTitle: onOpenTitle),
+            )
+          else
+            const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -211,14 +218,12 @@ class _Header extends StatelessWidget {
     required this.isMe,
     required this.position,
     this.medal,
-    this.onOpenTitle,
   });
 
   final StatsRow row;
   final bool isMe;
   final String position;
   final String? medal;
-  final ValueChanged<StatsTitle>? onOpenTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -232,39 +237,6 @@ class _Header extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = AssistjeTokens.of(context);
     final sub = TextStyle(fontSize: 13, color: t.inkSoft, height: 1.3);
-    // The dot belongs to the part before it, so a new line never starts with
-    // a loose dot.
-    final last = row.titles.length - 1;
-    final details = <Widget>[
-      if (position.isNotEmpty)
-        Text(last < 0 ? position : '$position · ', style: sub),
-      for (final (i, title) in row.titles.indexed)
-        Semantics(
-          button: onOpenTitle != null,
-          child: TapArea(
-            key: ValueKey('stats-title-${title.key}'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onOpenTitle == null ? null : () => onOpenTitle!(title),
-            // A full tap target: the row is 25 high by itself.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TitleIcon(titleKey: title.key, emoji: title.icon, size: 14),
-                  const SizedBox(width: 3),
-                  Flexible(
-                    child: Text(
-                      i < last ? '${title.label} · ' : title.label,
-                      style: sub,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -298,13 +270,62 @@ class _Header extends StatelessWidget {
             ],
           ],
         ),
-        if (details.isNotEmpty) ...[
+        if (position.isNotEmpty) ...[
           const SizedBox(height: 2),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: details,
+          Text(
+            position,
+            maxLines: fitLines(context),
+            overflow: TextOverflow.ellipsis,
+            style: sub,
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// De titels van een speler ("On fire · IJzersterk"), elk met een tikvlak van
+/// 44 dat de uitleg opent.
+class _Titles extends StatelessWidget {
+  const _Titles({required this.titles, this.onOpenTitle});
+
+  final List<StatsTitle> titles;
+  final ValueChanged<StatsTitle>? onOpenTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AssistjeTokens.of(context);
+    final sub = TextStyle(fontSize: 13, color: t.inkSoft, height: 1.3);
+    final last = titles.length - 1;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final (i, title) in titles.indexed)
+          Semantics(
+            button: onOpenTitle != null,
+            child: TapArea(
+              key: ValueKey('stats-title-${title.key}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpenTitle == null ? null : () => onOpenTitle!(title),
+              // A full tap target: the row is 25 high by itself.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TitleIcon(titleKey: title.key, emoji: title.icon, size: 14),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        i < last ? '${title.label} · ' : title.label,
+                        style: sub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -624,9 +645,3 @@ class _Figures extends StatelessWidget {
     );
   }
 }
-
-/// Het vlak achter de initialen op het bord Stats: om en om lila en
-/// ijsblauw, te beginnen bij plek [rank] 1 (de kleur zegt niets over de
-/// speler).
-Color statsAvatarFill(int rank) =>
-    rank.isOdd ? AssistjeDesign.lilac : AssistjeDesign.ice;

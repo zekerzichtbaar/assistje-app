@@ -249,7 +249,7 @@ abstract class AgendaEvent with _$AgendaEvent {
   AttendanceCounts get effectivePlayerCounts => playerCounts ?? counts;
 }
 
-/// Een dienst (of oude wasbeurt) in de agenda of bij "Mijn taken".
+/// Een dienst (of oude wasbeurt) in de agenda of bij "Mijn diensten".
 @freezed
 abstract class AgendaDuty with _$AgendaDuty {
   const factory AgendaDuty({

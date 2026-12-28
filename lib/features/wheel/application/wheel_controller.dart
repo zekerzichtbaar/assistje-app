@@ -7,6 +7,9 @@ import '../../../core/auth/auth_controller.dart';
 import '../data/models/wheel_models.dart';
 import '../data/wheel_repository.dart';
 
+/// Wie er op het rad staat, gezien vanaf de vulknoppen.
+enum WheelFill { present, bench, team, custom }
+
 /// Wat het rad-scherm van één team nu weet.
 class WheelState {
   const WheelState({
@@ -69,6 +72,26 @@ class WheelState {
     ].where(known.contains).toList();
   }
 
+  /// Waarmee het rad begint: wie er bij het preset-event aanwezig is, en
+  /// zijn dat er minder dan twee, het team. Een eigen groepje begint met
+  /// "Wissen".
+  List<String> get startKeys {
+    final present = presentKeys;
+    return present.length >= 2 ? present : teamKeys;
+  }
+
+  /// Welke vulknop precies de deelnemers op het rad geeft, voor de regel
+  /// onder het rad; `null` als er niemand op staat of het een eigen keuze is.
+  WheelFill? get fill {
+    if (selected.isEmpty) return null;
+    bool same(List<String> keys) =>
+        keys.length == selected.length && selected.containsAll(keys);
+    if (same(presentKeys)) return WheelFill.present;
+    if (same(benchKeys)) return WheelFill.bench;
+    if (same(teamKeys)) return WheelFill.team;
+    return WheelFill.custom;
+  }
+
   /// De draai [lastSpinId] uit de recente lijst, als die er (nog) is.
   WheelSpin? get lastSpin {
     final id = lastSpinId;
@@ -99,7 +122,8 @@ class WheelController extends AsyncNotifier<WheelState> {
     ref.cacheFor(kScreenCacheDuration, refresh: refresh);
     ref.refreshOnAppResume(refresh: refresh);
     final overview = await ref.watch(wheelRepositoryProvider).fetch(teamId);
-    return WheelState(overview: overview);
+    final empty = WheelState(overview: overview);
+    return empty.copyWith(selected: empty.startKeys.toSet());
   }
 
   /// Opnieuw laden. Met data in beeld blijft die staan bij een fout; de

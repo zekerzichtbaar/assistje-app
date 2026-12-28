@@ -297,6 +297,13 @@ void main() {
       final form = byKey('savings-form');
       expect(_daans(), 1);
       expect(inside(form, byKey('savings-form-scope-info')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: byKey('savings-form-scope-info'),
+          matching: find.text('Wie doet er mee?'),
+        ),
+        findsOneWidget,
+      );
       final daan = tester.getRect(byKey('savings-form-scope-info'));
       final firstCard = tester.getRect(
         inside(form, find.byType(AppCard)).first,

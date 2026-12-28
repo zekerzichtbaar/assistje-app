@@ -141,8 +141,15 @@ void main() {
         ),
         findsNWidgets(2),
       );
-      // De hoofdactie in de clubkleur.
-      expect(tester.widget(_key('fine-form-submit')), isA<PrimaryButton>());
+      // De hoofdactie in de clubkleur, over de volle breedte en dus 52 hoog.
+      expect(
+        find.descendant(
+          of: _key('fine-form-submit'),
+          matching: find.byType(PrimaryButton),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getSize(_key('fine-form-submit')).height, 52);
 
       // Leeg versturen: de veldfouten in de rode inkt van de boetepot.
       await _tap(tester, _key('fine-form-submit'));

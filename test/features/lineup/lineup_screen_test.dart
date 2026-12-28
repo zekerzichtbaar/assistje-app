@@ -11,6 +11,7 @@ import 'package:assistje/features/lineup/presentation/widgets/lineup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/flat_card.dart';
@@ -169,7 +170,14 @@ void main() {
 
   testWidgets('bank toont voornamen zonder positie, en gasten', (tester) async {
     await _open(tester);
-    expect(find.text('BIJ DAAN OP DE BANK  2'), findsOneWidget);
+    expect(find.textContaining('BIJ DAAN OP DE BANK'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('lineup-bench-count')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: _key('lineup-bench-player-60'),
@@ -200,7 +208,14 @@ void main() {
       ),
     );
 
-    expect(find.text('WISSELSPELERS  2'), findsOneWidget);
+    expect(find.textContaining('WISSELSPELERS'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('lineup-bench-count')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('1-4-3-3'), findsOneWidget);
     expect(_key('lineup-formations'), findsNothing);
     expect(_key('lineup-share'), findsNothing);
@@ -209,9 +224,9 @@ void main() {
     expect(find.text('CV'), findsNothing);
     expect(find.byType(DragTarget<Object>), findsNothing);
 
-    // Tikken doet niets (geen selectie, geen verzoek).
+    // Tikken doet niets (geen lijst, geen verzoek).
     await _tap(tester, _key('lineup-player-37'));
-    expect(_key('lineup-captain-toggle'), findsNothing);
+    expect(_key('lineup-slot-sheet'), findsNothing);
   });
 
   testWidgets('403: nog niet gedeeld', (tester) async {
@@ -333,20 +348,128 @@ void main() {
     expect(_patchSlots(http), ['GK:11', 'LB:52', 'ST:37']);
   });
 
-  testWidgets('eerst een lege positie aantikken: zegt dat je met een speler '
-      'begint', (tester) async {
-    final (_, http) = await _open(tester);
-    const hint = 'Kies eerst een speler, en tik dan op de positie';
-    expect(find.text(hint), findsNothing);
+  group('tik op een plek, kies een speler (scherm 3)', () {
+    testWidgets('lege plek: "Wie staat er op LB?" met de bank; kiezen zet '
+        'de speler neer', (tester) async {
+      final (_, http) = await _open(tester);
 
-    await _tap(tester, _key('lineup-slot-LB'));
-    expect(find.text(hint), findsOneWidget);
-    expect(http.requestsTo(LineupFixtures.patch), isEmpty);
+      await _tap(tester, _key('lineup-slot-LB'));
+      expect(_key('lineup-slot-sheet'), findsOneWidget);
+      expect(find.text('Wie staat er op LB?'), findsOneWidget);
+      expect(_key('lineup-sheet-player-52'), findsOneWidget);
+      expect(_key('lineup-sheet-player-60'), findsOneWidget);
+      // Wie op het veld staat, staat niet in de lijst; een lege plek heeft
+      // geen aanvoerder of weghalen.
+      expect(_key('lineup-sheet-player-11'), findsNothing);
+      expect(_key('lineup-sheet-captain'), findsNothing);
+      expect(_key('lineup-sheet-remove'), findsNothing);
+      expect(http.requestsTo(LineupFixtures.patch), isEmpty);
 
-    await _tap(tester, _key('lineup-bench-player-52'));
-    expect(find.text(hint), findsNothing);
-    await _tap(tester, _key('lineup-slot-LB'));
-    expect(_patchSlots(http), contains('LB:52'));
+      await _tap(tester, _key('lineup-sheet-player-52'));
+      expect(_key('lineup-slot-sheet'), findsNothing);
+      expect(_patchSlots(http), ['GK:11', 'LB:52', 'ST:37']);
+      expect(
+        find.descendant(
+          of: _key('lineup-slot-LB'),
+          matching: _key('lineup-player-52'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('dichtdoen zonder kiezen stuurt niets', (tester) async {
+      final (_, http) = await _open(tester);
+      await _tap(tester, _key('lineup-slot-LB'));
+      Navigator.of(tester.element(_key('lineup-slot-sheet'))).pop();
+      await tester.pumpAndSettle();
+      expect(_key('lineup-slot-sheet'), findsNothing);
+      expect(http.requestsTo(LineupFixtures.patch), isEmpty);
+    });
+
+    testWidgets('bezette plek: aanvoerder maken vanuit de lijst', (
+      tester,
+    ) async {
+      final (_, http) = await _open(tester);
+
+      await _tap(tester, _key('lineup-player-11'));
+      expect(find.text('Wie staat er op K?'), findsOneWidget);
+      expect(find.text('Maak aanvoerder'), findsOneWidget);
+      await _tap(tester, _key('lineup-sheet-captain'));
+      expect(
+        (http.requestsTo(LineupFixtures.patch).last.body!
+            as Map)['captain_player_id'],
+        11,
+      );
+
+      // De aanvoerder ziet "Geen aanvoerder meer".
+      await _tap(tester, _key('lineup-player-11'));
+      expect(find.text('Geen aanvoerder meer'), findsOneWidget);
+    });
+
+    testWidgets('bezette plek: van het veld halen vanuit de lijst', (
+      tester,
+    ) async {
+      final (_, http) = await _open(tester);
+      await _tap(tester, _key('lineup-player-11'));
+      await _tap(tester, _key('lineup-sheet-remove'));
+      expect(_patchSlots(http), ['ST:37']);
+      expect(_key('lineup-bench-player-11'), findsOneWidget);
+    });
+
+    testWidgets('bezette plek: een bankspeler kiezen wisselt', (tester) async {
+      final (_, http) = await _open(tester);
+      await _tap(tester, _key('lineup-player-11'));
+      await _tap(tester, _key('lineup-sheet-player-60'));
+      expect(_patchSlots(http), ['GK:60', 'ST:37']);
+      expect(_key('lineup-bench-player-11'), findsOneWidget);
+    });
+
+    testWidgets('geen knopjes van 20 op het rondje meer', (tester) async {
+      await _open(tester);
+      await _tap(tester, _key('lineup-player-11'));
+      Navigator.of(tester.element(_key('lineup-slot-sheet'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('lineup-captain-toggle')), findsNothing);
+      expect(find.byKey(const ValueKey('lineup-remove-11')), findsNothing);
+      // Elke knop in de lijst is minstens 44 hoog.
+      await _tap(tester, _key('lineup-player-11'));
+      for (final key in [
+        'lineup-sheet-captain',
+        'lineup-sheet-remove',
+        'lineup-sheet-player-60',
+      ]) {
+        expect(
+          tester.getSize(_key(key)).height,
+          greaterThanOrEqualTo(44),
+          reason: key,
+        );
+      }
+    });
+
+    testWidgets('met een opgepakte bankspeler zet een tik hem meteen neer', (
+      tester,
+    ) async {
+      final (_, http) = await _open(tester);
+      await _tap(tester, _key('lineup-bench-player-60'));
+      await _tap(tester, _key('lineup-player-11'));
+      expect(_key('lineup-slot-sheet'), findsNothing);
+      expect(_patchSlots(http), ['GK:60', 'ST:37']);
+    });
+
+    testWidgets('niemand meer op de bank: dat staat in de lijst', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        lineup: LineupFixtures.response(
+          slots: const [],
+          captain: null,
+          pool: const [],
+        ),
+      );
+      await _tap(tester, _key('lineup-slot-LB'));
+      expect(_key('lineup-sheet-empty'), findsOneWidget);
+    });
   });
 
   testWidgets('niemand aanwezig: knop naar de aanwezigheid', (tester) async {
@@ -399,22 +522,6 @@ void main() {
     expect(_key('lineup-bench-player-52'), findsOneWidget);
   });
 
-  testWidgets('C geven via de aangetikte kaart; verwijderknop', (tester) async {
-    final (_, http) = await _open(tester);
-
-    await _tap(tester, _key('lineup-player-11'));
-    await _tap(tester, _key('lineup-captain-toggle'));
-    expect(
-      (http.requestsTo(LineupFixtures.patch).last.body!
-          as Map)['captain_player_id'],
-      11,
-    );
-
-    // De kaart blijft aangetikt: de verwijderknop staat er nog.
-    await _tap(tester, _key('lineup-remove-11'));
-    expect(_patchSlots(http), ['ST:37']);
-  });
-
   testWidgets('opslaan mislukt: toast en veld terug', (tester) async {
     final (_, http) = await _open(
       tester,
@@ -456,6 +563,14 @@ void main() {
       ),
     );
     expect(_shareLabel(tester), 'Delen met het team');
+    // R7: delen is overal de drie verbonden bolletjes.
+    expect(
+      find.descendant(
+        of: _key('lineup-share'),
+        matching: find.byIcon(PhosphorIconsRegular.shareNetwork),
+      ),
+      findsOneWidget,
+    );
 
     await _tap(tester, _key('lineup-share'));
     expect(find.text('Opstelling delen?'), findsOneWidget);
@@ -615,7 +730,7 @@ void main() {
       expect(_patchSlots(http), contains('GK:100'));
     });
 
-    testWidgets('de aangetikte speler ligt bovenop: het kruisje werkt', (
+    testWidgets('een tik op de naam van een bedekte speler opent zijn lijst', (
       tester,
     ) async {
       final http = await open(tester, crowded);
@@ -627,7 +742,8 @@ void main() {
             const Offset(0, 6),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, _key('lineup-remove-100'));
+      expect(find.text('Wie staat er op GK?'), findsOneWidget);
+      await _tap(tester, _key('lineup-sheet-remove'));
       expect(_patchSlots(http), ['CB:101', 'CM:102']);
     });
   });
@@ -779,7 +895,14 @@ void main() {
         find.descendant(of: bench, matching: find.byType(PresenterFace)),
         findsNothing,
       );
-      expect(find.text('BIJ DAAN OP DE BANK  2'), findsOneWidget);
+      expect(find.textContaining('BIJ DAAN OP DE BANK'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('lineup-bench-count')),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+      );
       // Zonder opgepakte speler geen uitleg in de kop.
       expect(_key('lineup-hint'), findsNothing);
 

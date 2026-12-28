@@ -331,6 +331,7 @@
   },
   "savingsFormEventFallback": "de activiteit",
   "savingsFormAllInfo": "Alle spelers doen mee. Nieuwe spelers komen er automatisch bij.",
+  "savingsFormScopeTitle": "Wie doet er mee?",
   "savingsFormAllStaffInfo": "Alle spelers én staf doen mee. Nieuwe spelers/staf komen er automatisch bij.",
   "savingsFormEventInfoWithoutAmount": "Iedereen die bij {title} \"Aanwezig\" zegt doet mee. Afmelden haalt iemand eraf.",
   "@savingsFormEventInfoWithoutAmount": {

@@ -13,7 +13,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../absences/application/absences_controller.dart';
 import '../../../absences/presentation/widgets/absences_ui.dart';
 import '../../../settings/presentation/widgets/settings_ui.dart'
-    show SettingsHint;
+    show SettingsHint, SettingsSaveButton;
 import '../../data/models/profile_models.dart';
 import 'profile_ui.dart';
 import 'settings_group.dart';
@@ -517,10 +517,9 @@ class _VacationSheetState extends ConsumerState<_VacationSheet> {
             ),
           ),
         const SizedBox(height: 12),
-        PrimaryButton(
+        SettingsSaveButton(
           key: const ValueKey('profile-vacation-add'),
           label: l10n.profileNextVacationAdd,
-          expand: true,
           loading: _busy,
           onPressed: _busy ? null : _submit,
         ),
@@ -549,7 +548,7 @@ class _VacationLine extends StatelessWidget {
 
     return Padding(
       key: ValueKey('profile-vacation-${vacation.id}'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
       child: Row(
         children: [
           Expanded(
@@ -578,10 +577,12 @@ class _VacationLine extends StatelessWidget {
           if (removing)
             const Padding(padding: EdgeInsets.all(12), child: AppSpinner())
           else
-            IconButton(
-              key: ValueKey('profile-vacation-remove-${vacation.id}'),
-              tooltip: l10n.absencesDelete,
-              onPressed: onRemove,
+            // Weghalen: de rode prullenbak in een knop met rand, zoals bij
+            // Vakanties (R5).
+            StickerIconButton(
+              tapKey: ValueKey('profile-vacation-remove-${vacation.id}'),
+              label: l10n.absencesDelete,
+              onTap: onRemove,
               icon: Icon(
                 PhosphorIconsBold.trash,
                 size: 18,

@@ -174,6 +174,8 @@ Map<String, Object> Function() _tipPending(ScreenTip tip) =>
     () => {ScreenTipStore.pendingKey(tip, _user, _team): true};
 
 final _screens = <AuditScreen>[
+  // Inloggen, stap 1: de gele knop, de witte teamlinkknop en de link.
+  const AuditScreen(AppRoutes.login, signedIn: false),
   // Inloggen, stap 2: de code uit de mail, met "Open je mail".
   const AuditScreen(
     '${AppRoutes.loginCode}?email=trainer@example.com',
@@ -253,7 +255,7 @@ final _screens = <AuditScreen>[
     label: 'naam',
     setup: _join,
   ),
-  // Meedoen: de e-mailstap, na "Tik je naam aan" en "Ben jij …?".
+  // Meedoen: de e-mailstap, na "Tik je naam aan" en "… klopt dat?".
   AuditScreen(
     AppRoutes.joinLink(JoinFixtures.token),
     signedIn: false,

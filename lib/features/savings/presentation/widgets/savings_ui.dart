@@ -52,9 +52,8 @@ String savingsMonthLong(String ym) {
   return date == null ? ym : DateFormat('MMMM y', 'nl').format(date);
 }
 
-/// `za 21 nov`.
-String savingsDateLabel(DateTime date) =>
-    DateFormat('EEE d MMM', 'nl').format(date.toLocal()).replaceAll('.', '');
+/// `za 21 nov`, met het jaar als het niet dit jaar is ([dateLabel]).
+String savingsDateLabel(DateTime date) => dateLabel(date);
 
 /// `za 21 nov 2026`.
 String savingsDateLongLabel(DateTime date) =>
@@ -148,7 +147,8 @@ class SavingsFormError extends StatelessWidget {
 }
 
 /// Klein label ("staf", "toeschouwer") achter een naam; niets bij een speler.
-/// Het labeltje van de borden (cond 11 in hoofdletters, inkrand, geen schaduw).
+/// Hetzelfde label als overal ([StickerTag], in hoofdletters): STAF in lila,
+/// TOESCHOUWER wit.
 class SavingsKindBadge extends StatelessWidget {
   const SavingsKindBadge({
     super.key,
@@ -164,15 +164,21 @@ class SavingsKindBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final label = switch (kind) {
-      SavingsParticipantKind.staff => l10n.savingsStaffBadge,
-      SavingsParticipantKind.spectator => l10n.savingsSpectatorBadge,
-      _ => null,
+    final (label, fill) = switch (kind) {
+      SavingsParticipantKind.staff => (
+        l10n.savingsStaffBadge,
+        AssistjeDesign.lilac,
+      ),
+      SavingsParticipantKind.spectator => (
+        l10n.savingsSpectatorBadge,
+        Colors.white,
+      ),
+      _ => (null, Colors.white),
     };
     if (label == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(left: 6),
-      child: SettingsTag(label),
+      child: StickerTag(label: label, fill: fill),
     );
   }
 }

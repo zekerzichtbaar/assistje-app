@@ -214,7 +214,8 @@ class _VacationFormState extends State<_VacationForm> {
             constraints: const BoxConstraints(minHeight: 52),
             child: PrimaryButton(
               key: const ValueKey('vacation-save'),
-              label: l10n.absencesSave,
+              // Het werkwoord uit de titel ("Vakantie toevoegen").
+              label: l10n.absencesVacationSubmit,
               expand: true,
               loading: _busy,
               onPressed: _busy ? null : _submit,

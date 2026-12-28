@@ -357,7 +357,7 @@ Map<String, dynamic> agenda() {
   final body = ApiFixtures.agendaResponse(
     upcoming: upcoming,
     upcomingDuties: duties,
-    // "Mijn taken": jouw komende, nog niet afgevinkte beurten. De demo
+    // "Mijn diensten": jouw komende, nog niet afgevinkte beurten. De demo
     // plant zes weken rond vandaag, dus voor Joep alleen Kantine en Terrein
     // met groep 2 over twee weken.
     myTasks: [

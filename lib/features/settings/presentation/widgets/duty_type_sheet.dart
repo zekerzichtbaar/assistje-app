@@ -34,13 +34,16 @@ enum DutyPoolChoice {
 
 /// Opent het formulier voor een nieuw ([initial] `null`) of bestaand
 /// diensttype. [onSubmit] slaat op en geeft de fout terug (of `null`); de
-/// sheet sluit met `true` als het lukte.
+/// sheet sluit met `true` als het lukte. Met [onDelete] staat "Verwijderen"
+/// onderaan (wit met rode letters, eerst een vraag): tik op de rij = wijzigen,
+/// weghalen in het venster, zoals overal.
 Future<bool?> showDutyTypeSheet(
   BuildContext context, {
   required DutyTypeSetting? initial,
   required List<DutyPerson> people,
   required bool helpersEnabled,
   required Future<Object?> Function(DutyTypeInput input) onSubmit,
+  Future<Object?> Function()? onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
   final guard = SheetGuard();
@@ -57,6 +60,7 @@ Future<bool?> showDutyTypeSheet(
       people: people,
       helpersEnabled: helpersEnabled,
       onSubmit: onSubmit,
+      onDelete: onDelete,
       guard: guard,
     ),
   );
@@ -71,6 +75,7 @@ class DutyTypeForm extends StatefulWidget {
     required this.people,
     required this.helpersEnabled,
     required this.onSubmit,
+    this.onDelete,
     this.guard,
   });
 
@@ -80,6 +85,9 @@ class DutyTypeForm extends StatefulWidget {
   final List<DutyPerson> people;
   final bool helpersEnabled;
   final Future<Object?> Function(DutyTypeInput input) onSubmit;
+
+  /// Verwijderen (doet het verzoek, geeft de fout terug); `null` = geen knop.
+  final Future<Object?> Function()? onDelete;
 
   @override
   State<DutyTypeForm> createState() => _DutyTypeFormState();
@@ -197,6 +205,33 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
       _nameError = settingsFieldError(error, ['name']);
     });
     if (_nameError == null) showSettingsError(context, error);
+  }
+
+  Future<void> _delete() async {
+    final onDelete = widget.onDelete;
+    if (onDelete == null) return;
+    final l10n = AppLocalizations.of(context);
+    if (!await confirmSettings(
+      context,
+      message: l10n.settingsDutyDeleteConfirm(widget.initial.name),
+      confirmLabel: l10n.settingsRemove,
+      destructive: true,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final error = await onDelete();
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() => _saving = false);
+    showSettingsError(context, error);
   }
 
   @override
@@ -434,6 +469,15 @@ class _DutyTypeFormState extends State<DutyTypeForm> {
           onPressed: _submit,
         ),
         const SizedBox(height: 8),
+        if (!widget.isNew && widget.onDelete != null) ...[
+          DangerButton(
+            key: const ValueKey('settings-duty-form-delete'),
+            label: l10n.settingsRemove,
+            expand: true,
+            onPressed: _saving ? null : _delete,
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }

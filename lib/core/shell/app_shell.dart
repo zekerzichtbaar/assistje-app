@@ -55,16 +55,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     // doorzichtig is).
     final screenBackground = AssistjeTokens.of(context).sunken;
 
-    /// Naar meldingen: vanaf een tab gepusht; vanaf een gepusht scherm
-    /// vervangt het dat scherm, zodat de stapel niet eindeloos groeit.
+    /// Naar meldingen. De bel staat alleen op de vijf tabschermen, dus
+    /// Meldingen komt altijd bovenop een tab en "terug" brengt je daar weer.
     void openNotifications() {
-      final current = _currentPath(router);
-      if (current == AppRoutes.notifications) return;
-      if (isTabRoot(current)) {
-        router.push<void>(AppRoutes.notifications);
-      } else {
-        router.pushReplacement<void>(AppRoutes.notifications);
-      }
+      if (!isTabRoot(_currentPath(router))) return;
+      router.push<void>(AppRoutes.notifications);
     }
 
     void back() {
@@ -191,20 +186,31 @@ class _AppShellState extends ConsumerState<AppShell> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            if (bar.actions.isNotEmpty) ...[
+                            if (bar.actions.isNotEmpty)
                               ActionsPill(
                                 single: bar.actions.length == 1
                                     ? bar.actions.single
                                     : null,
-                                onTap: () =>
-                                    showShellActions(context, bar.actions),
+                                // De acties van nu, niet die van de laatste
+                                // rebuild: een scherm vernieuwt zijn closures
+                                // zonder de balk te laten herbouwen.
+                                onTap: () => showShellActions(
+                                  context,
+                                  _bar.data?.actions ?? bar.actions,
+                                ),
                               ),
-                              const SizedBox(width: 8),
+                            // De bel hoort bij de hele app: alleen op de vijf
+                            // tabschermen. Op een vervolgscherm is rechtsboven
+                            // alleen plek voor wat dat scherm zelf doet.
+                            if (isTabRoot(path)) ...[
+                              if (bar.actions.isNotEmpty)
+                                const SizedBox(width: 8),
+                              BellPill(
+                                unread:
+                                    membership?.unreadNotificationsCount ?? 0,
+                                onBell: openNotifications,
+                              ),
                             ],
-                            BellPill(
-                              unread: membership?.unreadNotificationsCount ?? 0,
-                              onBell: openNotifications,
-                            ),
                           ],
                         ),
                       ),

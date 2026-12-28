@@ -38,7 +38,8 @@ void main() {
     await tapOn(tester, key('signup-terms'));
     await tapOn(tester, key('signup-next'));
 
-    // Step 3: trainings (Tuesday is already chosen).
+    // Step 3: trainings. No day is chosen up front: pick Tuesday.
+    await tapOn(tester, key('signup-day-2'));
     await tapOn(tester, key('signup-trainings-continue'));
 
     await waitFor(

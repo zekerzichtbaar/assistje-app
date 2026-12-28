@@ -147,6 +147,10 @@ abstract final class AppRoutes {
   static const String messages = '/messages';
   static const String agreements = '/agreements';
   static const String settings = '/settings';
+
+  /// Eén onderdeel van [settings] (`team`, `rsvp`, `features`, `types`,
+  /// `season`), zoals de PWA het schrijft.
+  static String settingsSection(String tab) => '$settings?tab=$tab';
   static const String feedback = '/feedback';
   static const String schedule = '/schedule';
 

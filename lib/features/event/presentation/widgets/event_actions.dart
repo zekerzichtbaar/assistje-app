@@ -21,6 +21,7 @@ class EventAction {
     required this.path,
     this.primary = false,
     this.glyph,
+    this.scoreSheet = false,
   });
 
   /// Sleutel in tests: `event-action-<id>`.
@@ -32,6 +33,10 @@ class EventAction {
 
   /// Het getekende icoon, als dat afwijkt van dat van [id].
   final GlyphName? glyph;
+
+  /// Opent meteen het venster "Stand aanpassen" in plaats van [path] (het
+  /// verslag blijft voor oude links en sporten met een statistiekenblad).
+  final bool scoreSheet;
 }
 
 /// Welke knoppen bij dit event horen voor [membership] (de rijen
@@ -106,7 +111,8 @@ List<EventAction> eventActionsFor(
       );
     }
     // De uitslag invullen hoort bij elke sport. Alleen een sport met een
-    // statistiekenblad heeft er ook vóór de wedstrijd al iets aan.
+    // statistiekenblad heeft er ook vóór de wedstrijd al iets aan, en houdt
+    // het verslagscherm; de rest vult de stand meteen in, zonder tussenscherm.
     if (canLineup && (postMatch || (event.hasRun(now) && !event.isCancelled))) {
       actions.add(
         EventAction(
@@ -118,6 +124,7 @@ List<EventAction> eventActionsFor(
           glyph: postMatch ? null : GlyphName.goal,
           path: '$base/report',
           primary: postMatch && event.hasRun(now) && !event.isCancelled,
+          scoreSheet: !postMatch,
         ),
       );
       // After a match in sets the report is what you come for.
@@ -147,9 +154,13 @@ List<EventAction> eventActionsFor(
 
 /// Rij met knoppen naar opstelling, verslag, aanwezigheid, live en teams.
 class EventActionsRow extends StatelessWidget {
-  const EventActionsRow({super.key, required this.actions});
+  const EventActionsRow({super.key, required this.actions, this.onScore});
 
   final List<EventAction> actions;
+
+  /// Opent het venster "Stand aanpassen" (knoppen met
+  /// [EventAction.scoreSheet]); zonder gaan die naar hun scherm.
+  final VoidCallback? onScore;
 
   @override
   Widget build(BuildContext context) {
@@ -157,15 +168,19 @@ class EventActionsRow extends StatelessWidget {
       key: const ValueKey('event-actions'),
       spacing: 8,
       runSpacing: 8,
-      children: [for (final a in actions) _ActionPill(action: a)],
+      children: [
+        for (final a in actions)
+          _ActionPill(action: a, onScore: a.scoreSheet ? onScore : null),
+      ],
     );
   }
 }
 
 class _ActionPill extends StatelessWidget {
-  const _ActionPill({required this.action});
+  const _ActionPill({required this.action, this.onScore});
 
   final EventAction action;
+  final VoidCallback? onScore;
 
   /// `TrainerActionLink`: een stickerknop in de kleine maat,
   /// primary of secondary, met het getekende icoon van de handeling.
@@ -187,7 +202,7 @@ class _ActionPill extends StatelessWidget {
       icon: glyph != null
           ? Glyph(glyph, size: 18)
           : AppIcon(action.icon, size: 16),
-      onPressed: () => context.push(action.path),
+      onPressed: onScore ?? () => context.push(action.path),
       background: action.primary ? t.primary : AssistjeDesign.of(context).chip,
       foreground: action.primary ? t.primaryContrast : t.ink,
       size: AppButtonSize.sm,

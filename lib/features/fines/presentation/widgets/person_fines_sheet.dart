@@ -308,7 +308,6 @@ class _BoardHeader extends StatelessWidget {
           name: data.person.name,
           imageUrl: data.person.avatarUrl,
           size: 48,
-          background: AssistjeDesign.lilac,
         ),
         const SizedBox(width: 12),
         Expanded(

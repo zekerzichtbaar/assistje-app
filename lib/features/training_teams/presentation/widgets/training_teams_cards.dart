@@ -94,10 +94,7 @@ class TrainingBoardCard extends StatelessWidget {
     required this.onTapPlayer,
     required this.onMoveTo,
     required this.onRedraw,
-    required this.onStrengths,
-    required this.onSetup,
-    required this.onCopy,
-    required this.onClear,
+    required this.onShare,
   });
 
   final TrainingTeams data;
@@ -105,11 +102,12 @@ class TrainingBoardCard extends StatelessWidget {
   final bool busy;
   final ValueChanged<TrainingTeamPlayer> onTapPlayer;
   final ValueChanged<String?> onMoveTo;
+
+  /// Opnieuw indelen: het venster met aantal, verdeling en sterktes.
   final VoidCallback onRedraw;
-  final VoidCallback onStrengths;
-  final VoidCallback onSetup;
-  final VoidCallback onCopy;
-  final VoidCallback onClear;
+
+  /// Delen via het deelmenu; met de plek van de knop (iPad).
+  final ValueChanged<Rect?> onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -191,9 +189,11 @@ class TrainingBoardCard extends StatelessWidget {
         onTap: canTap ? () => onTapPlayer(p) : null,
         selected: selected,
         fill: selected ? AssistjeDesign.sun : null,
+        // Twee regels: de teamvakken zijn smal (en sinds alles op 16 begint
+        // nog iets smaller); een lange naam breekt liever dan dat hij afkapt.
         child: Text(
           p.name,
-          maxLines: fitLines(context),
+          maxLines: fitLines(context, 2),
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 14,
@@ -260,8 +260,9 @@ class TrainingBoardCard extends StatelessWidget {
         ),
       );
     }
+    // De teamvakken op 16, zoals alles in de kaart.
     final Widget grid = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
+      padding: EdgeInsets.fromLTRB(16, mayAssign ? 4 : 16, 16, 14),
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
@@ -276,11 +277,10 @@ class TrainingBoardCard extends StatelessWidget {
       key: const ValueKey('training-board'),
       title: l10n.trainingTeamsLineup,
       glyph: GlyphName.shuffle,
-      glyphSize: 24,
       children: [
         if (mayAssign)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Text(
               picked == null
                   ? l10n.trainingTeamsPickHint
@@ -291,9 +291,11 @@ class TrainingBoardCard extends StatelessWidget {
           ),
         grid,
         const StickerDivider(),
+        // Het kopje heeft zelf 8 binnenruimte (hij wordt een sticker zodra je
+        // iemand oplicht): zo staan kopje, tekst en spelers allemaal op 16.
         Padding(
           key: const ValueKey('training-bench'),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(8, 12, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -316,15 +318,21 @@ class TrainingBoardCard extends StatelessWidget {
                   ),
                 )
               else
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [for (final p in bench) chip(p, onBench: true)],
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [for (final p in bench) chip(p, onBench: true)],
+                  ),
                 ),
             ],
           ),
         ),
         const StickerDivider(),
+        // Twee knoppen: Delen (de hoofdknop) en Opnieuw indelen (opent het
+        // venster met aantal, verdeling en sterktes). Wissen staat achter de
+        // knop in de balk.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Wrap(
@@ -332,7 +340,16 @@ class TrainingBoardCard extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (mayAssign) ...[
+              Builder(
+                builder: (buttonContext) => SoftButton(
+                  key: const ValueKey('training-share'),
+                  label: l10n.trainingTeamsShare,
+                  icon: PhosphorIconsBold.shareNetwork,
+                  sticker: SoftSticker.primary,
+                  onPressed: () => onShare(_originOf(buttonContext)),
+                ),
+              ),
+              if (mayAssign)
                 SoftButton(
                   key: const ValueKey('training-redraw'),
                   label: l10n.trainingTeamsRedraw,
@@ -340,42 +357,18 @@ class TrainingBoardCard extends StatelessWidget {
                   sticker: SoftSticker.secondary,
                   onPressed: busy ? null : onRedraw,
                 ),
-                SoftButton(
-                  key: const ValueKey('training-open-strengths'),
-                  label: l10n.trainingTeamsStrengths,
-                  icon: PhosphorIconsBold.slidersHorizontal,
-                  sticker: SoftSticker.secondary,
-                  onPressed: onStrengths,
-                ),
-                SoftButton(
-                  key: const ValueKey('training-open-setup'),
-                  label: l10n.trainingTeamsSetup,
-                  icon: PhosphorIconsBold.scales,
-                  sticker: SoftSticker.secondary,
-                  onPressed: busy ? null : onSetup,
-                ),
-              ],
-              SoftButton(
-                key: const ValueKey('training-copy'),
-                label: l10n.trainingTeamsCopy,
-                icon: PhosphorIconsBold.copy,
-                sticker: SoftSticker.primary,
-                onPressed: onCopy,
-              ),
-              // Wat je aanraakt is een sticker, ook Wissen.
-              if (mayAssign)
-                SoftButton(
-                  key: const ValueKey('training-clear'),
-                  label: l10n.trainingTeamsClear,
-                  icon: PhosphorIconsBold.trash,
-                  sticker: SoftSticker.secondary,
-                  onPressed: busy ? null : onClear,
-                ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// Waar het deelmenu op iPad aan hangt: de knop zelf.
+  static Rect? _originOf(BuildContext context) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 }
 
@@ -416,9 +409,8 @@ class TrainingResultCard extends StatelessWidget {
               small: true,
             ),
       children: [
-        const StickerDivider(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -551,9 +543,8 @@ class TrainingScoringCard extends StatelessWidget {
       glyph: GlyphName.chart,
       children: [
         if (scoring.isNotEmpty) ...[
-          const StickerDivider(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Align(
               alignment: Alignment.centerLeft,
               child: SoftButton(
@@ -566,8 +557,8 @@ class TrainingScoringCard extends StatelessWidget {
               ),
             ),
           ),
+          const StickerDivider(),
         ],
-        const StickerDivider(),
         if (scoring.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -656,7 +647,7 @@ class _ScoringTile extends StatelessWidget {
 
     final scored = row.scored ?? 0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
       child: Row(
         children: [
           AppAvatar(name: row.name, imageUrl: row.avatarUrl, size: 32),

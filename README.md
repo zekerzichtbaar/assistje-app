@@ -52,8 +52,7 @@ met de hand (*Run workflow*):
   vogels3 (zie hieronder). Optioneel: zonder het repo-secret `VOGELS3_TOKEN`
   (een token met leestoegang op `zekerzichtbaar/vogels3`) slaat de job zichzelf
   over. De vogels3-ref komt uit de input `vogels3_ref` (handmatige run), anders
-  de repo-variabele `VOGELS3_REF`, anders `feat/mobile-api`. Zet `VOGELS3_REF`
-  op `prod-deploy` zodra de API daar staat.
+  de repo-variabele `VOGELS3_REF`, anders `prod-deploy` (wat live staat).
 
 ### API-contractcheck
 

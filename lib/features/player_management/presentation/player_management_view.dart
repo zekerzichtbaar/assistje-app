@@ -260,7 +260,8 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
     }
 
     // Titel in de topbar (zelfde key als de placeholder: de shell-tests
-    // lezen de schermtitel via `placeholder-title`); toevoegen onder de ⋯.
+    // lezen de schermtitel via `placeholder-title`); toevoegen als groen
+    // plusje.
     return ShellBar(
       title: widget.title,
       titleKey: const Key('placeholder-title'),
@@ -268,6 +269,7 @@ class _PlayerManagementViewState extends ConsumerState<PlayerManagementView> {
         if (state != null && !readOnly)
           ShellAction(
             key: const ValueKey('pm-add'),
+            add: true,
             label: _l10n.pmAdd,
             icon: PhosphorIconsBold.plus,
             onTap: () => _add(teamId, sport),

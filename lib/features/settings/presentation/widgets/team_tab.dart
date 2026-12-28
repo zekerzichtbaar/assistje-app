@@ -93,6 +93,10 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
   bool _rotating = false;
   Object? _error;
 
+  /// De kleurkiezer staat dicht tot je op de kleur tikt: hij is groot, en
+  /// bij het vegen raak je hem anders per ongeluk.
+  bool _colorOpen = false;
+
   SettingsTeam get _team => widget.settings.team;
 
   @override
@@ -153,9 +157,10 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
       return;
     }
     if (!_hex.hasMatch(_colorValue)) {
-      setState(
-        () => _error = _LocalError('primary_color', l10n.settingsColorInvalid),
-      );
+      setState(() {
+        _error = _LocalError('primary_color', l10n.settingsColorInvalid);
+        _colorOpen = true;
+      });
       return;
     }
     setState(() {
@@ -174,6 +179,8 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
     setState(() {
       _saving = false;
       _error = error;
+      // Keurt de server de kleur af, dan moet je hem kunnen zien en wijzigen.
+      if (_fieldError('primary_color') != null) _colorOpen = true;
     });
     if (error == null) {
       showSettingsSuccess(context, l10n.settingsSaved);
@@ -301,50 +308,65 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
             ),
             part,
             SettingsFieldLabel(l10n.settingsColor),
-            // Een echte kleurkiezer, beginnend bij de clubkleur van het team.
-            TeamColorPicker(
-              key: const ValueKey('settings-color-picker'),
-              color: TeamColor.toColor(previewHex),
-              onChanged: readOnly
+            // Eén rij met de kleur; een tik klapt de kiezer open.
+            _ColorRow(
+              hex: previewHex,
+              open: _colorOpen,
+              onTap: readOnly
                   ? null
-                  : (color) => setState(() => _color.text = _hexOf(color)),
+                  : () => setState(() => _colorOpen = !_colorOpen),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                SizedBox(
-                  width: 120,
-                  child: Semantics(
-                    label: l10n.settingsColor,
-                    child: TextField(
-                      key: const ValueKey('settings-team-color'),
-                      controller: _color,
-                      enabled: !readOnly,
-                      maxLength: 7,
-                      textCapitalization: TextCapitalization.characters,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp('[#0-9A-Fa-f]'),
+            if (_colorOpen) ...[
+              const SizedBox(height: 12),
+              // Een echte kleurkiezer, beginnend bij de clubkleur van het team.
+              TeamColorPicker(
+                key: const ValueKey('settings-color-picker'),
+                color: TeamColor.toColor(previewHex),
+                onChanged: readOnly
+                    ? null
+                    : (color) => setState(() => _color.text = _hexOf(color)),
+              ),
+              const SizedBox(height: 10),
+              // Veld en voorbeeld even hoog, ook met grote tekst.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 120,
+                      child: Semantics(
+                        label: l10n.settingsColor,
+                        child: TextField(
+                          key: const ValueKey('settings-team-color'),
+                          controller: _color,
+                          enabled: !readOnly,
+                          maxLength: 7,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp('[#0-9A-Fa-f]'),
+                            ),
+                          ],
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                            counterText: '',
+                          ),
+                          onChanged: (_) => setState(() {}),
                         ),
-                      ],
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                        counterText: '',
                       ),
-                      onChanged: (_) => setState(() {}),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StickerPreview(
+                        hex: previewHex,
+                        label: l10n.settingsColorPreview,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StickerPreview(
-                    hex: previewHex,
-                    label: l10n.settingsColorPreview,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
             if (_fieldError('primary_color') case final error?)
               SettingsHint(error, error: true),
             SettingsHint(l10n.settingsColorHint),
@@ -408,10 +430,11 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
               SettingsHint(l10n.settingsIcalNone)
             else
               for (final link in links) ...[
-                // Een stippellijn boven elke link.
+                // Een stippellijn boven elke link, van rand tot rand door de
+                // binnenmarge (16) heen.
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
-                  child: StickerDivider(),
+                  child: StickerDivider(bleed: 16),
                 ),
                 _IcalRow(
                   key: ValueKey('settings-ical-${link.key}'),
@@ -539,7 +562,7 @@ class _SettingsTeamTabState extends State<SettingsTeamTab> {
     return LeaveGuard(
       guard: _guard,
       unsaved: _changed,
-      fallback: AppRoutes.home,
+      fallback: AppRoutes.settings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -654,6 +677,101 @@ class _LogoRow extends StatelessWidget {
 /// Het voorbeeld als stickerknop in de gekozen kleur (inkrand, contrastletter),
 /// zoals een primaire knop er straks uitziet. Je kunt er niet op tikken, dus
 /// zonder schaduw (stickervel, regel 2).
+/// De clubkleur dichtgeklapt: een vlakje in de kleur met de code, en
+/// "Aanpassen" (open: "Klaar"). De hele rij is één knop.
+class _ColorRow extends StatelessWidget {
+  const _ColorRow({required this.hex, required this.open, required this.onTap});
+
+  final String hex;
+  final bool open;
+
+  /// `null` = alleen kijken (demoteam of geen rechten).
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = AssistjeTokens.of(context);
+    final action = open ? l10n.settingsColorDone : l10n.settingsColorEdit;
+    final under = largeText(context);
+    final code = Text(hex.toUpperCase(), style: SettingsRow.boardTitleStyle(t));
+    final actionRow = onTap == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  action,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: t.primaryText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              PhosphorIcon(
+                open ? PhosphorIconsBold.caretUp : PhosphorIconsBold.caretDown,
+                size: 14,
+                color: t.primaryText,
+              ),
+            ],
+          );
+    return TapInk(
+      key: const ValueKey('settings-color-row'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AssistjeDesign.buttonRadius),
+      child: Semantics(
+        label: l10n.settingsColorRow(hex.toUpperCase()),
+        value: onTap == null ? null : action,
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            children: [
+              Container(
+                key: const ValueKey('settings-color-swatch'),
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: TeamColor.toColor(hex),
+                  borderRadius: BorderRadius.circular(
+                    AssistjeDesign.buttonRadius,
+                  ),
+                  border: Border.all(
+                    color: AssistjeDesign.ink,
+                    width: AssistjeDesign.stickerBorder,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // With large text the action goes under the code, so the code
+              // never breaks in the middle.
+              Expanded(
+                child: under
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [code, ?actionRow],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: code),
+                          if (actionRow != null) ...[
+                            const SizedBox(width: 12),
+                            actionRow,
+                          ],
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StickerPreview extends StatelessWidget {
   const _StickerPreview({required this.hex, required this.label});
 
@@ -664,7 +782,7 @@ class _StickerPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey('settings-color-preview'),
-      height: 44,
+      constraints: const BoxConstraints(minHeight: 44),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: TeamColor.toColor(hex),

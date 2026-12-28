@@ -370,10 +370,41 @@ void main() {
       );
     });
 
+    testWidgets('wie nog niet meedoet staat er ook in woorden: uitgenodigd '
+        'of nog niet uitgenodigd, niet bij actief', (tester) async {
+      await _open(
+        tester,
+        overview: PmFixtures.overview(
+          players: [
+            PmFixtures.linda(),
+            PmFixtures.kees(),
+            {
+              ...PmFixtures.kees(inviteStatus: 'pending', email: 's@x.nl'),
+              'id': 14,
+              'name': 'Sanne Smit',
+              'position': 'CM',
+            },
+          ],
+        ),
+      );
+      Text status(int id) => tester.widget<Text>(_key('pm-invite-status-$id'));
+
+      // Zonder positie alleen de stand; met positie erachter.
+      expect(status(13).data, 'Nog niet uitgenodigd');
+      expect(status(14).data, 'Centrale middenvelder · Uitgenodigd');
+      expect(status(14).style!.fontSize, 13);
+      // Actief: geen woorden, alleen de positie.
+      expect(_key('pm-invite-status-12'), findsNothing);
+      expect(
+        _in(_key('pm-player-12'), find.text('Centrale middenvelder')),
+        findsOneWidget,
+      );
+      expect(_in(_key('pm-player-12'), find.text('Actief')), findsNothing);
+    });
+
     testWidgets('jouw rij: zon-gele sticker (ronding 12, schaduw 2, 6 '
-        'van de rand) zonder "Jij"-label en zonder stippellijnen erom', (
-      tester,
-    ) async {
+        'van de rand) met je naam en het "Jij"-label, zonder stippellijnen '
+        'erom', (tester) async {
       await _open(tester);
       final self = _in(_key('pm-trainer-3'), _key('pm-self-row'));
       expect(self, findsOneWidget);
@@ -384,8 +415,11 @@ void main() {
       expect(box.borderRadius, BorderRadius.circular(12));
       _expectInk(box.border);
       _expectLift(box.boxShadow, 1);
-      // De gele rij zegt het al; VoiceOver hoort het nog wel.
-      expect(find.byType(YouTag), findsNothing);
+      // R11: je naam plus het label "Jij", alleen in jouw rij (VoiceOver
+      // hoort "jij" bij de naam, het label zelf zwijgt).
+      expect(find.byType(YouTag), findsOneWidget);
+      expect(_in(self, find.byType(YouTag)), findsOneWidget);
+      expect(_in(self, find.text('Tom Trainer')), findsOneWidget);
       expect(
         _in(
           self,
@@ -422,7 +456,9 @@ void main() {
         find.ancestor(of: _key('pm-player-12'), matching: _key('pm-self-row')),
         findsNothing,
       );
-      expect(find.byType(YouTag), findsNothing);
+      // Ook hier je naam plus het label "Jij", alleen in jouw rij.
+      expect(find.byType(YouTag), findsOneWidget);
+      expect(_in(self, find.byType(YouTag)), findsOneWidget);
       // Tom staat niet meer los bij de trainers (hij heeft een profiel).
       expect(_key('pm-trainer-3'), findsNothing);
       // Linda | Tom (geel) | Kees: geen stippellijnen rond de gele rij.
@@ -575,8 +611,13 @@ void main() {
       expectFlatCard(tester, link, tappable: true);
 
       _expectCondLabel(tester, 'NAAM');
-      _expectCondLabel(tester, 'RUGNUMMER');
+      _expectCondLabel(tester, 'RUGNUMMER (OPTIONEEL)');
       _expectCondLabel(tester, 'POSITIE');
+      // "(optioneel)" in het label erboven, niet als hint in het veld.
+      expect(
+        tester.widget<TextField>(_key('pm-add-shirt')).decoration!.hintText,
+        isNull,
+      );
       // Naam | rugnummer en positie | vinkjes.
       expect(_in(_sheet, find.byType(StickerDivider)), findsNWidgets(2));
       for (final key in ['pm-add-guest', 'pm-add-invite', 'pm-add-consent']) {
@@ -688,13 +729,21 @@ void main() {
 
       for (final label in [
         'NAAM',
-        'RUGNUMMER',
+        'RUGNUMMER (OPTIONEEL)',
         'POSITIE',
         'STERKTE',
         'GEBOORTEDATUM',
-        'E-MAILADRES',
+        'E-MAILADRES (OPTIONEEL)',
       ]) {
         _expectCondLabel(tester, label);
+      }
+      // "(optioneel)" in het label erboven, niet als hint in het veld.
+      for (final key in ['pm-edit-shirt', 'pm-edit-email']) {
+        expect(
+          tester.widget<TextField>(_key(key)).decoration!.hintText,
+          isNull,
+          reason: key,
+        );
       }
       expect(_in(form, find.byType(StickerDivider)), findsNWidgets(2));
 

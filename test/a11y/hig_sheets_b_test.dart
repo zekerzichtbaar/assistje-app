@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../features/feedback/feedback_fixtures.dart';
 import '../features/fines/fines_fixtures.dart';
 import '../features/hall_of_fame/hall_of_fame_fixtures.dart';
+import '../features/live/live_fixtures.dart';
 import '../features/messages/messages_fixtures.dart';
 import '../features/player_management/pm_fixtures.dart';
 import '../features/profile/profile_fixtures.dart';
@@ -20,6 +21,7 @@ import '../features/savings/savings_fixtures.dart';
 import '../features/seasons/seasons_fixtures.dart';
 import '../features/settings/settings_fixtures.dart';
 import '../features/stats/stats_fixtures.dart';
+import '../helpers/api_fixtures.dart';
 import '../helpers/fake_http_adapter.dart';
 import 'hig_harness.dart';
 
@@ -110,11 +112,12 @@ final _sheets = <AuditScreen>[
     setup: _fines,
     open: _taps(['fines-row-p17', 'fine-501']),
   ),
+  // Afsluiten zit achter het tandwiel: het naamvenster met het voorstel.
   AuditScreen(
     '/fines',
-    label: 'periode-afsluiten-dialoog',
+    label: 'periode-afsluiten',
     setup: _fines,
-    open: _taps(['fines-close-period']),
+    open: _taps(['fines-manage', 'fines-manage-new-period']),
   ),
   // Spaarpot.
   AuditScreen(
@@ -260,6 +263,9 @@ final _sheets = <AuditScreen>[
       'Trainingen op deze dagen staan vanzelf op afwezig. '
           'Kun je een keer wél, tik dat dan aan bij die training.',
       'MELDINGEN',
+      // Since Uitloggen became a red button (a taller row) this group header
+      // also sits under the fading top bar after scrolling.
+      'WEERGAVE',
       'Systeem volgt je toestel: licht overdag, donker als je telefoon dat is.',
       'LICHT',
       'DONKER',
@@ -316,12 +322,9 @@ final _sheets = <AuditScreen>[
       ),
     ),
     open: (t) async {
-      final picker = find.byKey(const ValueKey('settings-tabs'));
-      if (picker.evaluate().isEmpty) return;
-      await auditTap(t, picker);
-      await auditTap(t, find.byKey(const ValueKey('settings-tab-option-rsvp')));
-      // Het tikken scrolt de kiezer in beeld; meet vanaf de bovenkant, anders
-      // ligt er tekst onder de vervagende kop.
+      await auditTap(t, find.byKey(const ValueKey('settings-row-rsvp')));
+      // Meet vanaf de bovenkant, anders ligt er tekst onder de vervagende
+      // kop.
       await t.drag(
         find.byKey(const ValueKey('settings-rsvp-match')),
         const Offset(0, 600),
@@ -334,16 +337,7 @@ final _sheets = <AuditScreen>[
     label: 'dienst',
     setup: (h) =>
         h.on('GET /teams/3/settings', 200, SettingsFixtures.response()),
-    open: (t) async {
-      final picker = find.byKey(const ValueKey('settings-tabs'));
-      if (picker.evaluate().isEmpty) return;
-      await auditTap(t, picker);
-      await auditTap(
-        t,
-        find.byKey(const ValueKey('settings-tab-option-types')),
-      );
-      await _taps(['shell-actions', 'settings-duty-add'])(t);
-    },
+    open: _taps(['settings-row-types', 'shell-actions', 'settings-duty-add']),
   ),
   AuditScreen(
     '/settings',
@@ -351,16 +345,7 @@ final _sheets = <AuditScreen>[
     // Bestaand type met scope `match`: ook "Alleen uitwedstrijden" en de beurt.
     setup: (h) =>
         h.on('GET /teams/3/settings', 200, SettingsFixtures.response()),
-    open: (t) async {
-      final picker = find.byKey(const ValueKey('settings-tabs'));
-      if (picker.evaluate().isEmpty) return;
-      await auditTap(t, picker);
-      await auditTap(
-        t,
-        find.byKey(const ValueKey('settings-tab-option-types')),
-      );
-      await _taps(['settings-duty-12'])(t);
-    },
+    open: _taps(['settings-row-types', 'settings-duty-12']),
   ),
   // Stats en ranking.
   AuditScreen(
@@ -390,6 +375,26 @@ final _sheets = <AuditScreen>[
     label: 'nieuw',
     setup: (h) => h.on('GET /teams/3/feedback', 200, FeedbackFixtures.list()),
     open: _taps(['feedback-create']),
+  ),
+  // Live: een afgelopen wedstrijd heropenen vraagt eerst (met de boetepot aan,
+  // dus met de zin over de uitslagboetes).
+  AuditScreen(
+    '/events/412/live',
+    label: 'heropenen',
+    setup: (h) => h
+      ..on(
+        'GET /me',
+        200,
+        ApiFixtures.meResponse(
+          teams: [LiveFixtures.membership(manager: true, fines: true)],
+        ),
+      )
+      ..on(
+        LiveFixtures.get,
+        200,
+        LiveFixtures.response(canManage: true, live: LiveFixtures.ended()),
+      ),
+    open: _taps(['shell-actions', 'live-reopen']),
   ),
 ];
 

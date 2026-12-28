@@ -145,6 +145,8 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('stats-sort-picker')));
     await _tap(tester, find.byKey(const ValueKey('stats-sort-assists')));
 
+    // De knop zegt de nieuwe keuze, met "Sorteren:" ervoor.
+    expect(find.text('Sorteren: Assists'), findsOneWidget);
     expect(top(22), lessThan(top(14)));
     expect(find.text('🥇'), findsOneWidget);
     expect(
@@ -318,13 +320,27 @@ void main() {
     expect(find.byKey(const ValueKey('stats-row-14')), findsOneWidget);
   });
 
-  testWidgets('404 (feature uit): eigen melding', (tester) async {
+  testWidgets('404 (feature uit): de titel zegt het, geen opnieuw proberen', (
+    tester,
+  ) async {
     await _open(
       tester,
       setup: (http) => http.on(_stats, 404, {'message': 'Not Found'}),
     );
 
-    expect(find.text('Statistieken staan uit voor dit team.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('stats-error')), findsOneWidget);
+    expect(find.text('Statistieken staan uit'), findsOneWidget);
+    expect(
+      find.text(
+        'Dit team houdt geen statistieken bij. De trainer kan ze aanzetten '
+        'bij Instellingen.',
+      ),
+      findsOneWidget,
+    );
+    // Nog eens tikken helpt niet: geen "laden mislukt" en geen knop.
+    expect(find.text('Statistieken laden mislukt'), findsNothing);
+    expect(find.byKey(const ValueKey('stats-retry')), findsNothing);
+    expect(find.text('Opnieuw proberen'), findsNothing);
     expect(currentTitle(tester), 'Statistieken');
   });
 }

@@ -1,6 +1,7 @@
 {
   "@@locale": "nl",
-  "eventDetailLoadError": "Laden mislukt",
+  "eventDetailLoadError": "Agenda-item laden mislukt",
+  "eventScoreLoadError": "Uitslag laden mislukt",
   "eventDetailNotFound": "Het is weggehaald, of het hoort bij een ander team.",
   "eventDetailStartsAt": "Start",
   "eventDetailEndsAt": "Eind",

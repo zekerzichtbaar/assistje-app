@@ -99,7 +99,9 @@ class StatsLoading extends StatelessWidget {
   );
 }
 
-/// Foutstaat met "Opnieuw proberen".
+/// Foutstaat. Staan de statistieken uit (`404`, ook voor de Ranking), dan
+/// zegt de titel dat en is er geen "Opnieuw proberen": nog eens tikken helpt
+/// niet. Bij een echte fout wel: [title] ("… laden mislukt") met de knop.
 class StatsErrorState extends StatelessWidget {
   const StatsErrorState({
     super.key,
@@ -117,11 +119,17 @@ class StatsErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (error is NotFoundException) {
+      return EmptyState(
+        presenter: Presenter.daanPlayer,
+        icon: PhosphorIconsDuotone.chartBar,
+        title: l10n.statsDisabledTitle,
+        description: l10n.statsDisabledBody,
+      );
+    }
     return EmptyState(
       presenter: Presenter.daanPlayer,
-      icon: error is NotFoundException
-          ? PhosphorIconsDuotone.chartBar
-          : PhosphorIconsDuotone.warningCircle,
+      icon: PhosphorIconsDuotone.warningCircle,
       title: title,
       description: statsErrorText(l10n, error),
       action: PrimaryButton(

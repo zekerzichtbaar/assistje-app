@@ -400,7 +400,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.settings,
-            builder: (context, state) => const SettingsScreen(),
+            builder: (context, state) =>
+                SettingsScreen(tab: state.uri.queryParameters['tab']),
           ),
           GoRoute(
             path: AppRoutes.feedback,

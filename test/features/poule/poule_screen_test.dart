@@ -270,6 +270,16 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Die lijn loopt van rand tot rand, zoals in elke kaart.
+        final standing = tester.getRect(_key('poule-standing'));
+        final line = tester.getRect(
+          find.descendant(
+            of: _key('poule-standing'),
+            matching: _key('sticker-divider'),
+          ),
+        );
+        expect(line.left, standing.left);
+        expect(line.right, standing.right);
 
         final own = _decoration(tester, _key('poule-standing-1'))!;
         expect(own.color, AssistjeDesign.sun);

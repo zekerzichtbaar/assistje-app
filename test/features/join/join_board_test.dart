@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../helpers/api_fixtures.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -237,6 +238,24 @@ void _expectDaanNote(WidgetTester tester, String text, {bool error = false}) {
   );
 }
 
+/// Na de eerste stap: linksboven de pijl terug (witte stickerknop, 44, met
+/// "Terug" voor VoiceOver), geen kruis en geen losse "Terug"-link.
+void _expectBackArrow(WidgetTester tester) {
+  final back = find.byKey(const Key('join-back'));
+  expect(back, findsOneWidget);
+  expect(tester.getSize(back), const Size(44, 44));
+  expect(
+    find.descendant(
+      of: find.byType(StickerIconButton),
+      matching: find.byIcon(PhosphorIconsBold.caretLeft),
+    ),
+    findsOneWidget,
+  );
+  expect(find.byKey(const Key('join-close')), findsNothing);
+  expect(find.text('Terug'), findsNothing);
+  expect(find.bySemanticsLabel('Terug'), findsOneWidget);
+}
+
 /// Het eerste scherm volgens de deur: de vraag als kop, Daan heet je
 /// welkom, de namen als tikbare stickers en de twee uitwegen als links.
 void _expectPickStep(WidgetTester tester) {
@@ -355,14 +374,52 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      // Losgelaten: door naar "ben jij …?", Daan zegt wat dat betekent.
-      expect(find.text('Ben jij Jeroen Bakker?'), findsOneWidget);
+      // Losgelaten: door naar "… klopt dat?", Daan zegt wat dat betekent.
+      expect(find.text('Jeroen Bakker, klopt dat?'), findsOneWidget);
       _expectDaanNote(
         tester,
-        'Dan krijg jij deze plek in het team, met rugnummer 7.',
+        'Voor jezelf of voor je kind: je krijgt deze plek in het team, '
+        'met rugnummer 7.',
       );
       _expectInkButton(tester, find.byKey(const Key('join-claim-yes')));
       _expectLink(tester, find.byKey(const Key('join-claim-no')));
+    });
+
+    testWidgets('na de eerste stap linksboven een pijl terug (zoals '
+        'aanmelden), geen losse Terug-link; elke stap gaat één stap terug', (
+      tester,
+    ) async {
+      await _openJoin(tester);
+      // Eerste stap: het kruis.
+      expect(find.byKey(const Key('join-close')), findsOneWidget);
+      expect(find.byKey(const Key('join-back')), findsNothing);
+
+      // "… klopt dat?" → pijl terug → de namenlijst.
+      await _tap(tester, find.byKey(const Key('join-player-12')));
+      _expectBackArrow(tester);
+      await _tap(tester, find.byKey(const Key('join-back')));
+      expect(find.byKey(const Key('join-player-12')), findsOneWidget);
+      expect(find.byKey(const Key('join-close')), findsOneWidget);
+
+      // Naam → e-mail; terug brengt je stap voor stap naar de lijst, met de
+      // naam er nog in.
+      await _tap(tester, find.byKey(const Key('join-role-spectator')));
+      _expectBackArrow(tester);
+      await tester.enterText(find.byKey(const Key('join-name')), 'Oma');
+      await tester.pump();
+      await _tap(tester, find.byKey(const Key('join-next')));
+      expect(find.byKey(const Key('join-email')), findsOneWidget);
+      _expectBackArrow(tester);
+
+      await _tap(tester, find.byKey(const Key('join-back')));
+      final name = tester.widget<TextField>(find.byKey(const Key('join-name')));
+      expect(name.controller!.text, 'Oma');
+      _expectBackArrow(tester);
+
+      await _tap(tester, find.byKey(const Key('join-back')));
+      expect(find.byKey(const Key('join-player-12')), findsOneWidget);
+      expect(find.byKey(const Key('join-close')), findsOneWidget);
+      expect(find.byKey(const Key('join-back')), findsNothing);
     });
 
     testWidgets('velden: label boven het veld, crème met inkrand', (
@@ -397,9 +454,8 @@ void main() {
       expect(email.decoration!.labelText, isNull);
       expect(email.decoration!.hintText, 'naam@voorbeeld.nl');
       _expectInkButton(tester, find.byKey(const Key('join-submit')));
-      for (final key in ['join-skip', 'join-back']) {
-        _expectLink(tester, find.byKey(Key(key)));
-      }
+      _expectLink(tester, find.byKey(const Key('join-skip')));
+      _expectBackArrow(tester);
       _expectDaanNote(
         tester,
         'Top, Oma! Met je e-mailadres kom je ook op een ander toestel '

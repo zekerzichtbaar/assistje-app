@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/shell/shell_bar.dart';
 import '../../../../core/theme/assistje_design.dart';
 import '../../../../core/theme/assistje_tokens.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -23,18 +24,341 @@ typedef LiveRun =
       required String errorTitle,
     });
 
+/// Delen van de reguliere speeltijd (van de server, anders de sport).
+int _regular(LiveClock clock, LivePeriodNames names) =>
+    clock.regularPeriods > 0 ? clock.regularPeriods : names.count;
+
+/// Delen van déze wedstrijd: bij een verlenging meer dan de sport kent.
+int _totalParts(LiveClock clock, LivePeriodNames names) =>
+    clock.periodEnds.isNotEmpty ? clock.periodEnds.length : names.count;
+
+/// Volgt er na dit deel een verlengingsdeel (of loopt de verlenging al)?
+bool _inExtraTime(LiveClock clock, LivePeriodNames names) =>
+    clock.extraTime && clock.currentPeriod >= _regular(clock, names);
+
+/// Volle speeltijd: het einde van het laatste deel (ook na verlenging).
+int? _fullTime(LiveClock clock, LivePeriodNames names) =>
+    clock.periodEnds.isNotEmpty ? clock.periodEnds.last : names.fullTime;
+
+/// Komt er na dit deel nog een deel?
+bool _hasNextPart(LiveClock clock, LivePeriodNames names) =>
+    clock.currentPeriod < _totalParts(clock, names);
+
+/// Hoe de knop naar het volgende deel heet ("Start 2e helft").
+String _nextLabel(
+  AppLocalizations l10n,
+  LiveClock clock,
+  LivePeriodNames names,
+) {
+  if (names.part.isEmpty) return l10n.liveResume;
+  // In de verlenging heet het naar de verlenging (zoals de PWA).
+  if (_inExtraTime(clock, names)) {
+    return clock.currentPeriod == _regular(clock, names)
+        ? l10n.liveStartExtraTime
+        : l10n.liveStartExtraNext(names.part);
+  }
+  return l10n.liveStartNext(clock.currentPeriod + 1, names.part);
+}
+
+/// Wat er achter de ⋯ in de bovenbalk zit voor wie de klok bedient: alles wat
+/// je niet bij elke wedstrijd nodig hebt (wedstrijddag §2).
+enum LiveClockItem {
+  /// Pauze in het laatste deel (de rust zelf staat in beeld).
+  pause,
+  clockSet,
+
+  /// Beëindigen; in het laatste deel staat die in beeld.
+  stop,
+  duration,
+  reopen,
+  reset,
+  restore,
+}
+
+/// De klokacties achter ⋯ voor [match], in de volgorde van het menu.
+List<LiveClockItem> liveClockMenu(AppLocalizations l10n, LiveMatch match) {
+  final clock = match.clock;
+  if (!clock.hasStarted) return const [];
+  final names = LivePeriodNames.of(l10n, match.rules, period: clock.period);
+  if (clock.isEnded) {
+    return [
+      LiveClockItem.duration,
+      // Niet tijdens de strafschoppen: die hebben hun eigen knoppen.
+      if (clock.shootout == null) LiveClockItem.reopen,
+      if (match.hasEntries) LiveClockItem.reset else LiveClockItem.restore,
+    ];
+  }
+  if (_hasNextPart(clock, names)) {
+    return const [LiveClockItem.clockSet, LiveClockItem.stop];
+  }
+  return [if (clock.running) LiveClockItem.pause, LiveClockItem.clockSet];
+}
+
+/// Staat er voor wie de klok bedient iets in beeld? Na de eindfluit alleen
+/// de bekerkeuze; de rest zit dan achter ⋯.
+bool liveClockShowsControls(LiveMatch match, {required bool isCup}) =>
+    !match.clock.isEnded || match.canDecide(isCup: isCup);
+
+/// De klokhandelingen die zowel in beeld als achter ⋯ kunnen staan: elke
+/// handeling die de klok verzet vraagt eerst bevestiging (die blijft, ook
+/// achter ⋯: volgers krijgen bericht en er kunnen boetes uitgaan).
+class LiveClockFlows {
+  const LiveClockFlows({
+    required this.context,
+    required this.match,
+    required this.now,
+    required this.controller,
+    required this.run,
+    required this.busy,
+    this.stopFines,
+    this.onAsking,
+  });
+
+  final BuildContext context;
+  final LiveMatch match;
+  final DateTime now;
+  final LiveController controller;
+  final LiveRun run;
+  final bool busy;
+
+  /// Zie [LiveClockControls.stopFines].
+  final Future<String?> Function()? stopFines;
+
+  /// Het opzoeken van de boetes vóór de vraag bij Beëindigen loopt (`true`)
+  /// of is klaar.
+  final ValueChanged<bool>? onAsking;
+
+  LiveClock get _clock => match.clock;
+  LiveController get _c => controller;
+  AppLocalizations get _l10n => AppLocalizations.of(context);
+
+  LivePeriodNames get names =>
+      LivePeriodNames.of(_l10n, match.rules, period: _clock.period);
+
+  Future<void> _run(Future<Object?> Function() action) =>
+      run(action, errorTitle: _l10n.liveClockError);
+
+  /// Een ⋯-regel per [LiveClockItem].
+  ShellAction action(LiveClockItem item, {bool enabled = true}) {
+    final l10n = _l10n;
+    final on = enabled && !busy;
+    return switch (item) {
+      LiveClockItem.pause => ShellAction(
+        key: const ValueKey('live-menu-pause'),
+        icon: PhosphorIconsBold.pause,
+        label: names.breakLabel,
+        onTap: on ? () => pause(overdue: false) : null,
+      ),
+      LiveClockItem.clockSet => ShellAction(
+        key: const ValueKey('live-clock-set'),
+        icon: PhosphorIconsDuotone.clockClockwise,
+        label: l10n.liveClockSet,
+        onTap: on ? setClock : null,
+      ),
+      LiveClockItem.stop => ShellAction(
+        key: const ValueKey('live-menu-stop'),
+        icon: PhosphorIconsDuotone.stop,
+        label: l10n.liveStop,
+        destructive: true,
+        onTap: on ? stop : null,
+      ),
+      LiveClockItem.duration => ShellAction(
+        key: const ValueKey('live-duration'),
+        icon: PhosphorIconsDuotone.timer,
+        label: l10n.liveDurationMenu(_clock.mmssAt(now)),
+        onTap: on ? duration : null,
+      ),
+      LiveClockItem.reopen => ShellAction(
+        key: const ValueKey('live-reopen'),
+        icon: PhosphorIconsBold.arrowCounterClockwise,
+        label: l10n.liveReopen,
+        onTap: on ? reopen : null,
+      ),
+      LiveClockItem.reset => ShellAction(
+        key: const ValueKey('live-reset'),
+        icon: PhosphorIconsDuotone.trash,
+        label: l10n.liveResetLabel,
+        destructive: true,
+        onTap: on ? resetReport : null,
+      ),
+      LiveClockItem.restore => ShellAction(
+        key: const ValueKey('live-restore'),
+        icon: PhosphorIconsBold.arrowsClockwise,
+        label: l10n.liveRestoreTitle,
+        onTap: on ? restore : null,
+      ),
+    };
+  }
+
+  Future<void> pause({required bool overdue}) async {
+    final l10n = _l10n;
+    if (busy) return;
+    final names = this.names;
+    final boundary = _clock.periodEnd;
+    if (overdue && boundary != null) {
+      await overrun(boundary);
+      return;
+    }
+    final ok = await confirmLive(
+      context,
+      title: l10n.liveConfirmBreakTitle(names.breakLabel),
+      message: l10n.liveConfirmBreakBody(_clock.labelAt(now)),
+      confirmLabel: names.breakLabel,
+    );
+    if (!ok || !context.mounted) return;
+    // Rusten op de grens van het deel, niet op de klokstand: blessuretijd
+    // hoort niet in de nummering (anders begint de tweede helft op 48).
+    await _run(() => _c.pause(minute: boundary));
+  }
+
+  /// A tied cup match: extra time or a shootout may follow the whistle.
+  bool get _mayContinue =>
+      match.event.competition == 'cup' &&
+      (match.event.homeScore ?? 0) == (match.event.awayScore ?? 0) &&
+      match.rules.hasShootout;
+
+  Future<void> stop() async {
+    final l10n = _l10n;
+    if (busy) return;
+    onAsking?.call(true);
+    final fines = await stopFines?.call();
+    if (!context.mounted) return;
+    onAsking?.call(false);
+    final ok = await confirmLive(
+      context,
+      title: l10n.liveConfirmStopTitle,
+      message: [
+        _mayContinue ? l10n.liveConfirmStopBodyTied : l10n.liveConfirmStopBody,
+        ?fines,
+      ].join('\n\n'),
+      confirmLabel: l10n.liveConfirmStopLabel,
+    );
+    if (!ok || !context.mounted) return;
+    await _run(_c.stop);
+  }
+
+  /// De eindfluit terugdraaien: net zo goed een knop die de klok verzet. Wat
+  /// er met de stemming en de boetes gebeurt bepaalt de server
+  /// (`ReopenLiveMatch`): een open stemming blijft open, de uitslagboetes
+  /// blijven staan en worden bij de volgende eindfluit opnieuw berekend.
+  Future<void> reopen() async {
+    final l10n = _l10n;
+    if (busy) return;
+    final ok = await confirmLive(
+      context,
+      title: l10n.liveReopenTitle,
+      message: [
+        l10n.liveReopenBody,
+        // Alleen met de boetepot aan (zie [LiveClockControls.stopFines]).
+        if (stopFines != null) l10n.liveReopenFines,
+      ].join('\n\n'),
+      confirmLabel: l10n.liveReopen,
+    );
+    if (!ok || !context.mounted) return;
+    await _run(_c.reopen);
+  }
+
+  Future<void> restore() async {
+    final l10n = _l10n;
+    if (busy) return;
+    final ok = await confirmLive(
+      context,
+      title: l10n.liveRestoreTitle,
+      message: l10n.liveRestoreBody,
+      confirmLabel: l10n.liveRestoreLabel,
+    );
+    if (!ok || !context.mounted) return;
+    await _run(_c.reset);
+  }
+
+  Future<void> resetReport() async {
+    final l10n = _l10n;
+    if (busy) return;
+    final ok = await confirmLive(
+      context,
+      title: l10n.liveResetTitle,
+      message: l10n.liveResetBody,
+      confirmLabel: l10n.liveResetConfirm,
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    await _run(_c.reset);
+  }
+
+  Future<void> duration() async {
+    final l10n = _l10n;
+    if (busy) return;
+    final minutes = await showAppSheet<int>(
+      context: context,
+      title: l10n.liveDurationTitle,
+      // Met Daan erbij past hij bij grote tekst niet meer in beeld.
+      scrollable: true,
+      builder: (_) => _DurationSheet(
+        current: _clock.minuteAt(now),
+        suggestion: _fullTime(_clock, names),
+      ),
+    );
+    if (minutes == null || !context.mounted) return;
+    await _run(() => _c.setDuration(minutes));
+  }
+
+  Future<void> overrun(int boundary) async {
+    final l10n = _l10n;
+    final names = this.names;
+    final trimCount = match.entryMinutes.where((m) => m > boundary).length;
+    final choice = await showAppSheet<_OverrunChoice>(
+      context: context,
+      title: l10n.liveOverrunTitle,
+      scrollable: true,
+      builder: (_) => _OverrunSheet(
+        clock: _clock.labelAt(now),
+        boundary: boundary,
+        part: names.part,
+        breakLabel: names.breakLabel,
+        nextLabel: _nextLabel(l10n, _clock, names),
+        trimCount: trimCount,
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice.nextMinute == null) {
+      await _run(() => _c.pause(minute: boundary, trim: choice.trim));
+    } else {
+      await _run(
+        () => _c.nextPeriod(minute: choice.nextMinute, trim: choice.trim),
+      );
+    }
+  }
+
+  /// De klok gelijkzetten (`ClockSheet` in de PWA): minuut en seconde van
+  /// de scheidsrechter overnemen.
+  Future<void> setClock() async {
+    final l10n = _l10n;
+    if (busy) return;
+    final picked = await showAppSheet<({int minute, int second})>(
+      context: context,
+      title: l10n.liveClockSet,
+      scrollable: true,
+      builder: (_) =>
+          _ClockSheet(seconds: _clock.secondsAt(now), running: _clock.running),
+    );
+    if (picked == null || !context.mounted) return;
+    await _run(() => _c.setClock(minute: picked.minute, second: picked.second));
+  }
+}
+
 /// Trainer-bediening van de wedstrijdklok (`MatchClockControls.tsx`):
-/// Start → rust/hervat → volgend deel → einde, met heropenen, speelduur
-/// rechtzetten en het verslag wissen. Elke knop die de klok verzet vraagt
+/// Start → rust/hervat → volgend deel → einde. Alleen wat je nu nodig hebt
+/// staat hier; klok gelijkzetten, beëindigen (behalve in het laatste deel),
+/// pauze in het laatste deel en alles na de eindfluit zitten achter ⋯ (zie
+/// [liveClockMenu] en [LiveClockFlows]). Elke knop die de klok verzet vraagt
 /// eerst bevestiging. Hoe de delen heten komt uit `rules.periods`.
 ///
-/// Tijdens de wedstrijd kan de klok gelijkgezet worden; na de eindfluit van
-/// een gelijke beker volgen verlenging en/of strafschoppen.
+/// Na de eindfluit van een gelijke beker volgen verlenging en/of
+/// strafschoppen.
 ///
-/// Stickervel: correcties ("Klok gelijkzetten") zijn kleine witte stickers in
-/// plaats van onderstreepte tekst, een te lang doorgelopen rust is perzik, het
-/// volgende deel staat in een crème paneel en de bekerkeuze onder een
-/// stippellijn.
+/// Stickervel: correcties zijn kleine witte stickers in plaats van
+/// onderstreepte tekst, een te lang doorgelopen rust is perzik, het volgende
+/// deel staat in een crème paneel en de bekerkeuze onder een stippellijn.
 class LiveClockControls extends StatefulWidget {
   const LiveClockControls({
     super.key,
@@ -45,7 +369,12 @@ class LiveClockControls extends StatefulWidget {
     required this.busy,
     this.isCup = false,
     this.stopFines,
+    this.onAsking,
   });
+
+  /// Meldt aan het scherm dat de vraag voor het fluitsignaal wordt opgezocht,
+  /// zodat ook het ⋯-menu zolang dicht blijft.
+  final ValueChanged<bool>? onAsking;
 
   /// What to say about the automatic fines for this score, asked right before
   /// the whistle; `null` = there are none.
@@ -77,25 +406,23 @@ class _LiveClockControlsState extends State<LiveClockControls> {
   LiveClock get _clock => _match.clock;
   LiveController get _c => widget.controller;
 
+  LiveClockFlows get _flows => LiveClockFlows(
+    context: context,
+    match: _match,
+    now: widget.now,
+    controller: _c,
+    run: widget.run,
+    busy: widget.busy || _asking,
+    stopFines: widget.stopFines,
+    onAsking: (asking) {
+      if (mounted) setState(() => _asking = asking);
+      widget.onAsking?.call(asking);
+    },
+  );
+
   /// Waar het volgende deel standaard begint: het einde van dit deel.
   int _defaultNext(LivePeriodNames names) =>
       _clock.periodEnd ?? (names.minutes ?? 0) * _clock.currentPeriod;
-
-  /// Delen van de reguliere speeltijd (van de server, anders de sport).
-  int _regular(LivePeriodNames names) =>
-      _clock.regularPeriods > 0 ? _clock.regularPeriods : names.count;
-
-  /// Delen van déze wedstrijd: bij een verlenging meer dan de sport kent.
-  int _totalParts(LivePeriodNames names) =>
-      _clock.periodEnds.isNotEmpty ? _clock.periodEnds.length : names.count;
-
-  /// Volgt er na dit deel een verlengingsdeel (of loopt de verlenging al)?
-  bool _inExtraTime(LivePeriodNames names) =>
-      _clock.extraTime && _clock.currentPeriod >= _regular(names);
-
-  /// Volle speeltijd: het einde van het laatste deel (ook na verlenging).
-  int? _fullTime(LivePeriodNames names) =>
-      _clock.periodEnds.isNotEmpty ? _clock.periodEnds.last : names.fullTime;
 
   Future<void> _run(Future<Object?> Function() action) {
     final l10n = AppLocalizations.of(context);
@@ -118,152 +445,19 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     await _run(() => _c.start(minute: minute));
   }
 
-  Future<void> _pause(LivePeriodNames names, {required bool overdue}) async {
-    final l10n = AppLocalizations.of(context);
-    if (widget.busy) return;
-    final boundary = _clock.periodEnd;
-    if (overdue && boundary != null) {
-      await _overrun(names, boundary);
-      return;
-    }
-    final ok = await confirmLive(
-      context,
-      title: l10n.liveConfirmBreakTitle(names.breakLabel),
-      message: l10n.liveConfirmBreakBody(_clock.labelAt(widget.now)),
-      confirmLabel: names.breakLabel,
-    );
-    if (!ok || !mounted) return;
-    // Rusten op de grens van het deel, niet op de klokstand: blessuretijd
-    // hoort niet in de nummering (anders begint de tweede helft op 48).
-    await _run(() => _c.pause(minute: boundary));
-  }
-
   Future<void> _next(LivePeriodNames names) async {
     final l10n = AppLocalizations.of(context);
     if (widget.busy) return;
     final minute = _nextMinute ?? _defaultNext(names);
     final ok = await confirmLive(
       context,
-      title: '${_nextLabel(l10n, names)}?',
+      title: '${_nextLabel(l10n, _clock, names)}?',
       message: l10n.liveConfirmNextBody(minute),
       confirmLabel: l10n.liveConfirmStartLabel,
     );
     if (!ok || !mounted) return;
     await _run(() => _c.nextPeriod(minute: minute));
     if (mounted) setState(() => _nextMinute = null);
-  }
-
-  /// A tied cup match: extra time or a shootout may follow the whistle.
-  bool get _mayContinue =>
-      _match.event.competition == 'cup' &&
-      (_match.event.homeScore ?? 0) == (_match.event.awayScore ?? 0) &&
-      _match.rules.hasShootout;
-
-  Future<void> _stop() async {
-    final l10n = AppLocalizations.of(context);
-    if (widget.busy) return;
-    setState(() => _asking = true);
-    final fines = await widget.stopFines?.call();
-    if (!mounted) return;
-    setState(() => _asking = false);
-    final ok = await confirmLive(
-      context,
-      title: l10n.liveConfirmStopTitle,
-      message: [
-        _mayContinue ? l10n.liveConfirmStopBodyTied : l10n.liveConfirmStopBody,
-        ?fines,
-      ].join('\n\n'),
-      confirmLabel: l10n.liveConfirmStopLabel,
-    );
-    if (!ok || !mounted) return;
-    await _run(_c.stop);
-  }
-
-  Future<void> _restore() async {
-    final l10n = AppLocalizations.of(context);
-    if (widget.busy) return;
-    final ok = await confirmLive(
-      context,
-      title: l10n.liveRestoreTitle,
-      message: l10n.liveRestoreBody,
-      confirmLabel: l10n.liveRestoreLabel,
-    );
-    if (!ok || !mounted) return;
-    await _run(_c.reset);
-  }
-
-  Future<void> _resetReport() async {
-    final l10n = AppLocalizations.of(context);
-    if (widget.busy) return;
-    final ok = await confirmLive(
-      context,
-      title: l10n.liveResetTitle,
-      message: l10n.liveResetBody,
-      confirmLabel: l10n.liveResetConfirm,
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    await _run(_c.reset);
-  }
-
-  Future<void> _duration(LivePeriodNames names) async {
-    final l10n = AppLocalizations.of(context);
-    final minutes = await showAppSheet<int>(
-      context: context,
-      title: l10n.liveDurationTitle,
-      // Met Daan erbij past hij bij grote tekst niet meer in beeld.
-      scrollable: true,
-      builder: (_) => _DurationSheet(
-        current: _clock.minuteAt(widget.now),
-        suggestion: _fullTime(names),
-      ),
-    );
-    if (minutes == null || !mounted) return;
-    await _run(() => _c.setDuration(minutes));
-  }
-
-  Future<void> _overrun(LivePeriodNames names, int boundary) async {
-    final l10n = AppLocalizations.of(context);
-    final trimCount = _match.entryMinutes.where((m) => m > boundary).length;
-    final choice = await showAppSheet<_OverrunChoice>(
-      context: context,
-      title: l10n.liveOverrunTitle,
-      scrollable: true,
-      builder: (_) => _OverrunSheet(
-        clock: _clock.labelAt(widget.now),
-        boundary: boundary,
-        part: names.part,
-        breakLabel: names.breakLabel,
-        nextLabel: _nextLabel(l10n, names),
-        trimCount: trimCount,
-      ),
-    );
-    if (choice == null || !mounted) return;
-    if (choice.nextMinute == null) {
-      await _run(() => _c.pause(minute: boundary, trim: choice.trim));
-    } else {
-      await _run(
-        () => _c.nextPeriod(minute: choice.nextMinute, trim: choice.trim),
-      );
-    }
-  }
-
-  /// De klok gelijkzetten (`ClockSheet` in de PWA): minuut en seconde van
-  /// de scheidsrechter overnemen.
-  Future<void> _setClock() async {
-    final l10n = AppLocalizations.of(context);
-    if (widget.busy) return;
-    final picked = await showAppSheet<({int minute, int second})>(
-      context: context,
-      title: l10n.liveClockSet,
-      scrollable: true,
-      builder: (_) => _ClockSheet(
-        seconds: _clock.secondsAt(widget.now),
-        running: _clock.running,
-      ),
-    );
-    if (picked == null || !mounted) return;
-    await _run(() => _c.setClock(minute: picked.minute, second: picked.second));
   }
 
   Future<void> _extraTime(LivePeriodNames names) async {
@@ -276,7 +470,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
       message: l10n.liveConfirmExtraTimeBody(
         extra.count,
         extra.minutes,
-        _fullTime(names) ?? 0,
+        _fullTime(_clock, names) ?? 0,
       ),
       confirmLabel: l10n.liveExtraTime,
     );
@@ -300,17 +494,6 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     );
   }
 
-  String _nextLabel(AppLocalizations l10n, LivePeriodNames names) {
-    if (names.part.isEmpty) return l10n.liveResume;
-    // In de verlenging heet het naar de verlenging (zoals de PWA).
-    if (_inExtraTime(names)) {
-      return _clock.currentPeriod == _regular(names)
-          ? l10n.liveStartExtraTime
-          : l10n.liveStartExtraNext(names.part);
-    }
-    return l10n.liveStartNext(_clock.currentPeriod + 1, names.part);
-  }
-
   /// Op rust: vanaf welke minuut het volgende deel begint, met de knop.
   Widget _nextPart(LivePeriodNames names) {
     final l10n = AppLocalizations.of(context);
@@ -318,7 +501,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
 
     final label = names.part.isEmpty
         ? l10n.liveFromMinute
-        : _inExtraTime(names)
+        : _inExtraTime(_clock, names)
         ? l10n.liveExtraTimeFrom
         : l10n.liveNextFrom(_clock.currentPeriod + 1, names.part);
     final minute = LiveMinuteField(
@@ -329,7 +512,7 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     );
     final button = LiveButton(
       key: const ValueKey('live-next'),
-      label: _nextLabel(l10n, names),
+      label: _nextLabel(l10n, _clock, names),
       icon: const Icon(PhosphorIconsFill.play, size: 16),
       background: t.primary,
       foreground: t.primaryContrast,
@@ -354,73 +537,6 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           ),
         ],
       ),
-    );
-  }
-
-  /// Afgelopen: speelduur, heropenen en wissen (of herstellen) als losse
-  /// stickers. Heropenen en wissen blijven bij elkaar.
-  Widget _endedBoard(LivePeriodNames names) {
-    final l10n = AppLocalizations.of(context);
-    final t = AssistjeTokens.of(context);
-    final busy = widget.busy;
-    LiveButton button(
-      String key,
-      String label,
-      VoidCallback onPressed, {
-      IconData? icon,
-    }) => LiveButton(
-      key: ValueKey(key),
-      label: label,
-      icon: icon == null ? null : Icon(icon, size: 16),
-      background: AssistjeDesign.of(context).chip,
-      foreground: t.ink,
-      tone: LiveTone.secondary,
-      onPressed: busy ? null : onPressed,
-    );
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        button(
-          'live-duration',
-          l10n.liveEndedDuration(_clock.mmssAt(widget.now)),
-          () => _duration(names),
-        ),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            // Niet tijdens de strafschoppen: zie [_ended].
-            if (_clock.shootout == null)
-              button(
-                'live-reopen',
-                l10n.liveReopen,
-                () => _run(_c.reopen),
-                icon: PhosphorIconsBold.arrowCounterClockwise,
-              ),
-            if (_match.hasEntries)
-              StickerIconButton(
-                key: const ValueKey('live-reset'),
-                label: l10n.liveResetLabel,
-                icon: Icon(
-                  PhosphorIconsBold.trash,
-                  size: 18,
-                  color: AssistjeDesign.of(context).danger,
-                ),
-                onTap: busy ? null : _resetReport,
-              )
-            else
-              button(
-                'live-restore',
-                l10n.liveRestoreLabel,
-                _restore,
-                icon: PhosphorIconsBold.arrowsClockwise,
-              ),
-          ],
-        ),
-      ],
     );
   }
 
@@ -452,10 +568,10 @@ class _LiveClockControlsState extends State<LiveClockControls> {
     final minute = clock.minuteAt(now);
     final stoppage = clock.stoppageAt(now);
     final boundary = clock.periodEnd;
-    final hasNextPart = clock.currentPeriod < _totalParts(names);
+    final hasNextPart = _hasNextPart(clock, names);
     final overrun = clock.running && hasNextPart && stoppage > 0;
     final overdue = overrun && stoppage > liveStoppageGrace;
-    final fullTime = _fullTime(names);
+    final fullTime = _fullTime(clock, names);
     final overtime = clock.inPlay && fullTime != null && minute > fullTime + 30;
     final startsAt = _match.event.startsAt;
     final kickoffPassed =
@@ -523,9 +639,11 @@ class _LiveClockControlsState extends State<LiveClockControls> {
           LiveNotice(
             key: const ValueKey('live-overdue'),
             text: l10n.liveOverdue(clock.labelAt(now), names.part),
-            onTap: () => _overrun(names, boundary),
+            onTap: () => _flows.overrun(boundary),
           ),
-        if (clock.running)
+        // In het laatste deel zit de pauze achter ⋯: dan staat Beëindigen
+        // in beeld.
+        if (clock.running && hasNextPart)
           _MainButton(
             key: const ValueKey('live-pause'),
             label: names.breakLabel,
@@ -539,20 +657,21 @@ class _LiveClockControlsState extends State<LiveClockControls> {
                 : overrun
                 ? LiveTone.primary
                 : LiveTone.secondary,
-            onPressed: busy ? null : () => _pause(names, overdue: overdue),
+            onPressed: busy ? null : () => _flows.pause(overdue: overdue),
           )
         else if (clock.isPaused && hasNextPart) ...[
           // The next part is what you came for; resuming this one is only for
           // a break tapped too early.
           _nextPart(names),
           // Not between regular time and extra time: that half is over.
-          if (!_inExtraTime(names) || clock.currentPeriod > _regular(names))
+          if (!_inExtraTime(clock, names) ||
+              clock.currentPeriod > _regular(clock, names))
             _correction(
               key: const ValueKey('live-resume'),
               label: l10n.liveNotBreakYet(names.breakLabel.toLowerCase()),
               onTap: busy ? null : () => _run(_c.resume),
             ),
-        ] else
+        ] else if (clock.isPaused)
           _MainButton(
             key: const ValueKey('live-resume'),
             label: l10n.liveResume,
@@ -567,75 +686,68 @@ class _LiveClockControlsState extends State<LiveClockControls> {
             key: const ValueKey('live-overtime'),
             text: l10n.liveOvertime(minute),
           ),
-        _MainButton(
-          key: const ValueKey('live-stop'),
-          label: l10n.liveStop,
-          icon: PhosphorIconsFill.stop,
-          background: AssistjeDesign.of(context).chip,
-          foreground: AssistjeDesign.of(context).danger,
-          // Danger is nooit vol rood; na een half uur te lang draagt de
-          // melding erboven de urgentie.
-          tone: LiveTone.danger,
-          onPressed: busy || _asking ? null : _stop,
-        ),
-        _correction(
-          key: const ValueKey('live-clock-set'),
-          label: l10n.liveClockSet,
-          onTap: busy ? null : _setClock,
-        ),
+        if (!hasNextPart)
+          _MainButton(
+            key: const ValueKey('live-stop'),
+            label: l10n.liveStop,
+            icon: PhosphorIconsFill.stop,
+            background: AssistjeDesign.of(context).chip,
+            foreground: AssistjeDesign.of(context).danger,
+            // Danger is nooit vol rood; na een half uur te lang draagt de
+            // melding erboven de urgentie.
+            tone: LiveTone.danger,
+            onPressed: busy || _asking ? null : _flows.stop,
+          ),
         if (misfire)
           _correction(
             key: const ValueKey('live-misfire'),
             label: l10n.liveMisfire,
-            onTap: busy ? null : _restore,
+            onTap: busy ? null : _flows.restore,
           ),
       ]);
-    } else {
-      // What comes next goes first, corrections below it.
-      if (_match.canDecide(isCup: widget.isCup)) {
-        sections.add(
-          Column(
-            key: const ValueKey('live-decide'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.liveDecidePrompt,
-                style: TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
+    } else if (_match.canDecide(isCup: widget.isCup)) {
+      // Na de eindfluit staat alleen de bekerkeuze in beeld; speelduur,
+      // heropenen en wissen zitten achter ⋯.
+      sections.add(
+        Column(
+          key: const ValueKey('live-decide'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.liveDecidePrompt,
+              style: TextStyle(fontSize: 14, height: 1.35, color: t.inkSoft),
+            ),
+            const SizedBox(height: 10),
+            // Under each other: side by side "Strafschoppen" does not fit on
+            // a phone.
+            if (_match.canStartExtraTime(isCup: widget.isCup)) ...[
+              LiveButton(
+                key: const ValueKey('live-extra-time'),
+                label: l10n.liveExtraTime,
+                icon: const Glyph(GlyphName.timer, size: 18),
+                background: t.sunken,
+                foreground: t.inkSoft,
+                tone: LiveTone.secondary,
+                expand: true,
+                onPressed: busy ? null : () => _extraTime(names),
               ),
               const SizedBox(height: 10),
-              // Under each other: side by side "Strafschoppen" does not fit on
-              // a phone.
-              if (_match.canStartExtraTime(isCup: widget.isCup)) ...[
-                LiveButton(
-                  key: const ValueKey('live-extra-time'),
-                  label: l10n.liveExtraTime,
-                  icon: const Glyph(GlyphName.timer, size: 18),
-                  background: t.sunken,
-                  foreground: t.inkSoft,
-                  tone: LiveTone.secondary,
-                  expand: true,
-                  onPressed: busy ? null : () => _extraTime(names),
-                ),
-                const SizedBox(height: 10),
-              ],
-              LiveButton(
-                key: const ValueKey('live-shootout-start'),
-                label: l10n.liveShootout(_match.sport),
-                background: t.primary,
-                foreground: t.primaryContrast,
-                tone: LiveTone.primary,
-                expand: true,
-                onPressed: busy ? null : _shootout,
-              ),
-              const SizedBox(height: 14),
-              const StickerDivider(),
             ],
-          ),
-        );
-      }
-      sections.add(_endedBoard(names));
+            LiveButton(
+              key: const ValueKey('live-shootout-start'),
+              label: l10n.liveShootout(_match.sport),
+              background: t.primary,
+              foreground: t.primaryContrast,
+              tone: LiveTone.primary,
+              expand: true,
+              onPressed: busy ? null : _shootout,
+            ),
+          ],
+        ),
+      );
     }
 
+    if (sections.isEmpty) return const SizedBox.shrink();
     return Padding(
       key: const ValueKey('live-controls'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
