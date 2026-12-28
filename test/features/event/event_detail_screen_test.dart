@@ -534,11 +534,21 @@ void main() {
         findsNothing,
       );
       // De aftrap staat op het bordje; de kaart noemt alleen het einde.
-      expect(find.text('14:30'), findsOneWidget);
+      // Tijden in de tijdzone van het toestel (CI draait op UTC).
+      String hm(String iso) {
+        final d = DateTime.parse(iso).toLocal();
+        return '${d.hour.toString().padLeft(2, '0')}:'
+            '${d.minute.toString().padLeft(2, '0')}';
+      }
+
+      expect(find.text(hm(_future)), findsOneWidget);
       final times = tester.widget<Text>(
         find.byKey(const ValueKey('event-times')),
       );
-      expect(times.textSpan!.toPlainText(), 'EIND\u00A016:15');
+      expect(
+        times.textSpan!.toPlainText(),
+        'EIND\u00A0${hm('2099-10-11T16:15:00+02:00')}',
+      );
     });
 
     testWidgets('een lange naam staat wel voluit in de kaart', (tester) async {
